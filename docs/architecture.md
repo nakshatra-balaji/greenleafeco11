@@ -5,15 +5,15 @@
 
 ## 1. Purpose and scope
 
-Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, reviewers to evaluate that evidence, administrators to manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
+Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, admins to evaluate that evidence and manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
 
-This document defines the target software architecture and the boundaries that implementation must preserve. The repository's [`data-model.md`](./data-model.md) is authoritative for database entities, columns, relationships, enumerations, and file-storage rules. [`api.md`](./api.md) defines the application-facing interfaces. If these documents conflict, the conflict must be resolved by the team before implementation rather than guessed by a developer or agent.
+This document defines the target software architecture and the boundaries that implementation must preserve. The repository's [`data-model.md`](./data-model.md) is authoritative for database entities, columns, relationships, enumerations, and file-storage rules. [`api.md`](./api.md) defines the application-facing interfaces.
 
 ## 2. Architectural goals
 
 The architecture must:
 
-- provide secure authentication and role-based access for community members, farms, reviewers, and administrators;
+- provide secure authentication and role-based access for community members, farms, and administrators;
 - keep private profile data and farm evidence separate from public farm and badge information;
 - make evidence review, badge issuance, volunteer completion, and token crediting traceable;
 - prevent duplicate badge awards and duplicate token credits;
@@ -79,7 +79,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 2. The client receives a session containing a signed JWT.
 3. The JWT identifies the user on subsequent API and storage requests.
 4. The application loads the matching `profiles` row and routes the user according to its server-controlled role.
-5. Public registration may create only `community_member` or `farm` profiles. Reviewer and administrator profiles require an administrator invitation.
+5. Public registration may create only `community_member` or `farm` profiles. Admin profiles require an administrator invitation.
 6. Farm onboarding creates the user's farm record and collects the applicable consent. The exact transaction boundary is defined in `api.md`.
 
 ### 6.2 Evidence submission and review
@@ -95,7 +95,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 
 ### 6.3 Public badge verification
 
-Public verification accepts a badge's `public_id`, never its internal primary key. The response contains only approved public badge and farm fields. It must not reveal private evidence files, personal contact details not designated for publication, reviewer identity, or internal record identifiers.
+Public verification accepts a badge's `public_id`, never its internal primary key. The response contains only approved public badge and farm fields. It must not reveal private evidence files, personal contact details not designated for publication, admin identity, or internal record identifiers.
 
 ### 6.4 Volunteering and token crediting
 
