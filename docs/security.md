@@ -19,14 +19,14 @@ Authentication is handled using Supabase's Auth service. This handles a few key 
 The four roles are farm, reviewer, community member, and admin. A role dictates what a user can do in the app, for example, only farms can post volunteer opportunities, and only reviewers can review evidence submissions made by farms. Each role is stored in a column on the profiles table and cannot be changed after signup. 
 
 ### How each role is obtained 
-Each type of user profile has the following paths for instantiation. These paths prevent more sensitive user types (i.e. admin and reviewer) from being created without prior authorization.
+- Each type of user profile has the following paths for instantiation. These paths prevent more sensitive user types (i.e. admin and reviewer) from being created without prior authorization.
 - Farm and community member: self-registration. The sign-up trigger only permits these two roles, and they are the only ones available after the first admin is set up.
 - Reviewer and admin (other than the first admin): a new admin or reviewer will begin by creating a regular community member account. Then, an existing admin will find that account under user management, and promote it to one of the elevated roles. 
 - First admin: created through the setup screen. Once the first admin exists, admin is removed as a sign-up option on the account creation screen. 
 
 ### Enforcing specific abilities of each profile -- Row Level Security
-Each type of user has different capabilites within the app; for example, only farms can post volunteer opportunities, and only community members can sign up for them. Therefore, to ensure that users of a certain type are not able to access data they shouldn't, either based on their type or their ownership of that data, we use Postgres's Row Level Security feature.
-- Row Level Security attaches access rules to tables, so each query only reutrns or changes the rows the requesting user should have access to
+- Each type of user has different capabilites within the app; for example, only farms can post volunteer opportunities, and only community members can sign up for them. Therefore, to ensure that users of a certain type are not able to access data they shouldn't, either based on their type or their ownership of that data, we use Postgres's Row Level Security feature.
+- Row Level Security attaches access rules to tables, so each query only reutrns or changes the rows the requesting user should have access to.
     - The following is a table of functions each type of user has access to in the various categories of app functionality, based on RLS rules: 
 
 
@@ -37,6 +37,33 @@ Each type of user has different capabilites within the app; for example, only fa
 | Review Decision | — | Read those on own submissions | Create; read all | Read all |
 | Volunteer Signup | Create and read own; withdraw own | Read signups for own opportunities; verify them | — | Read all |
 | Token Transaction | Read own | — | — | Read all |
-| Audit Log | — | — | — | Read all |. RLS will be enabled on every table. 
+| Audit Log | — | — | — | Read all |
+
+RLS will be enabled on every table. 
 
 
+## File storage
+Green Leaf manages user files provided as evidence for farm verification. A number of steps have to be taken to prevent those files from either being accessed by profiles which shouldn't be able to see them, or having those files leak sensitive information. The main security concerns are thus access and cleaning/validating data. This section (User file access - file transport and encryption) discusses these things. 
+
+## User file access
+ - When a farm requests to upload an image as evidence, their role is authenticated, and a unique `upload_id` is generated. A unique upload URL is generated with that id using Supabase Storage's `createSignedUploadUrl` function. Once the file is uploaded to the staging bucket, it can't be read by any users, and the URL only permits writing to that path for an hour. Before moving the file to the permanent storage bucket, the server confirms the uploader owns the submission's farm and that the submission is still editable. Only the server can write to the final bucket, and files are never deleted or overwritten except via request from a farm. Access to stored files is controlled by RLS on the file path: a farm can only read its own folder, and reviewers/admins can read all evidence. Files are only ever viewed through signed links created with Supabase's `createSignedUrl` function that expire after a few minutes. 
+
+ In order to ensure users trust that their files are being handled properly, we will disclose pertinent information during the upload phase, such as who is able to access the files once uploaded, that deletion before verification is available upon request, and that if a farm chooses to delete their profile, all stored data belonging to them will be deleted. 
+
+## User file cleaning
+- Before upload, images are resized to fit within 1000x1000 pixels and re-encoded as JPEG on device with Expo's `expo-image-manipulator` function. This serves the dual purpose of compression and removing metadata such as GPS coordinates which can be recorded by some phone cameras. After upload, in the staging bucket, the server checks each file's actual contents via their leading bytes, rather than trusting its name or declared type, and size contraints are ensured. PDFs are otherwise stored unaltered. Rejected files are delted from staging immediately. During the review process for files, trusted reviewers ensure that submitted evidence does not contain sensitive information which should not later be released to the public. 
+
+## File transport and encryption
+- Transport and encryption: Every file transfer uses HTTPS, so files are encrypted in transit: uploads to the signed staging URL, the server's move to the final bucket, and downloads through signed links. Supabase encrypts all stored files at rest with AES-256, the same as the database. Signed links carry their access token in the URL itself; since that's covered by HTTPS and expires after five minutes, a link that appears in logs is only usable briefly. Temporary copies created on the device while picking and compressing a file are deleted from the app's cache once the upload finishes.
+
+## Data integrity constraints
+A number of data integrity concerns arise given the design of the database, such as with the audit log and token ledger, farms holding badges, users signing up for volunteer opportunities, and with evidence reviews.
+- Append only logs: the audit log and token ledger only accept new rows, and records that history depends on  change status instead of being deleted.
+- Uniqueness: a farm can hold only one valid badge per criterion and one open submission per criterion, a volunteer can sign up for an opportunity only once, and each completed signup can be credited only once.
+- Evidence integrity: a submission can only answer fields belonging to its own criterion, every required field must be answered before it leaves draft, and its files and answers can't change once it's under review. Each submission records the criterion version it was made against. Deleting files behind a badge revokes it.
+- Tokens: an opportunity's token amount locks once anyone signs up, and the amount credited always comes from those locked terms, never from the request. Token amounts per profile are calculated upon request when needed from the ledger, never stored directly. 
+
+## Keys and secrets
+- The app contains only Supabase's publishable key, which is designed to be public: it identifies the project but grants nothing beyond what RLS allows.
+- The secret key bypasses RLS entirely, so it exists only in the Edge Functions' environment, where Supabase supplies it to the server code. It never appears in the app, its configuration, or the repository.
+- Local `.env` files are listed in `.gitignore`.
