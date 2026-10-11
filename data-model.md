@@ -356,15 +356,4 @@ Evidence files pass through two stages in Supabase Storage: a temporary staging 
 - File sizes and total bucket size for the pilot must stay within the limits given by Supabase's free plan, which can be changed down the line as the client requires. 
 
 
-## ERD changes
-
-- Remove the `rubric` attribute from `criteria`. Note that a view of the evidence fields under each criterion makes up its rubric.
-- Change the farm–product relationship to 1:M (one farm, many products).
-- Add `path` and `description` to the junction between evidence submissions and evidence fields. In the schema, that junction is `evidence_submission_fields`.
-- Add `created_at` and `updated_at` to `products`, `evidence_submission_fields`, and `volunteer_signups`.
-- Add `badge_type` to `badges` as an enum attribute, so each badge row records which type of badge the farm earned.
-- Replace `criteria.badge_id` with `criteria.badge_type` (enum), so criteria attach to a badge type and are shared by every farm that earns it, instead of being duplicated per farm.
-- Add an FK from `badges.evidence_submission_id` to `evidence_submissions.id`, so each badge records the submission it was granted from.
-- Once the schema is done, update the ERD to match it.
-
 
