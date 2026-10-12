@@ -180,13 +180,3 @@ All schema changes go through migration files in Git, never through a dashboard.
    If the reset succeeds, the migration will work for everyone.
 3. Commit it and open a pull request.
 
-
-
-
-
-ing `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash` in Terminal (newer versions are listed at https://github.com/nvm-sh/nvm)
-    4. Close and reopen Terminal, then run `nvm --version` to make sure it worked
-    5. From the project folder, run `nvm install 24.21.0`
-    6. Make it the default for new Terminal windows: `nvm alias default 24.21.0`
-- Expo Go (on your phone, for simple testing)
-- Android Studio/Xcode (optional, for more thorough testing)
