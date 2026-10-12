@@ -48,14 +48,14 @@ Authentication screens (landing, login, register) use a white background with a 
 | `color.bg.public` | `#F7FAF7` | Badge verification |
 | `color.bg.auth` | `#FFFFFF` | Landing, login, register |
 | `color.surface` | `#FFFFFF` | Cards, modals |
-| `color.success-tint` | Pale green. **[CONFIRM]** | "Active", "Approved", success boxes |
-| `color.warning` | Amber/orange, about `#D97706`. **[CONFIRM]** | Draft, Needs more info, Clarification, Expired, "Action" |
-| `color.warning-tint` | Pale amber. **[CONFIRM]** | Warning boxes, warning pills |
-| `color.danger` | Red, about `#DC2626`. **[CONFIRM]** | Reject, Delete, validation errors |
-| `color.danger-tint` | Pale red/pink. **[CONFIRM]** | Invalid field background, error boxes |
-| `color.info` | Blue. **[CONFIRM]** | "Resubmitted" pill, Image Upload pill, Evidence Review dot |
-| `color.text` | Near-black navy. **[CONFIRM]** | Body, headings |
-| `color.text-muted` | Grey. **[CONFIRM]** | Helper text, metadata |
+| `color.success-tint` | Pale green. | "Active", "Approved", success boxes |
+| `color.warning` | Amber/orange, about `#D97706`. | Draft, Needs more info, Clarification, Expired, "Action" |
+| `color.warning-tint` | Pale amber. | Warning boxes, warning pills |
+| `color.danger` | Red, about `#DC2626`. | Reject, Delete, validation errors |
+| `color.danger-tint` | Pale red/pink. | Invalid field background, error boxes |
+| `color.info` | Blue. | "Resubmitted" pill, Image Upload pill, Evidence Review dot |
+| `color.text` | Near-black navy.| Body, headings |
+| `color.text-muted` | Grey.| Helper text, metadata |
 | `color.disabled` | Light grey fill, grey text | Disabled buttons |
 
 **Typography.** Inter (or close)
@@ -65,7 +65,7 @@ Authentication screens (landing, login, register) use a white background with a 
 - **Button label:** bold. Uppercase on most buttons. Sentence case on Farm screens ("Submit evidence", "Post a volunteer opportunity"). Provisional.
 - **Helper text:** small, italic or regular, muted.
 
-**Shape.** Cards about 12px radius. Buttons about 8px. Pills and chips fully rounded. Inputs have a thicker bottom border. **[CONFIRM]**
+**Shape.** Cards about 12px radius. Buttons about 8px. Pills and chips fully rounded. Inputs have a thicker bottom border.
 
 Define these as design tokens in code. Do not hard-code hex values in components.
 
@@ -201,7 +201,7 @@ Badge verification shows public details only. A footer with a lock icon states t
 ## 5. Accessibility
 
 Not yet specified by our team. Adopt these as general requirements:
-- Text contrast of at least 4.5:1. Check white text on `#4CAF50` and `#D97706`. **[CONFIRM]**
+- Text contrast of at least 4.5:1. Check white text on `#4CAF50` and `#D97706`
 - Touch targets at least 44×44px.
 - Every input has a visible label and an accessible name.
 - Status never relies on color alone. Pills and dots always carry text or an icon.
