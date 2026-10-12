@@ -180,13 +180,32 @@ All schema changes go through migration files in Git, never through a dashboard.
    If the reset succeeds, the migration will work for everyone.
 3. Commit it and open a pull request.
 
+## Testing
+
+| Command | What it checks |
+|---|---|
+| `npm run typecheck` | TypeScript types across the project |
+| `npm test` | App tests (Jest) |
+| `npm run test:db` | Database tests (pgTAP). Needs Supabase running |
+| `npm run verify` | All three, in order |
+
+App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset.
+
+Database tests live in `supabase/tests/database/` and end in `.test.sql`. They're written in pgTAP and run against your local database. Each test file:
+- starts with `begin;` and ends with `rollback;`, so it never changes your data
+- declares how many checks it runs with `select plan(n);`
+- ends with `select * from finish();`
+
+See `smoke.test.sql` for a minimal example. Tests for who can read and write each table (Row Level Security) go here as the schema is built.
 
 
+## Continuous integration (CI)
 
+GitHub Actions runs the same checks as `npm run verify` on every pull request and every push to `main` (see `.github/workflows/ci.yml`). It starts from a clean machine, so it catches things that only work on your computer.
 
-ing `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash` in Terminal (newer versions are listed at https://github.com/nvm-sh/nvm)
-    4. Close and reopen Terminal, then run `nvm --version` to make sure it worked
-    5. From the project folder, run `nvm install 24.21.0`
-    6. Make it the default for new Terminal windows: `nvm alias default 24.21.0`
-- Expo Go (on your phone, for simple testing)
-- Android Studio/Xcode (optional, for more thorough testing)
+- Results show in the pull request's Checks section and the repo's Actions tab.
+- Pull requests can't be merged into `main` until CI passes.
+- If CI fails, click the failed step to see the error, fix it, and push again. The checks re-run automatically.
+- Run `npm run verify` before pushing to catch failures early.
+
+CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. Always commit `package-lock.json` together with `package.json`.
