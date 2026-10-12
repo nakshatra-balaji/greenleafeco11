@@ -1,0 +1,262 @@
+# Green Leaf User Flows
+
+**Status:** Draft, based on the **Mid-Level Prototype**.
+**Source:** Figma "Mid-Level Prototype". Screen IDs (S1, F4, R3, A5) match `docs/design/screens.md`.
+
+Flows show only what the prototype shows. A step marked **(assumed)** is a reasonable guess the team must confirm. A **Gap** is something that is Not designed. Do not fill gaps with invented designs.
+
+## Roles
+
+| Role | How they get in | Main goal |
+|---|---|---|
+| Farm | Self-registers | Earn badges by submitting evidence. Post volunteer opportunities. |
+| Community Member | Self-registers | Volunteer. Verify badges. Track tokens. |
+| Reviewer | Invited by an admin | Review evidence and decide. |
+| Admin | First admin created at setup. Others invited. | Run the pilot: users, criteria, audit, reports. |
+
+---
+
+## Part 1: Entry and authentication
+
+### Flow 1: Farm sign-up and setup
+**User:** Farm owner.
+1. Open the app. Land on **Landing (S1)**.
+2. Tap `I'm a Farm`. Go to **Register (F1)**.
+3. Enter email, password, confirm password. Check the consent box.
+4. Tap `CREATE FARM ACCOUNT`.
+5. See **Welcome (F2)**. Tap `SET UP MY FARM →`.
+6. **Setup (F3):** Contact → Location → Products → Profile. Use `NEXT STEP →` and `Back`.
+7. On the Profile step, review the public farm card preview. Add an optional short bio.
+8. Tap `FINISH SETUP →`. Land on **Farm dashboard (F4)** (assumed).
+
+**Gaps:** validation on setup steps, map pin picker, custom product entry, resume if setup is left half-done.
+
+### Flow 2: Community member sign-up
+**User:** Community member.
+1. **Landing (S1)** → `I'm a Community Member`.
+2. **Register (C1):** name, email, password, confirm, consent.
+3. `CREATE ACCOUNT` stays disabled until the form is valid and consent is checked.
+4. See **Welcome (C2)**. Tap `EXPLORE GREEN LEAF →`.
+5. Destination is not designed.
+
+**Gaps:** the Community home. The welcome screen promises volunteer browsing, badge verification, and token tracking. Only verification is designed.
+
+### Flow 3: Log in
+**User:** Farm or Community member.
+1. **Landing (S1)** → `Log in`, or any "Log in" link.
+2. **Login (S2):** email, password.
+3. Tap `LOG IN`.
+4. On failure: grey box "Incorrect email or password. Please try again." Stay on the screen.
+5. On success: go to the role's home (Farm dashboard, or Community home which is Not designed).
+
+**Gaps:** Forgot password, loading, account lockout, where Reviewer and Admin log in.
+
+### Flow 4: Reviewer accepts an invitation
+**User:** Invited reviewer.
+1. Open the invitation link from email. Land on **Accept Invitation (R1)**.
+2. Name and email are prefilled and locked. See the `Authorized Reviewer` pill.
+3. Enter password and confirm.
+4. Tap `ACTIVATE ACCOUNT`.
+5. Land on **Queue (R2)** (assumed).
+
+**Rule shown:** the link is unique and expires in 7 days.
+**Gaps:** expired or reused link, validation errors.
+
+### Flow 5: First-run admin setup
+**User:** First administrator.
+1. Open the app on a fresh install. Land on **Create Admin Account (A1)**.
+2. Enter name, email, password, confirm. Role is fixed as Administrator.
+3. Tap `CREATE ADMIN ACCOUNT`.
+4. Land on **Admin Dashboard (A2)** (assumed).
+
+**Gaps:** first-run detection, validation, success state.
+
+---
+
+## Part 2: Farm flows
+
+### Flow 6: Submit evidence for a criterion
+**User:** Farm owner. **Goal:** earn a badge.
+1. On **Farm dashboard (F4)**, tap `+ Submit evidence`.
+2. Pick a criterion (assumed, selection screen Not designed).
+3. **Submit evidence (F6):** read the criterion description. Fill every required field: photo, date, practice statement.
+4. Tap `Submit for review`.
+5. Dashboard shows `{Criterion} — awaiting review`.
+
+**Rule shown:** all fields are required. The screen shows "First submission • Not yet reviewed" for a first-time submit.
+**Gaps:** criterion picker, upload picker, validation, submit success.
+
+### Flow 7: Respond to a clarification request
+**User:** Farm owner.
+1. Dashboard shows an amber row: `{Criterion} — needs more info`.
+2. Tap the row.
+3. See the reviewer's clarification request (**Not designed**).
+4. Update the evidence and resubmit.
+5. Reviewer sees the submission with a `Resubmitted` pill.
+
+**Gaps:** nearly all of this flow. Only the amber dashboard row and the reviewer-side `Resubmitted` pill exist.
+
+### Flow 8: Respond to a rejection
+**User:** Farm owner.
+1. The reviewer rejects with a reason. The farm owner can see the reason.
+2. Farm may resubmit with updated evidence.
+
+**Gaps:** the farm-side rejection view and the resubmit entry point are Not designed.
+
+### Flow 9: Post a volunteer opportunity
+**User:** Farm owner.
+1. On **Farm dashboard (F4)**, tap `+ Post a volunteer opportunity`.
+2. **Create opportunity (F5):** fill Opportunity basics, Schedule, Safety & access.
+3. Submit (button Not designed).
+4. The opportunity appears in the dashboard list with `Active`, date, and "0 of {m} spots filled" (assumed).
+
+### Flow 10: Manage an opportunity
+1. Tap `Manage` on an opportunity row.
+2. Screen is **Not designed**. The row shows spots filled and a status (`Active`, `Full`).
+
+---
+
+## Part 3: Reviewer flows
+
+### Flow 11: Review a submission
+**User:** Reviewer.
+1. Open **Queue (R2)**. Read the stats strip. Filter by criterion or sort order if needed.
+2. Tap a submission card.
+3. **Review Submission (R3):** read the approval rubric. Open each piece of submitted evidence (`View` on files).
+4. Choose a decision. Each is a full screen:
+   - **Approve (R4):** add optional notes. Tap `CONFIRM APPROVAL`.
+   - **Request clarification (R5):** write the request (required). Tap `SEND REQUEST`.
+   - **Reject (R6):** write the reason (required). Tap `CONFIRM REJECTION`.
+5. `Cancel` returns to the review screen.
+6. After confirming, return to the queue (assumed).
+
+**Rules shown:**
+- Approve triggers badge issuance and token credit to the farm.
+- Clarification keeps the submission open. It is not a rejection.
+- Rejection and its reason are visible to the farm. The farm may resubmit.
+- Approval notes are visible in the audit trail.
+
+**Gaps:** where the three decision buttons sit on R3, loading, confirmation message, failure.
+
+### Flow 12: Look at past decisions
+1. On **Queue (R2)**, tap the `History` tab (R7).
+2. Filter by criterion or sort order.
+3. Read outcome pill, criterion, short note, review date.
+
+**Gaps:** history detail, empty state.
+
+---
+
+## Part 4: Community flow
+
+### Flow 13: Verify a badge
+**User:** Community member, or anyone given a badge ID.
+1. Open **Verify a badge (C3)**.
+2. Type the Badge ID, or tap the scan button (scan flow Not designed).
+3. Tap `Verify`.
+4. See the result:
+   - **Valid (C4):** Farm, Criterion, Badge ID, Issue date, evidence summary.
+   - **Expired (C5):** same details, with an amber "Badge inactive" box.
+5. Tap `Verify another badge` to start over.
+
+**Rule shown:** only public badge details appear.
+**Gaps:** ID not found, revoked badge, bad ID format, loading, where this screen lives in the app, and whether it needs login.
+
+---
+
+## Part 5: Admin flows
+
+### Flow 14: Invite a user
+1. Open `Users` (A4). Tap `+ INVITE USER`.
+2. **Invite modal (A5):** enter email. Pick Reviewer or Admin.
+3. Tap `SEND INVITE`.
+4. See "Invite Sent!". Tap `DONE`.
+5. The user shows as Invited until they accept (row Not designed).
+
+**Rule shown:** only Reviewer and Admin roles can be invited.
+
+### Flow 15: Find a user
+1. Open `Users`. Search by name or email. Use the role and status filters.
+2. Tap `•••` on a card (menu Not designed).
+
+### Flow 16: Create a criterion
+1. Open `Criteria` (A6). Tap `+ Add Criterion`.
+2. **Add New Criterion (A9):** name, description, evidence fields, rubric.
+3. Status stays Draft unless toggled.
+4. Tap `ADD CRITERION`.
+
+**Rules shown:** new criteria are Draft until activated. Draft criteria are not visible to farms.
+**Gaps:** Add Evidence Field interaction, validation.
+
+### Flow 17: Edit or delete a criterion
+1. Open `Criteria`. Tap a card to open **Criterion detail (A7)**.
+2. Edit fields. Tap `Save Changes`.
+3. To delete: tap `Delete Criterion`. The **Delete modal (A8)** opens.
+4. If farms have pending submissions, a red warning shows the count. Deleting cancels them.
+5. Tap `Delete` or `Cancel`.
+
+**Open decision:** should delete be blocked when submissions are pending?
+
+### Flow 18: Investigate an audit event
+1. Open `Audit` (A10). Search, filter by type or date range.
+2. Tap an event. Read Log Detail.
+3. Follow the farm or evidence link (destinations belong to other screens).
+4. `← Back to Audit Log`.
+
+**Event types:** Evidence Review, Badge Change, Token Transaction, Volunteer Approval.
+
+### Flow 19: Check program health
+1. Land on **Dashboard (A2)**. Read Key Metrics. Scan Recent Activity and Needs Attention.
+2. Tap `See more` to open the **Activity Log (A3)**.
+
+**Gaps:** where Needs Attention items lead.
+
+### Flow 20: Review and export reports
+1. Open `Reports` (A11). Pick a range.
+2. Read Farm Registration and Evidence & Badges.
+3. Tap `EXPORT REPORT`.
+
+**Gaps:** custom range, export format, success and failure.
+
+---
+
+## Cross-role: the evidence-to-badge loop
+
+This is the core product loop. Several screens support it.
+
+1. Admin creates and activates a **criterion** with evidence fields and a rubric (Flow 16).
+2. Farm submits **evidence** (Flow 6).
+3. Reviewer reads the rubric and decides (Flow 11).
+   - Approve → badge issued, tokens credited to the farm.
+   - Clarify → farm updates and resubmits (Flow 7).
+   - Reject → farm may resubmit (Flow 8).
+4. Admin sees every step in the **audit log** (Flow 18).
+5. Anyone can **verify the badge** by ID (Flow 13).
+
+The largest design gaps sit on the farm side of step 3 (clarification and rejection views). Resolve these before implementation of the loop.
+
+---
+
+## Navigation map
+
+```
+Landing (S1)
+ ├─ I'm a Farm ─► Register (F1) ─► Welcome (F2) ─► Setup 1–4 (F3) ─► Farm dashboard (F4)
+ ├─ I'm a Community Member ─► Register (C1) ─► Welcome (C2) ─► [Home: not designed]
+ └─ Log in (S2) ─► role home
+
+Farm dashboard (F4)
+ ├─ Submit evidence (F6)
+ ├─ Create opportunity (F5)
+ ├─ Manage opportunity [not designed]
+ └─ Tabs: Home · Badges [not designed] · Farm settings [not designed]
+
+Invitation link ─► Accept Invitation (R1) ─► Queue (R2)
+ Queue (R2) ─► Review Submission (R3) ─► Approve (R4) / Clarify (R5) / Reject (R6)
+ History tab (R7)
+
+Create Admin Account (A1) ─► Dashboard (A2) ─► Activity Log (A3)
+ Tabs: Dashboard · Users (A4 ─► Invite A5) · Criteria (A6 ─► A7 ─► A8, A9) · Audit (A10) · Reports (A11)
+
+Verify a badge (C3) ─► Valid (C4) / Expired (C5)   [placement in app: not designed]
+```
