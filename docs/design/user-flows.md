@@ -1,7 +1,7 @@
 # Green Leaf User Flows
 
-**Status:** Draft, based on the **Mid-Level Prototype**.
-**Source:** Figma "Mid-Level Prototype". Shared components and tokens are in `docs/design/ui-spec.md`.
+**Status:** Draft
+**Source:** Figma: https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=127-1163&t=4BtXbpCKyKW5rfLs-1 . Shared components and tokens are in `docs/design/ui-spec.md`.
 
 Flows show only what the prototype shows. A step marked **(assumed)** is a reasonable guess the team must confirm. A **Gap** is something that is Not designed. Do not fill gaps with invented designs.
 
