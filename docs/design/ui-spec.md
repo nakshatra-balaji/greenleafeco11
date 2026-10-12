@@ -12,7 +12,7 @@ This is not a final design. We are currently in the mid-fidelity prototype stage
 
 General rules:
 - Structure, content, and key states are **Decided**.
-- Exact colors, spacing, radii, and fonts are **Provisional**. Items marked **[CONFIRM]** were read from screenshots. Verify them in Figma.
+- Exact colors, spacing, radii, and fonts are **Provisional**.
 - Sample data in the prototype (names, counts, dates) is placeholder content. It is not a data requirement.
 
 ---
