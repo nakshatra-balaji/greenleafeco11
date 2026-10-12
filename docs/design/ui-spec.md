@@ -8,7 +8,7 @@
 
 ## 0. Disclaimer
 
-This is not a final design. Read every section with that in mind.
+This is not a final design. We are currently in the mid-fidelity prototype stage.
 
 General rules:
 - Structure, content, and key states are **Decided**.
