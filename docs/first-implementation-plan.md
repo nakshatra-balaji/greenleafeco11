@@ -96,20 +96,3 @@ acceptance criteria, not the entire infrastructure milestone.
 Generated database types are intentionally committed; ignored generated files
 include build output and local caches. These criteria are proposed, not completed
 verification results.
-
-## Team review and dependencies
-
-- Confirm the expanded task scope, package manager, development Supabase setup,
-  and phone platform used for verification.
-- Reconcile the separate reviewer role across the specifications before creating
-  the profile-role enum. A generic authenticated home screen does not require
-  role-specific navigation.
-- Use provisioned development accounts for this task. Resolve administrator
-  onboarding and review registration stories before implementing public signup.
-- Resolve evidence-state differences before the later evidence workflow tasks.
-
-## Planning boundary
-
-This is a proposal for team review. Stop before implementing the plan, as required
-by the assignment; no application scaffolding or infrastructure setup is authorized
-by this document alone.
