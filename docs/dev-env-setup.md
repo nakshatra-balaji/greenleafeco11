@@ -212,11 +212,11 @@ See `smoke.test.sql` for a minimal example. Tests for who can read and write eac
 
 ## Continuous integration (CI)
 
-GitHub Actions runs the same checks as `npm run verify` on every pull request and every push to `main` (see `.github/workflows/ci.yml`). It starts from a clean machine, so it catches things that only work on your computer.
+GitHub Actions runs the same checks as `npm run verify` on every pull request and every push to `main` (see `.github/workflows/ci.yml`)
 
 - Results show in the pull request's Checks section and the repo's Actions tab.
 - Pull requests can't be merged into `main` until CI passes.
-- If CI fails, click the failed step to see the error, fix it, and push again. The checks re-run automatically.
+- If CI fails, click the failed step to see the error, fix it, and push again.
 - Run `npm run verify` before pushing to catch failures early.
 
 CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. Always commit `package-lock.json` together with `package.json`.
