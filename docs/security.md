@@ -16,7 +16,7 @@ Authentication is handled using Supabase's Auth service. This handles a few key 
     - Session storage: Access and refresh tokens are saved in the app's private storage by React Native's AsyncStorage for session persistence, and signing out deletes the token. 
 
 ## User roles
-The four roles are farm, reviewer, community member, and admin. A role dictates what a user can do in the app, for example, only farms can post volunteer opportunities, and only reviewers can review evidence submissions made by farms. Each role is stored in a column on the profiles table and cannot be changed after signup. 
+The four roles are farm, reviewer, community member, and admin. A role dictates what a user can do in the app, for example, only farms can post volunteer opportunities, and only reviewers can review evidence submissions made by farms. Each role is stored in a column on the profiles table. Users can't change their own role after signup; only administrators can change a user's role. 
 
 ### How each role is obtained 
 - Each type of user profile has the following paths for instantiation. These paths prevent more sensitive user types (i.e. admin and reviewer) from being created without prior authorization.

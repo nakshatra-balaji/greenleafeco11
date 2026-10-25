@@ -14,7 +14,7 @@ Written 2026-10-25 at the move from a Claude chat session to Claude Code. Read t
 ## Current state
 
 - **App:** Expo SDK 57, React Native 0.86, TypeScript 6 (strict), Expo Router (`src/app/`). A placeholder Green Leaf home screen.
-- **Backend:** local Supabase via the CLI (`npx supabase`), installed as a dev dependency. The client is `src/lib/supabase.ts`, configured from `.env.local`. **No migrations yet.** Hosted Supabase projects don't exist yet.
+- **Backend:** local Supabase via the CLI (`npx supabase`), installed as a dev dependency. The client is `src/lib/supabase.ts`, configured from `.env.local`. Migrations so far: `profiles` and `consents`, and the sign-up trigger. Hosted Supabase projects don't exist yet.
 - **Checks:** `npm run verify` runs type checking, ESLint, Jest, and pgTAP. CI (`.github/workflows/ci.yml`) runs the same on pull requests and pushes to `main`. CI has never actually run yet, because no pull request has been opened.
 - **Docs:** specs in `docs/`. [data-model.md](data-model.md) is authoritative for the schema; [api.md](api.md) for interfaces; [security.md](security.md) and [architecture.md](architecture.md) for boundaries; [design/](design/) for UI.
 
@@ -68,4 +68,4 @@ Full setup: [docs/dev-env-setup.md](dev-env-setup.md).
 
 ## Where to start
 
-Begin the plan at **AUTH-1** (decisions; ask Russ) and **AUTH-12** (shared form components, which need no backend), then the database tickets in order. See [docs/auth-implementation-plan.md](auth-implementation-plan.md).
+Steps 2.1 (the account tables) and 2.2 (the sign-up trigger) are done. Continue with **1.1** (decisions; ask Russ), **4.1** (shared form components, which need no backend), and the remaining database steps in order. See [docs/auth-implementation-plan.md](auth-implementation-plan.md).

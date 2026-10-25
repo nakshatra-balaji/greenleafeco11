@@ -29,7 +29,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade (a profile's consents are deleted with it). Indexed |
 | type | consent_type | no | | |
 | version | text | no | | |
 | granted_at | timestamptz | no | | |

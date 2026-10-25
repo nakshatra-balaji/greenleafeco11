@@ -85,7 +85,7 @@ Roles are obtained as follows:
 - **Reviewers and administrators** join only through an invitation issued by an existing administrator. The invitation records the email address and role; the invited person accepts it by setting a password, and the role comes from the server-side invitation record, never from the client. Invitations are single-use and expire after 7 days.
 - **The first administrator** is created through a first-run setup screen, which is available only while no administrator exists.
 
-No user can change their own role. The invitation storage and acceptance workflow are to be specified in [`data-model.md`](./data-model.md) and this document before implementation.
+No user can change their own role; administrators can change other users' roles. All roles sign in through the same sign-in operation and screen. The invitation storage and acceptance workflow are to be specified in [`data-model.md`](./data-model.md) and this document before implementation.
 
 ## 4. API surface by resource
 
@@ -187,7 +187,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 - Reads the metadata only when the Auth user is created, so later edits to a user's own metadata cannot change their role.
 - Never accepts a caller-supplied profile ID.
 - Users created through an invitation or first-run administrator setup receive their role from that workflow instead, specified with the invitation design.
-- Supabase reports trigger failures as a generic sign-up error, so the client validates all inputs before calling sign-up.
+- Supabase returns the trigger's error message to the client (code `P0001`), so those messages must stay free of internal details. The client still validates all inputs before calling sign-up and maps these errors to the application error model.
 
 **Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Products, Profile).
 
@@ -357,6 +357,7 @@ Authorized farms and administrators request short-lived signed download URLs thr
 | Correct a token transaction | No | No | No | No | Yes |
 | Invite reviewer or administrator | No | No | No | No | Yes |
 | Change own role | No | No | No | No | No |
+| Change another user's role | No | No | No | No | Yes |
 | Read raw audit schema | No | No | No | No | No public API access |
 
 ## 9. State transitions and invariants

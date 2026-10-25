@@ -42,14 +42,14 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **Gaps:** the Community home. The welcome screen promises volunteer browsing, badge verification, and token tracking. Only verification is designed.
 
 ### Flow 3: Log in
-**User:** Farm or Community member.
+**User:** Any role. Reviewers and Admins use the same Login screen as Farms and Community members; their accounts are created only through an invitation (Flow 4) or first-run setup (Flow 5).
 1. **Landing** → `Log in`, or any "Log in" link.
 2. **Login:** email, password.
 3. Tap `LOG IN`.
 4. On failure: grey box "Incorrect email or password. Please try again." Stay on the screen.
-5. On success: go to the role's home (Farm dashboard, or Community home which is Not designed).
+5. On success: go to the role's home (Farm dashboard, Community home which is Not designed, Reviewer Queue, or Admin Dashboard).
 
-**Gaps:** Forgot password, loading, account lockout, where Reviewer and Admin log in.
+**Gaps:** Forgot password, loading, account lockout.
 
 ### Flow 4: Reviewer accepts an invitation
 **User:** Invited reviewer.
