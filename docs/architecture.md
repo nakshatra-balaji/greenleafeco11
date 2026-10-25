@@ -29,8 +29,8 @@ Green Leaf has three user roles:
 | Role | Primary capabilities |
 |---|---|
 | Community member | Discover public farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
-| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, and verify volunteer completion. |
-| Administrator | Inspect authorized evidence and record evidence-review decisions, manage program criteria and account approvals, revoke and issue badges, and monitor program activity.|
+| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, verify volunteer completion, and record members' token exchanges for its products. |
+| Administrator | Inspect authorized evidence and record evidence-review decisions, manage program criteria and account approvals, revoke and issue badges, correct token transactions, and monitor program activity.|
 
 
 Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Admin accounts may be created only through administrator-controlled invitations. A user may not change their own role.
@@ -104,7 +104,9 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 3. The member may withdraw while the applicable business rule permits it.
 4. The owning farm marks a signup complete or incomplete. An incomplete result requires a reason.
 5. Marking a signup complete and inserting its token transaction occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
-6. Token balances are calculated from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
+6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
+7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
+8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
 
 ## 7. Security and privacy architecture
 
@@ -141,8 +143,9 @@ The database, rather than the client, must enforce:
 - one profile per Supabase user;
 - one farm per farm profile;
 - one signup per community member and opportunity;
-- nonnegative opportunity token amounts;
+- nonnegative opportunity token amounts and positive product token values;
 - at most one initial token credit per signup;
+- token balances that never go negative, even under concurrent exchanges;
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
 - append-only token and audit records; and
@@ -172,6 +175,6 @@ Changes are not complete until they pass the checks appropriate to their layer:
 | Client services | Type checking and tests for request mapping, response mapping, and error handling. |
 | Database | Migration from a clean database; constraint, transaction, RLS, public-data exposure, and audit-trigger tests. |
 | Storage | Valid JPEG/PDF acceptance; oversize and invalid-content rejection; ownership tests; cleanup on failure. |
-| End-to-end | Evidence approval and badge verification; volunteer signup, completion, and exactly-once token credit. |
+| End-to-end | Evidence approval and badge verification; volunteer signup, completion, exactly-once token credit, and exchange of those tokens for the same farm's product. |
 
-Security tests must include attempts to access another farm's data, change one's own role, read private evidence anonymously, overfill an opportunity, and repeat a token-crediting request.
+Security tests must include attempts to access another farm's data, change one's own role, read private evidence anonymously, overfill an opportunity, repeat a token-crediting or exchange request, overspend a balance, and spend one farm's tokens on another farm's product.

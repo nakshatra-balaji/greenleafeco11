@@ -96,8 +96,8 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
 | `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
-| `token_transactions` | No | Community member's own ledger | No | Credit/correct through controlled functions |
-| `profile_token_balances` | No | Own balance; authorized aggregate reporting if approved | Never | Read-only view |
+| `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
+| `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
 | `audit_log` | Never | Never through public API | Never | Server-side triggers; approved administrative reporting through a separate restricted interface only |
 
 ## 5. Public read interfaces
@@ -119,7 +119,7 @@ Returns only approved, listed farms. The final projection must be approved by th
     "state": "NY"
   },
   "products": [
-    { "name": "Tomatoes", "category": "produce" }
+    { "name": "Tomatoes", "category": "produce", "token_value": 5 }
   ],
   "badges": [
     { "public_id": "uuid", "badge_type": "TBD", "granted_at": "2026-10-11T12:00:00Z" }
@@ -234,6 +234,26 @@ The following names are the proposed stable application contracts. They should b
 - Sets its invalid/revoked state and timestamp; badges are not deleted.
 - Records the reason in an approved audit or domain field. The current schema must be extended if the reason is required as domain data rather than audit-only context.
 
+### 6.8 Exchange tokens for a product
+
+**Proposed RPC:** `exchange_tokens_for_product(p_profile_id, p_product_id, p_quantity, p_request_id)`
+
+- Access: the farm that offers the product, recording the exchange when the goods change hands. `p_profile_id` must be a community member.
+- Inserts one negative entry in `token_transactions` for `p_quantity` units of the product, in the tokens of the product's farm. See the [data model](data-model.md#token_transactions) for the row rules.
+- The charged amount is the server-side product record's `token_value` times `p_quantity`, never an amount from the request body. `p_quantity` must be greater than zero.
+- Locks the member's balance at that farm and rejects the exchange if it would bring the balance below zero, so concurrent exchanges can't overspend. Farms can't read the ledger or balances, so a rejection says only that the balance is too low, not what it is.
+- The unique `request_id` makes a repeated request return the existing exchange without spending again.
+
+### 6.9 Correct a token transaction
+
+**Proposed RPC:** `correct_token_transaction(p_transaction_id, p_amount, p_request_id)`
+
+- Access: administrator only. No reason is required for now.
+- Inserts one correction entry in `token_transactions` that references `p_transaction_id`. See the [data model](data-model.md#token_transactions) for the row rules.
+- The profile and farm come from the corrected row, never the request. `p_amount` is the administrator's positive or negative adjustment and must not be zero.
+- Locks the member's balance at that farm and rejects the correction if it would bring the balance below zero.
+- The unique `request_id` makes a repeated request return the existing correction without applying it again.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -313,6 +333,8 @@ Authorized farms and administrators request short-lived signed download URLs thr
 | Join/withdraw from opportunity | No | Own | No | No |
 | Verify volunteer completion | No | No | Own opportunity | Program-policy only |
 | Read token ledger/balance | No | Own | No | Aggregate/reporting only if approved |
+| Exchange member's tokens for a product | No | No | Own products | No |
+| Correct a token transaction | No | No | No | Yes |
 | Invite administrator | No | No | No | Yes |
 | Change own role | No | No | No | No |
 | Read raw audit schema | No | No | No | No public API access |
@@ -326,8 +348,9 @@ The exact enum vocabulary must be reconciled before migrations and client types 
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
 - invalid or revoked badges remain verifiable as invalid rather than being deleted;
 - a completed signup cannot be credited more than once;
+- an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
 - opportunity capacity is checked transactionally;
-- token and audit rows are append-only; and
+- token and audit rows are append-only, and token mistakes are fixed only by administrator corrections that reference the row they fix; and
 - client-supplied timestamps, roles, token amounts, administrator IDs, owner IDs, storage paths, and badge public IDs are ignored or rejected when the server owns those values.
 
 ## 10. Type generation and client boundary
@@ -357,5 +380,7 @@ Automated tests must verify successful behavior and denial behavior. At minimum:
 - simultaneous final-capacity signups produce at most the approved number of active signups;
 - repeated review, badge, completion, and upload-finalization requests are safe;
 - one completed signup yields exactly one initial token credit;
+- an exchange is rejected when the balance at the product's farm is too low, tokens from another farm are never spent, simultaneous exchanges cannot overspend, and a retried exchange spends only once;
+- only administrators can add corrections, a correction cannot bring a balance below zero, and a retried correction applies only once;
 - invalid files, forged paths, incorrect field/criterion relationships, and oversize files are rejected and cleaned up; and
 - every protected change produces the expected immutable audit record.

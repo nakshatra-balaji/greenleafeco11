@@ -64,7 +64,7 @@ One farm, owned by exactly one profile.
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 
 ### products
-One product, offered by exactly one farm.
+One product, offered by exactly one farm. `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -72,8 +72,11 @@ One product, offered by exactly one farm.
 | farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
 | name | text | no | | |
 | category | product_category | no | | |
+| token_value | integer | no | | Tokens of the owning farm needed to exchange for this product. Must be greater than zero (check constraint) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** check (token_value > 0)
 
 ### criteria
 One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`.
@@ -174,7 +177,7 @@ Derived: an opportunity is full when its count of signups with status `signed_up
 | start_at | timestamptz | yes | | |
 | end_at | timestamptz | yes | | |
 | status | volunteer_opportunity_status | no | 'accepting_volunteers' | |
-| token_amt | integer | no | | Must be >= zero (check constraint) |
+| token_amt | integer | no | | Tokens of the posting farm credited per completed signup. Must be >= zero (check constraint) |
 | accessibility_info | text | yes | | |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
@@ -199,18 +202,39 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 **Constraints:** unique (volunteer_opportunity_id, profile_id)
 
 ### token_transactions
-Ledger of tokens credited for volunteer signups, one transaction per signup. **Append-only:** rows are never updated or deleted. Corrections are made by adding new rows. Token balances are not stored on profiles or farms; they are calculated from this ledger.
+Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
+- **Credit:** tokens earned for a completed volunteer signup, one per signup. `volunteer_signup_id` is set and `amount` is zero or greater.
+- **Exchange:** a member's tokens spent on a quantity of one product, recorded by the farm that offers it as a negative entry. `product_id` and `quantity` are set and `amount` is the negative of the product's `token_value` at the time of the exchange times `quantity`, so later price changes don't alter past exchanges.
+- **Correction:** an adjustment that fixes an earlier row, made only by an administrator. `corrects_transaction_id` points to the row being fixed and `amount` is the positive or negative adjustment. A row can be corrected more than once.
 
-Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile, joined through `volunteer_signups`. Columns: `profile_id`, `token_balance`.
+**Append-only:** rows are never updated or deleted. Mistakes are fixed only by adding correction rows. Token balances are not stored on profiles or farms; they are calculated from this ledger.
+
+**Tokens are per farm:** each farm issues its own tokens, and they aren't interchangeable between farms. `farm_id` records whose tokens a row moves: for a credit, the farm that posted the opportunity; for an exchange, the farm that offers the product; for a correction, the same farm as the corrected row. A profile's tokens from one farm can be exchanged only for that farm's products.
+
+The server function that writes a row sets `profile_id` and `farm_id` from the server-side signup, opportunity, product, or corrected-row records, never from the request, and they must match those records. Credit and exchange amounts also come from those records; only a correction's amount is supplied by the administrator. An exchange or correction must lock the profile's balance at that farm and is rejected if it would bring the balance below zero, so concurrent requests can't overspend.
+
+Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile and farm. One row per profile and farm the profile has transactions with. Columns: `profile_id`, `farm_id`, `token_balance`. A balance is never negative.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| volunteer_signup_id | uuid | no | | FK → volunteer_signups.id, on delete restrict. Unique (a signup is credited at most once) |
-| amount | integer | no | | Must be zero or greater (check constraint) |
-| credited_at | timestamptz | no | now() | |
+| kind | token_transaction_kind | no | | |
+| profile_id | uuid | no | | FK → profiles.id, on delete restrict. The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
+| farm_id | uuid | no | | FK → farms.id, on delete restrict. The farm whose tokens are moved |
+| volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete restrict. Unique (a signup is credited at most once). Set on credits only |
+| product_id | uuid | yes | | FK → products.id, on delete restrict. Indexed. Set on exchanges only. One product per exchange |
+| quantity | integer | yes | | Set on exchanges only: how many units of the product were exchanged. Must be greater than zero (check constraint) |
+| corrects_transaction_id | uuid | yes | | FK → token_transactions.id, on delete restrict. Indexed. Set on corrections only: the row being fixed |
+| request_id | uuid | yes | | Unique. Set on exchanges and corrections: the client generates one per attempt, so a retried request returns the existing row instead of applying it again |
+| amount | integer | no | | Zero or greater for a credit, less than zero for an exchange, not zero for a correction (check constraint) |
+| created_at | timestamptz | no | now() | |
 
-**Constraints:** unique (volunteer_signup_id), check (amount >= 0)
+**Constraints:** unique (volunteer_signup_id), unique (request_id); check that each row's columns match its `kind`:
+- `credit`: `volunteer_signup_id` set, `amount >= 0`; `product_id`, `quantity`, `corrects_transaction_id`, and `request_id` null
+- `exchange`: `product_id`, `request_id` set, `quantity > 0`, `amount < 0`; `volunteer_signup_id` and `corrects_transaction_id` null
+- `correction`: `corrects_transaction_id`, `request_id` set, `amount <> 0`; `volunteer_signup_id`, `product_id`, and `quantity` null
+
+**Indexes:** (profile_id, farm_id), for balance lookups
 
 ## Enums
 
@@ -280,6 +304,15 @@ Used by `badges.status`.
 | valid |
 | invalid |
 
+### token_transaction_kind (enum)
+Used by `token_transactions.kind`.
+
+| Value |
+|---|
+| credit |
+| exchange |
+| correction |
+
 ### badge_type (enum)
 Used by `badges.badge_type` and `criteria.badge_type`. Placeholder: values to be defined.
 
@@ -335,7 +368,11 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | volunteer_opportunities.farm_id | farms | N:1 | |
 | volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | |
 | volunteer_signups.profile_id | profiles | N:1 | |
-| token_transactions.volunteer_signup_id | volunteer_signups | 1:1 | Unique: one credit per signup |
+| token_transactions.profile_id | profiles | N:1 | |
+| token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved |
+| token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |
+| token_transactions.product_id | products | N:1, nullable | Exchanges only |
+| token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
 
 ## File storage
 Evidence files pass through two stages in Supabase Storage: a temporary staging bucket, then a final bucket. Documents must be PDFs, and images are stored as JPEG. The app converts images to JPEG on device with `expo-image-manipulator` before upload. The server checks that each file is a PDF or JPEG, but it doesn't convert anything.
