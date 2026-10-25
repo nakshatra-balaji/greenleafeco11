@@ -1,16 +1,4 @@
-## Prerequisite downloads:
-- Docker Desktop (via the Docker website)
-- Node.js (24.21.0):
-    - For Windows:
-    1. Uninstall any pre-existing Node.js installations you might have
-    2. Download the nvm-windows installer and run it (https://github.com/nvm-windows/nvm/releases)
-    3. Open PowerShell as admin and run `nvm install 24.21.0`
-    4. Run `nvm -v` to ensure it has installed correctly
-    - For Mac: 
-- For Mac:
-    1. If you haven't already, install Apple's command line tools (includes Git): `xcode-select --install`
-    2. Make sure your shell profile exists: `touch ~/.zshrc`
-    3. Install nvm by runn# Development Environment Setup
+# Development Environment Setup
 This guide takes you from a fresh machine to running Green Leaf locally, with your own local copy of the database.
 
 ---
@@ -80,10 +68,9 @@ docker run hello-world
 
 cd into the project directory, and do the following:
 
-macOS: switch to the project's Node version (**this reads `.nvmrc` -- change it to read 24.21.0**):
-```
-nvm use
-```
+Switch to the project's Node version:
+- macOS: `nvm use` (reads `.nvmrc`)
+- Windows: `nvm use 24.21.0` (nvm-windows doesn't read `.nvmrc`)
 
 Both platforms: install the project's dependencies:
 ```
@@ -119,12 +106,18 @@ Supabase Studio, a dashboard for browsing your local database, is at http://127.
    - macOS: `ipconfig getifaddr en0`
    - Windows: run `ipconfig` and use the IPv4 Address under your Wi-Fi adapter
 
-2. Create a file called `.env.local` and fill it in like this (check .env.example):
+2. Copy the example environment file:
+   - macOS: `cp .env.example .env.local`
+   - Windows: `Copy-Item .env.example .env.local`
+
+3. Fill in `.env.local`:
    ```
    EXPO_PUBLIC_SUPABASE_URL=http://<your IP address>:54321
    EXPO_PUBLIC_SUPABASE_KEY=<the Publishable key from npx supabase status>
    ```
-**Make sure .env.local is ignored by git (in `.gitignore`)**
+   Use your IP address, not `127.0.0.1`: the app runs on your phone, where `127.0.0.1` means the phone itself.
+
+`.env.local` is ignored by Git. Never commit it, and never put a secret key in it. If your IP changes (for example, on a different network), update it and restart with `npx expo start --clear`.
 
 ---
 
@@ -134,8 +127,12 @@ Supabase Studio, a dashboard for browsing your local database, is at http://127.
 npx expo start
 ```
 
-Scan the QR code it prints with your phone camera (or the Expo Go app on Android)
-Your phone and computer must be on the same Wi-Fi network.
+- **Phone:** scan the QR code with the Camera app (iPhone) or Expo Go (Android). Your phone and computer must be on the same Wi-Fi network.
+- **Browser:** press `w` to open the app in your web browser.
+
+You should see the Green Leaf placeholder home screen.
+
+Don't press `i` or `a`: those open an iOS simulator or Android emulator, which need Xcode or Android Studio. Expo Go on a real phone needs neither.
 
 ---
 
@@ -145,7 +142,7 @@ With Supabase running:
 ```
 npm run verify
 ```
-This runs the type checker, the app tests, and the database tests. If all three pass, you're fully set up.
+This runs the type checker, the linter, the app tests, and the database tests. If all four pass, you're fully set up.
 
 ---
 
@@ -196,11 +193,12 @@ All schema changes go through migration files in Git, never through a dashboard.
 | Command | What it checks |
 |---|---|
 | `npm run typecheck` | TypeScript types across the project |
+| `npm run lint` | Code style and common mistakes (ESLint, Expo's config) |
 | `npm test` | App tests (Jest) |
 | `npm run test:db` | Database tests (pgTAP). Needs Supabase running |
-| `npm run verify` | All three, in order |
+| `npm run verify` | All four, in order |
 
-App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset.
+App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset, and render components with React Native Testing Library. See `home-screen.test.tsx` for an example. Note that `render` is async in this version, so use `await render(...)`.
 
 Database tests live in `supabase/tests/database/` and end in `.test.sql`. They're written in pgTAP and run against your local database. Each test file:
 - starts with `begin;` and ends with `rollback;`, so it never changes your data
@@ -210,12 +208,20 @@ Database tests live in `supabase/tests/database/` and end in `.test.sql`. They'r
 See `smoke.test.sql` for a minimal example. Tests for who can read and write each table (Row Level Security) go here as the schema is built.
 
 
+## Installing packages
+
+- **App libraries:** `npx expo install <package>`, so Expo picks versions compatible with our SDK.
+- **Dev tools** (testing, linting, types): `npm install -D <package>`.
+- On Windows, don't use `npx expo install <package> -- --save-dev`: PowerShell drops the `--`, so the package lands in `dependencies` instead of `devDependencies`.
+
+Commit `package.json` and `package-lock.json` together.
+
 ## Continuous integration (CI)
 
 GitHub Actions runs the same checks as `npm run verify` on every pull request and every push to `main` (see `.github/workflows/ci.yml`)
 
 - Results show in the pull request's Checks section and the repo's Actions tab.
-- Pull requests can't be merged into `main` until CI passes.
+- Don't merge a pull request into `main` until CI passes. (Once branch protection is turned on, GitHub enforces this.)
 - If CI fails, click the failed step to see the error, fix it, and push again.
 - Run `npm run verify` before pushing to catch failures early.
 

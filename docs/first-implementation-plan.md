@@ -1,6 +1,6 @@
 # First Implementation Task: Mobile Application Foundation
 
-**Status:** Proposed — implementation has not started.
+**Status:** Implemented on the `initial_setup` branch; awaiting phone-launch and clean-checkout verification (see [Implementation notes](#implementation-notes)).
 
 ## Selected task and rationale
 
@@ -71,3 +71,21 @@ not the entire infrastructure milestone.
 | The application structure follows the documented presentation/service boundary | Code review |
 | Type checking, linting, and the home-screen test pass | Run documented local commands |
 | Existing documentation is preserved and secrets/generated files are excluded | Review the Git diff and tracked files |
+
+## Implementation notes
+
+| Step | Result |
+|---|---|
+| 1. Initialize the application | Expo SDK 57, React Native, and TypeScript (strict) at the repository root; lockfile committed. |
+| 2. Initial routing | Expo Router root layout (`src/app/_layout.tsx`, a stack) and a placeholder home route (`src/app/index.tsx`). Template demo screens, components, and images removed. |
+| 3. Application boundaries | Routes in `src/app/`, components in `src/components/`, typed services in `src/services/` (rules in [its README](../src/services/README.md)), and the single Supabase client in `src/lib/supabase.ts`. No services implemented yet. |
+| 4. Development configuration | TypeScript, ESLint (`eslint-config-expo`), and ignore rules for dependencies, generated files, and local environment files. |
+| 5. Basic verification | Jest (`jest-expo`) with a React Native Testing Library test confirming the home screen renders (`src/__tests__/home-screen.test.tsx`). Type checking runs separately via `npm run typecheck`. |
+| 6. Onboarding documentation | Root [README](../README.md) and [development environment setup](dev-env-setup.md). |
+| 7. Reproducibility | **Pending.** Phone launch and a clean-checkout setup by a teammate have not yet been verified. |
+
+**Added beyond the original scope:** the Supabase client and local Supabase configuration, a pgTAP database smoke test, and a GitHub Actions workflow running type checking, linting, app tests, and database tests on every pull request. These were listed as follow-up tasks but were needed to set up the development environment. Branch protection remains a follow-up.
+
+**Notes:**
+- Jest maps CSS imports to `jest/style-stub.js`, since the theme imports a CSS file for web fonts.
+- The template's web color-scheme hook was rewritten with `useSyncExternalStore` to satisfy the React hooks lint rules.

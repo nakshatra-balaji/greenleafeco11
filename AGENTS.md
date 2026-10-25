@@ -15,9 +15,11 @@ solution; this file defines how to work on it.
   requirements.
 - [ERD files](docs/ERD/): supporting visual references for the data model.
 
-The repository currently contains design documents and an ERD, with no application
-implementation or test tooling. Inspect the actual repository before assuming that
-planned components or commands exist.
+The repository contains the Expo application foundation (`src/`), local Supabase
+configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,
+linting, app tests, and database tests. The database schema and application services
+are not yet implemented. Inspect the actual repository before assuming that planned
+components or commands exist.
 
 ## Respect development boundaries
 
