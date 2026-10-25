@@ -67,16 +67,25 @@ The application uses Supabase Auth for email/password authentication and session
 
 | Operation | Access | Contract |
 |---|---|---|
-| Sign up | Anonymous | Creates an Auth identity for a `community_member` or `farm` onboarding flow only. A request cannot assign `admin`. |
+| Sign up | Anonymous | Creates an Auth identity for a `community_member` or `farm` onboarding flow only. A request cannot assign `reviewer` or `admin`. |
 | Sign in | Anonymous | Exchanges valid credentials for a Supabase session. The application then loads the server-controlled profile. |
 | Refresh session | Session holder | Managed through the Supabase client. Failed refresh returns the app to signed-out state. |
 | Sign out | Session holder | Clears the local session and any cached private application data. |
-| Invite administrator | Administrator only | Creates an administrator-controlled invitation for another administrator; never a direct public signup. |
+| Invite reviewer or administrator | Administrator only | Creates an administrator-issued invitation for a new reviewer or administrator; never a direct public signup. |
+| Accept invitation | Invitation holder | Sets a password for the invited email address. The profile receives the role recorded on the invitation. |
 | Reset password | Account owner | Uses Supabase's password-recovery flow; the application does not handle or store passwords. |
 
 Profile creation must derive `profiles.id` from the authenticated `auth.users.id`. The client may request a permitted role but cannot set or later change the authoritative role directly.
 
-Green Leaf has three application roles: `community_member`, `farm`, and `admin`. The user-facing name for `admin` is **Administrator**. Administrators perform evidence review as part of their broader program-management responsibilities; there is no separate reviewer role. The schema must remove the legacy `reviewer` enum value, and any review-decision ownership field must reference an administrator profile. If the current `review_decisions.reviewer_id` name is retained temporarily, it is a legacy database name only and must not imply a distinct role in the API or UI.
+Green Leaf has four application roles: `community_member`, `farm`, `reviewer`, and `admin`. The user-facing names for the elevated roles are **Reviewer** and **Administrator**. Reviewers evaluate evidence submissions and record review decisions. Administrators run the program: they manage criteria, users, badges, token corrections, and audit and reporting, and they issue invitations.
+
+Roles are obtained as follows:
+
+- **Community members and farms** self-register. Public sign-up can create only these two roles.
+- **Reviewers and administrators** join only through an invitation issued by an existing administrator. The invitation records the email address and role; the invited person accepts it by setting a password, and the role comes from the server-side invitation record, never from the client. Invitations are single-use and expire after 7 days.
+- **The first administrator** is created through a first-run setup screen, which is available only while no administrator exists.
+
+No user can change their own role. The invitation storage and acceptance workflow are to be specified in [`data-model.md`](./data-model.md) and this document before implementation.
 
 ## 4. API surface by resource
 
@@ -86,13 +95,13 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | Public projection only | Own full farm; authorized administrator access | Own editable fields | Administrator approval/listing transitions |
+| `farms` | Public projection only | Own full farm; authorized administrator access | Create own farm (setup wizard) and edit its editable fields | Administrator approval/listing transitions |
 | `products` | Public projection for listed farms | Farm owner and authorized roles | Owning farm | None currently |
 | `criteria` | Active public criteria as approved | Role-appropriate criteria and versions | No | Administrator criterion versioning |
-| `evidence_fields` | Only if the active application rubric is approved for publication | Farm for its submission flow; administrator | No | Administrator rubric versioning |
-| `evidence_submissions` | No | Owning farm; administrator | Draft creation and allowed draft fields only | Submit/withdraw transitions for farms; review transitions for administrators |
+| `evidence_fields` | Only if the active application rubric is approved for publication | Farm for its submission flow; reviewer; administrator | No | Administrator rubric versioning |
+| `evidence_submissions` | No | Owning farm; reviewer; administrator | Draft creation and allowed draft fields only | Submit/withdraw transitions for farms; review transitions for reviewers |
 | `evidence_submission_fields` | No | Through authorized parent submission | Draft text/path association only as allowed | File finalization and submitted-record protection |
-| `review_decisions` | Public approval reason only through badge projection, if approved | Related farm; administrator | No | Administrator records/finalizes decision |
+| `review_decisions` | Public approval reason only through badge projection, if approved | Related farm; reviewer; administrator | No | Reviewer records/finalizes decision |
 | `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
 | `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
@@ -166,15 +175,26 @@ Returns published opportunities for approved/listed farms. Each row includes the
 
 The following names are the proposed stable application contracts. They should be implemented as PostgreSQL functions unless noted otherwise. Each function checks the authenticated user, obtains ownership and role from server-side records, validates the current state, performs all changes in one transaction, and returns the resulting authoritative record.
 
-### 6.1 Complete onboarding
+### 6.1 Onboarding
 
-**Proposed RPC:** `complete_onboarding(p_name, p_role, p_consent_version, p_farm)`
+Onboarding happens in two stages: the profile is created at sign-up, and a farm's record is created later by the farm setup wizard.
 
-- Access: authenticated user without an existing profile.
-- Allowed roles: `community_member` or `farm` only.
-- Creates the profile and consent record; for a farm role, also creates the one permitted farm record.
-- Rejects a repeated call that conflicts with an existing profile. A safe retry should return the already-created result when the supplied data is equivalent.
-- Must not accept or persist a caller-supplied profile ID.
+**Profile creation at sign-up** is implemented as a database trigger on `auth.users` inserts, not as a client-callable function.
+
+- Input: the sign-up request's user metadata: `name`, `role`, and `consent_version`.
+- Allowed roles: `community_member` or `farm` only. Any other or missing role, a missing name, or a missing consent version fails the sign-up.
+- Creates the `profiles` row (its `id` is the new Auth user's `id`) and a `data_collection_consent` record in the same transaction as the Auth user. If either fails, the sign-up fails, so no login exists without a profile.
+- Reads the metadata only when the Auth user is created, so later edits to a user's own metadata cannot change their role.
+- Never accepts a caller-supplied profile ID.
+- Users created through an invitation or first-run administrator setup receive their role from that workflow instead, specified with the invitation design.
+- Supabase reports trigger failures as a generic sign-up error, so the client validates all inputs before calling sign-up.
+
+**Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Products, Profile).
+
+- The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
+- The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults and change only through administrator transitions.
+- Later steps update the same row. Finishing the wizard sets `setup_at`.
+- A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
 ### 6.2 Submit evidence
 
@@ -319,25 +339,25 @@ Authorized farms and administrators request short-lived signed download URLs thr
 
 `Own` means the authenticated profile owns the record directly or through the documented farm/opportunity/submission relationship.
 
-| Capability | Anonymous | Community member | Farm | Administrator |
-|---|---:|---:|---:|---:|
-| Read approved public farm/badge/opportunity views | Yes | Yes | Yes | Yes |
-| Read own profile and consent | No | Own | Own | Own |
-| Edit own non-role profile fields | No | Own | Own | Own |
-| Edit farm listing/products | No | No | Own | Program-policy only |
-| Create/edit evidence draft | No | No | Own | Program-policy only |
-| Read private evidence | No | No | Own | Yes, for program review and management |
-| Record review decision | No | No | No | Yes |
-| Issue or revoke badge | No | No | No | Yes |
-| Manage criteria/rubric | No | No | No | Yes |
-| Join/withdraw from opportunity | No | Own | No | No |
-| Verify volunteer completion | No | No | Own opportunity | Program-policy only |
-| Read token ledger/balance | No | Own | No | Aggregate/reporting only if approved |
-| Exchange member's tokens for a product | No | No | Own products | No |
-| Correct a token transaction | No | No | No | Yes |
-| Invite administrator | No | No | No | Yes |
-| Change own role | No | No | No | No |
-| Read raw audit schema | No | No | No | No public API access |
+| Capability | Anonymous | Community member | Farm | Reviewer | Administrator |
+|---|---:|---:|---:|---:|---:|
+| Read approved public farm/badge/opportunity views | Yes | Yes | Yes | Yes | Yes |
+| Read own profile and consent | No | Own | Own | Own | Own |
+| Edit own non-role profile fields | No | Own | Own | Own | Own |
+| Edit farm listing/products | No | No | Own | No | Program-policy only |
+| Create/edit evidence draft | No | No | Own | No | Program-policy only |
+| Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
+| Record review decision | No | No | No | Yes | No |
+| Issue or revoke badge | No | No | No | No | Yes |
+| Manage criteria/rubric | No | No | No | No | Yes |
+| Join/withdraw from opportunity | No | Own | No | No | No |
+| Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
+| Read token ledger/balance | No | Own | No | No | Aggregate/reporting only if approved |
+| Exchange member's tokens for a product | No | No | Own products | No | No |
+| Correct a token transaction | No | No | No | No | Yes |
+| Invite reviewer or administrator | No | No | No | No | Yes |
+| Change own role | No | No | No | No | No |
+| Read raw audit schema | No | No | No | No | No public API access |
 
 ## 9. State transitions and invariants
 

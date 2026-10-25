@@ -76,8 +76,10 @@ components or commands exist.
 - Do not silently resolve contradictions by choosing whichever document is easiest
   to implement. Identify the conflicting sections and ask the project owner for a
   decision when behavior, permissions, schema, or public contracts would change.
-- Known areas needing alignment include the separate reviewer role, administrator
-  onboarding, and evidence-submission states. Check whether the documents have
+- Resolved: Green Leaf has four roles (`community_member`, `farm`, `reviewer`, `admin`),
+  and reviewers and administrators join only through administrator-issued invitations
+  (see [API specification](docs/api.md) §3). Still needing alignment: the invitation
+  storage design and evidence-submission states. Check whether the documents have
   resolved these before implementing the affected workflows.
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions

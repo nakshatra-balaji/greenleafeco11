@@ -24,16 +24,17 @@ The architecture must:
 
 ## 3. System context
 
-Green Leaf has three user roles:
+Green Leaf has four user roles:
 
 | Role | Primary capabilities |
 |---|---|
 | Community member | Discover public farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
 | Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, verify volunteer completion, and record members' token exchanges for its products. |
-| Administrator | Inspect authorized evidence and record evidence-review decisions, manage program criteria and account approvals, revoke and issue badges, correct token transactions, and monitor program activity.|
+| Reviewer | Inspect submitted evidence, record evidence-review decisions (approve, reject, or request clarification), and view past decisions. |
+| Administrator | Manage program criteria, users, and account approvals; invite reviewers and administrators; issue and revoke badges; correct token transactions; and monitor program activity. |
 
 
-Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Admin accounts may be created only through administrator-controlled invitations. A user may not change their own role.
+Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role.
 
 ## 4. Technology stack
 
@@ -42,7 +43,7 @@ Unauthenticated users may access only the deliberately published farm and badge-
 | Mobile application | React Native, Expo, TypeScript | Shared iOS/Android user interface and device integration. |
 | Navigation | Expo Router | Public and role-specific routes. Route guards improve UX but are not an authorization boundary. |
 | Client/backend integration | Supabase JavaScript client | Authentication, REST-style data access, database-function calls, and storage workflows over HTTPS. |
-| Authentication | Supabase Auth | Email/password identities, sessions, signed JWTs, and administrator-controlled invitations. |
+| Authentication | Supabase Auth | Email/password identities, sessions, signed JWTs, and administrator-issued invitations. |
 | Application data | Supabase-hosted PostgreSQL | Relational data, constraints, transactions, views, database functions, and row-level security (RLS). |
 | Evidence files | Private Supabase Storage buckets | Temporary upload staging and final evidence-file storage. |
 | Server-side file handling | Supabase Edge Function | Signed upload creation, file validation, final path assignment, and staging cleanup. |
@@ -79,8 +80,8 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 2. The client receives a session containing a signed JWT.
 3. The JWT identifies the user on subsequent API and storage requests.
 4. The application loads the matching `profiles` row and routes the user according to its server-controlled role.
-5. Public registration may create only `community_member` or `farm` profiles. Admin profiles require an administrator invitation.
-6. Farm onboarding creates the user's farm record and collects the applicable consent. The exact transaction boundary is defined in `api.md`.
+5. Public registration may create only `community_member` or `farm` profiles. Reviewer and administrator profiles require an administrator-issued invitation (see [`api.md`](./api.md) §3).
+6. A database trigger creates the user's profile and data-collection consent in the same transaction as the Auth user. A farm's record is created by the first step of the farm setup wizard and marked complete (`setup_at`) when setup finishes. See [`api.md`](./api.md) §6.1.
 
 ### 6.2 Evidence submission and review
 
@@ -89,7 +90,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 3. The upload service creates a signed URL in the private staging bucket under the authenticated profile's folder.
 4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
-6. An admin records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
+6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
 7. An approval and any resulting badge issuance occur in one transaction. The database prevents duplicate active badges for the same approved achievement.
 8. The audit system records the protected data changes.
 

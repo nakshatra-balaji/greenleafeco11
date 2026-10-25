@@ -13,7 +13,7 @@ Supabase-managed table. Supabase also stores the password hash and other auth fi
 | email | text | no | | |
 
 ### profiles
-One row per user profile.
+One row per user profile. Created by a database trigger when the Auth user is created (see [api.md](api.md) §6.1).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | updated_at | timestamptz | no | now() | |
 
 ### farms
-One farm, owned by exactly one profile.
+One farm, owned by exactly one profile. Created by the first step of the farm setup wizard (see [api.md](api.md) §6.1).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ One farm, owned by exactly one profile.
 | profile_id | uuid | no | | FK → profiles.id, on delete restrict. Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
 | description | text | yes | | |
-| setup_at | timestamptz | yes | | |
+| setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | |
 | approval_status | boolean | no | false | |
 | contact_phone | text | yes | | |
