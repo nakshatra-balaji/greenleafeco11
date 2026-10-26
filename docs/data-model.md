@@ -63,7 +63,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id)
+**Constraints:** unique (profile_id), check (farm_name is not blank)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 
