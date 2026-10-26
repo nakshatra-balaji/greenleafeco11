@@ -1,4 +1,17 @@
 # Development Environment Setup
+## Prerequisite downloads:
+- Docker Desktop (via the Docker website)
+- Node.js (24.21.0):
+    - For Windows:
+    1. Uninstall any pre-existing Node.js installations you might have
+    2. Download the nvm-windows installer and run it (https://github.com/nvm-windows/nvm/releases)
+    3. Open PowerShell as admin and run `nvm install 24.21.0`
+    4. Run `nvm -v` to ensure it has installed correctly
+    - For Mac: 
+- For Mac:
+    1. If you haven't already, install Apple's command line tools (includes Git): `xcode-select --install`
+    2. Make sure your shell profile exists: `touch ~/.zshrc`
+    3. Install nvm by runn# Development Environment Setup
 This guide takes you from a fresh machine to running Green Leaf locally, with your own local copy of the database.
 
 ---
@@ -71,6 +84,10 @@ cd into the project directory, and do the following:
 Switch to the project's Node version:
 - macOS: `nvm use` (reads `.nvmrc`)
 - Windows: `nvm use 24.21.0` (nvm-windows doesn't read `.nvmrc`)
+macOS: switch to the project's Node version (**this reads `.nvmrc` -- change it to read 24.21.0**):
+```
+nvm use
+```
 
 Both platforms: install the project's dependencies:
 ```
