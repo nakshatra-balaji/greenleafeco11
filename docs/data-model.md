@@ -23,6 +23,8 @@ One row per user profile. Created by a database trigger when the Auth user is cr
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
+**Constraints:** check (name is not blank)
+
 ### consents
 One data collection consent given by a profile, with its grant and revoke dates.
 
@@ -36,6 +38,8 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | revoked_at | timestamptz | yes | | Null while the consent is active |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** check (version is not blank)
 
 ### farms
 One farm, owned by exactly one profile. Created by the first step of the farm setup wizard (see [api.md](api.md) §6.1).
