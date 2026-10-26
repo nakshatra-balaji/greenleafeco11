@@ -82,10 +82,10 @@ Green Leaf has four application roles: `community_member`, `farm`, `reviewer`, a
 Roles are obtained as follows:
 
 - **Community members and farms** self-register. Public sign-up can create only these two roles.
-- **Reviewers and administrators** join only through an invitation issued by an existing administrator. The invitation records the email address and role; the invited person accepts it by setting a password, and the role comes from the server-side invitation record, never from the client. Invitations are single-use and expire after 7 days.
-- **The first administrator** is created through a first-run setup screen, which is available only while no administrator exists.
+- **Reviewers and administrators** join only through an invitation issued by an existing administrator. The invitation records the email address and role; the invited person accepts it by setting a password, and the role comes from the server-side invitation record, never from the client. Invitations are single-use and expire after 24 hours. An email that already has an account, or already has a pending invitation, can't be invited; an expired invitation can be re-sent, replacing it. The workflow is in §6.10 and §6.11.
+- **The first administrator** is created through a first-run setup screen, which is available only while no administrator exists. The sign-up trigger enforces this (§6.1); the accepted risk and the procedure for claiming the account are in [`security.md`](./security.md).
 
-No user can change their own role; administrators can change other users' roles. All roles sign in through the same sign-in operation and screen. The invitation storage and acceptance workflow are to be specified in [`data-model.md`](./data-model.md) and this document before implementation.
+No user can change their own role; administrators can change other users' roles, except that the last administrator can't be demoted or deleted. All roles sign in through the same sign-in operation and screen.
 
 ## 4. API surface by resource
 
@@ -107,6 +107,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
 | `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
 | `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
+| `invitations` | No | No | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
 | `audit_log` | Never | Never through public API | Never | Server-side triggers; approved administrative reporting through a separate restricted interface only |
 
 ## 5. Public read interfaces
@@ -182,11 +183,12 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 **Profile creation at sign-up** is implemented as a database trigger on `auth.users` inserts, not as a client-callable function.
 
 - Input: the sign-up request's user metadata: `name`, `role`, and `consent_version`.
-- Allowed roles: `community_member` or `farm` only. Any other or missing role, a missing name, or a missing consent version fails the sign-up.
-- Creates the `profiles` row (its `id` is the new Auth user's `id`) and a `data_collection_consent` record in the same transaction as the Auth user. If either fails, the sign-up fails, so no login exists without a profile.
+- Allowed roles: `community_member` or `farm`, plus `admin` only while no administrator exists (first-run setup). The administrator check runs under a lock, so simultaneous sign-ups can't create two first administrators. Any other or missing role, a missing name, or a missing consent version fails the sign-up. The first administrator needs no consent version and records no consent, since administrators run the pilot rather than take part in it.
+- Creates the `profiles` row (its `id` is the new Auth user's `id`) and, except for the first administrator, a `data_collection_consent` record, in the same transaction as the Auth user. If either fails, the sign-up fails, so no login exists without a profile.
 - Reads the metadata only when the Auth user is created, so later edits to a user's own metadata cannot change their role.
 - Never accepts a caller-supplied profile ID.
-- Users created through an invitation or first-run administrator setup receive their role from that workflow instead, specified with the invitation design.
+- Users created through an invitation receive their role from the invitation instead, and record no consent (reviewers and administrators run the pilot rather than take part in it). The workflow is in §6.10.
+- **Administrator check:** a database function, callable by anyone, returns only whether an administrator exists, so the app knows whether to show first-run setup. It reveals nothing else and isn't relied on for security.
 - Supabase returns the trigger's error message to the client (code `P0001`), so those messages must stay free of internal details. The client still validates all inputs before calling sign-up and maps these errors to the application error model.
 
 **Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Products, Profile).
@@ -273,6 +275,42 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 - The profile and farm come from the corrected row, never the request. `p_amount` is the administrator's positive or negative adjustment and must not be zero.
 - Locks the member's balance at that farm and rejects the correction if it would bring the balance below zero.
 - The unique `request_id` makes a repeated request return the existing correction without applying it again.
+
+### 6.10 Invite a reviewer or administrator
+
+**Proposed Edge Function:** `invite-user`. It's an Edge Function because Supabase's built-in invite needs the secret key, which never leaves the server. The invitation record is defined in the [data model](data-model.md#invitations).
+
+Request:
+
+```json
+{ "email": "person@example.com", "role": "reviewer", "name": "Pat Example" }
+```
+
+- Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
+- Validates the email, a role of `reviewer` or `admin`, and a non-blank name.
+- Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
+  - rejects the request with `CONFLICT` if the email already has an account (other than an expired, never-accepted invitation) or a pending invitation;
+  - otherwise creates the `invitations` row, or, for an expired one, updates it with the new role, name, sender, and an `expires_at` 24 hours from now.
+- For a re-sent invitation, deletes the invitee's old, never-used login first.
+- Calls Supabase's invite with a redirect to the app's accept-invitation screen. Supabase creates the `auth.users` row and emails the link; the sign-up trigger creates the profile with the invitation's role and name, and no consent.
+- If Supabase can't send the invitation, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
+- Returns `{ "status": "sent" }`. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
+
+### 6.11 Accept an invitation
+
+The emailed link goes to Supabase, which checks it and then sends the browser to the app's accept-invitation screen either way:
+
+- **Valid link:** the invitee arrives signed in, with the session in the URL. The app stores that session, shows the name and email from the profile and session (locked), and asks for a password.
+- **Expired, used, or invalid link:** the invitee arrives with an error in the URL (for example, `error_code=otp_expired`). The app shows an "invalid or expired link" state and tells them to ask an administrator for a new invitation.
+
+Accepting then takes two calls:
+
+1. The client sets the password through Supabase Auth.
+2. **Proposed RPC:** `complete_invitation()`. Access: the signed-in invitee. Sets `accepted_at` on the caller's own pending invitation. Calling it again after success changes nothing.
+
+**Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
+
+The accept screen's address must be in Supabase's list of allowed redirect addresses. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
 
 ## 7. Evidence upload interface
 

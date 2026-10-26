@@ -22,7 +22,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **User:** Farm owner.
 1. Open the app. Land on **Landing**.
 2. Tap `I'm a Farm`. Go to **Register**.
-3. Enter email, password, confirm password. Check the consent box.
+3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field was added after the prototype, because every account needs a name; the prototype needs updating.)
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Products → Profile. Use `NEXT STEP →` and `Back`.
@@ -59,7 +59,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 4. Tap `ACTIVATE ACCOUNT`.
 5. Land on **Queue** (assumed).
 
-**Rule shown:** the link is unique and expires in 7 days.
+**Rule shown:** the link is unique and expires in 24 hours (changed from the 7 days shown in the prototype, to match Supabase's invitation links; the prototype's text needs updating).
 **Gaps:** expired or reused link, validation errors.
 
 ### Flow 5: First-run admin setup

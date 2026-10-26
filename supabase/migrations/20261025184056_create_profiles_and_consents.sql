@@ -1,6 +1,5 @@
 -- Profiles and data-collection consents, as specified in docs/data-model.md.
--- The sign-up trigger that fills them comes in a later migration
--- (docs/auth-implementation-plan.md, step 2.2).
+-- The sign-up trigger that fills them comes in a later migration.
 
 create type public.user_role as enum ('farm', 'community_member', 'reviewer', 'admin');
 create type public.consent_type as enum ('data_collection_consent');
@@ -46,6 +45,6 @@ create trigger consents_set_updated_at
   before update on public.consents
   for each row execute function public.set_updated_at();
 
--- Deny all client access until the policies in step 2.3 grant it.
+-- Deny all client access until a later migration adds policies.
 alter table public.profiles enable row level security;
 alter table public.consents enable row level security;

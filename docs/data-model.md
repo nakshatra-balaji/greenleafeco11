@@ -31,7 +31,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (a profile's consents are deleted with it). Indexed |
 | type | consent_type | no | | |
-| version | text | no | | |
+| version | text | no | | Which wording of the disclosure was agreed to, for example `2026-10-v1` (date-based). Changes whenever the disclosure text changes |
 | granted_at | timestamptz | no | | |
 | revoked_at | timestamptz | yes | | Null while the consent is active |
 | created_at | timestamptz | no | now() | |
@@ -43,7 +43,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. Unique (one farm per profile). Indexed |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
 | description | text | yes | | |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
@@ -236,10 +236,38 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 
 **Indexes:** (profile_id, farm_id), for balance lookups
 
+### invitations
+One administrator-issued invitation for a reviewer or administrator, one row per email address. It is the server-side record the role comes from ([api.md](api.md) §3 and §6.10).
+
+Invitations use Supabase's built-in invite: sending one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment. The invitee then opens the emailed link and sets a password.
+
+**Server-only:** Row Level Security is on with no policies, and app users have no privileges on the table. Only database functions and the invite Edge Function read or write it.
+
+Derived status, not stored:
+- **Pending:** `accepted_at` is null and `expires_at` is in the future.
+- **Expired:** `accepted_at` is null and `expires_at` has passed. An expired invitation can be re-sent; the row is updated in place and the invitee's old, never-used login is deleted first.
+- **Accepted:** `accepted_at` is set.
+
+An email with a pending or accepted invitation, or with any other existing account, can't be invited.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| email | text | no | | Unique. Stored in lowercase (check constraint) |
+| role | user_role | no | | Must be `reviewer` or `admin` (check constraint) |
+| name | text | no | | The invitee's name, used for their profile. Must not be blank (check constraint). Where it's entered is for the UI team to decide; the profile is created when the invitation is sent, so it's needed then |
+| invited_by | uuid | yes | | FK → profiles.id, on delete set null. The administrator who sent (or last re-sent) it; null if that account was deleted |
+| expires_at | timestamptz | no | | 24 hours after it was sent or re-sent, matching Supabase's invitation link |
+| accepted_at | timestamptz | yes | | Set when the invitee finishes setting a password; null until then |
+| created_at | timestamptz | no | now() | |
+| updated_at | timestamptz | no | now() | |
+
+**Constraints:** unique (email), check (email = lower(email)), check (role in ('reviewer', 'admin')), check (name is not blank)
+
 ## Enums
 
 ### user_role (enum)
-Used by `profiles.role`.
+Used by `profiles.role` and `invitations.role`.
 
 | Value |
 |---|
@@ -353,7 +381,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 |---|---|---|---|
 | profiles.id | auth.users.id | 1:1 | Shared ID |
 | consents.profile_id | profiles | N:1 | |
-| farms.profile_id | profiles | 1:1 | Unique: one farm per profile |
+| farms.profile_id | profiles | 1:1 | Unique: one farm per profile. Deleted with the profile |
 | products.farm_id | farms | N:1 | |
 | evidence_fields.criteria_id | criteria | N:1 | |
 | evidence_submissions.farm_id | farms | N:1 | |
@@ -373,6 +401,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |
 | token_transactions.product_id | products | N:1, nullable | Exchanges only |
 | token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
+| invitations.invited_by | profiles | N:1, nullable | Set to null if the sending administrator's account is deleted |
 
 ## File storage
 Evidence files pass through two stages in Supabase Storage: a temporary staging bucket, then a final bucket. Documents must be PDFs, and images are stored as JPEG. The app converts images to JPEG on device with `expo-image-manipulator` before upload. The server checks that each file is a PDF or JPEG, but it doesn't convert anything.
