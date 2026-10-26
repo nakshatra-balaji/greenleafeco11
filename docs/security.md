@@ -20,9 +20,9 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 ### How each role is obtained 
 - Each type of user profile has the following paths for instantiation. These paths prevent more sensitive user types (i.e. admin and reviewer) from being created without prior authorization.
-- Farm and community member: self-registration. The sign-up trigger only permits these two roles, and they are the only ones available after the first admin is set up.
-- Reviewer and admin (other than the first admin): a new admin or reviewer will begin by creating a regular community member account. Then, an existing admin will find that account under user management, and promote it to one of the elevated roles. 
-- First admin: created through the setup screen. Once the first admin exists, admin is removed as a sign-up option on the account creation screen. 
+- Farm and community member: self-registration. Public sign-up only permits these two roles, enforced by the database trigger that creates the profile (see [api.md](api.md) §6.1).
+- Reviewer and admin (other than the first admin): invitation only. An existing admin enters the person's email address and picks the role. The invited person opens the invitation link and sets a password, and their profile receives the role recorded on the invitation. The role always comes from the server-side invitation record, never from the app, and invitations are single-use and expire after 7 days. See [api.md](api.md) §3.
+- First admin: created through the first-run setup screen, which is only available while no admin exists. Admin is never a public sign-up option.
 
 ### Enforcing specific abilities of each profile -- Row Level Security
 - Each type of user has different capabilites within the app; for example, only farms can post volunteer opportunities, and only community members can sign up for them. Therefore, to ensure that users of a certain type are not able to access data they shouldn't, either based on their type or their ownership of that data, we use Postgres's Row Level Security feature.
@@ -61,7 +61,7 @@ A number of data integrity concerns arise given the design of the database, such
 - Append only logs: the audit log and token ledger only accept new rows, and records that history depends on  change status instead of being deleted.
 - Uniqueness: a farm can hold only one valid badge per criterion and one open submission per criterion, a volunteer can sign up for an opportunity only once, and each completed signup can be credited only once.
 - Evidence integrity: a submission can only answer fields belonging to its own criterion, every required field must be answered before it leaves draft, and its files and answers can't change once it's under review. Each submission records the criterion version it was made against. Deleting files behind a badge revokes it.
-- Tokens: an opportunity's token amount locks once anyone signs up, and the amount credited always comes from those locked terms, never from the request. Token amounts per profile are calculated upon request when needed from the ledger, never stored directly. 
+- Tokens: an opportunity's token amount locks once anyone signs up, and the amount credited always comes from those locked terms, never from the request. Tokens are issued per farm, so token amounts are calculated per profile and farm upon request when needed from the ledger, never stored directly. Tokens from one farm can't be exchanged for another farm's products. Exchanges are recorded by the offering farm, only through a controlled function, as negative ledger entries whose amount comes from the server-side product record and quantity. Mistakes are fixed only by administrators, through correction rows that reference the row they fix. An exchange or correction that would bring a balance below zero is rejected, and a retried exchange or correction applies only once. 
 
 ## Keys and secrets
 - The app contains only Supabase's publishable key, which is designed to be public: it identifies the project but grants nothing beyond what RLS allows.

@@ -1,0 +1,46 @@
+# ERD updates needed
+
+`erd 10-11.drawio` and its `.jpg` export predate the token changes made to the specifications on 2026-10-25. [data-model.md](../data-model.md) is the authoritative schema; update the `.drawio` to match it, then re-export the `.jpg`.
+
+The diagram shows foreign keys as relationships rather than attributes, so the foreign-key columns below are listed as relationships to add.
+
+## Token changes (2026-10-25)
+
+See [products](../data-model.md#products) and [token_transactions](../data-model.md#token_transactions).
+
+### Products
+- Add attribute `token_value`.
+- Add a relationship to Token Transaction (see below).
+
+### Token Transaction
+Currently shows `id`, `amount`, and `credited_at`, with one relationship: Generates, to Volunteer Signup.
+
+Attributes:
+- Rename `credited_at` to `created_at`.
+- Add `kind` (credit, exchange, or correction).
+- Add `quantity` (exchanges only).
+- Add `request_id` (exchanges and corrections only).
+
+Relationships:
+- **Generates** (Volunteer Signup to Token Transaction): make it optional on both sides. Only credit transactions have a signup, and a signup has at most one credit.
+- **New: Profiles to Token Transaction**, 1:M. Every transaction belongs to one profile, whose balance it changes.
+- **New: Farm to Token Transaction**, 1:M. Every transaction is in one farm's tokens.
+- **New: Products to Token Transaction**, 1:M, optional on the transaction side. Exchanges only.
+- **New: Token Transaction to itself ("Corrects")**, 1:M, optional. A correction points to the one transaction it fixes, and a transaction can have many corrections.
+
+Optionally, add a note that each transaction is one kind: a credit uses Generates, an exchange uses the Products relationship, and a correction uses Corrects.
+
+No relationship is needed for the farm user who records an exchange or the administrator who makes a correction; the audit log records who made each change.
+
+## Other mismatches noticed
+
+These were already out of date before the token changes. This is not a full audit of the diagram.
+
+| Entity | ERD shows | Data model has |
+|---|---|---|
+| Profiles | `date_created` | `created_at`, `updated_at` |
+| Volunteer Opportunity | `start_time`, `end_time` | `start_at`, `end_at` |
+| Volunteer Signup | `signed_up_time`; no `cancelled_at` | `signed_up_at`, `cancelled_at` |
+| Criteria | `active_flag` | `active` |
+| Evidence field | `label`, `field_type`, `order` | None of these; only `id`, `criteria_id`, and timestamps |
+| Audit Log | `table`, `record_id`, `actor`, `timestamp` | `table_name`, `profile_id`, `changed_at`; no `record_id` |

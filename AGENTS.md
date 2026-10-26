@@ -15,9 +15,11 @@ solution; this file defines how to work on it.
   requirements.
 - [ERD files](docs/ERD/): supporting visual references for the data model.
 
-The repository currently contains design documents and an ERD, with no application
-implementation or test tooling. Inspect the actual repository before assuming that
-planned components or commands exist.
+The repository contains the Expo application foundation (`src/`), local Supabase
+configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,
+linting, app tests, and database tests. The database schema and application services
+are not yet implemented. Inspect the actual repository before assuming that planned
+components or commands exist.
 
 ## Respect development boundaries
 
@@ -74,8 +76,10 @@ planned components or commands exist.
 - Do not silently resolve contradictions by choosing whichever document is easiest
   to implement. Identify the conflicting sections and ask the project owner for a
   decision when behavior, permissions, schema, or public contracts would change.
-- Known areas needing alignment include the separate reviewer role, administrator
-  onboarding, and evidence-submission states. Check whether the documents have
+- Resolved: Green Leaf has four roles (`community_member`, `farm`, `reviewer`, `admin`),
+  and reviewers and administrators join only through administrator-issued invitations
+  (see [API specification](docs/api.md) §3). Still needing alignment: the invitation
+  storage design and evidence-submission states. Check whether the documents have
   resolved these before implementing the affected workflows.
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions

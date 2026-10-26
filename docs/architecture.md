@@ -24,16 +24,17 @@ The architecture must:
 
 ## 3. System context
 
-Green Leaf has three user roles:
+Green Leaf has four user roles:
 
 | Role | Primary capabilities |
 |---|---|
 | Community member | Discover public farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
-| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, and verify volunteer completion. |
-| Administrator | Inspect authorized evidence and record evidence-review decisions, manage program criteria and account approvals, revoke and issue badges, and monitor program activity.|
+| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, verify volunteer completion, and record members' token exchanges for its products. |
+| Reviewer | Inspect submitted evidence, record evidence-review decisions (approve, reject, or request clarification), and view past decisions. |
+| Administrator | Manage program criteria, users, and account approvals; invite reviewers and administrators; issue and revoke badges; correct token transactions; and monitor program activity. |
 
 
-Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Admin accounts may be created only through administrator-controlled invitations. A user may not change their own role.
+Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role.
 
 ## 4. Technology stack
 
@@ -42,7 +43,7 @@ Unauthenticated users may access only the deliberately published farm and badge-
 | Mobile application | React Native, Expo, TypeScript | Shared iOS/Android user interface and device integration. |
 | Navigation | Expo Router | Public and role-specific routes. Route guards improve UX but are not an authorization boundary. |
 | Client/backend integration | Supabase JavaScript client | Authentication, REST-style data access, database-function calls, and storage workflows over HTTPS. |
-| Authentication | Supabase Auth | Email/password identities, sessions, signed JWTs, and administrator-controlled invitations. |
+| Authentication | Supabase Auth | Email/password identities, sessions, signed JWTs, and administrator-issued invitations. |
 | Application data | Supabase-hosted PostgreSQL | Relational data, constraints, transactions, views, database functions, and row-level security (RLS). |
 | Evidence files | Private Supabase Storage buckets | Temporary upload staging and final evidence-file storage. |
 | Server-side file handling | Supabase Edge Function | Signed upload creation, file validation, final path assignment, and staging cleanup. |
@@ -79,8 +80,8 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 2. The client receives a session containing a signed JWT.
 3. The JWT identifies the user on subsequent API and storage requests.
 4. The application loads the matching `profiles` row and routes the user according to its server-controlled role.
-5. Public registration may create only `community_member` or `farm` profiles. Admin profiles require an administrator invitation.
-6. Farm onboarding creates the user's farm record and collects the applicable consent. The exact transaction boundary is defined in `api.md`.
+5. Public registration may create only `community_member` or `farm` profiles. Reviewer and administrator profiles require an administrator-issued invitation (see [`api.md`](./api.md) §3).
+6. A database trigger creates the user's profile and data-collection consent in the same transaction as the Auth user. A farm's record is created by the first step of the farm setup wizard and marked complete (`setup_at`) when setup finishes. See [`api.md`](./api.md) §6.1.
 
 ### 6.2 Evidence submission and review
 
@@ -89,7 +90,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 3. The upload service creates a signed URL in the private staging bucket under the authenticated profile's folder.
 4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
-6. An admin records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
+6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
 7. An approval and any resulting badge issuance occur in one transaction. The database prevents duplicate active badges for the same approved achievement.
 8. The audit system records the protected data changes.
 
@@ -104,7 +105,9 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 3. The member may withdraw while the applicable business rule permits it.
 4. The owning farm marks a signup complete or incomplete. An incomplete result requires a reason.
 5. Marking a signup complete and inserting its token transaction occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
-6. Token balances are calculated from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
+6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
+7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
+8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
 
 ## 7. Security and privacy architecture
 
@@ -141,8 +144,9 @@ The database, rather than the client, must enforce:
 - one profile per Supabase user;
 - one farm per farm profile;
 - one signup per community member and opportunity;
-- nonnegative opportunity token amounts;
+- nonnegative opportunity token amounts and positive product token values;
 - at most one initial token credit per signup;
+- token balances that never go negative, even under concurrent exchanges;
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
 - append-only token and audit records; and
@@ -172,6 +176,6 @@ Changes are not complete until they pass the checks appropriate to their layer:
 | Client services | Type checking and tests for request mapping, response mapping, and error handling. |
 | Database | Migration from a clean database; constraint, transaction, RLS, public-data exposure, and audit-trigger tests. |
 | Storage | Valid JPEG/PDF acceptance; oversize and invalid-content rejection; ownership tests; cleanup on failure. |
-| End-to-end | Evidence approval and badge verification; volunteer signup, completion, and exactly-once token credit. |
+| End-to-end | Evidence approval and badge verification; volunteer signup, completion, exactly-once token credit, and exchange of those tokens for the same farm's product. |
 
-Security tests must include attempts to access another farm's data, change one's own role, read private evidence anonymously, overfill an opportunity, and repeat a token-crediting request.
+Security tests must include attempts to access another farm's data, change one's own role, read private evidence anonymously, overfill an opportunity, repeat a token-crediting or exchange request, overspend a balance, and spend one farm's tokens on another farm's product.

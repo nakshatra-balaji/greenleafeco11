@@ -1,0 +1,52 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# generated native folders (rebuilt by Expo when needed)
+/ios
+/android
+
+# native signing keys and certificates
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.kotlin/
+*.orig.*
+
+# Metro bundler
+.metro-health-check*
+
+# logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# environment variables (secrets) — .env.example is still committed
+.env
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+
+# Expo template's example folder, if you ran the reset script
+app-example
+# Personal Claude Code settings (the shared .claude/settings.json is committed)
+.claude/settings.local.json
+
+# Test coverage reports
+coverage/
+
+# JetBrains IDEs
+.idea/
