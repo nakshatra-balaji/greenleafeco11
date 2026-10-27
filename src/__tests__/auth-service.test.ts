@@ -166,6 +166,56 @@ describe('authService', () => {
     });
   });
 
+  it('returns the current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).resolves.toBe(session);
+    expect(fake.auth.getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null when there is no current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).resolves.toBeNull();
+  });
+
+  it('maps failures while reading the current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockRejectedValue(new TypeError('Network request failed'));
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).rejects.toEqual({
+      code: 'UNAVAILABLE',
+      message: 'Unable to connect. Check your connection and try again.',
+      retryable: true,
+    });
+  });
+
+  it('maps an expired current session to authentication required', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: { code: 'session_expired', message: 'Session expired' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).rejects.toEqual({
+      code: 'AUTH_REQUIRED',
+      message: 'Please sign in to continue.',
+      retryable: false,
+    });
+  });
+
   it('checks whether an administrator exists', async () => {
     const fake = createFakeSupabaseClient();
     fake.rpc.mockResolvedValue({ data: true, error: null });
