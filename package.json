@@ -50,6 +50,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:db": "supabase test db",
+    "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:db"
   },
   "private": true,

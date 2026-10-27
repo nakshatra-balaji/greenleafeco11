@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In
 
-**Status:** In progress. Steps 1.1 and 1.2 are done. Branch: `auth-signup-login`.
+**Status:** In progress. The database steps (1.1–1.7) are done. Branch: `auth-signup-login`.
 
 ## Goal
 
