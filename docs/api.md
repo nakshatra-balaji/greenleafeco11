@@ -182,12 +182,12 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 **Profile creation at sign-up** is implemented as a database trigger on `auth.users` inserts, not as a client-callable function.
 
-- Input: the sign-up request's user metadata: `name`, `role`, and `consent_version`.
+- Input: the sign-up request's user metadata: `name`, `role`, and `consent_version`; or, for an invitee, `invitation_id`.
 - Allowed roles: `community_member` or `farm`, plus `admin` only while no administrator exists (first-run setup). The administrator check runs under a lock, so simultaneous sign-ups can't create two first administrators. Any other or missing role, a missing name, or a missing consent version fails the sign-up. The first administrator needs no consent version and records no consent, since administrators run the pilot rather than take part in it.
 - Creates the `profiles` row (its `id` is the new Auth user's `id`) and, except for the first administrator, a `data_collection_consent` record, in the same transaction as the Auth user. If either fails, the sign-up fails, so no login exists without a profile.
 - Reads the metadata only when the Auth user is created, so later edits to a user's own metadata cannot change their role.
 - Never accepts a caller-supplied profile ID.
-- Users created through an invitation receive their role from the invitation instead, and record no consent (reviewers and administrators run the pilot rather than take part in it). The workflow is in §6.10.
+- Users created through an invitation receive their role and name from the invitation instead, and record no consent (reviewers and administrators run the pilot rather than take part in it). The trigger uses the invitation only when the metadata's `invitation_id` matches a pending invitation for the same email. App users can't read invitations, so a public sign-up can't supply a matching id. (Supabase sets `auth.users.invited_at` only after the login is created, so the trigger can't rely on it.) The workflow is in §6.10.
 - **Administrator check:** a database function, callable by anyone, returns only whether an administrator exists, so the app knows whether to show first-run setup. It reveals nothing else and isn't relied on for security.
 - Supabase returns the trigger's error message to the client (code `P0001`), so those messages must stay free of internal details. The client still validates all inputs before calling sign-up and maps these errors to the application error model.
 
@@ -291,7 +291,7 @@ Request:
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
   - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
   - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
-- Calls Supabase's `auth.admin.generateLink` with type `invite` and a redirect to the app's accept-invitation screen. Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and returns the link without emailing it. The sign-up trigger creates the profile with the invitation's role and name, and no consent.
+- Calls Supabase's `auth.admin.generateLink` with type `invite`, a redirect to the app's accept-invitation screen, and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks. Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and returns the link without emailing it. The sign-up trigger creates the profile with the invitation's role and name, and no consent.
 - If Supabase can't create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
 - Returns `{ "invite_link": "…" }` to the sending administrator only, who passes it on. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
 - **Interim:** this is until an email provider is set up ([dependencies.md](dependencies.md)). Then the function switches to `auth.admin.inviteUserByEmail`, which creates the same link and emails it, and returns `{ "status": "sent" }` instead.

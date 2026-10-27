@@ -243,7 +243,7 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 ### invitations
 One administrator-issued invitation for a reviewer or administrator, one row per email address. It is the server-side record the role comes from ([api.md](api.md) §3 and §6.10).
 
-Invitations use Supabase's invitation links: creating one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment. The invitee then opens the link and sets a password. Until an email provider is set up ([dependencies.md](dependencies.md)), the link is shown to the sending administrator to pass on, rather than emailed by Supabase.
+Invitations use Supabase's invitation links: creating one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment, matching it by the invitation's `id`, which the Edge Function passes along. The invitee then opens the link and sets a password. Until an email provider is set up ([dependencies.md](dependencies.md)), the link is shown to the sending administrator to pass on, rather than emailed by Supabase.
 
 **Server-only:** Row Level Security is on with no policies, and app users have no privileges on the table. Only database functions and the invite Edge Function read or write it.
 
