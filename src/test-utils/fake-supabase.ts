@@ -22,6 +22,8 @@ export function createFakeSupabaseClient() {
   query.limit.mockReturnValue(query);
 
   const subscription = {
+    id: 'fake-auth-subscription',
+    callback: jest.fn(),
     unsubscribe: jest.fn(),
   };
 
