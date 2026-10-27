@@ -1,0 +1,74 @@
+import { mapError } from '@/services/errors';
+
+describe('mapError', () => {
+  it('maps invalid credentials to a validation error', () => {
+    const result = mapError({
+      code: 'invalid_credentials',
+      message: 'Invalid login credentials',
+      status: 400,
+    });
+
+    expect(result).toEqual({
+      code: 'VALIDATION_FAILED',
+      message: 'Incorrect email or password. Please try again.',
+      retryable: false,
+    });
+  });
+
+  it('maps PostgreSQL duplicate errors to conflict', () => {
+    const result = mapError({
+      code: '23505',
+      message: 'duplicate key value violates unique constraint profiles_pkey',
+    });
+
+    expect(result).toEqual({
+      code: 'CONFLICT',
+      message: 'An account or record with these details already exists.',
+      retryable: false,
+    });
+
+    // Confirm that internal database information is not exposed.
+    expect(result.message).not.toContain('profiles_pkey');
+    expect(result.message).not.toContain('duplicate key');
+  });
+
+  it('maps PostgreSQL permission errors to forbidden', () => {
+    const result = mapError({
+      code: '42501',
+      message: 'permission denied for table profiles',
+    });
+
+    expect(result).toEqual({
+      code: 'FORBIDDEN',
+      message: 'You do not have permission to perform this action.',
+      retryable: false,
+    });
+
+    expect(result.message).not.toContain('profiles');
+    expect(result.message).not.toContain('permission denied');
+  });
+
+  it('maps network TypeErrors to unavailable', () => {
+    const result = mapError(new TypeError('Network request failed'));
+
+    expect(result).toEqual({
+      code: 'UNAVAILABLE',
+      message: 'Unable to connect. Check your connection and try again.',
+      retryable: true,
+    });
+  });
+
+  it('maps an unknown error to a safe generic error', () => {
+    const result = mapError(
+      new Error('Internal server details that should not reach the user')
+    );
+
+    expect(result).toEqual({
+      code: 'UNKNOWN',
+      message: 'Something went wrong. Please try again.',
+      retryable: false,
+    });
+
+    expect(result.message).not.toContain('Internal server details');
+  });
+});
