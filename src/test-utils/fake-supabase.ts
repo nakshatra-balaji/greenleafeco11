@@ -1,3 +1,7 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { Database } from '@/types/database';
+
 export function createFakeSupabaseClient() {
   const query = {
     select: jest.fn(),
@@ -48,12 +52,13 @@ export function createFakeSupabaseClient() {
     invoke: jest.fn(),
   };
 
+  const from = jest.fn(() => query);
   const client = {
     auth,
     rpc,
     functions,
-    from: jest.fn(() => query),
-  };
+    from,
+  } as unknown as SupabaseClient<Database>;
 
   return {
     client,
@@ -61,6 +66,7 @@ export function createFakeSupabaseClient() {
     query,
     rpc,
     functions,
+    from,
     subscription,
   };
 }
