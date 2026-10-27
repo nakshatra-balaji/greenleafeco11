@@ -35,7 +35,7 @@ export type AuthChangeCallback = (event: AuthChangeEvent, session: Session | nul
 type AuthServiceClient = {
   auth: Pick<
     typeof supabase.auth,
-    'signUp' | 'signInWithPassword' | 'signOut' | 'onAuthStateChange'
+    'signUp' | 'signInWithPassword' | 'signOut' | 'getSession' | 'onAuthStateChange'
   >;
   rpc: typeof supabase.rpc;
 };
@@ -111,6 +111,16 @@ export function createAuthService(client: AuthServiceClient) {
     }
   }
 
+  async function getSession(): Promise<Session | null> {
+    const { data, error } = await callSupabase(() => client.auth.getSession());
+
+    if (error) {
+      throw mapError(error);
+    }
+
+    return data.session;
+  }
+
   function onAuthChange(callback: AuthChangeCallback): Subscription {
     return client.auth.onAuthStateChange(callback).data.subscription;
   }
@@ -133,6 +143,7 @@ export function createAuthService(client: AuthServiceClient) {
     signUp,
     signIn,
     signOut,
+    getSession,
     onAuthChange,
     adminExists,
   };
@@ -140,4 +151,5 @@ export function createAuthService(client: AuthServiceClient) {
 
 const defaultAuthService = createAuthService(supabase);
 
-export const { signUp, signIn, signOut, onAuthChange, adminExists } = defaultAuthService;
+export const { signUp, signIn, signOut, getSession, onAuthChange, adminExists } =
+  defaultAuthService;
