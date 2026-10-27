@@ -243,16 +243,16 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 ### invitations
 One administrator-issued invitation for a reviewer or administrator, one row per email address. It is the server-side record the role comes from ([api.md](api.md) §3 and §6.10).
 
-Invitations use Supabase's built-in invite: sending one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment. The invitee then opens the emailed link and sets a password.
+Invitations use Supabase's invitation links: creating one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment. The invitee then opens the link and sets a password. Until an email provider is set up ([dependencies.md](dependencies.md)), the link is shown to the sending administrator to pass on, rather than emailed by Supabase.
 
 **Server-only:** Row Level Security is on with no policies, and app users have no privileges on the table. Only database functions and the invite Edge Function read or write it.
 
 Derived status, not stored:
 - **Pending:** `accepted_at` is null and `expires_at` is in the future.
-- **Expired:** `accepted_at` is null and `expires_at` has passed. An expired invitation can be re-sent; the row is updated in place and the invitee's old, never-used login is deleted first.
+- **Expired:** `accepted_at` is null and `expires_at` has passed. An expired invitation can be re-sent: the row is updated in place, Supabase reuses the invitee's never-used login and issues a new link (the previous link stops working), and the profile's role and name are updated to match.
 - **Accepted:** `accepted_at` is set.
 
-An email with a pending or accepted invitation, or with any other existing account, can't be invited.
+An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|

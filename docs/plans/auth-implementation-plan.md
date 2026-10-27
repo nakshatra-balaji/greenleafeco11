@@ -15,10 +15,10 @@ The rules behind these are in [data-model.md](../data-model.md), [api.md](../api
 - A sign-up trigger creates each profile, plus a consent for farms and community members. A farm creates its `farms` row on the Contact step.
 - Deleting an account deletes its profile, consents, and farm.
 - One shared Home; admins also see an `Invite user` button there.
-- Invitations use Supabase's built-in invite and last 24 hours. An expired one can be re-sent.
+- Invitations use Supabase invitation links that last 24 hours; an expired one can be re-sent. Until an email provider is set up, the admin copies the link (`generateLink`) instead of Supabase emailing it ([dependencies.md](../dependencies.md)).
 - Consent version `2026-10-v1`. The disclosures link opens a placeholder screen for now.
 
-**Out of scope:** farm setup after the Contact step; password reset; real role home screens; audit logging; admins changing roles; listing or revoking invitations; an email provider for hosted environments.
+**Out of scope:** farm setup after the Contact step; password reset; real role home screens; audit logging; admins changing roles; listing or revoking invitations; an email provider (tracked in [dependencies.md](../dependencies.md)).
 
 ## Overview
 
@@ -83,7 +83,7 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
 **1.6 Invitations**
 - The server-only `invitations` table, `prepare_invitation()`, `complete_invitation()`, and `invitation_pending()` ([api.md §6.10–6.11](../api.md)).
 - The trigger takes an invitee's role and name from their pending invitation, with no consent.
-- In `config.toml`: `otp_expiry = 86400` (24-hour links), and the accept-invite address in `additional_redirect_urls`.
+- In `config.toml`: `otp_expiry = 86400` (24-hour links); the accept-invite address in `additional_redirect_urls` (otherwise Supabase silently redirects to the Site URL); and `site_url` set to the web dev server.
 - Tests: role and name come from the invitation; duplicates are rejected and expired invitations can be re-sent; app users can't touch the table.
 
 **1.7 Local development setup**
@@ -108,7 +108,7 @@ Code in `src/services/`, the only place that talks to Supabase. Each step is don
 - The `invite-user` Edge Function ([api.md §6.10](../api.md)).
 - `invitationService`: send an invitation, read the invitation link, accept it, and check whether one is pending.
 - Set up running and testing Edge Functions locally and in CI; none exists yet.
-- Done when an invitation sent as the seeded admin arrives in Mailpit.
+- Done when the seeded admin gets an invitation link that opens the accept screen.
 
 **2.6 Signed-in state.** A `useAuth()` hook exposing: the status (loading, signed out, signed in), session, and profile; whether a farm user has a farm; whether an admin exists; whether an invitation is still pending; and a "just signed up" flag. It stays loading until everything has loaded. Signing out clears private data.
 
@@ -164,7 +164,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 **4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link.
 
 **4.7 Invitation screens**
-- **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes.
+- **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes. For now, "Invite Sent!" shows the invitation link to copy (`TODO(design)`).
 - **Accept invitation** (Flow 4): an "invalid or expired link" state; otherwise locked name and email, a password field, and `ACTIVATE ACCOUNT`, which goes to Home.
 - Test both in the browser.
 
@@ -185,12 +185,13 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
   - Where sign-out should live (4.6).
   - Where the invitee's name is entered. We suggest the invite modal, because the profile is created when the invitation is sent (4.7).
   - Update the prototype: the farm register name field, and the 24-hour invitation text.
+  - Design how "Invite Sent!" shows the invitation link to copy, until invitations are emailed (4.7).
 - **Client:** the Pilot Program Disclosures text. When it arrives, replace the placeholder and change the consent version before real pilot sign-ups.
 
 ## Notes
 
 - The seed creates an admin, so Create Admin Account only appears after `npx supabase db reset --no-seed`.
-- Locally, Supabase emails land in Mailpit at http://127.0.0.1:54324. Test invitation links in the browser.
+- Test invitation links in the browser. Invitation links sign in whoever opens them: never log them. Once invitations are emailed, local emails land in Mailpit at http://127.0.0.1:54324.
 - Logins created without sign-up metadata fail, including Studio's "Add user".
 - React Native Testing Library 14's `render` is async: `await render(...)`.
 - The Figma prototype isn't accessible to Claude yet (it needs editor access), and `screens.md` isn't in the repo.

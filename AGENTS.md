@@ -14,6 +14,8 @@ solution; this file defines how to work on it.
 - [Security](docs/security.md): authentication, authorization, privacy, and file-handling
   requirements.
 - [ERD files](docs/ERD/): supporting visual references for the data model.
+- [Dependencies](docs/dependencies.md): outside services, their status, and interim
+  workarounds. Update it whenever work adds, changes, or replaces a service.
 
 The repository contains the Expo application foundation (`src/`), local Supabase
 configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,

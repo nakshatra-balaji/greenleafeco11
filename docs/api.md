@@ -278,7 +278,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 ### 6.10 Invite a reviewer or administrator
 
-**Proposed Edge Function:** `invite-user`. It's an Edge Function because Supabase's built-in invite needs the secret key, which never leaves the server. The invitation record is defined in the [data model](data-model.md#invitations).
+**Proposed Edge Function:** `invite-user`. It's an Edge Function because Supabase's admin invitation functions need the secret key, which never leaves the server. The invitation record is defined in the [data model](data-model.md#invitations).
 
 Request:
 
@@ -289,19 +289,19 @@ Request:
 - Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
 - Validates the email, a role of `reviewer` or `admin`, and a non-blank name.
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
-  - rejects the request with `CONFLICT` if the email already has an account (other than an expired, never-accepted invitation) or a pending invitation;
-  - otherwise creates the `invitations` row, or, for an expired one, updates it with the new role, name, sender, and an `expires_at` 24 hours from now.
-- For a re-sent invitation, deletes the invitee's old, never-used login first.
-- Calls Supabase's invite with a redirect to the app's accept-invitation screen. Supabase creates the `auth.users` row and emails the link; the sign-up trigger creates the profile with the invitation's role and name, and no consent.
-- If Supabase can't send the invitation, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
-- Returns `{ "status": "sent" }`. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
+  - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
+  - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
+- Calls Supabase's `auth.admin.generateLink` with type `invite` and a redirect to the app's accept-invitation screen. Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and returns the link without emailing it. The sign-up trigger creates the profile with the invitation's role and name, and no consent.
+- If Supabase can't create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
+- Returns `{ "invite_link": "…" }` to the sending administrator only, who passes it on. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
+- **Interim:** this is until an email provider is set up ([dependencies.md](dependencies.md)). Then the function switches to `auth.admin.inviteUserByEmail`, which creates the same link and emails it, and returns `{ "status": "sent" }` instead.
 
 ### 6.11 Accept an invitation
 
-The emailed link goes to Supabase, which checks it and then sends the browser to the app's accept-invitation screen either way:
+The invitation link goes to Supabase, which checks it and then sends the browser to the app's accept-invitation screen either way. Invitations can't use Supabase's PKCE sign-in flow, so the result arrives in the URL fragment (after `#`):
 
-- **Valid link:** the invitee arrives signed in, with the session in the URL. The app stores that session, shows the name and email from the profile and session (locked), and asks for a password.
-- **Expired, used, or invalid link:** the invitee arrives with an error in the URL (for example, `error_code=otp_expired`). The app shows an "invalid or expired link" state and tells them to ask an administrator for a new invitation.
+- **Valid link:** the invitee arrives signed in, with the session in the fragment (`access_token`, `refresh_token`, and `type=invite`). The app stores that session itself, since the Supabase client is set not to read sessions from URLs, shows the name and email from the profile and session (locked), and asks for a password.
+- **Expired, used, replaced, or invalid link:** the invitee arrives with an error in the fragment (for example, `error=access_denied&error_code=otp_expired`). The app treats any error as an invalid link and shows an "invalid or expired link" state and tells them to ask an administrator for a new invitation.
 
 Accepting then takes two calls:
 
@@ -310,7 +310,7 @@ Accepting then takes two calls:
 
 **Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
 
-The accept screen's address must be in Supabase's list of allowed redirect addresses. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
+The accept screen's address must be in Supabase's list of allowed redirect addresses; otherwise Supabase silently redirects to the Site URL instead. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
 
 ## 7. Evidence upload interface
 
