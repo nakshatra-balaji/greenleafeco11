@@ -117,7 +117,11 @@ Anonymous access must use purpose-built views or stable functions rather than di
 
 **Logical interface:** `public_farms`
 
-Returns only approved, listed farms. The final projection must be approved by the team and client. It may include:
+Returns only approved, listed farms. The project owner approved the following
+public fields on 2026-10-27: farm name, description, city, state, product names,
+categories and token values, and public badge information. Private farm records
+are readable only by the owner and administrators; reviewers use this public
+projection. The intended complete response is:
 
 ```json
 {
@@ -137,6 +141,12 @@ Returns only approved, listed farms. The final projection must be approved by th
 ```
 
 The public response must not expose `profile_id`, internal farm or badge IDs, private contact information, exact street address unless explicitly approved, evidence paths, or audit metadata. A stable public farm identifier or slug must be added to the data model before public farm detail links are implemented; the current model defines a public identifier only for badges.
+
+**GLE-44 implementation boundary:** The initial `public_farms` view contains
+`farm_name`, `description`, and `public_location` (city/state). Products and badges
+are not implemented yet because their enumerations and dependent schema are
+unresolved; the initial view omits these properties rather than returning invented
+empty results. The complete response above remains a follow-up requirement.
 
 ### 5.2 Public badge verification
 
