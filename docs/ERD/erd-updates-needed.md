@@ -1,6 +1,6 @@
 # ERD updates needed
 
-`erd 10-11.drawio` and its `.jpg` export predate the token changes made to the specifications on 2026-10-25. [data-model.md](../data-model.md) is the authoritative schema; update the `.drawio` to match it, then re-export the `.jpg`.
+`erd 10-11.drawio` and its `.jpg` export predate the token changes made to the specifications on 2026-10-25 and the invitations table added on 2026-10-27. [data-model.md](../data-model.md) is the authoritative schema; update the `.drawio` to match it, then re-export the `.jpg`.
 
 The diagram shows foreign keys as relationships rather than attributes, so the foreign-key columns below are listed as relationships to add.
 
@@ -31,6 +31,18 @@ Relationships:
 Optionally, add a note that each transaction is one kind: a credit uses Generates, an exchange uses the Products relationship, and a correction uses Corrects.
 
 No relationship is needed for the farm user who records an exchange or the administrator who makes a correction; the audit log records who made each change.
+
+## Invitations (2026-10-27)
+
+See [invitations](../data-model.md#invitations). The ERD has no Invitations entity yet.
+
+### New entity: Invitations
+Attributes: `id`, `email`, `role` (reviewer or admin), `name`, `expires_at`, `accepted_at`, `created_at`, `updated_at`.
+
+Relationships:
+- **New: Profiles to Invitations ("Sends")**, 1:M, optional on both sides. An administrator sends many invitations; an invitation's sender becomes empty if that administrator's account is deleted.
+
+No relationship is needed to the invitee: an invitation is matched to the invitee's login by email address.
 
 ## Other mismatches noticed
 

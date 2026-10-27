@@ -34,7 +34,7 @@ Green Leaf has four user roles:
 | Administrator | Manage program criteria, users, and account approvals; invite reviewers and administrators; issue and revoke badges; correct token transactions; and monitor program activity. |
 
 
-Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role.
+Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role; administrators may change other users' roles.
 
 ## 4. Technology stack
 

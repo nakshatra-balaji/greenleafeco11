@@ -22,7 +22,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **User:** Farm owner.
 1. Open the app. Land on **Landing**.
 2. Tap `I'm a Farm`. Go to **Register**.
-3. Enter email, password, confirm password. Check the consent box.
+3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field was added after the prototype, because every account needs a name; the prototype needs updating.)
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Products → Profile. Use `NEXT STEP →` and `Back`.
@@ -42,14 +42,14 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **Gaps:** the Community home. The welcome screen promises volunteer browsing, badge verification, and token tracking. Only verification is designed.
 
 ### Flow 3: Log in
-**User:** Farm or Community member.
+**User:** Any role. Reviewers and Admins use the same Login screen as Farms and Community members; their accounts are created only through an invitation (Flow 4) or first-run setup (Flow 5).
 1. **Landing** → `Log in`, or any "Log in" link.
 2. **Login:** email, password.
 3. Tap `LOG IN`.
 4. On failure: grey box "Incorrect email or password. Please try again." Stay on the screen.
-5. On success: go to the role's home (Farm dashboard, or Community home which is Not designed).
+5. On success: go to the role's home (Farm dashboard, Community home which is Not designed, Reviewer Queue, or Admin Dashboard).
 
-**Gaps:** Forgot password, loading, account lockout, where Reviewer and Admin log in.
+**Gaps:** Forgot password, loading, account lockout.
 
 ### Flow 4: Reviewer accepts an invitation
 **User:** Invited reviewer.
@@ -59,7 +59,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 4. Tap `ACTIVATE ACCOUNT`.
 5. Land on **Queue** (assumed).
 
-**Rule shown:** the link is unique and expires in 7 days.
+**Rule shown:** the link is unique and expires in 24 hours (changed from the 7 days shown in the prototype, to match Supabase's invitation links; the prototype's text needs updating).
 **Gaps:** expired or reused link, validation errors.
 
 ### Flow 5: First-run admin setup
@@ -171,6 +171,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 2. **Invite modal:** enter email. Pick Reviewer or Admin.
 3. Tap `SEND INVITE`.
 4. See "Invite Sent!". Tap `DONE`.
+   - **Interim:** until an email provider is set up, Supabase doesn't email the invitation. "Invite Sent!" instead shows the invitation link for the admin to copy and send privately. Not designed (`TODO(design)`).
 5. The user shows as Invited until they accept (row Not designed).
 
 **Rule shown:** only Reviewer and Admin roles can be invited.

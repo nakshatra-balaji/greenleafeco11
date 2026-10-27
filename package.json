@@ -50,13 +50,15 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:db": "supabase test db",
+    "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:db"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
-      "\\.css$": "<rootDir>/jest/style-stub.js"
+      "\\.css$": "<rootDir>/jest/style-stub.js",
+      "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest/async-storage-mock"
     }
   }
 }

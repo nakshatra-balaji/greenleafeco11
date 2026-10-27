@@ -1,6 +1,10 @@
-# First Implementation Task: Mobile Application Foundation
+# First Implementation Task: Mobile Application Foundation (Completed)
 
-**Status:** Implemented on the `initial_setup` branch; awaiting phone-launch and clean-checkout verification (see [Implementation notes](#implementation-notes)).
+> **✅ COMPLETED.** This task is finished. This document is kept as a historical record and is no longer being worked on. The work is on the `initial_setup` branch. Sign-up and sign-in continue in [auth-implementation-plan.md](auth-implementation-plan.md).
+>
+> Two verification items were still open at completion and are tracked separately: launching the app on a phone with Expo Go, and a clean-checkout setup by a teammate (see step 7 in [Implementation notes](#implementation-notes)).
+
+**Status:** Completed.
 
 ## Selected task and rationale
 
@@ -20,13 +24,13 @@ and ERD files. It has no application code, dependency configuration, or test too
 
 The plan follows these sources:
 
-- [Agent instructions](../AGENTS.md): development workflow and verification rules.
-- [Architecture](architecture.md): technology stack, presentation/service boundaries,
+- [Agent instructions](../../AGENTS.md): development workflow and verification rules.
+- [Architecture](../architecture.md): technology stack, presentation/service boundaries,
   and verification strategy.
-- [API specification](api.md): future typed service interfaces and backend integration.
-- [Data model](data-model.md): authoritative schema and storage definitions for later
+- [API specification](../api.md): future typed service interfaces and backend integration.
+- [Data model](../data-model.md): authoritative schema and storage definitions for later
   database work.
-- [Security](security.md): permissions, privacy, and credential-handling requirements.
+- [Security](../security.md): permissions, privacy, and credential-handling requirements.
 
 ## Scope
 
@@ -39,7 +43,7 @@ types, role-specific screens, GitHub Actions, and branch protection are follow-u
 tasks. This task satisfies part of the global infrastructure acceptance criteria,
 not the entire infrastructure milestone.
 
-## Proposed implementation steps
+## Implementation steps
 
 1. **Initialize the application.** Set up Expo, React Native, and TypeScript in the
    existing repository while preserving `AGENTS.md` and `docs/`. Verify compatible
@@ -78,11 +82,11 @@ not the entire infrastructure milestone.
 |---|---|
 | 1. Initialize the application | Expo SDK 57, React Native, and TypeScript (strict) at the repository root; lockfile committed. |
 | 2. Initial routing | Expo Router root layout (`src/app/_layout.tsx`, a stack) and a placeholder home route (`src/app/index.tsx`). Template demo screens, components, and images removed. |
-| 3. Application boundaries | Routes in `src/app/`, components in `src/components/`, typed services in `src/services/` (rules in [its README](../src/services/README.md)), and the single Supabase client in `src/lib/supabase.ts`. No services implemented yet. |
+| 3. Application boundaries | Routes in `src/app/`, components in `src/components/`, typed services in `src/services/` (rules in [its README](../../src/services/README.md)), and the single Supabase client in `src/lib/supabase.ts`. No services implemented yet. |
 | 4. Development configuration | TypeScript, ESLint (`eslint-config-expo`), and ignore rules for dependencies, generated files, and local environment files. |
 | 5. Basic verification | Jest (`jest-expo`) with a React Native Testing Library test confirming the home screen renders (`src/__tests__/home-screen.test.tsx`). Type checking runs separately via `npm run typecheck`. |
-| 6. Onboarding documentation | Root [README](../README.md) and [development environment setup](dev-env-setup.md). |
-| 7. Reproducibility | **Pending.** Phone launch and a clean-checkout setup by a teammate have not yet been verified. |
+| 6. Onboarding documentation | Root [README](../../README.md) and [development environment setup](../dev-env-setup.md). |
+| 7. Reproducibility | **Open at completion, tracked separately.** Phone launch and a clean-checkout setup by a teammate had not been verified. |
 
 **Added beyond the original scope:** the Supabase client and local Supabase configuration, a pgTAP database smoke test, and a GitHub Actions workflow running type checking, linting, app tests, and database tests on every pull request. These were listed as follow-up tasks but were needed to set up the development environment. Branch protection remains a follow-up.
 

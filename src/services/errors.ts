@@ -1,0 +1,156 @@
+export type AppErrorCode =
+    | 'AUTH_REQUIRED'
+    | 'FORBIDDEN'
+    | 'NOT_FOUND'
+    | 'VALIDATION_FAILED'
+    | 'CONFLICT'
+    | 'CAPACITY_REACHED'
+    | 'INVALID_STATE_TRANSITION'
+    | 'FILE_REJECTED'
+    | 'RATE_LIMITED'
+    | 'UNAVAILABLE'
+    | 'UNKNOWN';
+
+export interface AppError {
+    code: AppErrorCode;
+    message: string;
+    fieldErrors?: Record<string, string>;
+    retryable: boolean;
+}
+
+type ErrorDetails = {
+    code?: string;
+    message?: string;
+    name?: string;
+    status?: number;
+};
+
+function getErrorDetails(error: unknown): ErrorDetails {
+    if (typeof error !== 'object' || error === null) {
+        return {};
+    }
+
+    const value = error as Record<string, unknown>;
+
+    return {
+        code: typeof value.code === 'string' ? value.code : undefined,
+        message: typeof value.message === 'string' ? value.message : undefined,
+        name: typeof value.name === 'string' ? value.name : undefined,
+        status: typeof value.status === 'number' ? value.status : undefined,
+    };
+}
+
+function isNetworkError(details: ErrorDetails): boolean {
+    const message = details.message?.toLowerCase() ?? '';
+
+    return (
+        details.name === 'TypeError' ||
+        details.code === 'ECONNREFUSED' ||
+        details.code === 'ECONNRESET' ||
+        details.code === 'ETIMEDOUT' ||
+        message.includes('network request failed') ||
+        message.includes('failed to fetch') ||
+        message.includes('fetch failed')
+    );
+}
+
+export function mapError(error: unknown): AppError {
+    const details = getErrorDetails(error);
+
+    switch (details.code) {
+        case 'invalid_credentials':
+            return {
+                code: 'VALIDATION_FAILED',
+                message: 'Incorrect email or password. Please try again.',
+                retryable: false,
+            };
+
+        case 'email_exists':
+        case 'user_already_exists':
+        case 'conflict':
+        case '23505':
+            return {
+                code: 'CONFLICT',
+                message: 'An account or record with these details already exists.',
+                retryable: false,
+            };
+
+        case 'validation_failed':
+        case 'weak_password':
+        case 'email_address_invalid':
+        case '22023':
+            return {
+                code: 'VALIDATION_FAILED',
+                message: 'Please check the information you entered.',
+                retryable: false,
+            };
+
+        case 'session_not_found':
+        case 'session_expired':
+        case 'refresh_token_not_found':
+        case 'refresh_token_already_used':
+        case 'bad_jwt':
+        case 'no_authorization':
+            return {
+                code: 'AUTH_REQUIRED',
+                message: 'Please sign in to continue.',
+                retryable: false,
+            };
+
+        case 'not_admin':
+        case '42501':
+            return {
+                code: 'FORBIDDEN',
+                message: 'You do not have permission to perform this action.',
+                retryable: false,
+            };
+
+        case 'user_not_found':
+        case 'PGRST116':
+            return {
+                code: 'NOT_FOUND',
+                message: 'The requested record could not be found.',
+                retryable: false,
+            };
+
+        case 'over_request_rate_limit':
+        case 'over_email_send_rate_limit':
+        case 'over_sms_send_rate_limit':
+            return {
+                code: 'RATE_LIMITED',
+                message: 'Too many attempts. Please wait and try again.',
+                retryable: true,
+            };
+
+        case 'request_timeout':
+        case 'hook_timeout':
+        case 'hook_timeout_after_retry':
+            return {
+                code: 'UNAVAILABLE',
+                message: 'The service is temporarily unavailable. Please try again.',
+                retryable: true,
+            };
+    }
+
+    if (details.status === 429) {
+        return {
+            code: 'RATE_LIMITED',
+            message: 'Too many attempts. Please wait and try again.',
+            retryable: true,
+        };
+    }
+
+    if (isNetworkError(details) || (details.status !== undefined && details.status >= 500)) {
+        return {
+            code: 'UNAVAILABLE',
+            message: 'Unable to connect. Check your connection and try again.',
+            retryable: true,
+        };
+    }
+
+    return {
+        code: 'UNKNOWN',
+        message: 'Something went wrong. Please try again.',
+        retryable: false,
+    };
+}

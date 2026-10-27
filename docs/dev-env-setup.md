@@ -156,6 +156,7 @@ Starting work:
 After pulling changes:
 - If `package.json` changed: `npm install`
 - If anything in `supabase/migrations` or `supabase/seed.sql` changed: `npx supabase db reset`
+- If `supabase/config.toml` changed: `npx supabase stop`, then `npx supabase start`. Settings only apply on start.
 
 `db reset` deletes your local data and rebuilds the database from the migrations and seed file. That's normally what you want: everyone ends up with the same test data.
 
@@ -163,6 +164,22 @@ Finishing work:
 ```
 npx supabase stop
 ```
+
+---
+
+## Test accounts
+
+`db reset` loads these accounts from `supabase/seed.sql`. They're for your local database only. Every password is **`password123`**.
+
+| Email | Role | Notes |
+|---|---|---|
+| `admin@greenleaf.test` | Admin | Can send invitations |
+| `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation |
+| `member@greenleaf.test` | Community member | |
+| `farm@greenleaf.test` | Farm | Has a farm, "Fern Valley Farm" |
+| `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
+
+**First-run admin setup won't appear** after a normal `db reset`, because the seed creates an admin. To try it, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
 ---
 
@@ -185,7 +202,12 @@ All schema changes go through migration files in Git, never through a dashboard.
    npx supabase db reset
    ```
    If the reset succeeds, the migration will work for everyone.
-3. Commit it and open a pull request.
+3. Regenerate the TypeScript types for the database:
+   ```
+   npm run db:types
+   ```
+   This rewrites `src/types/database.ts` from your local database. Don't edit that file by hand.
+4. Commit the migration and `src/types/database.ts` together, and open a pull request.
 
 
 ## Testing

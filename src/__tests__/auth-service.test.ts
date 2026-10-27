@@ -1,0 +1,202 @@
+import type { Session, User } from '@supabase/supabase-js';
+
+import { createAuthService } from '@/services/auth-service';
+import { createFakeSupabaseClient } from '@/test-utils/fake-supabase';
+
+jest.mock('@/lib/supabase', () => ({
+  supabase: {},
+}));
+
+const user = { id: 'user-id' } as User;
+const session = { access_token: 'access-token', user } as Session;
+
+describe('authService', () => {
+  it('signs in with email and password and returns the account', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signInWithPassword.mockResolvedValue({
+      data: { user, session },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(
+      service.signIn({ email: 'person@example.com', password: 'password123' })
+    ).resolves.toEqual({ user, session });
+    expect(fake.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'person@example.com',
+      password: 'password123',
+    });
+  });
+
+  it('maps incorrect credentials during sign-in', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: {
+        code: 'invalid_credentials',
+        message: 'Invalid login credentials',
+      },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(
+      service.signIn({ email: 'person@example.com', password: 'wrong-password' })
+    ).rejects.toEqual({
+      code: 'VALIDATION_FAILED',
+      message: 'Incorrect email or password. Please try again.',
+      retryable: false,
+    });
+  });
+
+  it('maps network failures during sign-in', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signInWithPassword.mockRejectedValue(new TypeError('Network request failed'));
+    const service = createAuthService(fake.client);
+
+    await expect(
+      service.signIn({ email: 'person@example.com', password: 'password123' })
+    ).rejects.toEqual({
+      code: 'UNAVAILABLE',
+      message: 'Unable to connect. Check your connection and try again.',
+      retryable: true,
+    });
+  });
+
+  it('signs up a community member with consent metadata', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signUp.mockResolvedValue({
+      data: { user, session },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(
+      service.signUp({
+        email: 'person@example.com',
+        password: 'password123',
+        name: 'Pat Example',
+        role: 'community_member',
+        consentVersion: '2026-10-v1',
+      })
+    ).resolves.toEqual({ user, session });
+    expect(fake.auth.signUp).toHaveBeenCalledWith({
+      email: 'person@example.com',
+      password: 'password123',
+      options: {
+        data: {
+          name: 'Pat Example',
+          role: 'community_member',
+          consent_version: '2026-10-v1',
+        },
+      },
+    });
+  });
+
+  it('signs up the first administrator without consent metadata', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signUp.mockResolvedValue({
+      data: { user, session },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await service.signUp({
+      email: 'admin@example.com',
+      password: 'password123',
+      name: 'Admin Example',
+      role: 'admin',
+    });
+
+    expect(fake.auth.signUp).toHaveBeenCalledWith({
+      email: 'admin@example.com',
+      password: 'password123',
+      options: {
+        data: {
+          name: 'Admin Example',
+          role: 'admin',
+        },
+      },
+    });
+  });
+
+  it('maps a duplicate email during sign-up', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signUp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: {
+        code: 'email_exists',
+        message: 'A user with this email already exists',
+      },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(
+      service.signUp({
+        email: 'person@example.com',
+        password: 'password123',
+        name: 'Pat Example',
+        role: 'farm',
+        consentVersion: '2026-10-v1',
+      })
+    ).rejects.toMatchObject({
+      code: 'CONFLICT',
+      retryable: false,
+    });
+  });
+
+  it('signs out', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signOut.mockResolvedValue({ error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.signOut()).resolves.toBeUndefined();
+    expect(fake.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps sign-out failures', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.signOut.mockResolvedValue({
+      error: { code: 'session_not_found', message: 'Auth session missing' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.signOut()).rejects.toMatchObject({
+      code: 'AUTH_REQUIRED',
+      retryable: false,
+    });
+  });
+
+  it('checks whether an administrator exists', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: true, error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.adminExists()).resolves.toBe(true);
+    expect(fake.rpc).toHaveBeenCalledWith('admin_exists');
+  });
+
+  it('maps failures from the administrator check', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'permission denied' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.adminExists()).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      retryable: false,
+    });
+  });
+
+  it('subscribes to authentication changes', () => {
+    const fake = createFakeSupabaseClient();
+    const service = createAuthService(fake.client);
+    const callback = jest.fn();
+
+    const result = service.onAuthChange(callback);
+
+    expect(fake.auth.onAuthStateChange).toHaveBeenCalledWith(callback);
+    expect(result).toBe(fake.subscription);
+  });
+});

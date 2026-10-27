@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import type { Database } from '@/types/database';
+
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
@@ -22,7 +24,7 @@ const isServer = Platform.OS === 'web' && typeof window === 'undefined';
 // The single Supabase client for the whole app.
 // Import it with: import { supabase } from '@/lib/supabase';
 // Never create a second client.
-export const supabase = createClient(supabaseUrl, supabaseKey, {
+export const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
   auth: {
     storage: isServer ? undefined : AsyncStorage, // keeps users signed in between launches
     autoRefreshToken: !isServer,

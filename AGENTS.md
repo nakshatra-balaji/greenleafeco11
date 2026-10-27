@@ -14,6 +14,8 @@ solution; this file defines how to work on it.
 - [Security](docs/security.md): authentication, authorization, privacy, and file-handling
   requirements.
 - [ERD files](docs/ERD/): supporting visual references for the data model.
+- [Dependencies](docs/dependencies.md): outside services, their status, and interim
+  workarounds. Update it whenever work adds, changes, or replaces a service.
 
 The repository contains the Expo application foundation (`src/`), local Supabase
 configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,
@@ -79,9 +81,10 @@ components or commands exist.
   decision when behavior, permissions, schema, or public contracts would change.
 - Resolved: Green Leaf has four roles (`community_member`, `farm`, `reviewer`, `admin`),
   and reviewers and administrators join only through administrator-issued invitations
-  (see [API specification](docs/api.md) §3). Still needing alignment: the invitation
-  storage design and evidence-submission states. Check whether the documents have
-  resolved these before implementing the affected workflows.
+  (see [API specification](docs/api.md) §3). Invitations use Supabase's built-in invite
+  with a server-only `invitations` record ([data model](docs/data-model.md), API §6.10
+  and §6.11). Still needing alignment: evidence-submission states. Check whether the
+  documents have resolved this before implementing the affected workflows.
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions
   and state any meaningful assumption.
