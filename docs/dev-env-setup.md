@@ -220,6 +220,12 @@ All schema changes go through migration files in Git, never through a dashboard.
 | `npm run test:db` | Database tests (pgTAP). Needs Supabase running |
 | `npm run verify` | All four, in order |
 
+Edge Function logic is covered by Jest alongside the app tests. To run the
+`invite-user` function locally for a manual request, start Supabase and then run
+`npx supabase functions serve invite-user` in a second terminal. The local
+Supabase URL and keys are supplied to the function automatically; never put a
+secret key in the app's `.env.local` file.
+
 App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset, and render components with React Native Testing Library. See `home-screen.test.tsx` for an example. Note that `render` is async in this version, so use `await render(...)`.
 
 Database tests live in `supabase/tests/database/` and end in `.test.sql`. They're written in pgTAP and run against your local database. Each test file:
