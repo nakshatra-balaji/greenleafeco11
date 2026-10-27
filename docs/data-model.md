@@ -23,7 +23,7 @@ One row per user profile. Created by a database trigger when the Auth user is cr
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (name is not blank)
+**Constraints:** check (name is not blank). A trigger stops the last `admin` profile from being deleted or demoted, so first-run setup can't reopen ([security.md](security.md)).
 
 ### consents
 One data collection consent given by a profile, with its grant and revoke dates.

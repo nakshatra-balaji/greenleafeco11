@@ -1,9 +1,10 @@
 -- Sign-up trigger: creating an Auth user creates its profile and consent,
 -- and invalid sign-up metadata fails the whole sign-up (docs/api.md §6.1).
 -- Inserting into auth.users here fires the trigger the same way Supabase Auth does.
+-- Admin sign-ups are covered in first_admin.test.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(15);
 
 select has_trigger('auth', 'users', 'on_auth_user_created', 'sign-up trigger exists on auth.users');
 
@@ -52,11 +53,6 @@ select throws_ok(
   $$insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000011', 'x1@example.com',
     '{"name": "X", "role": "reviewer", "consent_version": "v1"}')$$,
   'P0001', 'Sign-up role must be farm or community_member', 'reviewer role is rejected'
-);
-select throws_ok(
-  $$insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000012', 'x2@example.com',
-    '{"name": "X", "role": "admin", "consent_version": "v1"}')$$,
-  'P0001', 'Sign-up role must be farm or community_member', 'admin role is rejected'
 );
 select throws_ok(
   $$insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000013', 'x3@example.com',
