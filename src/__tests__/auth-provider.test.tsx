@@ -110,6 +110,48 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('farm')).toHaveTextContent('none');
   });
 
+  it('signs out a saved session whose profile no longer exists', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+    services.adminExists.mockResolvedValue(false);
+    services.getCurrentProfile.mockRejectedValue({
+      code: 'NOT_FOUND',
+      message: 'Your profile could not be found.',
+      retryable: false,
+    });
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(services.signOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('error')).toHaveTextContent('none');
+    expect(screen.getByTestId('admin-exists')).toHaveTextContent('false');
+  });
+
+  it('keeps other profile errors on the loading screen to retry', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+    services.getCurrentProfile.mockRejectedValue({
+      code: 'UNAVAILABLE',
+      message: 'Unable to connect. Check your connection and try again.',
+      retryable: true,
+    });
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('error')).toHaveTextContent('UNAVAILABLE'));
+    expect(screen.getByTestId('status')).toHaveTextContent('loading');
+    expect(services.signOut).not.toHaveBeenCalled();
+  });
+
   it('stops waiting and reports the server as unavailable when loading takes too long', async () => {
     jest.useFakeTimers();
     try {
