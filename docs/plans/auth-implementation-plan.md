@@ -157,7 +157,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 - Welcome screens: the farm one goes to the Contact step, the community one to Home.
 - A placeholder Pilot Program Disclosures screen for the consent link.
 
-**4.4 Home.** Placeholder text plus "Signed in as {name} ({role})", sign-out, and the admin-only `Invite user` button.
+**4.4 Home (GLE-103).** Implemented at `/home` and temporarily at `/`: placeholder text plus "Signed in as {name} ({role})", sign-out, and the admin-only `Invite user` button. Invitations are disabled until GLE-106 provides the destination. A local `useHomeAccount()` bridge loads the profile through services, handles restored/absent sessions, clears profile data on sign-out, and provides loading and retry states. Replace the bridge with shared signed-in state (2.6) when available; onboarding and invitation routing guards (3.2) remain pending. Screen tests cover roles, sign-out success/failure, profile retry, and stale responses. Device/browser verification with a real session remains pending.
 
 **4.5 Create Admin Account.** Flow 5: name, email, password, confirm password, and the locked Administrator chip. No consent. If someone else became admin first, show the error and return to Landing.
 
