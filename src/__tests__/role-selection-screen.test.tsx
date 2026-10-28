@@ -12,12 +12,13 @@ jest.mock('@/services/auth-service', () => ({
 const mockAdminExists = jest.mocked(adminExists);
 const LoginStub = () => <Text>Login stub</Text>;
 const RegisterStub = () => <Text>Register stub</Text>;
+const CreateAdminStub = () => <Text>Create admin stub</Text>;
 
 // With RNTL 14, render is async: renderRouter returns its promise with the router
 // helpers attached, so await it before querying `screen`.
 async function renderRoleSelection() {
   const router = renderRouter(
-    { 'role-selection': RoleSelectionScreen, login: LoginStub, register: RegisterStub },
+    { 'role-selection': RoleSelectionScreen, login: LoginStub, register: RegisterStub, 'create-admin': CreateAdminStub },
     { initialUrl: '/role-selection' },
   );
   await router;
@@ -45,6 +46,17 @@ describe('RoleSelectionScreen', () => {
     await renderRoleSelection();
 
     expect(await screen.findByRole('button', { name: "I'm an Administrator" })).toBeOnTheScreen();
+  });
+
+  it('opens first-run setup from the administrator card', async () => {
+    mockAdminExists.mockResolvedValue(false);
+    const { router } = await renderRoleSelection();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByRole('button', { name: "I'm an Administrator" }));
+
+    expect(await screen.findByText('Create admin stub')).toBeOnTheScreen();
+    expect(router.getPathname()).toBe('/create-admin');
   });
 
   it('keeps the administrator card hidden when the admin check fails', async () => {

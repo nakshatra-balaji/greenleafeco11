@@ -24,6 +24,8 @@ const palette = {
   successTint: '#F0FAF0', // TODO(design): tints are provisional in ui-spec
   formInputBackground: '#F9FAF9',
   success: '#6FD44D', // TODO(design): ui-spec color.success is TBD; value from the prototype
+  chipBackground: '#F5F5F5',
+  cardBorder: '#E5E7EB',
 } as const;
 
 export const Colors = {
@@ -49,6 +51,8 @@ export const Colors = {
     successTint: palette.successTint,
     formInputBackground: palette.formInputBackground,
     success: palette.success,
+    chipBackground: palette.chipBackground,
+    cardBorder: palette.cardBorder,
   },
   dark: {
     text: palette.white,
@@ -72,6 +76,8 @@ export const Colors = {
     successTint: palette.successTint,
     formInputBackground: palette.formInputBackground,
     success: palette.success,
+    chipBackground: palette.chipBackground,
+    cardBorder: palette.cardBorder,
   },
 } as const;
 
@@ -121,6 +127,8 @@ export const Radii = {
   logoHero: 14,
   callout: 8,
   pill: 20,
+  panel: 16,
+  round: 100,
 } as const;
 
 export const Sizes = {

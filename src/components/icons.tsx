@@ -195,6 +195,40 @@ const navigationXml = `<svg preserveAspectRatio="none" overflow="visible" style=
 </g>
 </svg>`;
 
+const lockChipXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="lock" clip-path="url(#clip0_0_6)">
+<path id="Vector" d="M4.08333 6.41662V4.0831C4.08333 3.30949 4.39062 2.56757 4.93761 2.02054C5.48459 1.47352 6.22645 1.1662 7 1.1662C7.77355 1.1662 8.51541 1.47352 9.06239 2.02054C9.60938 2.56757 9.91667 3.30949 9.91667 4.0831V6.41662M4.08333 6.41662H2.91667C2.27233 6.41662 1.75 6.939 1.75 7.58338V11.667C1.75 12.3114 2.27233 12.8338 2.91667 12.8338H11.0833C11.7277 12.8338 12.25 12.3114 12.25 11.667V7.58338C12.25 6.939 11.7277 6.41662 11.0833 6.41662H9.91667M4.08333 6.41662H9.91667" stroke-width="2" stroke-linecap="round" stroke="#4F4F4F"/>
+</g>
+<defs>
+<clipPath id="clip0_0_6">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const lockFieldXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="lock" clip-path="url(#clip0_0_10)">
+<path id="Vector" d="M4.08333 6.41662V4.0831C4.08333 3.30949 4.39062 2.56757 4.93761 2.02054C5.48459 1.47352 6.22645 1.1662 7 1.1662C7.77355 1.1662 8.51541 1.47352 9.06239 2.02054C9.60938 2.56757 9.91667 3.30949 9.91667 4.0831V6.41662M4.08333 6.41662H2.91667C2.27233 6.41662 1.75 6.939 1.75 7.58338V11.667C1.75 12.3114 2.27233 12.8338 2.91667 12.8338H11.0833C11.7277 12.8338 12.25 12.3114 12.25 11.667V7.58338C12.25 6.939 11.7277 6.41662 11.0833 6.41662H9.91667M4.08333 6.41662H9.91667" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+<defs>
+<clipPath id="clip0_0_10">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const userLockedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user">
+<path id="Vector" d="M15.834 17.5V15.8333C15.834 14.9493 15.4828 14.1014 14.8576 13.4763C14.2324 12.8512 13.3844 12.5 12.5003 12.5H7.49971C6.61556 12.5 5.76761 12.8512 5.14242 13.4763C4.51723 14.1014 4.166 14.9493 4.166 15.8333V17.5M13.3337 5.83333C13.3337 7.67428 11.8412 9.16667 10 9.16667C8.15884 9.16667 6.66629 7.67428 6.66629 5.83333C6.66629 3.99238 8.15884 2.5 10 2.5C11.8412 2.5 13.3337 3.99238 13.3337 5.83333Z" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const mailLockedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M18.334 5.83375L10.8409 10.6058C10.5866 10.7534 10.2978 10.8312 10.0038 10.8312C9.7097 10.8312 9.42088 10.7534 9.1666 10.6058L1.666 5.83375M18.334 5.83375V5.0005C18.334 4.08012 17.5877 3.334 16.6672 3.334H3.3328C2.41225 3.334 1.666 4.08012 1.666 5.0005V5.83375M18.334 5.83375V14.9995C18.334 15.9199 17.5877 16.666 16.6672 16.666H3.3328C2.41225 16.666 1.666 15.9199 1.666 14.9995V5.83375" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
 export function SproutIcon() {
   return <SvgXml xml={sproutXml} />;
 }
@@ -301,4 +335,20 @@ export function CheckCircleFilledIcon() {
 
 export function NavigationIcon() {
   return <SvgXml xml={navigationXml} />;
+}
+
+export function LockChipIcon() {
+  return <SvgXml xml={lockChipXml} />;
+}
+
+export function LockFieldIcon() {
+  return <SvgXml xml={lockFieldXml} />;
+}
+
+export function UserLockedIcon() {
+  return <SvgXml xml={userLockedXml} />;
+}
+
+export function MailLockedIcon() {
+  return <SvgXml xml={mailLockedXml} />;
 }

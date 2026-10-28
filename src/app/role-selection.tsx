@@ -125,7 +125,11 @@ export default function RoleSelectionScreen() {
             </View>
             <View style={styles.cardRow}>
               {showAdminCard ? (
-                <RoleCard label="I'm an Administrator" icon={<UserAdminIcon />} />
+                <RoleCard
+                  label="I'm an Administrator"
+                  icon={<UserAdminIcon />}
+                  onPress={() => router.push('/create-admin')}
+                />
               ) : null}
               {/* TODO: inert until the invitation backend exists; reviewers join only by invitation. */}
               <RoleCard disabled label="I'm a Reviewer" icon={<UserReviewerIcon />} />
@@ -215,6 +219,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: Sizes.roleCardHeight,
     padding: Spacing.stack,
+    // Leaves room for "Administrator" on one line at phone width, as in the prototype.
+    paddingRight: Spacing.three,
     borderWidth: 1,
     borderRadius: Radii.card,
   },
@@ -224,6 +230,7 @@ const styles = StyleSheet.create({
     flexBasis: 0,
     minWidth: 0,
     padding: Spacing.stack,
+    paddingRight: Spacing.three,
     borderWidth: 1,
     borderColor: 'transparent',
   },
