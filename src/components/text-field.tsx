@@ -4,14 +4,17 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'rea
 import {
   AlertTriangleSmallIcon,
   CheckCircleIcon,
+  LockFieldIcon,
   MailErrorIcon,
   MailFormIcon,
   MailIcon,
+  MailLockedIcon,
   MailSuccessIcon,
   UserIcon,
   UserKeyErrorIcon,
   UserKeyFormIcon,
   UserKeyIcon,
+  UserLockedIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
@@ -22,7 +25,8 @@ type FieldIcon = 'mail' | 'user-key' | 'user';
 /**
  * Validated (form) fields use the register screens' look: 20px icons, a check
  * on valid non-password fields, and a red label, border, and message on error.
- * Fields without `validation` keep the login look.
+ * Fields without `validation` keep the login look. `locked` fields (prefilled
+ * from an invitation) are read-only, muted, and show a lock.
  */
 export type FieldValidation = {
   status: 'none' | 'success' | 'error';
@@ -38,6 +42,8 @@ type TextFieldProps = {
   icon: FieldIcon;
   error?: boolean;
   validation?: FieldValidation;
+  locked?: boolean;
+  helperText?: string;
   secureTextEntry?: boolean;
   showPasswordToggle?: boolean;
   autoComplete?: TextInputProps['autoComplete'];
@@ -47,7 +53,22 @@ type TextFieldProps = {
   editable?: boolean;
 };
 
-function renderIcon(icon: FieldIcon, validation: FieldValidation | undefined): ReactNode {
+function renderIcon(
+  icon: FieldIcon,
+  validation: FieldValidation | undefined,
+  locked: boolean,
+): ReactNode {
+  if (locked) {
+    switch (icon) {
+      case 'mail':
+        return <MailLockedIcon />;
+      case 'user':
+        return <UserLockedIcon />;
+      case 'user-key':
+        return <UserKeyFormIcon />;
+    }
+  }
+
   if (!validation) {
     return icon === 'mail' ? <MailIcon /> : <UserKeyIcon />;
   }
@@ -77,6 +98,8 @@ export function TextField({
   icon,
   error = false,
   validation,
+  locked = false,
+  helperText,
   secureTextEntry = false,
   showPasswordToggle = false,
   autoComplete,
@@ -97,7 +120,10 @@ export function TextField({
   let borderColor: string;
   let backgroundColor: string;
 
-  if (validation) {
+  if (locked) {
+    borderColor = theme.gray4;
+    backgroundColor = theme.formInputBackground;
+  } else if (validation) {
     borderColor = isError ? theme.danger : isSuccess || focused ? theme.primary : theme.gray4;
     backgroundColor = isError
       ? theme.dangerTint
@@ -110,7 +136,9 @@ export function TextField({
     backgroundColor = theme.inputBackground;
   }
 
-  const labelColor = validation ? (isError ? theme.danger : theme.gray1) : theme.gray2;
+  const formLook = validation !== undefined || locked;
+  const labelColor = formLook ? (isError ? theme.danger : theme.gray1) : theme.gray2;
+  const canEdit = editable && !locked;
 
   return (
     <View style={styles.field}>
@@ -120,28 +148,28 @@ export function TextField({
       <View
         style={[
           styles.inputRow,
-          validation ? styles.formInputRow : styles.loginInputRow,
+          locked ? styles.lockedInputRow : validation ? styles.formInputRow : styles.loginInputRow,
           { backgroundColor, borderColor },
         ]}
       >
         <View
-          style={validation ? undefined : styles.icon}
+          style={formLook ? undefined : styles.icon}
           accessible={false}
           importantForAccessibility="no"
           accessibilityElementsHidden
         >
-          {renderIcon(icon, validation)}
+          {renderIcon(icon, validation, locked)}
         </View>
         <TextInput
           nativeID={inputId}
           accessibilityLabel={label}
           accessibilityHint={errorMessage}
-          accessibilityState={{ disabled: !editable }}
+          accessibilityState={{ disabled: !canEdit }}
           aria-invalid={isError}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
           autoCorrect={false}
-          editable={editable}
+          editable={canEdit}
           keyboardType={keyboardType}
           onBlur={() => {
             setFocused(false);
@@ -152,11 +180,15 @@ export function TextField({
           placeholder={placeholder}
           placeholderTextColor={theme.gray3}
           secureTextEntry={hidePassword}
-          style={[styles.input, { color: theme.gray1 }]}
+          style={[styles.input, { color: locked ? theme.gray3 : theme.gray1 }]}
           textContentType={textContentType}
           value={value}
         />
-        {showPasswordToggle ? (
+        {locked ? (
+          <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+            <LockFieldIcon />
+          </View>
+        ) : showPasswordToggle ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={hidePassword ? 'Show password' : 'Hide password'}
@@ -173,6 +205,9 @@ export function TextField({
           </View>
         ) : null}
       </View>
+      {helperText && !errorMessage ? (
+        <ThemedText style={[styles.helperText, { color: theme.gray3 }]}>{helperText}</ThemedText>
+      ) : null}
       {errorMessage ? (
         <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message}>
           <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
@@ -211,6 +246,10 @@ const styles = StyleSheet.create({
     gap: Spacing.inputPadding,
     borderRadius: Radii.field,
   },
+  lockedInputRow: {
+    gap: Spacing.inputPadding,
+    borderRadius: Radii.control,
+  },
   icon: {
     width: Sizes.fieldIcon,
     height: Sizes.fieldIcon,
@@ -224,6 +263,9 @@ const styles = StyleSheet.create({
   },
   toggle: {
     ...Typography.bodySmallBold,
+  },
+  helperText: {
+    ...Typography.bodySmall,
   },
   message: {
     flexDirection: 'row',
