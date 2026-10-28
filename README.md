@@ -51,6 +51,7 @@ CI runs the same checks on every pull request (`.github/workflows/ci.yml`).
 ## Documentation
 
 - [Development environment setup](docs/dev-env-setup.md)
+- [Codebase guide](docs/codebase-guide.md): where things are, running the app, and what the tests check
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data-model.md)
 - [API specification](docs/api.md)

@@ -1,0 +1,89 @@
+# Codebase Guide
+
+How the code is organized, how to run it, and what the tests check. First-time setup (Node, Docker, Expo Go, `.env.local`) is in [dev-env-setup.md](dev-env-setup.md).
+
+---
+
+## Where things are
+
+| Path | What's there |
+|---|---|
+| `src/app/` | **Screens.** Each file is a route (Expo Router). The `_layout.tsx` files hold the routing rules. |
+| `src/app/(public)/` | Signed-out screens: Landing (`index`), Login, Register, Disclosures, Create Admin, Accept Invitation |
+| `src/app/(farm-setup)/` | Farm Welcome and the Contact step |
+| `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User. |
+| `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
+| `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
+| `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
+| `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
+| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, and invitations, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)) |
+| `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
+| `src/constants/` | Theme (colors, type, spacing) and the consent text and version |
+| `src/utils/` | Form validation |
+| `src/lib/supabase.ts` | The single Supabase client, used only by services |
+| `src/types/database.ts` | Generated from the database by `npm run db:types`. Don't edit by hand. |
+| `src/__tests__/`, `src/test-utils/` | App tests and the fake Supabase client they use |
+| `supabase/migrations/` | The database, built in order: tables, access rules, sign-up trigger, first-admin rule, invitations |
+| `supabase/functions/invite-user/` | Edge Function that creates invitation links. It uses the secret key, so it runs only on the server. |
+| `supabase/seed.sql` | Test accounts ([dev-env-setup.md](dev-env-setup.md#test-accounts)) |
+| `supabase/tests/database/` | Database tests |
+
+**How the pieces connect:** screens call services; services call Supabase; database rules (row-level security, column permissions, and triggers) decide what's allowed. Screens don't navigate after sign-in or sign-up. They update the signed-in state, and the routing rules move the person to the right screen.
+
+---
+
+## Running it
+
+1. Start Docker Desktop, then `npx supabase start`. Studio, the database dashboard, is at http://127.0.0.1:54323.
+2. Check that `.env.local` uses your computer's **current** IP address (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS). If the IP is stale, the app shows "Unable to connect" after 15 seconds.
+3. `npx expo start --clear`, then press `w` for the browser or scan the QR code with Expo Go.
+4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. To accept, open the copied link in a private window.
+
+**Resetting data:**
+- `npx supabase db reset` rebuilds the database with the test accounts.
+- `npx supabase db reset --no-seed` starts with no accounts, which is how to test first-admin setup.
+
+**After pulling:** run `npm install`. If anything in `supabase/` changed, run `npx supabase db reset`. If `supabase/config.toml` changed, run `npx supabase stop`, then `npx supabase start`.
+
+---
+
+## Running tests
+
+| Command | Runs |
+|---|---|
+| `npm run verify` | Everything below, in order. Run it before pushing; CI runs the same checks on every pull request. |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
+| `npm test` | App tests (Jest). No Supabase needed. |
+| `npm run test:db` | Database tests (pgTAP). Needs Supabase running. |
+
+Run one app test file with `npx jest src/__tests__/register-screen.test.tsx`.
+
+---
+
+## What the tests check
+
+### Database tests (`supabase/tests/database/`)
+
+These run against your local database inside a transaction that is rolled back, so they never change your data.
+
+| File | Checks |
+|---|---|
+| `signup_trigger` | Sign-up creates the profile and consent. Invalid sign-ups (missing name, or a reviewer or admin role) create nothing. |
+| `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
+| `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
+| `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
+| `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
+| `smoke` | The test setup works. |
+
+### App tests (`src/__tests__/` and `supabase/functions/invite-user/`)
+
+These use a fake Supabase client or a fake signed-in state, so they need no database.
+
+| Area | Files | Checks |
+|---|---|---|
+| Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors |
+| Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
+| Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
+| Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
+| Edge Function | `handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
