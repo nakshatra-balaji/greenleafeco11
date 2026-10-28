@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { openedRoute, openedUrl, useReturnToOpenedRoute } from '@/hooks/use-opened-route';
+import { getOpenedUrl, openedRoute, useReturnToOpenedRoute } from '@/hooks/use-opened-route';
 
 const mockReplace = jest.fn();
 
@@ -45,6 +45,6 @@ describe('useReturnToOpenedRoute', () => {
     await rerender({ loading: false });
     expect(mockReplace).toHaveBeenCalledTimes(1);
 
-    expect(openedUrl).toBe('http://localhost:8081/accept-invite#access_token=abc&type=invite');
+    expect(getOpenedUrl()).toBe('http://localhost:8081/accept-invite#access_token=abc&type=invite');
   });
 });

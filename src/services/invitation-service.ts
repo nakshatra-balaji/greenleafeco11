@@ -15,10 +15,6 @@ export interface InvitationCredentials {
   refreshToken: string;
 }
 
-export interface AcceptInvitationInput extends InvitationCredentials {
-  password: string;
-}
-
 type InvitationServiceClient = {
   auth: Pick<typeof supabase.auth, 'setSession' | 'updateUser'>;
   functions: Pick<typeof supabase.functions, 'invoke'>;
@@ -127,13 +123,15 @@ export function createInvitationService(client: InvitationServiceClient) {
     }
   }
 
-  async function acceptInvitation(input: AcceptInvitationInput): Promise<void> {
+  // Signs the invitee in with the session from their invitation link, so the
+  // accept screen can show their name and email before they set a password.
+  async function openInvitation(credentials: InvitationCredentials): Promise<void> {
     let sessionResult;
 
     try {
       sessionResult = await client.auth.setSession({
-        access_token: input.accessToken,
-        refresh_token: input.refreshToken,
+        access_token: credentials.accessToken,
+        refresh_token: credentials.refreshToken,
       });
     } catch (error) {
       throw mapError(error);
@@ -142,11 +140,15 @@ export function createInvitationService(client: InvitationServiceClient) {
     if (sessionResult.error) {
       throw mapError(sessionResult.error);
     }
+  }
 
+  // Sets the signed-in invitee's password, then marks their invitation
+  // accepted. The invitation is completed only once the password is set.
+  async function finishInvitation(password: string): Promise<void> {
     let passwordResult;
 
     try {
-      passwordResult = await client.auth.updateUser({ password: input.password });
+      passwordResult = await client.auth.updateUser({ password });
     } catch (error) {
       throw mapError(error);
     }
@@ -191,12 +193,19 @@ export function createInvitationService(client: InvitationServiceClient) {
   return {
     sendInvitation,
     readInvitationLink,
-    acceptInvitation,
+    openInvitation,
+    finishInvitation,
     invitationPending,
   };
 }
 
 const defaultInvitationService = createInvitationService(supabase);
 
-export const { sendInvitation, readInvitationLink, acceptInvitation, invitationPending } =
+export const {
+  sendInvitation,
+  readInvitationLink,
+  openInvitation,
+  finishInvitation,
+  invitationPending,
+} =
   defaultInvitationService;

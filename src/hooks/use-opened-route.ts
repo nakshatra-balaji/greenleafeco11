@@ -10,13 +10,17 @@ import { useEffect, useRef } from 'react';
  * /accept-invite#access_token=…. The accept screen can read the link's
  * fragment from here.
  */
-export const openedUrl: string | null = (() => {
+const openedUrl: string | null = (() => {
   try {
     return Linking.getLinkingURL() || null;
   } catch {
     return null;
   }
 })();
+
+export function getOpenedUrl(): string | null {
+  return openedUrl;
+}
 
 // The screen within the app the opened address points to, if it isn't the start.
 // Handles web addresses, Expo Go's exp://host/--/path, and app-scheme links

@@ -19,15 +19,25 @@ export type AccountField = keyof AccountFields;
 
 export type AccountFieldErrors = Partial<Record<AccountField, string>>;
 
+export function nameError(name: string): string | undefined {
+  return name.trim().length < MIN_NAME_LENGTH ? 'Name must be at least 2 characters' : undefined;
+}
+
+export function emailError(email: string): string | undefined {
+  return EMAIL_PATTERN.test(email.trim()) ? undefined : 'Please enter a valid email address';
+}
+
 export function validateAccountFields(fields: AccountFields): AccountFieldErrors {
   const errors: AccountFieldErrors = {};
+  const name = nameError(fields.name);
+  const email = emailError(fields.email);
 
-  if (fields.name.trim().length < MIN_NAME_LENGTH) {
-    errors.name = 'Name must be at least 2 characters';
+  if (name) {
+    errors.name = name;
   }
 
-  if (!EMAIL_PATTERN.test(fields.email.trim())) {
-    errors.email = 'Please enter a valid email address';
+  if (email) {
+    errors.email = email;
   }
 
   if (fields.password.length < MIN_PASSWORD_LENGTH) {
