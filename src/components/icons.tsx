@@ -1,0 +1,354 @@
+import { SvgXml } from 'react-native-svg';
+
+const sproutXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="sprout">
+<path id="Vector" d="M11.6665 7.94667V7.94657M11.6665 7.94657V5.83333C11.6665 4.94928 12.0177 4.10143 12.6427 3.47631C13.2678 2.85119 14.1155 2.5 14.9995 2.5H16.2494C16.3599 2.5 16.4658 2.5439 16.544 2.62204C16.6221 2.70018 16.666 2.80616 16.666 2.91667V4.16667C16.666 5.05072 16.3148 5.89857 15.6898 6.52369C15.0647 7.14881 14.217 7.5 13.333 7.5C12.7429 7.5 12.1689 7.65652 11.6665 7.94657ZM11.6665 7.94657C11.4164 8.09099 11.184 8.26852 10.9762 8.47631C10.3512 9.10143 10 9.94928 10 10.8333M10 10.8333C10 12.5 10.8333 13.3333 10.8333 15C10.8333 15.9015 10.5409 16.7788 10 17.5M10 10.8333C10 10.0595 9.78454 9.30102 9.37777 8.64279C8.971 7.98456 8.38899 7.45261 7.69695 7.10656C7.00492 6.7605 6.23019 6.61401 5.4596 6.68351C4.689 6.753 3.95298 7.03572 3.334 7.5C3.334 8.2738 3.54946 9.03231 3.95623 9.69055C4.363 10.3488 4.94501 10.8807 5.63705 11.2268C6.32908 11.5728 7.10381 11.7193 7.8744 11.6498C8.645 11.5803 9.38102 11.2976 10 10.8333ZM10 17.5H4.16725M10 17.5H15.8327" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const mailXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M16.5006 5.25038L9.75681 9.5452C9.52796 9.67809 9.26802 9.74809 9.00338 9.74809C8.73873 9.74809 8.47879 9.67809 8.24994 9.5452L1.4994 5.25038M16.5006 5.25038V4.50045C16.5006 3.67211 15.829 3.0006 15.0005 3.0006H2.99952C2.17103 3.0006 1.4994 3.67211 1.4994 4.50045V5.25038M16.5006 5.25038V13.4996C16.5006 14.3279 15.829 14.9994 15.0005 14.9994H2.99952C2.17103 14.9994 1.4994 14.3279 1.4994 13.4996V5.25038" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const userKeyXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user-key">
+<path id="Vector" d="M15 8.25V9.75M15 9.75V12.75M15 9.75H16.5M15 12.75C14.1716 12.75 13.5 13.4216 13.5 14.25C13.5 15.0784 14.1716 15.75 15 15.75C15.8284 15.75 16.5 15.0784 16.5 14.25C16.5 13.4216 15.8284 12.75 15 12.75ZM2.25 15.75V14.25C2.25 13.4544 2.56607 12.6913 3.12868 12.1287C3.69129 11.5661 4.45435 11.25 5.25 11.25H9.75C10.2979 11.2499 10.8353 11.3998 11.304 11.6835M10.5 5.25C10.5 6.90685 9.15685 8.25 7.5 8.25C5.84315 8.25 4.5 6.90685 4.5 5.25C4.5 3.59315 5.84315 2.25 7.5 2.25C9.15685 2.25 10.5 3.59315 10.5 5.25Z" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const alertTriangleXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="alert-triangle">
+<path id="Vector" d="M9.99998 7.49939V10.8327M9.99998 14.1661H10.0083M18.1087 14.9996L11.442 3.33291C11.2966 3.07642 11.0858 2.86307 10.8311 2.71464C10.5764 2.56621 10.2868 2.488 9.992 2.488C9.69717 2.488 9.40763 2.56621 9.15289 2.71464C8.89816 2.86307 8.68736 3.07642 8.542 3.33291L1.87533 14.9996C1.7284 15.254 1.65135 15.5428 1.652 15.8367C1.65265 16.1305 1.73098 16.419 1.87904 16.6728C2.02709 16.9266 2.23962 17.1367 2.49508 17.2819C2.75053 17.4271 3.03984 17.5022 3.33366 17.4996H16.667C16.9594 17.4993 17.2466 17.4221 17.4997 17.2757C17.7529 17.1292 17.963 16.9188 18.1091 16.6655C18.2552 16.4122 18.332 16.1249 18.332 15.8325C18.3319 15.5401 18.2549 15.2528 18.1087 14.9996Z" stroke-width="2" stroke-linecap="round" stroke="#EB5757"/>
+</g>
+</svg>`;
+
+const sproutHeroXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="sprout">
+<path id="Vector" d="M16.3331 11.1253V11.1252M16.3331 11.1252V8.16667C16.3331 6.92899 16.8247 5.742 17.6998 4.86683C18.5749 3.99167 19.7617 3.5 20.9993 3.5H22.7491C22.9038 3.5 23.0522 3.56146 23.1616 3.67085C23.2709 3.78025 23.3324 3.92862 23.3324 4.08333V5.83333C23.3324 7.07101 22.8408 8.258 21.9657 9.13316C21.0906 10.0083 19.9038 10.5 18.6662 10.5C17.84 10.5 17.0364 10.7191 16.3331 11.1252ZM16.3331 11.1252C15.9829 11.3274 15.6576 11.5759 15.3667 11.8668C14.4916 12.742 14 13.929 14 15.1667M14 15.1667C14 17.5 15.1666 18.6667 15.1666 21C15.1666 22.2622 14.7572 23.4903 14 24.5M14 15.1667C14 14.0833 13.6984 13.0214 13.1289 12.0999C12.5594 11.1784 11.7446 10.4337 10.7757 9.94918C9.80688 9.4647 8.72227 9.25962 7.64344 9.35691C6.5646 9.4542 5.53417 9.85001 4.6676 10.5C4.6676 11.5833 4.96924 12.6452 5.53872 13.5668C6.10819 14.4883 6.92301 15.233 7.89187 15.7175C8.86072 16.202 9.94533 16.4071 11.0242 16.3098C12.103 16.2125 13.1334 15.8167 14 15.1667ZM14 24.5H5.83415M14 24.5H22.1658" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const housePlugXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="house-plug">
+<path id="Vector" d="M9.16667 10.9991V8.21615M12.8333 10.9991V8.21615M7.79167 19.2497H4.58333C4.0971 19.2497 3.63079 19.0566 3.28697 18.7127C2.94315 18.3689 2.75 17.9026 2.75 17.4164V9.16637C2.74994 8.89969 2.80806 8.6362 2.92031 8.39428C3.03255 8.15237 3.19623 7.93785 3.39992 7.76571L9.81658 2.26571C10.1475 1.98604 10.5667 1.8326 11 1.8326C11.4333 1.8326 11.8525 1.98604 12.1834 2.26571L18.6001 7.76571C18.8038 7.93785 18.9674 8.15237 19.0797 8.39428C19.1919 8.6362 19.2501 8.89969 19.25 9.16637V17.4164C19.25 17.9026 19.0568 18.3689 18.713 18.7127C18.3692 19.0566 17.9029 19.2497 17.4167 19.2497H12.8333C12.3471 19.2497 11.8808 19.0566 11.537 18.7127C11.1932 18.3689 11 17.9026 11 17.4164V15.583M13.75 10.9993C13.9931 10.9993 14.2263 11.0958 14.3982 11.2678C14.5701 11.4397 14.6667 11.6728 14.6667 11.9159V13.7493C14.6667 14.2355 14.4735 14.7018 14.1297 15.0456C13.7859 15.3894 13.3196 15.5826 12.8333 15.5826H9.16667C8.68044 15.5826 8.21412 15.3894 7.8703 15.0456C7.52649 14.7018 7.33333 14.2355 7.33333 13.7493V11.9159C7.33333 11.6728 7.42991 11.4397 7.60182 11.2678C7.77373 11.0958 8.00689 10.9993 8.25 10.9993H13.75Z" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const usersXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="users">
+<path id="Vector" d="M14.667 19.25V17.4167C14.667 16.4442 14.2806 15.5116 13.5929 14.8239C12.9052 14.1363 11.9725 13.75 11 13.75H5.49956C4.52702 13.75 3.59432 14.1363 2.90663 14.8239C2.21894 15.5116 1.8326 16.4442 1.8326 17.4167V19.25M14.667 2.86727C15.4533 3.07111 16.1497 3.53026 16.6468 4.17266C17.144 4.81506 17.4137 5.60433 17.4137 6.4166C17.4137 7.22887 17.144 8.01815 16.6468 8.66055C16.1497 9.30294 15.4533 9.7621 14.667 9.96594M20.1674 19.2499V17.4166C20.1668 16.6041 19.8964 15.8149 19.3986 15.1728C18.9008 14.5308 18.2039 14.0722 17.4172 13.8691M11.9167 6.41667C11.9167 8.44171 10.275 10.0833 8.24978 10.0833C6.22457 10.0833 4.58282 8.44171 4.58282 6.41667C4.58282 4.39162 6.22457 2.75 8.24978 2.75C10.275 2.75 11.9167 4.39162 11.9167 6.41667Z" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const userAdminXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="19.5" height="17.75" viewBox="0 0 19.5 17.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group">
+<path id="Vector" d="M10.75 4.5C10.75 6.57107 9.07107 8.25 7 8.25C4.92893 8.25 3.25 6.57107 3.25 4.5C3.25 2.42893 4.92893 0.75 7 0.75C9.07107 0.75 10.75 2.42893 10.75 4.5Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+<path id="Vector_2" d="M1.5 17H12.5C12.6989 17 12.8897 16.921 13.0303 16.7803C13.171 16.6397 13.25 16.4489 13.25 16.25C13.25 13.25 10.45 11 7 11C3.55 11 0.75 13.25 0.75 16.25C0.75 16.4489 0.829018 16.6397 0.96967 16.7803C1.11032 16.921 1.30109 17 1.5 17ZM13.67 5.36L14.63 7.39C14.7433 7.63 14.84 7.62333 14.92 7.37L15.98 4.13C16.06 3.87667 16.1433 3.87667 16.23 4.13L17.32 7.37C17.4067 7.62333 17.5067 7.63 17.62 7.39L18.58 5.36C18.6933 5.12 18.75 5.13333 18.75 5.4V9.85C18.75 10.1167 18.6167 10.25 18.35 10.25H13.9C13.6333 10.25 13.5 10.1167 13.5 9.85V5.4C13.5 5.13333 13.5567 5.12 13.67 5.36Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const userReviewerXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="users">
+<path id="Vector" d="M19.1 12L20.5 13.41L13.97 20L10.5 16.5L11.9 15.09L13.97 17.17L19.1 12ZM8 16.5L11 19.5H1V17.5C1 15.29 4.58 13.5 9 13.5L10.89 13.61L8 16.5ZM9 3.5C10.0609 3.5 11.0783 3.92143 11.8284 4.67157C12.5786 5.42172 13 6.43913 13 7.5C13 8.56087 12.5786 9.57828 11.8284 10.3284C11.0783 11.0786 10.0609 11.5 9 11.5C7.93913 11.5 6.92172 11.0786 6.17157 10.3284C5.42143 9.57828 5 8.56087 5 7.5C5 6.43913 5.42143 5.42172 6.17157 4.67157C6.92172 3.92143 7.93913 3.5 9 3.5Z" fill="#62A12F"/>
+</g>
+</svg>`;
+
+const mailFormXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M18.334 5.83375L10.8409 10.6058C10.5866 10.7534 10.2978 10.8312 10.0038 10.8312C9.7097 10.8312 9.42087 10.7534 9.1666 10.6058L1.666 5.83375M18.334 5.83375V5.0005C18.334 4.08012 17.5877 3.334 16.6672 3.334H3.3328C2.41225 3.334 1.666 4.08012 1.666 5.0005V5.83375M18.334 5.83375V14.9995C18.334 15.9199 17.5877 16.666 16.6672 16.666H3.3328C2.41225 16.666 1.666 15.9199 1.666 14.9995V5.83375" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const mailErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M18.334 5.83375L10.8409 10.6058C10.5866 10.7534 10.2978 10.8312 10.0038 10.8312C9.7097 10.8312 9.42087 10.7534 9.1666 10.6058L1.666 5.83375M18.334 5.83375V5.0005C18.334 4.08012 17.5877 3.334 16.6672 3.334H3.3328C2.41225 3.334 1.666 4.08012 1.666 5.0005V5.83375M18.334 5.83375V14.9995C18.334 15.9199 17.5877 16.666 16.6672 16.666H3.3328C2.41225 16.666 1.666 15.9199 1.666 14.9995V5.83375" stroke-width="2" stroke-linecap="round" stroke="#EB5757"/>
+</g>
+</svg>`;
+
+const mailSuccessXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M18.334 5.83375L10.8409 10.6058C10.5866 10.7534 10.2978 10.8312 10.0038 10.8312C9.7097 10.8312 9.42087 10.7534 9.1666 10.6058L1.666 5.83375M18.334 5.83375V5.0005C18.334 4.08012 17.5877 3.334 16.6672 3.334H3.3328C2.41225 3.334 1.666 4.08012 1.666 5.0005V5.83375M18.334 5.83375V14.9995C18.334 15.9199 17.5877 16.666 16.6672 16.666H3.3328C2.41225 16.666 1.666 15.9199 1.666 14.9995V5.83375" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const userKeyFormXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user-key">
+<path id="Vector" d="M16.6667 9.16667V10.8333M16.6667 10.8333V14.1667M16.6667 10.8333H18.3333M16.6667 14.1667C15.7462 14.1667 15 14.9129 15 15.8333C15 16.7538 15.7462 17.5 16.6667 17.5C17.5871 17.5 18.3333 16.7538 18.3333 15.8333C18.3333 14.9129 17.5871 14.1667 16.6667 14.1667ZM2.5 17.5V15.8333C2.5 14.9493 2.85119 14.1014 3.47631 13.4763C4.10143 12.8512 4.94928 12.5 5.83333 12.5H10.8333C11.4421 12.4999 12.0392 12.6665 12.56 12.9817M11.6667 5.83333C11.6667 7.67428 10.1743 9.16667 8.33333 9.16667C6.49238 9.16667 5 7.67428 5 5.83333C5 3.99238 6.49238 2.5 8.33333 2.5C10.1743 2.5 11.6667 3.99238 11.6667 5.83333Z" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const userKeyErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user-key">
+<path id="Vector" d="M16.6667 9.16667V10.8333M16.6667 10.8333V14.1667M16.6667 10.8333H18.3333M16.6667 14.1667C15.7462 14.1667 15 14.9129 15 15.8333C15 16.7538 15.7462 17.5 16.6667 17.5C17.5871 17.5 18.3333 16.7538 18.3333 15.8333C18.3333 14.9129 17.5871 14.1667 16.6667 14.1667ZM2.5 17.5V15.8333C2.5 14.9493 2.85119 14.1014 3.47631 13.4763C4.10143 12.8512 4.94928 12.5 5.83333 12.5H10.8333C11.4421 12.4999 12.0392 12.6665 12.56 12.9817M11.6667 5.83333C11.6667 7.67428 10.1743 9.16667 8.33333 9.16667C6.49238 9.16667 5 7.67428 5 5.83333C5 3.99238 6.49238 2.5 8.33333 2.5C10.1743 2.5 11.6667 3.99238 11.6667 5.83333Z" stroke-width="2" stroke-linecap="round" stroke="#EB5757"/>
+</g>
+</svg>`;
+
+const userXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user">
+<path id="Vector" d="M15.834 17.5V15.8333C15.834 14.9493 15.4828 14.1014 14.8576 13.4763C14.2324 12.8512 13.3844 12.5 12.5003 12.5H7.49971C6.61556 12.5 5.76761 12.8512 5.14242 13.4763C4.51723 14.1014 4.166 14.9493 4.166 15.8333V17.5M13.3337 5.83333C13.3337 7.67428 11.8412 9.16667 10 9.16667C8.15884 9.16667 6.66629 7.67428 6.66629 5.83333C6.66629 3.99238 8.15884 2.5 10 2.5C11.8412 2.5 13.3337 3.99238 13.3337 5.83333Z" stroke-width="2" stroke-linecap="round" stroke="#4F4F4F"/>
+</g>
+</svg>`;
+
+const alertTriangleSmallXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="alert-triangle" clip-path="url(#clip0_0_7)">
+<path id="Vector" d="M6.99999 5.24958V7.58291M6.99999 9.91624H7.00582M12.6761 10.4997L8.0094 2.33304C7.90764 2.15349 7.76008 2.00415 7.58177 1.90025C7.40346 1.79634 7.20077 1.7416 6.9944 1.7416C6.78802 1.7416 6.58534 1.79634 6.40703 1.90025C6.22871 2.00415 6.08115 2.15349 5.9794 2.33304L1.31273 10.4997C1.20988 10.6778 1.15595 10.88 1.1564 11.0857C1.15686 11.2914 1.21168 11.4933 1.31532 11.6709C1.41896 11.8486 1.56773 11.9957 1.74655 12.0974C1.92537 12.199 2.12789 12.2516 2.33356 12.2497H11.6669C11.8716 12.2495 12.0726 12.1954 12.2498 12.093C12.427 11.9905 12.5741 11.8432 12.6764 11.6659C12.7786 11.4885 12.8324 11.2874 12.8324 11.0827C12.8323 10.878 12.7784 10.677 12.6761 10.4997Z" stroke-width="2" stroke-linecap="round" stroke="#EB5757"/>
+</g>
+<defs>
+<clipPath id="clip0_0_7">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const checkCircleXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon Checked">
+<path id="Bg" d="M23.25 12C23.25 18.2132 18.2132 23.25 12 23.25C5.7868 23.25 0.75 18.2132 0.75 12C0.75 5.7868 5.7868 0.75 12 0.75C18.2132 0.75 23.25 5.7868 23.25 12Z" stroke-width="1.5" stroke="#62A12F"/>
+<path id="Vector" d="M9.76188 14.7272L6.82887 11.7942L5.83361 12.7895L9.76188 16.7177L18.2022 8.27742L17.2069 7.28217L9.76188 14.7272Z" fill="#62A12F"/>
+</g>
+</svg>`;
+
+const checkboxCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="check">
+<path id="Vector" d="M9.9996 3L4.50015 8.4996L2.0004 5.99978" stroke-width="2" stroke-linecap="round" stroke="white"/>
+</g>
+</svg>`;
+
+const sproutWelcomeXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="sprout">
+<path id="Vector" d="M34.9995 23.84V23.8397M34.9995 23.8397V17.5C34.9995 14.8478 36.053 12.3043 37.9281 10.4289C39.8033 8.55357 42.3466 7.5 44.9985 7.5H48.7481C49.0796 7.5 49.3975 7.6317 49.6319 7.86612C49.8663 8.10054 49.998 8.41848 49.998 8.75V12.5C49.998 15.1522 48.9445 17.6957 47.0694 19.5711C45.1942 21.4464 42.6509 22.5 39.999 22.5C38.2286 22.5 36.5066 22.9696 34.9995 23.8397ZM34.9995 23.8397C34.2491 24.273 33.552 24.8056 32.9286 25.4289C31.0535 27.3043 30 29.8478 30 32.5M30 32.5C30 37.5 32.4998 40 32.4998 45C32.4998 47.7046 31.6226 50.3363 30 52.5M30 32.5C30 30.1786 29.3536 27.9031 28.1333 25.9284C26.913 23.9537 25.167 22.3578 23.0909 21.3197C21.0147 20.2815 18.6906 19.842 16.3788 20.0505C14.067 20.259 11.8589 21.1072 10.002 22.5C10.002 24.8214 10.6484 27.0969 11.8687 29.0716C13.089 31.0463 14.835 32.6422 16.9111 33.6803C18.9873 34.7185 21.3114 35.158 23.6232 34.9495C25.935 34.741 28.1431 33.8928 30 32.5ZM30 52.5H12.5018M30 52.5H47.4983" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const checkCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="check-check">
+<path id="Vector" d="M18.0005 6L6.9996 17.0008L1.9992 12.0004M22.0008 10.0003L14.5002 17.5008L13.0001 16.0007" stroke-width="2" stroke-linecap="round" stroke="black"/>
+</g>
+</svg>`;
+
+const welcomeLeafXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<mask id="stroke0_0_9" fill="white">
+<path d="M3.64799 10.5964C4.40387 11.2878 5.39198 11.6697 6.41634 11.6666C9.46151 11.6666 12.25 9.04153 12.25 5.83306C12.25 3.60464 11.6666 2.33292 11.0833 1.1662C9.91654 2.61293 9.04149 2.91627 5.7163 3.55797C4.70657 3.73047 3.79855 4.27615 3.17233 5.0868C2.54611 5.89744 2.24743 6.91383 2.33554 7.93438C2.37705 8.41519 2.50298 8.88037 2.70362 9.31023C2.92885 9.79277 3.24822 10.2308 3.64799 10.5964Z"/>
+</mask>
+<path id="Vector" d="M0.1662 12.25C0.1662 12.8023 0.613915 13.25 1.1662 13.25C1.71848 13.25 2.1662 12.8023 2.1662 12.25H1.1662H0.1662ZM2.70362 9.31023L2.16128 8.47007H2.16128L2.70362 9.31023ZM4.1297 8.74985L4.32406 9.73078L4.32425 9.73074L4.1297 8.74985ZM8.29033 7.70689C8.68086 7.31637 8.68086 6.6832 8.29034 6.29268C7.89982 5.90215 7.26665 5.90215 6.87612 6.29267L7.58323 6.99978L8.29033 7.70689ZM1.1662 12.25H2.1662C2.1662 11.3175 2.56202 10.5919 3.24596 10.1504L2.70362 9.31023L2.16128 8.47007C0.860974 9.30944 0.1662 10.6946 0.1662 12.25H1.1662ZM2.70362 9.31023L3.24596 10.1504C3.53449 9.96414 3.89202 9.81639 4.32406 9.73078L4.1297 8.74985L3.93534 7.76892C3.2776 7.89925 2.67999 8.13523 2.16128 8.47007L2.70362 9.31023ZM4.1297 8.74985L4.32425 9.73074C5.15301 9.56637 5.96522 9.23192 6.64008 8.86965C7.30713 8.51156 7.90723 8.08998 8.29033 7.70689L7.58323 6.99978L6.87612 6.29267C6.67585 6.49294 6.25506 6.80638 5.69413 7.10749C5.141 7.40442 4.51814 7.65333 3.93515 7.76896L4.1297 8.74985ZM2.70362 9.31023L0.891315 10.1561H0.891316L2.70362 9.31023ZM6.41634 11.6666V9.66663L6.41028 9.66665L6.41634 11.6666ZM3.64799 10.5964L4.99777 9.12059L4.99777 9.12059L3.64799 10.5964ZM2.33554 7.93438L4.32813 7.76236V7.76236L2.33554 7.93438ZM5.7163 3.55797L6.05309 5.52941L6.07422 5.5258L6.09527 5.52174L5.7163 3.55797ZM11.0833 1.1662L12.8721 0.271762L11.4802 -2.51197L9.52645 -0.0893154L11.0833 1.1662ZM6.41634 11.6666L6.41028 9.66665C5.88761 9.66823 5.38345 9.47333 4.99777 9.12059L3.64799 10.5964L2.2982 12.0723C3.4243 13.1022 4.89635 13.6713 6.4224 13.6666L6.41634 11.6666ZM3.64799 10.5964L4.99777 9.12059C4.7938 8.93404 4.63089 8.71062 4.51593 8.46433L2.70362 9.31023L0.891316 10.1561C1.22681 10.8749 1.70263 11.5276 2.2982 12.0723L3.64799 10.5964ZM2.70362 9.31023L4.51593 8.46433C4.41353 8.24495 4.34931 8.00769 4.32813 7.76236L2.33554 7.93438L0.342952 8.10641C0.40479 8.82269 0.592435 9.51579 0.891315 10.1561L2.70362 9.31023ZM2.33554 7.93438L4.32813 7.76236C4.28317 7.24166 4.43556 6.72307 4.75508 6.30946L3.17233 5.0868L1.58958 3.86413C0.656654 5.07181 0.211693 6.58601 0.342952 8.10641L2.33554 7.93438ZM3.17233 5.0868L4.75508 6.30946C5.07459 5.89585 5.53789 5.61742 6.05309 5.52941L5.7163 3.55797L5.37951 1.58653C3.87525 1.84351 2.52251 2.65645 1.58958 3.86413L3.17233 5.0868ZM5.7163 3.55797L6.09527 5.52174C7.71758 5.20866 8.98732 4.93824 10.002 4.50013C11.1556 4.00206 11.9115 3.32511 12.6401 2.42172L11.0833 1.1662L9.52645 -0.0893154C9.08827 0.454016 8.82335 0.652108 8.41641 0.827814C7.87059 1.06348 7.0402 1.26558 5.33733 1.5942L5.7163 3.55797ZM11.0833 1.1662L9.29442 2.06064C9.81377 3.09933 10.25 4.0477 10.25 5.83306H12.25H14.25C14.25 3.16157 13.5195 1.5665 12.8721 0.271762L11.0833 1.1662ZM12.25 5.83306H10.25C10.25 7.90105 8.3932 9.66664 6.41634 9.66664V11.6666V13.6666C10.5298 13.6666 14.25 10.182 14.25 5.83306H12.25Z" fill="#62A12F" mask="url(#stroke0_0_9)"/>
+</g>
+</svg>`;
+
+const welcomeDotXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame" clip-path="url(#clip0_0_5)">
+<mask id="stroke0_0_5" fill="white">
+<path d="M5 9.167C7.30137 9.167 9.167 7.30137 9.167 5C9.167 2.69863 7.30137 0.833 5 0.833C2.69863 0.833 0.833 2.69863 0.833 5C0.833 7.30137 2.69863 9.167 5 9.167Z"/>
+</mask>
+<path id="Vector" d="M5.4167 5H4.4167C4.4167 4.67785 4.67785 4.4167 5 4.4167V5.4167V6.4167C5.78242 6.4167 6.4167 5.78242 6.4167 5H5.4167ZM5 5.4167V4.4167C5.32215 4.4167 5.5833 4.67785 5.5833 5H4.5833H3.5833C3.5833 5.78242 4.21758 6.4167 5 6.4167V5.4167ZM4.5833 5H5.5833C5.5833 5.32215 5.32215 5.5833 5 5.5833V4.5833V3.5833C4.21758 3.5833 3.5833 4.21758 3.5833 5H4.5833ZM5 4.5833V5.5833C4.67785 5.5833 4.4167 5.32215 4.4167 5H5.4167H6.4167C6.4167 4.21758 5.78242 3.5833 5 3.5833V4.5833ZM9.167 5H7.167C7.167 6.1968 6.1968 7.167 5 7.167V9.167V11.167C8.40594 11.167 11.167 8.40594 11.167 5H9.167ZM5 9.167V7.167C3.8032 7.167 2.833 6.1968 2.833 5H0.833H-1.167C-1.167 8.40594 1.59406 11.167 5 11.167V9.167ZM0.833 5H2.833C2.833 3.8032 3.8032 2.833 5 2.833V0.833V-1.167C1.59406 -1.167 -1.167 1.59406 -1.167 5H0.833ZM5 0.833V2.833C6.1968 2.833 7.167 3.8032 7.167 5H9.167H11.167C11.167 1.59406 8.40594 -1.167 5 -1.167V0.833Z" fill="#C4F548" mask="url(#stroke0_0_5)"/>
+</g>
+<defs>
+<clipPath id="clip0_0_5">
+<rect width="10" height="10" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const badgeApprovedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Badge Approved">
+<circle id="Ellipse 43" cx="22" cy="22" r="22" fill="#62A12F"/>
+<g id="check">
+<path id="XMLID 1431" d="M17.7559 31.5333C17.3159 31.5333 16.9125 31.3866 16.5825 31.0566L9.28589 23.76C8.62589 23.1 8.62589 22.0733 9.28589 21.4133C9.94589 20.7533 10.9725 20.7533 11.6325 21.4133L17.7925 27.5366L32.4225 12.9433C33.0825 12.2833 34.1092 12.2833 34.7692 12.9433C35.4292 13.6033 35.4292 14.63 34.7692 15.29L18.9659 31.0566C18.5992 31.3866 18.1959 31.5333 17.7559 31.5333Z" fill="white"/>
+</g>
+</g>
+</svg>`;
+
+const farmWelcomeLeafXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="leaf" clip-path="url(#clip0_0_34)">
+<path id="Vector" d="M1.1662 12.25C1.1662 11.006 1.7115 9.95066 2.70362 9.31023M2.70362 9.31023C3.10724 9.04969 3.58481 8.85782 4.1297 8.74985C5.54144 8.46984 6.99986 7.58314 7.58323 6.99978M2.70362 9.31023C2.92885 9.79277 3.24822 10.2308 3.64799 10.5964C4.40387 11.2878 5.39198 11.6697 6.41634 11.6666C9.46151 11.6666 12.25 9.04153 12.25 5.83306C12.25 3.60464 11.6666 2.33292 11.0833 1.1662C9.91653 2.61293 9.04149 2.91627 5.7163 3.55797C4.70657 3.73047 3.79855 4.27615 3.17233 5.0868C2.54611 5.89744 2.24743 6.91383 2.33554 7.93438C2.37705 8.41519 2.50298 8.88037 2.70362 9.31023Z" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+<defs>
+<clipPath id="clip0_0_34">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const farmWelcomeDotXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="circle-dot" clip-path="url(#clip0_0_46)">
+<path id="Vector" d="M9.167 5C9.167 7.30137 7.30137 9.167 5 9.167C2.69863 9.167 0.833 7.30137 0.833 5C0.833 2.69863 2.69863 0.833 5 0.833C7.30137 0.833 9.167 2.69863 9.167 5ZM5.4167 5C5.4167 5.23014 5.23014 5.4167 5 5.4167C4.76986 5.4167 4.5833 5.23014 4.5833 5C4.5833 4.76986 4.76986 4.5833 5 4.5833C5.23014 4.5833 5.4167 4.76986 5.4167 5Z" stroke-width="2" stroke-linecap="round" stroke="#C4F548"/>
+</g>
+<defs>
+<clipPath id="clip0_0_46">
+<rect width="10" height="10" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const checkCircleFilledXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon Checked">
+<circle id="Bg" cx="12" cy="12" r="12" fill="#62A12F"/>
+<path id="Vector" d="M9.76188 14.7272L6.82887 11.7942L5.83361 12.7895L9.76188 16.7177L18.2022 8.27742L17.2069 7.28217L9.76188 14.7272Z" fill="white"/>
+</g>
+</svg>`;
+
+const navigationXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Navigation">
+<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+<path id="Ellipse 14" d="M23.25 12C23.25 18.2132 18.2132 23.25 12 23.25C5.7868 23.25 0.75 18.2132 0.75 12C0.75 5.7868 5.7868 0.75 12 0.75C18.2132 0.75 23.25 5.7868 23.25 12Z" stroke-width="1.5" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+const lockChipXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="lock" clip-path="url(#clip0_0_6)">
+<path id="Vector" d="M4.08333 6.41662V4.0831C4.08333 3.30949 4.39062 2.56757 4.93761 2.02054C5.48459 1.47352 6.22645 1.1662 7 1.1662C7.77355 1.1662 8.51541 1.47352 9.06239 2.02054C9.60938 2.56757 9.91667 3.30949 9.91667 4.0831V6.41662M4.08333 6.41662H2.91667C2.27233 6.41662 1.75 6.939 1.75 7.58338V11.667C1.75 12.3114 2.27233 12.8338 2.91667 12.8338H11.0833C11.7277 12.8338 12.25 12.3114 12.25 11.667V7.58338C12.25 6.939 11.7277 6.41662 11.0833 6.41662H9.91667M4.08333 6.41662H9.91667" stroke-width="2" stroke-linecap="round" stroke="#4F4F4F"/>
+</g>
+<defs>
+<clipPath id="clip0_0_6">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const lockFieldXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="lock" clip-path="url(#clip0_0_10)">
+<path id="Vector" d="M4.08333 6.41662V4.0831C4.08333 3.30949 4.39062 2.56757 4.93761 2.02054C5.48459 1.47352 6.22645 1.1662 7 1.1662C7.77355 1.1662 8.51541 1.47352 9.06239 2.02054C9.60938 2.56757 9.91667 3.30949 9.91667 4.0831V6.41662M4.08333 6.41662H2.91667C2.27233 6.41662 1.75 6.939 1.75 7.58338V11.667C1.75 12.3114 2.27233 12.8338 2.91667 12.8338H11.0833C11.7277 12.8338 12.25 12.3114 12.25 11.667V7.58338C12.25 6.939 11.7277 6.41662 11.0833 6.41662H9.91667M4.08333 6.41662H9.91667" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+<defs>
+<clipPath id="clip0_0_10">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const userLockedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="user">
+<path id="Vector" d="M15.834 17.5V15.8333C15.834 14.9493 15.4828 14.1014 14.8576 13.4763C14.2324 12.8512 13.3844 12.5 12.5003 12.5H7.49971C6.61556 12.5 5.76761 12.8512 5.14242 13.4763C4.51723 14.1014 4.166 14.9493 4.166 15.8333V17.5M13.3337 5.83333C13.3337 7.67428 11.8412 9.16667 10 9.16667C8.15884 9.16667 6.66629 7.67428 6.66629 5.83333C6.66629 3.99238 8.15884 2.5 10 2.5C11.8412 2.5 13.3337 3.99238 13.3337 5.83333Z" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+const mailLockedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="mail">
+<path id="Vector" d="M18.334 5.83375L10.8409 10.6058C10.5866 10.7534 10.2978 10.8312 10.0038 10.8312C9.7097 10.8312 9.42088 10.7534 9.1666 10.6058L1.666 5.83375M18.334 5.83375V5.0005C18.334 4.08012 17.5877 3.334 16.6672 3.334H3.3328C2.41225 3.334 1.666 4.08012 1.666 5.0005V5.83375M18.334 5.83375V14.9995C18.334 15.9199 17.5877 16.666 16.6672 16.666H3.3328C2.41225 16.666 1.666 15.9199 1.666 14.9995V5.83375" stroke-width="2" stroke-linecap="round" stroke="#828282"/>
+</g>
+</svg>`;
+
+export function SproutIcon() {
+  return <SvgXml xml={sproutXml} />;
+}
+
+export function MailIcon() {
+  return <SvgXml xml={mailXml} />;
+}
+
+export function UserKeyIcon() {
+  return <SvgXml xml={userKeyXml} />;
+}
+
+export function AlertTriangleIcon() {
+  return <SvgXml xml={alertTriangleXml} />;
+}
+
+export function SproutHeroIcon() {
+  return <SvgXml xml={sproutHeroXml} />;
+}
+
+export function HousePlugIcon() {
+  return <SvgXml xml={housePlugXml} />;
+}
+
+export function UsersIcon() {
+  return <SvgXml xml={usersXml} />;
+}
+
+export function UserAdminIcon() {
+  return <SvgXml xml={userAdminXml} />;
+}
+
+export function UserReviewerIcon() {
+  return <SvgXml xml={userReviewerXml} />;
+}
+
+export function MailFormIcon() {
+  return <SvgXml xml={mailFormXml} />;
+}
+
+export function MailErrorIcon() {
+  return <SvgXml xml={mailErrorXml} />;
+}
+
+export function MailSuccessIcon() {
+  return <SvgXml xml={mailSuccessXml} />;
+}
+
+export function UserKeyFormIcon() {
+  return <SvgXml xml={userKeyFormXml} />;
+}
+
+export function UserKeyErrorIcon() {
+  return <SvgXml xml={userKeyErrorXml} />;
+}
+
+export function UserIcon() {
+  return <SvgXml xml={userXml} />;
+}
+
+export function AlertTriangleSmallIcon() {
+  return <SvgXml xml={alertTriangleSmallXml} />;
+}
+
+export function CheckCircleIcon() {
+  return <SvgXml xml={checkCircleXml} />;
+}
+
+export function CheckboxCheckIcon() {
+  return <SvgXml xml={checkboxCheckXml} />;
+}
+
+export function SproutWelcomeIcon() {
+  return <SvgXml xml={sproutWelcomeXml} />;
+}
+
+export function CheckCheckIcon() {
+  return <SvgXml xml={checkCheckXml} />;
+}
+
+export function WelcomeLeafIcon() {
+  return <SvgXml xml={welcomeLeafXml} />;
+}
+
+export function WelcomeDotIcon() {
+  return <SvgXml xml={welcomeDotXml} />;
+}
+
+export function BadgeApprovedIcon() {
+  return <SvgXml xml={badgeApprovedXml} />;
+}
+
+export function FarmWelcomeLeafIcon() {
+  return <SvgXml xml={farmWelcomeLeafXml} />;
+}
+
+export function FarmWelcomeDotIcon() {
+  return <SvgXml xml={farmWelcomeDotXml} />;
+}
+
+export function CheckCircleFilledIcon() {
+  return <SvgXml xml={checkCircleFilledXml} />;
+}
+
+export function NavigationIcon() {
+  return <SvgXml xml={navigationXml} />;
+}
+
+export function LockChipIcon() {
+  return <SvgXml xml={lockChipXml} />;
+}
+
+export function LockFieldIcon() {
+  return <SvgXml xml={lockFieldXml} />;
+}
+
+export function UserLockedIcon() {
+  return <SvgXml xml={userLockedXml} />;
+}
+
+export function MailLockedIcon() {
+  return <SvgXml xml={mailLockedXml} />;
+}

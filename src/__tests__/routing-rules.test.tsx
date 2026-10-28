@@ -7,6 +7,10 @@ import type { Farm } from '@/services/farm-service';
 
 const mockUseAuth = jest.fn<AuthContextValue, []>();
 
+// The screens import services, which load the Supabase client; these tests
+// only check which screen shows, so they never use it.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 jest.mock('@/hooks/use-auth', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
   useAuth: () => mockUseAuth(),
@@ -64,16 +68,16 @@ describe('authentication routing rules', () => {
   });
 
   it('routes ordinary signed-out users to the landing page', async () => {
-    await expectRoute(authState(), '/home', '/', 'Landing');
+    await expectRoute(authState(), '/home', '/', 'Green Leaf');
   });
 
   it.each([
-    ['/register', 'Register'],
+    ['/register?role=farm', 'Register'],
     ['/login', 'Login'],
-    ['/accept-invite', 'Accept Invitation'],
-    ['/disclosures', 'Pilot Program Disclosures'],
+    ['/accept-invite', 'Accept Your Invitation'],
+    ['/disclosures', 'Consent Disclosures'],
   ])('allows signed-out users to reach %s', async (path, heading) => {
-    await expectRoute(authState(), path, path, heading);
+    await expectRoute(authState(), path, path.split('?')[0], heading);
   });
 
   it('keeps an invitee with a pending invitation on the accept screen', async () => {
@@ -86,7 +90,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Accept Invitation'
+      'Accept Your Invitation'
     );
   });
 
@@ -100,7 +104,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Farm Welcome'
+      'Welcome to Green Leaf!'
     );
   });
 
@@ -114,7 +118,7 @@ describe('authentication routing rules', () => {
       }),
       '/contact',
       '/contact',
-      'Farm Contact'
+      'Contact'
     );
   });
 
@@ -128,7 +132,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       '/community-welcome',
-      'Community Welcome'
+      'Welcome to Green Leaf!'
     );
   });
 
@@ -141,7 +145,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Farm Contact'
+      'Contact'
     );
   });
 
