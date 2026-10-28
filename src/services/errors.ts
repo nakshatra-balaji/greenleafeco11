@@ -18,6 +18,20 @@ export interface AppError {
     retryable: boolean;
 }
 
+export function isAppError(error: unknown): error is AppError {
+    if (typeof error !== 'object' || error === null) {
+        return false;
+    }
+
+    const value = error as Record<string, unknown>;
+
+    return (
+        typeof value.code === 'string' &&
+        typeof value.message === 'string' &&
+        typeof value.retryable === 'boolean'
+    );
+}
+
 type ErrorDetails = {
     code?: string;
     message?: string;

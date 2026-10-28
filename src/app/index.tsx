@@ -1,42 +1,5 @@
-import { StyleSheet } from 'react-native';
+import { Redirect } from 'expo-router';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-
-// Placeholder home screen. Replaced by real screens as features are built.
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <ThemedView style={styles.content}>
-        <ThemedText type="title" accessibilityRole="header" style={styles.centered}>
-          Green Leaf
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.centered}>
-          Regenerative farming pilot program
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          The app is under construction.
-        </ThemedText>
-      </ThemedView>
-    </ThemedView>
-  );
+export default function Index() {
+  return <Redirect href="/login" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-});
