@@ -131,9 +131,16 @@ export default function LoginScreen() {
                 <ThemedText style={[styles.signUpPrompt, { color: theme.gray3 }]}>
                   New to Green Leaf?
                 </ThemedText>
-                <ThemedText style={[styles.signUpLink, { color: theme.primary }]}>
-                  Sign up
-                </ThemedText>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Sign up"
+                  hitSlop={Spacing.two}
+                  onPress={() => router.push('/role-selection')}
+                >
+                  <ThemedText style={[styles.signUpLink, { color: theme.primary }]}>
+                    Sign up
+                  </ThemedText>
+                </Pressable>
               </View>
             </View>
           </View>

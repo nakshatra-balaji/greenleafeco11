@@ -20,6 +20,7 @@ const palette = {
   dangerTint: '#FEF2F2', // TODO(design): error tints are provisional in ui-spec
   inputBackground: '#F9FAFB',
   borderSubtle: '#E0E0E0',
+  primaryTint: '#F0F7EB', // TODO(design): tints are provisional in ui-spec
 } as const;
 
 export const Colors = {
@@ -31,6 +32,7 @@ export const Colors = {
     textSecondary: '#60646C',
     primary: palette.primary,
     white: palette.white,
+    black: palette.black,
     gray1: palette.gray1,
     gray2: palette.gray2,
     gray3: palette.gray3,
@@ -40,6 +42,7 @@ export const Colors = {
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
+    primaryTint: palette.primaryTint,
   },
   dark: {
     text: palette.white,
@@ -49,6 +52,7 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     primary: palette.primary,
     white: palette.white,
+    black: palette.black,
     gray1: palette.gray1,
     gray2: palette.gray2,
     gray3: palette.gray3,
@@ -58,6 +62,7 @@ export const Colors = {
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
+    primaryTint: palette.primaryTint,
   },
 } as const;
 
@@ -102,10 +107,16 @@ export const Spacing = {
 export const Radii = {
   control: 6,
   logo: 8,
+  card: 10,
+  logoHero: 14,
 } as const;
 
 export const Sizes = {
   logo: 36,
+  logoHero: 52,
+  roleIconBox: 40,
+  roleIcon: 22,
+  roleCardHeight: 150,
   logoIcon: 20,
   fieldIcon: 18,
   alertIcon: 20,
@@ -119,6 +130,12 @@ export const Typography = {
     fontFamily: Fonts.sans,
     fontSize: 40,
     lineHeight: 44,
+    fontWeight: '700',
+  },
+  heading5: {
+    fontFamily: Fonts.sans,
+    fontSize: 24,
+    lineHeight: 26.4,
     fontWeight: '700',
   },
   heading6: {
