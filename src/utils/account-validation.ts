@@ -27,6 +27,31 @@ export function emailError(email: string): string | undefined {
   return EMAIL_PATTERN.test(email.trim()) ? undefined : 'Please enter a valid email address';
 }
 
+// Farm setup's Contact step. Only the farm name is required (data-model.md);
+// these messages aren't in the prototype. TODO(design).
+export function farmNameError(farmName: string): string | undefined {
+  return farmName.trim() ? undefined : 'Farm name is required';
+}
+
+// An optional email: blank is fine, otherwise it must look like an address.
+export function optionalEmailError(email: string): string | undefined {
+  return email.trim() ? emailError(email) : undefined;
+}
+
+// An optional phone number: blank is fine, otherwise 7 to 15 digits, allowing
+// spaces, dashes, dots, parentheses, and a leading +.
+export function optionalPhoneError(phone: string): string | undefined {
+  const trimmed = phone.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const digits = trimmed.replace(/\D/g, '').length;
+  return /^\+?[\d\s().-]+$/.test(trimmed) && digits >= 7 && digits <= 15
+    ? undefined
+    : 'Please enter a valid phone number';
+}
+
 export function validateAccountFields(fields: AccountFields): AccountFieldErrors {
   const errors: AccountFieldErrors = {};
   const name = nameError(fields.name);

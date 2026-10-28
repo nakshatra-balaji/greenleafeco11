@@ -9,6 +9,7 @@ import { Platform, type TextStyle } from 'react-native';
 
 const palette = {
   primary: '#62A12F', // TODO(design): ui-spec color.primary is TBD
+  accent: '#C4F548', // TODO(design): ui-spec color.accent is TBD; value from the prototype
   white: '#FFFFFF',
   black: '#000000',
   gray1: '#333333',
@@ -38,6 +39,7 @@ export const Colors = {
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
     primary: palette.primary,
+    accent: palette.accent,
     white: palette.white,
     black: palette.black,
     gray1: palette.gray1,
@@ -64,6 +66,7 @@ export const Colors = {
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
     primary: palette.primary,
+    accent: palette.accent,
     white: palette.white,
     black: palette.black,
     gray1: palette.gray1,
