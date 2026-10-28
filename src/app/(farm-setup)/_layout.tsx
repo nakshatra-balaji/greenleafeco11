@@ -1,5 +1,18 @@
 import { Stack } from 'expo-router';
 
+import { useRouteAccess } from '@/hooks/use-route-access';
+
 export default function FarmSetupLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const access = useRouteAccess();
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={access.farmWelcome}>
+        <Stack.Screen name="welcome" />
+      </Stack.Protected>
+      <Stack.Protected guard={access.farmContact}>
+        <Stack.Screen name="contact" />
+      </Stack.Protected>
+    </Stack>
+  );
 }
