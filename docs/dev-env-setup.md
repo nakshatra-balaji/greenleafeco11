@@ -179,7 +179,18 @@ npx supabase stop
 | `farm@greenleaf.test` | Farm | Has a farm, "Fern Valley Farm" |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
 
-**First-run admin setup won't appear** after a normal `db reset`, because the seed creates an admin. To try it, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
+**First-run admin setup won't appear** after a normal `db reset`, because the seed creates an admin. To try it, run `npx supabase db reset --no-seed`, which deletes and rebuilds the local database with no accounts. Use this only when you can discard your local data.
+
+To manually verify GLE-104:
+
+1. After that local reset, open `/` in a signed-out browser (or a private window). It should show **Create Admin Account** after loading. `/create-admin` also checks availability before displaying the form.
+2. Check that blank or invalid fields disable submission. Blur invalid fields to check the name, email, password-length, and password-match messages. Verify the password visibility toggle, locked Administrator role, and absence of consent.
+3. Submit valid details. You should reach `/home`, see your name and `admin` role, and be able to sign out. Refreshing before signing out should restore the session.
+4. Once the admin exists, open `/create-admin` while signed out. It should return to `/`, currently the placeholder landing. Additional admins require invitations.
+5. To check a competing signup, open setup in two private browser sessions before creating the first admin. Submit in one, then the other. The second must show that setup is closed and offer Continue back to `/`. For truly simultaneous requests, verify only one admin is created; the database lock enforces this.
+6. With backend requests blocked, setup must show a retryable availability error and keep the form hidden. Restore the connection and try again.
+
+The public Landing/Login screens are still pending; the placeholder landing does not provide a login form yet.
 
 ---
 

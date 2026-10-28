@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 
-import HomeScreen from '@/app/index';
+import HomeScreen from '@/app/home';
 import { onAuthChange, signOut, type AuthChangeCallback } from '@/services/auth-service';
 import { getCurrentProfile } from '@/services/profile-service';
 
