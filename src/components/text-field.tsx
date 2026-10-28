@@ -1,0 +1,279 @@
+import { useId, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+
+import {
+  AlertTriangleSmallIcon,
+  CheckCircleIcon,
+  LockFieldIcon,
+  MailErrorIcon,
+  MailFormIcon,
+  MailIcon,
+  MailLockedIcon,
+  MailSuccessIcon,
+  UserIcon,
+  UserKeyErrorIcon,
+  UserKeyFormIcon,
+  UserKeyIcon,
+  UserLockedIcon,
+} from '@/components/icons';
+import { ThemedText } from '@/components/themed-text';
+import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type FieldIcon = 'mail' | 'user-key' | 'user';
+
+/**
+ * Validated (form) fields use the register screens' look: 20px icons, a check
+ * on valid non-password fields, and a red label, border, and message on error.
+ * Fields without `validation` keep the login look. `locked` fields (prefilled
+ * from an invitation) are read-only, muted, and show a lock.
+ */
+export type FieldValidation = {
+  status: 'none' | 'success' | 'error';
+  message?: string;
+};
+
+type TextFieldProps = {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onBlur?: () => void;
+  placeholder: string;
+  icon: FieldIcon;
+  error?: boolean;
+  validation?: FieldValidation;
+  locked?: boolean;
+  helperText?: string;
+  secureTextEntry?: boolean;
+  showPasswordToggle?: boolean;
+  autoComplete?: TextInputProps['autoComplete'];
+  keyboardType?: TextInputProps['keyboardType'];
+  textContentType?: TextInputProps['textContentType'];
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  editable?: boolean;
+};
+
+function renderIcon(
+  icon: FieldIcon,
+  validation: FieldValidation | undefined,
+  locked: boolean,
+): ReactNode {
+  if (locked) {
+    switch (icon) {
+      case 'mail':
+        return <MailLockedIcon />;
+      case 'user':
+        return <UserLockedIcon />;
+      case 'user-key':
+        return <UserKeyFormIcon />;
+    }
+  }
+
+  if (!validation) {
+    return icon === 'mail' ? <MailIcon /> : <UserKeyIcon />;
+  }
+
+  const isError = validation.status === 'error';
+
+  switch (icon) {
+    case 'mail':
+      if (isError) {
+        return <MailErrorIcon />;
+      }
+      return validation.status === 'success' ? <MailSuccessIcon /> : <MailFormIcon />;
+    case 'user-key':
+      return isError ? <UserKeyErrorIcon /> : <UserKeyFormIcon />;
+    case 'user':
+      // TODO(design): no error or success variant of the user icon in the prototype.
+      return <UserIcon />;
+  }
+}
+
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  onBlur,
+  placeholder,
+  icon,
+  error = false,
+  validation,
+  locked = false,
+  helperText,
+  secureTextEntry = false,
+  showPasswordToggle = false,
+  autoComplete,
+  keyboardType,
+  textContentType,
+  autoCapitalize = 'none',
+  editable = true,
+}: TextFieldProps) {
+  const theme = useTheme();
+  const inputId = useId();
+  const [focused, setFocused] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const hidePassword = secureTextEntry && !passwordVisible;
+  const isError = error || validation?.status === 'error';
+  const isSuccess = validation?.status === 'success';
+  const errorMessage = validation?.status === 'error' ? validation.message : undefined;
+
+  let borderColor: string;
+  let backgroundColor: string;
+
+  if (locked) {
+    borderColor = theme.gray4;
+    backgroundColor = theme.formInputBackground;
+  } else if (validation) {
+    borderColor = isError ? theme.danger : isSuccess || focused ? theme.primary : theme.gray4;
+    backgroundColor = isError
+      ? theme.dangerTint
+      : isSuccess
+        ? theme.successTint
+        : theme.formInputBackground;
+  } else {
+    const active = focused || value.length > 0;
+    borderColor = isError ? theme.danger : active ? theme.primary : theme.gray4;
+    backgroundColor = theme.inputBackground;
+  }
+
+  const formLook = validation !== undefined || locked;
+  const labelColor = formLook ? (isError ? theme.danger : theme.gray1) : theme.gray2;
+  const canEdit = editable && !locked;
+
+  return (
+    <View style={styles.field}>
+      <ThemedText nativeID={`${inputId}-label`} style={[styles.label, { color: labelColor }]}>
+        {label}
+      </ThemedText>
+      <View
+        style={[
+          styles.inputRow,
+          locked ? styles.lockedInputRow : validation ? styles.formInputRow : styles.loginInputRow,
+          { backgroundColor, borderColor },
+        ]}
+      >
+        <View
+          style={formLook ? undefined : styles.icon}
+          accessible={false}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+        >
+          {renderIcon(icon, validation, locked)}
+        </View>
+        <TextInput
+          nativeID={inputId}
+          accessibilityLabel={label}
+          accessibilityHint={errorMessage}
+          accessibilityState={{ disabled: !canEdit }}
+          aria-invalid={isError}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
+          autoCorrect={false}
+          editable={canEdit}
+          keyboardType={keyboardType}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          placeholder={placeholder}
+          placeholderTextColor={theme.gray3}
+          secureTextEntry={hidePassword}
+          style={[styles.input, { color: locked ? theme.gray3 : theme.gray1 }]}
+          textContentType={textContentType}
+          value={value}
+        />
+        {locked ? (
+          <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+            <LockFieldIcon />
+          </View>
+        ) : showPasswordToggle ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidePassword ? 'Show password' : 'Hide password'}
+            hitSlop={Spacing.two}
+            onPress={() => setPasswordVisible((visible) => !visible)}
+          >
+            <ThemedText style={[styles.toggle, { color: theme.primary }]}>
+              {validation ? 'Show' : 'SHOW'}
+            </ThemedText>
+          </Pressable>
+        ) : isSuccess ? (
+          <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+            <CheckCircleIcon />
+          </View>
+        ) : null}
+      </View>
+      {helperText && !errorMessage ? (
+        <ThemedText style={[styles.helperText, { color: theme.gray3 }]}>{helperText}</ThemedText>
+      ) : null}
+      {errorMessage ? (
+        <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message}>
+          <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+            <AlertTriangleSmallIcon />
+          </View>
+          <ThemedText style={[styles.messageText, { color: theme.danger }]}>
+            {errorMessage}
+          </ThemedText>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: {
+    width: '100%',
+    gap: Spacing.fieldGap,
+  },
+  label: {
+    ...Typography.bodySmallBold,
+  },
+  inputRow: {
+    width: '100%',
+    height: Sizes.inputHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.inputPadding,
+    borderWidth: 1,
+  },
+  loginInputRow: {
+    gap: Spacing.iconGap,
+    borderRadius: Radii.control,
+  },
+  formInputRow: {
+    gap: Spacing.inputPadding,
+    borderRadius: Radii.field,
+  },
+  lockedInputRow: {
+    gap: Spacing.inputPadding,
+    borderRadius: Radii.control,
+  },
+  icon: {
+    width: Sizes.fieldIcon,
+    height: Sizes.fieldIcon,
+  },
+  input: {
+    ...Typography.bodySmall,
+    flex: 1,
+    minWidth: 0,
+    padding: 0,
+    margin: 0,
+  },
+  toggle: {
+    ...Typography.bodySmallBold,
+  },
+  helperText: {
+    ...Typography.bodySmall,
+  },
+  message: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  messageText: {
+    ...Typography.bodySmallBold,
+    flex: 1,
+  },
+});

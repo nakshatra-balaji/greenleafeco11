@@ -33,7 +33,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (a profile's consents are deleted with it). Indexed |
 | type | consent_type | no | | |
-| version | text | no | | Which wording of the disclosure was agreed to, for example `2026-10-v1` (date-based). Changes whenever the disclosure text changes |
+| version | text | no | | Which wording of the disclosure was agreed to, currently `consent-disclosures-v1` ([consent disclosures](design/consent-disclosures.md)). Changes whenever the disclosure text changes |
 | granted_at | timestamptz | no | | |
 | revoked_at | timestamptz | yes | | Null while the consent is active |
 | created_at | timestamptz | no | now() | |

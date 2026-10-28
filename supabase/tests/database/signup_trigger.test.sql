@@ -11,7 +11,7 @@ select has_trigger('auth', 'users', 'on_auth_user_created', 'sign-up trigger exi
 -- Valid farm sign-up
 insert into auth.users (id, email, raw_user_meta_data) values (
   '00000000-0000-0000-0000-000000000001', 'farm@example.com',
-  '{"name": "  Farm Owner  ", "role": "farm", "consent_version": "2026-10-v1"}'
+  '{"name": "  Farm Owner  ", "role": "farm", "consent_version": "consent-disclosures-v1"}'
 );
 
 select is(
@@ -31,7 +31,7 @@ select ok(
     select 1 from public.consents
     where profile_id = '00000000-0000-0000-0000-000000000001'
       and type = 'data_collection_consent'
-      and version = '2026-10-v1'
+      and version = 'consent-disclosures-v1'
       and granted_at is not null
   ),
   'consent records the type, version, and grant time'
@@ -40,7 +40,7 @@ select ok(
 -- Valid community member sign-up
 insert into auth.users (id, email, raw_user_meta_data) values (
   '00000000-0000-0000-0000-000000000002', 'member@example.com',
-  '{"name": "Member", "role": "community_member", "consent_version": "2026-10-v1"}'
+  '{"name": "Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}'
 );
 
 select is(

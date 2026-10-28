@@ -1,0 +1,136 @@
+import type { Session, Subscription, User } from '@supabase/supabase-js';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Pressable, Text } from 'react-native';
+
+import {
+  AuthProvider,
+  type AuthServices,
+  LOAD_TIMEOUT_MS,
+  useAuth,
+} from '@/hooks/use-auth';
+import type { Farm } from '@/services/farm-service';
+
+jest.mock('@/lib/supabase', () => ({
+  supabase: {},
+}));
+
+const user = { id: 'user-id' } as User;
+const session = { access_token: 'access-token', user } as Session;
+const profile = { id: user.id, name: 'Ana', role: 'farm' as const };
+const farm = { id: 'farm-id', profile_id: user.id } as Farm;
+
+function AuthProbe() {
+  const auth = useAuth();
+
+  return (
+    <>
+      <Text testID="status">{auth.status}</Text>
+      <Text testID="profile">{auth.profile?.name ?? 'none'}</Text>
+      <Text testID="farm">{auth.farm?.id ?? 'none'}</Text>
+      <Text testID="admin-exists">{String(auth.administratorExists)}</Text>
+      <Text testID="error">{auth.error?.code ?? 'none'}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        onPress={() => void auth.signOut()}>
+        <Text>Sign out</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function createServices(): jest.Mocked<AuthServices> {
+  const subscription = {
+    id: 'auth-subscription',
+    callback: jest.fn(),
+    unsubscribe: jest.fn(),
+  } as unknown as Subscription;
+
+  return {
+    getSession: jest.fn().mockResolvedValue(null),
+    onAuthChange: jest.fn((_callback: () => void) => subscription),
+    adminExists: jest.fn().mockResolvedValue(true),
+    getCurrentProfile: jest.fn().mockResolvedValue(profile),
+    getMyFarm: jest.fn().mockResolvedValue(farm),
+    invitationPending: jest.fn().mockResolvedValue(false),
+    signOut: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
+describe('AuthProvider', () => {
+  it('loads signed-out state and whether an administrator exists', async () => {
+    const services = createServices();
+    services.adminExists.mockResolvedValue(false);
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(screen.getByTestId('admin-exists')).toHaveTextContent('false');
+    expect(services.getCurrentProfile).not.toHaveBeenCalled();
+  });
+
+  it('loads the profile, farm, and invitation state for a signed-in farm', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
+    expect(screen.getByTestId('farm')).toHaveTextContent('farm-id');
+    expect(services.invitationPending).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears private state after signing out', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(services.signOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('profile')).toHaveTextContent('none');
+    expect(screen.getByTestId('farm')).toHaveTextContent('none');
+  });
+
+  it('stops waiting and reports the server as unavailable when loading takes too long', async () => {
+    jest.useFakeTimers();
+    try {
+      const services = createServices();
+      services.getSession.mockReturnValue(new Promise(() => {}));
+
+      await render(
+        <AuthProvider services={services}>
+          <AuthProbe />
+        </AuthProvider>
+      );
+      expect(screen.getByTestId('error')).toHaveTextContent('none');
+
+      await act(async () => {
+        jest.advanceTimersByTime(LOAD_TIMEOUT_MS);
+      });
+
+      expect(screen.getByTestId('status')).toHaveTextContent('loading');
+      expect(screen.getByTestId('error')).toHaveTextContent('UNAVAILABLE');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

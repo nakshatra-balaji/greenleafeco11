@@ -55,16 +55,16 @@ begin
 
   -- Community member
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000003', 'member@greenleaf.test',
-    '{"name": "Morgan Member", "role": "community_member", "consent_version": "2026-10-v1"}');
+    '{"name": "Morgan Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 
   -- Farm that has finished the Contact step
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000004', 'farm@greenleaf.test',
-    '{"name": "Fern Farmer", "role": "farm", "consent_version": "2026-10-v1"}');
+    '{"name": "Fern Farmer", "role": "farm", "consent_version": "consent-disclosures-v1"}');
   insert into public.farms (profile_id, farm_name, contact_person, contact_email)
   values ('5eed0000-0000-0000-0000-000000000004', 'Fern Valley Farm', 'Fern Farmer', 'farm@greenleaf.test');
 
   -- Farm that hasn't created its farm yet, so it lands on the Contact step
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000005', 'newfarm@greenleaf.test',
-    '{"name": "Noah Newfarm", "role": "farm", "consent_version": "2026-10-v1"}');
+    '{"name": "Noah Newfarm", "role": "farm", "consent_version": "consent-disclosures-v1"}');
 end;
 $$;

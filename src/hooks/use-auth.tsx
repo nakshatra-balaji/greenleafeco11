@@ -1,0 +1,221 @@
+import type { Session, Subscription } from '@supabase/supabase-js';
+import {
+  createContext,
+  type PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { Platform } from 'react-native';
+
+import {
+  adminExists as checkAdminExists,
+  getSession,
+  onAuthChange,
+  signOut as endSession,
+} from '@/services/auth-service';
+import type { AppError } from '@/services/errors';
+import { mapError } from '@/services/errors';
+import { getMyFarm, type Farm } from '@/services/farm-service';
+import { invitationPending } from '@/services/invitation-service';
+import {
+  getCurrentProfile,
+  type CurrentProfile,
+} from '@/services/profile-service';
+
+export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
+
+// Supabase requests have no time limit, so an unreachable server (for example,
+// a stale address in .env.local) would otherwise keep the app loading forever.
+export const LOAD_TIMEOUT_MS = 15000;
+
+const timeoutError: AppError = {
+  code: 'UNAVAILABLE',
+  message: 'Unable to connect. Check your connection and try again.',
+  retryable: true,
+};
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(timeoutError), LOAD_TIMEOUT_MS);
+  });
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+export interface AuthServices {
+  getSession(): Promise<Session | null>;
+  onAuthChange(callback: () => void): Subscription;
+  adminExists(): Promise<boolean>;
+  getCurrentProfile(): Promise<CurrentProfile>;
+  getMyFarm(): Promise<Farm | null>;
+  invitationPending(): Promise<boolean>;
+  signOut(): Promise<void>;
+}
+
+export interface AuthContextValue {
+  status: AuthStatus;
+  session: Session | null;
+  profile: CurrentProfile | null;
+  farm: Farm | null;
+  administratorExists: boolean | null;
+  invitationIsPending: boolean;
+  justSignedUp: boolean;
+  error: AppError | null;
+  reload(): Promise<void>;
+  signOut(): Promise<void>;
+  markJustSignedUp(): void;
+  finishWelcome(): void;
+}
+
+const defaultServices: AuthServices = {
+  getSession,
+  onAuthChange,
+  adminExists: checkAdminExists,
+  getCurrentProfile,
+  getMyFarm,
+  invitationPending,
+  signOut: endSession,
+};
+
+const initialValue: AuthContextValue = {
+  status: 'loading',
+  session: null,
+  profile: null,
+  farm: null,
+  administratorExists: null,
+  invitationIsPending: false,
+  justSignedUp: false,
+  error: null,
+  reload: async () => {},
+  signOut: async () => {},
+  markJustSignedUp: () => {},
+  finishWelcome: () => {},
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function isAppError(error: unknown): error is AppError {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    'message' in error &&
+    'retryable' in error
+  );
+}
+
+interface AuthProviderProps extends PropsWithChildren {
+  services?: AuthServices;
+}
+
+export function AuthProvider({ children, services = defaultServices }: AuthProviderProps) {
+  const [value, setValue] = useState(initialValue);
+
+  const reload = useCallback(async () => {
+    setValue((current) => ({ ...current, status: 'loading', error: null }));
+
+    try {
+      const [session, administratorExists] = await withTimeout(
+        Promise.all([services.getSession(), services.adminExists()])
+      );
+
+      if (!session) {
+        setValue((current) => ({
+          ...current,
+          status: 'signedOut',
+          session: null,
+          profile: null,
+          farm: null,
+          administratorExists,
+          invitationIsPending: false,
+          justSignedUp: false,
+          error: null,
+        }));
+        return;
+      }
+
+      const profile = await withTimeout(services.getCurrentProfile());
+      const [farm, invitationIsPending] = await withTimeout(
+        Promise.all([
+          profile.role === 'farm' ? services.getMyFarm() : Promise.resolve(null),
+          services.invitationPending(),
+        ])
+      );
+
+      setValue((current) => ({
+        ...current,
+        status: 'signedIn',
+        session,
+        profile,
+        farm,
+        administratorExists,
+        invitationIsPending,
+        error: null,
+      }));
+    } catch (error) {
+      setValue((current) => ({
+        ...current,
+        status: 'loading',
+        error: isAppError(error) ? error : mapError(error),
+      }));
+    }
+  }, [services]);
+
+  useEffect(() => {
+    // Expo's web pre-render has no browser storage. Keep the route loading until
+    // hydration, when the browser can read the persisted session.
+    if (Platform.OS === 'web' && typeof window === 'undefined') {
+      return;
+    }
+
+    void reload();
+    const subscription = services.onAuthChange(() => {
+      void reload();
+    });
+
+    return () => subscription.unsubscribe();
+  }, [reload, services]);
+
+  const signOut = useCallback(async () => {
+    await services.signOut();
+    setValue((current) => ({
+      ...current,
+      status: 'signedOut',
+      session: null,
+      profile: null,
+      farm: null,
+      invitationIsPending: false,
+      justSignedUp: false,
+      error: null,
+    }));
+  }, [services]);
+
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      ...value,
+      reload,
+      signOut,
+      markJustSignedUp: () =>
+        setValue((current) => ({ ...current, justSignedUp: true })),
+      finishWelcome: () =>
+        setValue((current) => ({ ...current, justSignedUp: false })),
+    }),
+    [reload, signOut, value]
+  );
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext);
+
+  if (!value) {
+    throw new Error('useAuth must be used within an AuthProvider.');
+  }
+
+  return value;
+}

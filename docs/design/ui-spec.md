@@ -1,7 +1,7 @@
 # Green Leaf UI Spec
 
 **Status:** Mid-Level Draft
-**Last updated:** 2026-10-27
+**Last updated:** 2026-10-28
 **Source:** Figma files:
 - Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype)
 - Style guide: (https://www.figma.com/design/jAOutCAV51Q10SjvNykIWZ/Style-Guide)
@@ -200,6 +200,14 @@ Warning and Destructive are not in the style guide. They reuse its state colors 
 - Error: red border. Red status text below with a warning icon.
 - Pale red field fill on error is used in the prototype. Provisional.
 
+**Account forms (Decided, 2026-10-28):** the prototype draws the same form three ways (Community register, Farm register, Create Admin Account). Every account form uses the Farm register look:
+- 48px field, pale fill, leading icon, 4px radius.
+- Error: red label, border, and pale red fill, with the message below in bold red after a warning icon.
+- Success: green border and pale green fill, with a green check icon on non-password fields. No status text (the Community frames' "✓ Looks good" is not used).
+- A field shows its error only after the person leaves it, so a form never opens in an error state.
+- The submit button stays disabled until every field is valid, and the consent box is checked where there is one. Some empty-state frames show it enabled.
+- Login keeps its own field look.
+
 **Messages shown in the prototype:**
 - "Name must be at least 2 characters"
 - "Please enter a valid email address"
@@ -208,7 +216,7 @@ Warning and Destructive are not in the style guide. They reuse its state colors 
 - "Incorrect email or password. Please try again." (login, shown in a grey box with a red warning icon, not under a field)
 
 **Other fields:**
-- **Consent checkbox:** "I agree to participate in the Green Leaf pilot data collection program" with a link "Learn what this covers in our Pilot Program Disclosures →". Until the client provides the disclosure text, the link opens a placeholder Pilot Program Disclosures screen (`TODO(design)`).
+- **Consent checkbox:** the checkbox text, link, and disclosure text for each role are in [consent-disclosures.md](consent-disclosures.md). The link opens a Disclosures screen showing that role's disclosures (screen layout `TODO(design)`).
 - **Textarea:** used for Description, Approval Rubric, Decision Notes, Clarification Request, Rejection Reason, Short Bio.
 - **Search field:** magnifier icon with placeholder text.
 - **Dropdown / select:** closed chevron field. Open state shows a list of options. The highlighted option has a solid green fill with white text. Option descriptions (a bold name plus a one-line description) are used in the prototype. Provisional.
@@ -342,6 +350,13 @@ Used in farm setup: four steps (Contact, Location, Products, Profile).
 ### 4.3 Public data
 Badge verification shows public details only. A footer with a lock icon states this. Do not show private farm or evidence data there beyond a one-sentence evidence summary.
 
+### 4.4 Role selection (Decided, 2026-10-28)
+The prototype's role-selection screen has four cards. How people join each role is set in [api.md §3](../api.md).
+- **I'm a Farm** and **I'm a Community Member** open Register for that role.
+- **I'm an Administrator** shows only while no administrator exists, and opens Create Admin Account (first-run setup). Otherwise the screen shows three cards.
+- **I'm a Reviewer** is shown but disabled until the invitation backend exists. Reviewers join only through an invitation link.
+- No tagline under the logo. The prototype's "Grow trust. Earn recognition." was removed (Decided, 2026-10-28).
+
 ---
 
 ## 5. Accessibility
@@ -412,3 +427,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 5. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
 6. **Radii and tints.** Not in the style guide. Kept as Provisional.
 7. **Badge names.** The six farm badge icon labels need to match criteria names.
+8. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
+9. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
+10. **Button label case.** The register, admin, invitation, and community welcome frames use sentence case ("Create Account"). The app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Update the frames.
+11. **Not yet designed for sign-up:** the farm Contact step, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.

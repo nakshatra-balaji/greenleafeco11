@@ -1,0 +1,191 @@
+import type { Session } from '@supabase/supabase-js';
+import { renderRouter, waitFor } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import type { AuthContextValue } from '@/hooks/use-auth';
+import type { Farm } from '@/services/farm-service';
+
+const mockUseAuth = jest.fn<AuthContextValue, []>();
+
+// The screens import services, which load the Supabase client; these tests
+// only check which screen shows, so they never use it.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+jest.mock('@/hooks/use-auth', () => ({
+  AuthProvider: ({ children }: { children: ReactNode }) => children,
+  useAuth: () => mockUseAuth(),
+}));
+
+const session = { access_token: 'access-token' } as Session;
+const farm = { id: 'farm-id' } as Farm;
+
+function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  return {
+    status: 'signedOut',
+    session: null,
+    profile: null,
+    farm: null,
+    administratorExists: true,
+    invitationIsPending: false,
+    justSignedUp: false,
+    error: null,
+    reload: jest.fn(),
+    signOut: jest.fn(),
+    markJustSignedUp: jest.fn(),
+    finishWelcome: jest.fn(),
+    ...overrides,
+  };
+}
+
+async function expectRoute(
+  state: AuthContextValue,
+  initialUrl: string,
+  expectedUrl: string | null,
+  heading: string
+) {
+  mockUseAuth.mockReturnValue(state);
+  const router = renderRouter('./src/app', { initialUrl });
+  const view = await router;
+
+  if (expectedUrl) {
+    await waitFor(() => expect(router.getPathname()).toBe(expectedUrl));
+  }
+  expect(await view.findByRole('header', { name: heading })).toBeOnTheScreen();
+}
+
+describe('authentication routing rules', () => {
+  it('keeps the web-style loading state on the loading route', async () => {
+    await expectRoute(authState({ status: 'loading' }), '/home', '/loading', 'Loading…');
+  });
+
+  it('routes signed-out users to first-admin setup when no admin exists', async () => {
+    await expectRoute(
+      authState({ administratorExists: false }),
+      '/',
+      '/create-admin',
+      'Create Admin Account'
+    );
+  });
+
+  it('routes ordinary signed-out users to the landing page', async () => {
+    await expectRoute(authState(), '/home', '/', 'Green Leaf');
+  });
+
+  it.each([
+    ['/register?role=farm', 'Register'],
+    ['/login', 'Login'],
+    ['/accept-invite', 'Accept Your Invitation'],
+    ['/disclosures', 'Consent Disclosures'],
+  ])('allows signed-out users to reach %s', async (path, heading) => {
+    await expectRoute(authState(), path, path.split('?')[0], heading);
+  });
+
+  it('keeps an invitee with a pending invitation on the accept screen', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'reviewer-id', name: 'Reviewer', role: 'reviewer' },
+        invitationIsPending: true,
+      }),
+      '/home',
+      null,
+      'Accept Your Invitation'
+    );
+  });
+
+  it('routes a newly registered farm to its welcome screen', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+        justSignedUp: true,
+      }),
+      '/home',
+      null,
+      'Welcome to Green Leaf!'
+    );
+  });
+
+  it('lets a newly registered farm continue to the contact step', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+        justSignedUp: true,
+      }),
+      '/contact',
+      '/contact',
+      'Contact'
+    );
+  });
+
+  it('routes a newly registered community member to their welcome screen', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+        justSignedUp: true,
+      }),
+      '/home',
+      '/community-welcome',
+      'Welcome to Green Leaf!'
+    );
+  });
+
+  it('routes a farm without a farm record to the contact step', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+      }),
+      '/home',
+      null,
+      'Contact'
+    );
+  });
+
+  it('routes a configured farm to home', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+        farm,
+      }),
+      '/',
+      null,
+      'Green Leaf'
+    );
+  });
+
+  it('allows administrators to reach invitation screens', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'admin-id', name: 'Admin', role: 'admin' },
+      }),
+      '/invite',
+      '/invite',
+      'Invite User'
+    );
+  });
+
+  it('blocks non-administrators from invitation screens', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+      }),
+      '/invite',
+      '/home',
+      'Green Leaf'
+    );
+  });
+});

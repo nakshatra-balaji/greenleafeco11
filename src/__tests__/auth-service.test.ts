@@ -76,7 +76,7 @@ describe('authService', () => {
         password: 'password123',
         name: 'Pat Example',
         role: 'community_member',
-        consentVersion: '2026-10-v1',
+        consentVersion: 'consent-disclosures-v1',
       })
     ).resolves.toEqual({ user, session });
     expect(fake.auth.signUp).toHaveBeenCalledWith({
@@ -86,7 +86,7 @@ describe('authService', () => {
         data: {
           name: 'Pat Example',
           role: 'community_member',
-          consent_version: '2026-10-v1',
+          consent_version: 'consent-disclosures-v1',
         },
       },
     });
@@ -136,7 +136,7 @@ describe('authService', () => {
         password: 'password123',
         name: 'Pat Example',
         role: 'farm',
-        consentVersion: '2026-10-v1',
+        consentVersion: 'consent-disclosures-v1',
       })
     ).rejects.toMatchObject({
       code: 'CONFLICT',
@@ -162,6 +162,56 @@ describe('authService', () => {
 
     await expect(service.signOut()).rejects.toMatchObject({
       code: 'AUTH_REQUIRED',
+      retryable: false,
+    });
+  });
+
+  it('returns the current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).resolves.toBe(session);
+    expect(fake.auth.getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null when there is no current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).resolves.toBeNull();
+  });
+
+  it('maps failures while reading the current session', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockRejectedValue(new TypeError('Network request failed'));
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).rejects.toEqual({
+      code: 'UNAVAILABLE',
+      message: 'Unable to connect. Check your connection and try again.',
+      retryable: true,
+    });
+  });
+
+  it('maps an expired current session to authentication required', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: { code: 'session_expired', message: 'Session expired' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.getSession()).rejects.toEqual({
+      code: 'AUTH_REQUIRED',
+      message: 'Please sign in to continue.',
       retryable: false,
     });
   });

@@ -68,7 +68,7 @@ select throws_ok(
 -- With a second admin, one of them can be demoted, but not both
 insert into auth.users (id, email, raw_user_meta_data) values (
   '00000000-0000-0000-0000-0000000000a3', 'promoted@example.com',
-  '{"name": "Promoted Admin", "role": "community_member", "consent_version": "2026-10-v1"}'
+  '{"name": "Promoted Admin", "role": "community_member", "consent_version": "consent-disclosures-v1"}'
 );
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a3';
 

@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In
 
-**Status:** In progress. The database steps (1.1–1.7) are done. Branch: `auth-signup-login`.
+**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1–4.5 are done; 4.6 is a placeholder Contact screen, and 4.7 has the Accept invitation layout only, not yet connected to the invitation service. Merged into `main` on 2026-10-28; new work branches from `main`.
 
 ## Goal
 
@@ -16,7 +16,7 @@ The rules behind these are in [data-model.md](../data-model.md), [api.md](../api
 - Deleting an account deletes its profile, consents, and farm.
 - One shared Home; admins also see an `Invite user` button there.
 - Invitations use Supabase invitation links that last 24 hours; an expired one can be re-sent. Until an email provider is set up, the admin copies the link (`generateLink`) instead of Supabase emailing it ([dependencies.md](../dependencies.md)).
-- Consent version `2026-10-v1`. The disclosures link opens a placeholder screen for now.
+- Consent version `consent-disclosures-v1`, with the text in [consent-disclosures.md](../design/consent-disclosures.md). Its contact address and withdrawal details are still placeholders.
 
 **Out of scope:** farm setup after the Contact step; password reset; real role home screens; audit logging; admins changing roles; listing or revoking invitations; an email provider (tracked in [dependencies.md](../dependencies.md)).
 
@@ -29,29 +29,29 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | **1. Database** | | |
 | 1.1 Account tables | M | Done |
 | 1.2 Sign-up trigger | M | Done |
-| 1.3 Profile and consent access rules | M | 1.1 |
-| 1.4 Farms table and access rules | L | 1.1 |
-| 1.5 First administrator | M | 1.2 |
-| 1.6 Invitations | M | 1.5 |
-| 1.7 Local development setup | M | 1.4 |
+| 1.3 Profile and consent access rules | M | Done |
+| 1.4 Farms table and access rules | L | Done |
+| 1.5 First administrator | M | Done |
+| 1.6 Invitations | M | Done |
+| 1.7 Local development setup | M | Done |
 | **2. Services** | | |
-| 2.1 Service foundations | M | Start any time |
-| 2.2 Auth service | M | 1.5, 2.1 |
-| 2.3 Profile service | S | 1.3, 1.7, 2.1 |
-| 2.4 Farm service | M | 1.4, 1.7, 2.1 |
-| 2.5 Invitations backend | L | 1.6, 1.7, 2.1 |
-| 2.6 Signed-in state | M | 2.2–2.5 |
+| 2.1 Service foundations | M | Done |
+| 2.2 Auth service | M | Done |
+| 2.3 Profile service | S | Done |
+| 2.4 Farm service | M | Done |
+| 2.5 Invitations backend | L | Done |
+| 2.6 Signed-in state | M | Done |
 | **3. Routing** | | |
-| 3.1 Route groups | S | Start any time |
-| 3.2 Routing rules | L | 2.6, 3.1 |
+| 3.1 Route groups | S | Done |
+| 3.2 Routing rules | L | Done |
 | **4. Screens** | | |
-| 4.1 Shared look and form pieces | L | Start any time |
-| 4.2 Landing and Login | M | 3.2, 4.1 |
-| 4.3 Register and Welcome | L | 4.2 |
-| 4.4 Home | S | 3.2, 4.1 |
-| 4.5 Create Admin Account | M | 3.2, 4.1 |
+| 4.1 Shared look and form pieces | L | Done |
+| 4.2 Landing and Login | M | Done |
+| 4.3 Register and Welcome | L | Done |
+| 4.4 Home | S | Done |
+| 4.5 Create Admin Account | M | Done |
 | 4.6 Contact step | M | 2.4, 4.4 |
-| 4.7 Invitation screens | L | 2.5, 4.4 |
+| 4.7 Invitation screens | L | 4.4 (Accept invitation layout done) |
 | **5. Final check** | S | Everything |
 
 ## Steps
@@ -126,12 +126,12 @@ Routing is for convenience; the database rules are what protect data.
 | Farm with no farm row | Contact step | |
 | Everyone else | Home | Admin screens (admins only) |
 
-**3.1 Route groups.** Stub screens in Expo Router groups:
+**3.1 Route groups.** Screens live in Expo Router groups:
 
 ```
 src/app/
   _layout.tsx      signed-in state, theme, and the routing rules
-  (public)/        landing (/), register, login, accept-invite, create-admin, disclosures
+  (public)/        landing (/, the role-selection screen), register, login, accept-invite, create-admin, disclosures
   (farm-setup)/    farm welcome, contact
   (app)/           home (/home), community welcome
     (admin)/       invite
@@ -149,19 +149,19 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 
 **4.1 Shared look and form pieces.** Color tokens; a text field (with a locked version); a primary button; a consent checkbox; an error box; a loading fallback; auth and farm page shells; the setup stepper; and a modal.
 
-**4.2 Landing and Login.** Landing's three buttons. One Login for all roles, showing the designed wrong-password message. Hide "Forgot password?".
+**4.2 Landing and Login.** Landing is the role-selection screen, with four cards ([ui-spec.md](../design/ui-spec.md) §4.4): the Administrator card shows only while no admin exists, and the Reviewer card is disabled until 4.7. It is the signed-out landing at `/`. One Login for all roles, showing the designed wrong-password message. Hide "Forgot password?".
 
 **4.3 Register and Welcome**
-- One form for both roles: name, email, password, confirm password, and consent. It sends `2026-10-v1` from `src/constants/consent.ts`.
+- One form for both roles: name, email, password, confirm password, and consent. It sends `consent-disclosures-v1` from `src/constants/consent.ts`.
 - The designed validation messages; the button stays disabled until the form is valid.
 - Welcome screens: the farm one goes to the Contact step, the community one to Home.
-- A placeholder Pilot Program Disclosures screen for the consent link.
+- The consent checkbox and a Disclosures screen showing the role's text from [consent-disclosures.md](../design/consent-disclosures.md).
 
 **4.4 Home.** Placeholder text plus "Signed in as {name} ({role})", sign-out, and the admin-only `Invite user` button.
 
-**4.5 Create Admin Account.** Flow 5: name, email, password, confirm password, and the locked Administrator chip. No consent. If someone else became admin first, show the error and return to Landing.
+**4.5 Create Admin Account.** Flow 5: name, email, password, confirm password, and the locked Administrator chip. No consent. The screen checks `adminExists()` when it opens and returns to Landing if an admin exists. If sign-up fails and an admin now exists, someone else became admin first: show the sign-up trigger's "An administrator already exists." message, lock the form, and offer `← Back` to Landing (`TODO(design)`).
 
-**4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link.
+**4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link. For now, Farm Welcome's `SET UP MY FARM →` opens a placeholder Contact screen, where a new farm can only sign out until this step is built.
 
 **4.7 Invitation screens**
 - **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes. For now, "Invite Sent!" shows the invitation link to copy (`TODO(design)`).
@@ -186,7 +186,9 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
   - Where the invitee's name is entered. We suggest the invite modal, because the profile is created when the invitation is sent (4.7).
   - Update the prototype: the farm register name field, and the 24-hour invitation text.
   - Design how "Invite Sent!" shows the invitation link to copy, until invitations are emailed (4.7).
-- **Client:** the Pilot Program Disclosures text. When it arrives, replace the placeholder and change the consent version before real pilot sign-ups.
+  - Design the Contact step (4.6), the "invalid or expired link" state on Accept invitation (4.7), and the "someone else became admin first" state on Create Admin Account (4.5).
+  - The prototype fixes in [ui-spec.md](../design/ui-spec.md) §9 (items 8–10): the account form field styles, contrast, and button label case.
+- **Client:** approve the [consent disclosures](../design/consent-disclosures.md) (the community member text is a draft), and supply the contact address and withdrawal/retention details. Change the consent version if the text changes before real pilot sign-ups.
 
 ## Notes
 
@@ -194,4 +196,4 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
 - Test invitation links in the browser. Invitation links sign in whoever opens them: never log them. Once invitations are emailed, local emails land in Mailpit at http://127.0.0.1:54324.
 - Logins created without sign-up metadata fail, including Studio's "Add user".
 - React Native Testing Library 14's `render` is async: `await render(...)`.
-- The Figma prototype isn't accessible to Claude yet (it needs editor access), and `screens.md` isn't in the repo.
+- `screens.md` isn't in the repo.
