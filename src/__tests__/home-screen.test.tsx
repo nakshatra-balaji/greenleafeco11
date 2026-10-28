@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import HomeScreen from '@/app/index';
+import HomeScreen from '@/app/(app)/home';
 
 describe('HomeScreen', () => {
   it('shows the Green Leaf placeholder content', async () => {

@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 
-// Placeholder home screen. Replaced by real screens as features are built.
+// Placeholder home screen. Replaced by the GLE-103 home screen.
 export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
