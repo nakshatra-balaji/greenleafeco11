@@ -123,7 +123,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         Promise.all([services.getSession(), services.adminExists()])
       );
 
-      if (!session) {
+      const showSignedOut = () =>
         setValue((current) => ({
           ...current,
           status: 'signedOut',
@@ -135,10 +135,31 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
           justSignedUp: false,
           error: null,
         }));
+
+      if (!session) {
+        showSignedOut();
         return;
       }
 
-      const profile = await withTimeout(services.getCurrentProfile());
+      let profile: CurrentProfile;
+      try {
+        profile = await withTimeout(services.getCurrentProfile());
+      } catch (error) {
+        if (!isAppError(error) || error.code !== 'NOT_FOUND') {
+          throw error;
+        }
+
+        // The saved session belongs to an account with no profile, for
+        // example one deleted by a database reset. Sign it out, so the routing
+        // rules show Landing or first-run setup instead of a dead end.
+        try {
+          await services.signOut();
+        } catch {
+          // The session is unusable either way.
+        }
+        showSignedOut();
+        return;
+      }
       const [farm, invitationIsPending] = await withTimeout(
         Promise.all([
           profile.role === 'farm' ? services.getMyFarm() : Promise.resolve(null),
