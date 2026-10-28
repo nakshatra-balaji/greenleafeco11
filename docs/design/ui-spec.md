@@ -1,0 +1,414 @@
+# Green Leaf UI Spec
+
+**Status:** Mid-Level Draft
+**Last updated:** 2026-10-27
+**Source:** Figma files:
+- Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype)
+- Style guide: (https://www.figma.com/design/jAOutCAV51Q10SjvNykIWZ/Style-Guide)
+
+---
+
+## 0. Disclaimer
+
+This is not a final design. We are currently in the mid-fidelity prototype stage.
+
+General rules:
+- Structure, content, and key states are **Decided**.
+- Colors, fonts, type sizes, spacing, grid, and core component specs come from the Green Leaf Style Guidelines. They are **Decided**, except values marked `TBD`.
+- Radii, page shells, and anything the style guide does not cover are **Provisional**.
+- Sample data in the prototype (names, counts, dates) is placeholder content. It is not a data requirement.
+
+---
+
+## 1. Platform and layout
+
+- **Mobile-first.** Every screen is designed at phone width. The prototype uses about 390px. The style guide's mobile grid frame is 320px. See Section 9.
+- Page padding is about 16–24px. Content sits in white cards.
+- Detail screens use a `← Back` control. Top-level screens use the role's navigation (Section 3.8).
+
+### Three visual contexts
+
+The prototype uses three slightly different page shells. This is **Provisional**. The style guide does not define them. See Section 9.
+
+| Context | Roles | Page background | Header |
+|---|---|---|---|
+| Staff | Admin, Reviewer | `#EDF2F7` (grey-blue) | Logo, "Green Leaf", role tag (`ADMIN` or `REVIEWER`) |
+| Farm | Farm owner | `#EEF5EF` (pale green) | Logo, "Green Leaf", `FARMER` tag. Detail screens use a back button, title, and farm name subtitle. |
+| Public | Community, badge verification | White (auth), `#F7FAF7` (verify) | Logo and tagline, or a "Community badge verification" subtitle |
+
+Authentication screens (landing, login, register) use a white background with a centered logo.
+
+### Grid
+
+| Frame | Width | Columns | Column width | Gutter |
+|---|---|---|---|---|
+| Desktop HD | 1440 | 12 | 65px | 30px |
+| Desktop | 1024 | 12 | 50px | 30px |
+| Tablet | 768 | 6 | 88px | 30px |
+| Mobile | 320 | 2 | 130px | 30px |
+
+---
+
+## 2. Design tokens
+
+Source: Green Leaf Style Guidelines.
+
+### Color
+
+Brand
+
+| Token | Value | Use |
+|---|---|---|
+| `color.primary` (Ink) | `TBD` (green) | Primary buttons, active tab, links, headings, selected chips |
+| `color.accent` (Accent) | `TBD` (lime) | Secondary buttons, table action buttons, banner buttons, tooltips |
+
+State
+
+| Token | Value | Use |
+|---|---|---|
+| `color.info` | `#2F80ED` | "Resubmitted" pill, Image Upload pill, Evidence Review dot, Info tag |
+| `color.success` | `TBD` (guide label: `#27AE60`) | Valid and success states, Approved, "Active" |
+| `color.warning` | `#E2B93B` | Draft, Needs more info, Clarification, Expired, "Action" |
+| `color.danger` | `#EB5757` | Reject, Delete, validation errors |
+
+Neutral
+
+| Token | Value | Use |
+|---|---|---|
+| `color.black-1` | `#000000` | |
+| `color.black-2` | `#1D1D1D` | Headings, body on light cards |
+| `color.black-3` | `#282828` | |
+| `color.white` | `#FFFFFF` | Cards, modals, text on primary |
+| `color.gray-1` | `#333333` | Body text |
+| `color.gray-2` | `#4F4F4F` | |
+| `color.gray-3` | `#828282` | Helper text, metadata |
+| `color.gray-4` | `#BDBDBD` | Borders, placeholder |
+| `color.gray-5` | `#E0E0E0` | Disabled fills, dividers, progress tracks |
+
+Button state colors: hover is dark navy, active is slate, disabled uses `gray-5`. Exact hex values for hover and active are `TBD`.
+
+Tints (pale fills for success, warning, danger, and info boxes) are not in the style guide. They are **Provisional**. Derive them from the state colors.
+
+### Typography
+
+**Headings: Manrope** (Google Fonts). Line height is 1.1 × font size.
+
+| Style | Size | Line height |
+|---|---|---|
+| Heading 1 | 56px | 61.6px |
+| Heading 2 | 48px | 52.8px |
+| Heading 3 | 40px | 44px |
+| Heading 4 | 32px | 35.2px |
+| Heading 5 | 24px | 26.4px |
+| Heading 6 | 20px | 22px |
+
+**Body: IBM Plex Mono** (Google Fonts). Line height is 1.4 × font size. Each size has a Bold and a Regular style.
+
+| Style | Size | Line height |
+|---|---|---|
+| Large | 20px | 28px |
+| Medium | 18px | 25.2px |
+| Normal | 16px | 22.5px |
+| Small | 14px | 19.6px |
+
+Usage:
+- **Page title:** Manrope heading. Dark on staff screens, primary green on auth screens and User Management.
+- **Section label:** small, uppercase, bold, muted (`KEY METRICS`).
+- **Field label:** IBM Plex Mono bold.
+- **Button label:** IBM Plex Mono bold. Uppercase on most buttons. Sentence case on Farm screens ("Submit evidence", "Post a volunteer opportunity"). Provisional.
+- **Helper text:** small, regular, muted.
+
+Heading sizes above 32px are for desktop. On mobile, use Heading 4 to Heading 6 for page and section titles.
+
+### Spacing
+
+Scale: 8, 16, 24, 32, 40, 56, 72, 80, 96, 120px.
+
+### Iconography
+
+- Two sets: outline and fill.
+- Full size 24px. Live area 20px. Safe area 2px.
+- Icon-only buttons need an accessible name (Section 5).
+
+### Shape
+
+**Provisional.** The style guide does not define radii.
+- Cards about 12px radius.
+- Buttons about 8px.
+- Pills and chips fully rounded.
+
+Define these as design tokens in code. Do not hard-code hex values in components.
+
+---
+
+## 3. Core components
+
+### 3.1 Buttons
+
+**Rules (Decided):**
+- Padding left and right: 5 × font size. Padding top and bottom: 1 × font size.
+- Full-width buttons: width is set by the device. Padding top and bottom: 1 × font size.
+
+**Sizes:** Small, Normal, Medium, Large.
+
+**Variants:** Normal, Outline, Icon Text, Icon (circular).
+
+**States:** Default, Hover, Active, Disabled. Every variant has all four.
+- Default: primary green.
+- Hover: dark navy.
+- Active: slate.
+- Disabled: `gray-5` fill, light grey label.
+
+**Colors:**
+- Primary: solid `color.primary`, white label.
+- Secondary: solid `color.accent` (lime), dark label.
+
+| Use | Look | Examples |
+|---|---|---|
+| Primary | Solid green, white label, full width | `CREATE ACCOUNT`, `SEND INVITE`, `Verify`, `Submit for review` |
+| Primary (disabled) | Grey fill, grey label | `CREATE ACCOUNT` before form is valid |
+| Secondary | Lime fill, dark label | `Add` in tables, `Learn More` in tooltips, `Call to Action` in banners |
+| Outline | White, green border and label | `EXPORT REPORT`, `+ Add Evidence Field` |
+| Icon Text | Solid green with leading `+` | `+ Button Sample` |
+| Warning (Provisional) | Solid `color.warning` | `SEND REQUEST` (clarification) |
+| Destructive (Provisional) | Solid `color.danger` (or outline) | `CONFIRM REJECTION`, `Delete`, `Delete Criterion` |
+| Cancel in modals | Outline variant, grey border | `Cancel` |
+| Text link | Green or grey, underlined for back/cancel | `← Back`, `Cancel`, `See more`, `Log in`, `Forgot password?` |
+| Small action | Small size, pale pill with icon | `Manage` on volunteer rows |
+
+Warning and Destructive are not in the style guide. They reuse its state colors and the same size, padding, and state rules.
+
+### 3.2 Form fields
+
+**Rules (Decided):**
+- Padding left: 2 × font size. Padding top and bottom: 1 × font size. Padding right (icon): 2 × font size.
+- Full 1px border on all sides. Radius is Provisional.
+
+**Structure:**
+- Label above the field, bold (IBM Plex Mono).
+- Placeholder inside, muted.
+- Status text below the field. Optional.
+- Leading or trailing icon where relevant (person, mail, lock).
+- Password fields have a green `SHOW` toggle on the right.
+- Locked fields (reviewer invitation) show a lock icon on the right and muted text.
+- Optional or required markers sit beside the label: `(Optional)` in muted grey, `(Required)` in warning or danger color.
+
+**Input states (Decided):**
+- Default: grey border.
+- Success: green border. Green status text below. Green check icon at the right of the field.
+- Warning: yellow border. Yellow status text below.
+- Error: red border. Red status text below with a warning icon.
+- Pale red field fill on error is used in the prototype. Provisional.
+
+**Messages shown in the prototype:**
+- "Name must be at least 2 characters"
+- "Please enter a valid email address"
+- "Password must be at least 8 characters"
+- "Passwords don't match"
+- "Incorrect email or password. Please try again." (login, shown in a grey box with a red warning icon, not under a field)
+
+**Other fields:**
+- **Consent checkbox:** "I agree to participate in the Green Leaf pilot data collection program" with a link "Learn what this covers in our Pilot Program Disclosures →". Until the client provides the disclosure text, the link opens a placeholder Pilot Program Disclosures screen (`TODO(design)`).
+- **Textarea:** used for Description, Approval Rubric, Decision Notes, Clarification Request, Rejection Reason, Short Bio.
+- **Search field:** magnifier icon with placeholder text.
+- **Dropdown / select:** closed chevron field. Open state shows a list of options. The highlighted option has a solid green fill with white text. Option descriptions (a bold name plus a one-line description) are used in the prototype. Provisional.
+- **Checkbox:** checked, unchecked, disabled.
+- **Radio button:** selected, unselected, disabled.
+- **Toggle:** on (green) and off (grey). Used for Criterion status (Draft / Active).
+- **Date picker:** month calendar with the selected day in a green circle. Farm screens show Date, Starts, Ends, and Repeats as fields with a calendar icon or a dropdown. The picker UI in the prototype is Not designed.
+- **File upload (Decided):**
+  - Idle: "No file selected" with a green `Browse` button.
+  - Uploading: file name with a progress bar and a spinner.
+  - Done: file name with a green check.
+  - Drag-and-drop zone: dashed border, "Drag n Drop here or Browse", disabled `Upload Now` button until a file is chosen.
+  - The prototype shows a thumbnail, file name, "Photo uploaded • 2.4 MB", and a green check. The upload action itself is Not designed.
+
+### 3.3 Chips and tags
+
+- **Filter chips:** rounded outline pills with `▾` (Roles, Statuses, Types, Date Range, All Criteria, Newest First).
+- **Range chips:** one selected (green outline and tint). Used on Reports.
+- **Selectable product chips:** outline green when off, solid green with white text when on. Multi-select.
+- **Tags (Decided):** Primary, Secondary, Success, Info, Danger, Warning, Light, Dark. Small rounded rectangles with a text label.
+- **Badges (count and icon):** small circles for icon or count (`99+`).
+
+### 3.4 Status pills and badges
+
+Status pills use the tag styles from 3.3 and the state colors from Section 2.
+
+| Where | Value | Look |
+|---|---|---|
+| User | Active | Green |
+| Criterion | Active | Green |
+| Criterion | Draft | Amber |
+| Submission (reviewer queue) | Awaiting Review | Grey |
+| Submission | Resubmitted | Blue |
+| Review history | Approved | Green |
+| Review history | Clarification Requested | Yellow/amber |
+| Review history | Rejected | Red/pink |
+| Farm dashboard row | awaiting review | Neutral row with clock icon |
+| Farm dashboard row | needs more info | Amber row with warning icon |
+| Volunteer opportunity | Active | Green |
+| Volunteer opportunity | Full | Grey |
+| Evidence field type | Image Upload / Date / File Upload / Text | Blue / Orange / Purple / Grey |
+| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteer Approval | Blue / Green / Purple / Orange dot |
+| Role | Authorized Reviewer | Solid green pill |
+| Role | Administrator (locked) | Grey chip with lock icon |
+
+Orange and purple are not in the style guide palette. Provisional.
+
+### 3.5 Cards
+
+**Style guide card types (Decided):**
+- **Image card:** photo on top, title (Manrope, green), body text (IBM Plex Mono), optional `Link` button.
+- **Overlay card:** full-bleed image, title and body over a dark gradient, lime `Read More` button.
+- **Primary card:** solid green with header strip, title, and body in white.
+- **Outline primary card:** white with green border and green text.
+- **Plain card:** title, subtitle, body, optional `Link` button.
+- **Carousel:** large image with headline, body, lime call-to-action button, arrows, and dots.
+
+**App cards:**
+- **Metric card:** big number, small label. Variants: green value (`83%`), with a flag (`✓ Ready`, `⚠ Action`).
+- **List item card:** title, secondary text, status pill, and chevron or `•••`.
+- **Grouped list card:** rows split by hairline dividers with right-aligned relative time.
+- **Summary card:** key/value rows (Farm, Criterion, Badge ID, Issue date).
+- **Farm card (public):** logo, name, city, product tags, "Badges earned" with empty dashed circles.
+- **Evidence summary box:** pale green (valid) or pale amber (inactive) with an icon and one sentence.
+
+### 3.6 Badge icons
+
+- Farm dashboard shows a row of six circular badge icons: earned (solid green with white icon) and not earned (outline). Labels: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. Names need to align with criteria names. See Section 9.
+- Use the outline and fill icon sets from Section 2.
+
+### 3.7 Modals and confirmation screens
+
+- **Modal:** white card, dimmed backdrop, `×` at top right. The style guide modal has an icon area, title, body text, and one primary button.
+  - Invite User, Invite Sent, Delete Criterion.
+- **Full-screen confirmation (not a modal):** Reviewer decisions use a full screen with a context card (Farm, Criterion), an icon and title, explanation text, a notes field, a primary action, and `Cancel`.
+  - Confirm Approval: green check, optional notes, green button.
+  - Request Clarification: amber `?` icon, required text, amber button.
+  - Confirm Rejection: red `×` icon, required text, red button.
+- **Success/welcome screen:** large circle with leaf icon and double-check badge, title, one or two lines, small decorative leaves, one primary action. Used after registering.
+- **Banner (Decided):** solid green block with title, body, and a lime button.
+- **Tooltip (Decided):** small green rounded label. Larger tooltips are green with body text and a lime `Learn More` button. A pointer sits on any edge.
+
+### 3.8 Navigation
+
+| Role | Navigation | Pattern |
+|---|---|---|
+| Admin | Dashboard, Users, Criteria, Audit, Reports | Top tab bar, scrolls horizontally |
+| Reviewer | Queue, History | Two-tab segmented control under a stats strip |
+| Farm | Home, Badges, Farm settings | Bottom tab bar with icons |
+| Community | In progress | Only the badge verify screens exist |
+
+- Active item is green. Admin and Reviewer tabs also get a green underline.
+- Detail screens replace tabs with `← Back to {parent}`.
+- **Breadcrumbs (Decided):** Home icon, then levels separated by `>`. Current level is green.
+- **Pagination (Decided):** numbered squares. Current page is solid green. Others are outline.
+
+### 3.9 Stepper
+
+Used in farm setup: four steps (Contact, Location, Products, Profile).
+- Completed: green circle with a check.
+- Current: outlined circle with number, green label.
+- Upcoming: grey circle with number.
+- A green progress bar sits under the stepper.
+- `Back` (text link) on the left, `NEXT STEP →` (solid green) on the right. Last step shows `FINISH SETUP →`.
+
+### 3.10 Lists, tables, and charts
+
+- **Progress bar (Decided):** green fill on a `gray-5` track. Label inside the bar (`50 %`) and a caption below (`5 of 10 Progress`).
+- **Circular progress (Decided):** full or half ring with a percentage and a caption.
+- **Step progress (Decided):** line with three labeled nodes.
+- **Horizontal bar chart:** label, count, green bar on a grey track. Used for "Badges issued by criterion".
+- **Timeline/feed:** rows with text and relative time (`2h ago`).
+- **Table (Decided):** green header row with column names and sort chevrons. Body rows alternate white and light grey. A lime `Add` button sits at the end of a row. Pagination sits below.
+- **Accordion (Decided):** collapse groups as stacked rows. The open group has a green header and a grey body. Two styles: bordered and elevated.
+- **Image gallery (Decided):** row of image tiles with titles. A grey "No Image" tile is the empty state.
+
+---
+
+## 4. Patterns
+
+### 4.1 Review decisions
+- **Approve:** triggers badge issuance and token credit to the farm. Notes optional. Notes are visible in the audit trail.
+- **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
+- **Reject:** reason required. Visible to the farm owner. The farm may resubmit.
+
+### 4.2 Destructive actions
+- Always confirm in a modal.
+- State what will happen in plain language.
+- If the action affects other records, show a red warning box with the count (Delete Criterion).
+
+### 4.3 Public data
+Badge verification shows public details only. A footer with a lock icon states this. Do not show private farm or evidence data there beyond a one-sentence evidence summary.
+
+---
+
+## 5. Accessibility
+
+Not yet specified by our team. Adopt these as general requirements:
+- Text contrast of at least 4.5:1.
+  - Check white text on `color.primary`, `color.success`, `color.warning`, and `color.danger`.
+  - Lime (`color.accent`) needs dark text. Do not use white on it.
+  - `color.warning` (`#E2B93B`) needs dark text.
+  - Check the muted `gray-3` and `gray-4` text on white. Placeholder and disabled text may fail. Disabled text is exempt. Helper text is not.
+- Touch targets at least 44×44px. This applies to the Small button size and to pagination squares.
+- Every input has a visible label and an accessible name.
+- Status never relies on color alone. Pills and dots always carry text or an icon.
+- Error messages are tied to their field (`aria-describedby`) and announced to screen readers.
+- Modals trap focus, close on Escape, and return focus to the trigger.
+- Tabs expose the selected state to assistive tech.
+- Icon-only buttons (`×`, `•••`, scan icon, back arrow, circular Icon button) need accessible names.
+
+---
+
+## 6. State coverage
+
+| Area | Default | Empty | Loading | Error | Success |
+|---|---|---|---|---|---|
+| Login | Decided | n/a | Not designed | Decided (wrong credentials) | Not designed |
+| Register (all roles) | Decided | n/a | Not designed | Decided (field validation) | Decided (welcome screen) |
+| Farm setup | Decided | n/a | Not designed | Not designed | Decided (profile preview) |
+| Farm dashboard | Decided | Partial (empty badge circles) | Not designed | Not designed | Decided |
+| Submit evidence | Decided | Not designed | Not designed | Not designed | Not designed |
+| Create opportunity | Decided (partial) | n/a | Not designed | Not designed | Not designed |
+| Reviewer queue | Decided | Not designed | Not designed | Not designed | n/a |
+| Review decisions | Decided | n/a | Not designed | Not designed | Not designed |
+| Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
+| Admin: Users, Criteria, Audit, Reports | Decided | Partial | Not designed | Not designed | Decided |
+
+The style guide covers an upload-in-progress state (spinner and progress bar). Use it for file uploads.
+
+---
+
+## 7. Rules for the agent
+
+1. Build from `screens.md` and Figma. Do not invent screens, fields, or copy.
+2. Use tokens and shared components. Do not hard-code colors.
+3. Reuse patterns from Section 4 for anything similar.
+4. **Not designed** items: use the fallback below and add `TODO(design)`.
+5. If two sources disagree, stop and ask. Do not pick one.
+6. Do not add roles, statuses, or navigation items that are not listed here.
+7. Values marked `TBD` are not final. Do not guess a hex. Use the token name and add `TODO(design)`.
+
+## 8. Fallbacks for undesigned states
+
+| State | Use |
+|---|---|
+| Loading | Plain "Loading…" text in the card area. No skeletons. |
+| Empty list | One line of muted text in the list area. No illustration. |
+| Server or network error | Same grey box with red warning icon used for login errors. Plain message. |
+| Success after an action | Return to the previous screen. Keep the change visible. |
+| Desktop width | Center the mobile layout. Max width about 480px. |
+
+---
+
+## 9. Open questions
+
+1. **Brand hex values.** `color.primary`, `color.accent`, and `color.success` hex codes are `TBD`. The labels in the style guide do not match the swatches. Confirm in Figma.
+2. **Button hover and active hex.** Hover is dark navy and active is slate in the guide. Hex is `TBD`.
+3. **Mobile width.** The prototype is about 390px. The style guide's mobile frame is 320px. Confirm which is the design width and which is the minimum.
+4. **Page shells.** Staff, Farm, and Public backgrounds are not in the style guide. Keep, or move to the guide's white and grey?
+5. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
+6. **Radii and tints.** Not in the style guide. Kept as Provisional.
+7. **Badge names.** The six farm badge icon labels need to match criteria names.
