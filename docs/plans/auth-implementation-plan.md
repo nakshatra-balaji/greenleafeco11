@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In
 
-**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1, 4.2, 4.3, and 4.5 are done; 4.6 is a placeholder Contact screen, and 4.7 has the Accept invitation layout only, not yet connected to the invitation service. Branch: `auth-signup-login`.
+**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1–4.5 are done; 4.6 is a placeholder Contact screen, and 4.7 has the Accept invitation layout only, not yet connected to the invitation service. Merged into `main` on 2026-10-28; new work branches from `main`.
 
 ## Goal
 
@@ -48,7 +48,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 4.1 Shared look and form pieces | L | Done |
 | 4.2 Landing and Login | M | Done |
 | 4.3 Register and Welcome | L | Done |
-| 4.4 Home | S | 3.2, 4.1 |
+| 4.4 Home | S | Done |
 | 4.5 Create Admin Account | M | Done |
 | 4.6 Contact step | M | 2.4, 4.4 |
 | 4.7 Invitation screens | L | 4.4 (Accept invitation layout done) |
