@@ -150,6 +150,51 @@ const welcomeDotXml = `<svg preserveAspectRatio="none" overflow="visible" style=
 </defs>
 </svg>`;
 
+const badgeApprovedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Badge Approved">
+<circle id="Ellipse 43" cx="22" cy="22" r="22" fill="#62A12F"/>
+<g id="check">
+<path id="XMLID 1431" d="M17.7559 31.5333C17.3159 31.5333 16.9125 31.3866 16.5825 31.0566L9.28589 23.76C8.62589 23.1 8.62589 22.0733 9.28589 21.4133C9.94589 20.7533 10.9725 20.7533 11.6325 21.4133L17.7925 27.5366L32.4225 12.9433C33.0825 12.2833 34.1092 12.2833 34.7692 12.9433C35.4292 13.6033 35.4292 14.63 34.7692 15.29L18.9659 31.0566C18.5992 31.3866 18.1959 31.5333 17.7559 31.5333Z" fill="white"/>
+</g>
+</g>
+</svg>`;
+
+const farmWelcomeLeafXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="leaf" clip-path="url(#clip0_0_34)">
+<path id="Vector" d="M1.1662 12.25C1.1662 11.006 1.7115 9.95066 2.70362 9.31023M2.70362 9.31023C3.10724 9.04969 3.58481 8.85782 4.1297 8.74985C5.54144 8.46984 6.99986 7.58314 7.58323 6.99978M2.70362 9.31023C2.92885 9.79277 3.24822 10.2308 3.64799 10.5964C4.40387 11.2878 5.39198 11.6697 6.41634 11.6666C9.46151 11.6666 12.25 9.04153 12.25 5.83306C12.25 3.60464 11.6666 2.33292 11.0833 1.1662C9.91653 2.61293 9.04149 2.91627 5.7163 3.55797C4.70657 3.73047 3.79855 4.27615 3.17233 5.0868C2.54611 5.89744 2.24743 6.91383 2.33554 7.93438C2.37705 8.41519 2.50298 8.88037 2.70362 9.31023Z" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+<defs>
+<clipPath id="clip0_0_34">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const farmWelcomeDotXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="circle-dot" clip-path="url(#clip0_0_46)">
+<path id="Vector" d="M9.167 5C9.167 7.30137 7.30137 9.167 5 9.167C2.69863 9.167 0.833 7.30137 0.833 5C0.833 2.69863 2.69863 0.833 5 0.833C7.30137 0.833 9.167 2.69863 9.167 5ZM5.4167 5C5.4167 5.23014 5.23014 5.4167 5 5.4167C4.76986 5.4167 4.5833 5.23014 4.5833 5C4.5833 4.76986 4.76986 4.5833 5 4.5833C5.23014 4.5833 5.4167 4.76986 5.4167 5Z" stroke-width="2" stroke-linecap="round" stroke="#C4F548"/>
+</g>
+<defs>
+<clipPath id="clip0_0_46">
+<rect width="10" height="10" fill="white"/>
+</clipPath>
+</defs>
+</svg>`;
+
+const checkCircleFilledXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon Checked">
+<circle id="Bg" cx="12" cy="12" r="12" fill="#62A12F"/>
+<path id="Vector" d="M9.76188 14.7272L6.82887 11.7942L5.83361 12.7895L9.76188 16.7177L18.2022 8.27742L17.2069 7.28217L9.76188 14.7272Z" fill="white"/>
+</g>
+</svg>`;
+
+const navigationXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Navigation">
+<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+<path id="Ellipse 14" d="M23.25 12C23.25 18.2132 18.2132 23.25 12 23.25C5.7868 23.25 0.75 18.2132 0.75 12C0.75 5.7868 5.7868 0.75 12 0.75C18.2132 0.75 23.25 5.7868 23.25 12Z" stroke-width="1.5" stroke="#62A12F"/>
+</g>
+</svg>`;
+
 export function SproutIcon() {
   return <SvgXml xml={sproutXml} />;
 }
@@ -236,4 +281,24 @@ export function WelcomeLeafIcon() {
 
 export function WelcomeDotIcon() {
   return <SvgXml xml={welcomeDotXml} />;
+}
+
+export function BadgeApprovedIcon() {
+  return <SvgXml xml={badgeApprovedXml} />;
+}
+
+export function FarmWelcomeLeafIcon() {
+  return <SvgXml xml={farmWelcomeLeafXml} />;
+}
+
+export function FarmWelcomeDotIcon() {
+  return <SvgXml xml={farmWelcomeDotXml} />;
+}
+
+export function CheckCircleFilledIcon() {
+  return <SvgXml xml={checkCircleFilledXml} />;
+}
+
+export function NavigationIcon() {
+  return <SvgXml xml={navigationXml} />;
 }

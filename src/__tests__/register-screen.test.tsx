@@ -24,6 +24,7 @@ async function renderRegister(initialUrl: string) {
       register: RegisterScreen,
       'role-selection': stub('Role selection stub'),
       'community-welcome': stub('Community welcome stub'),
+      'farm-welcome': stub('Farm welcome stub'),
       disclosures: stub('Disclosures stub'),
       login: stub('Login stub'),
     },
@@ -147,4 +148,39 @@ describe('RegisterScreen (community member)', () => {
       expect(mockSignUp).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('RegisterScreen (farm)', () => {
+  beforeEach(() => {
+    mockSignUp.mockReset();
+  });
+
+  it('opens with no errors and a disabled CREATE FARM ACCOUNT button', async () => {
+    await renderRegister('/register?role=farm');
+
+    expect(await screen.findByLabelText('Full Name')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'CREATE FARM ACCOUNT' })).toBeDisabled();
+  });
+
+  it('signs up as a farm with the consent version and opens the farm welcome', async () => {
+    mockSignUp.mockResolvedValue({ user: {} as never, session: null });
+    const { router } = await renderRegister('/register?role=farm');
+    const user = userEvent.setup();
+    await screen.findByLabelText('Full Name');
+
+    await fillValidForm(user);
+    await user.press(screen.getByRole('checkbox'));
+    await user.press(screen.getByRole('button', { name: 'CREATE FARM ACCOUNT' }));
+
+    expect(mockSignUp).toHaveBeenCalledWith({
+      email: 'alex@example.com',
+      password: 'password123',
+      name: 'Alex Rivera',
+      role: 'farm',
+      consentVersion: '2026-10-v1',
+    });
+    expect(await screen.findByText('Farm welcome stub')).toBeOnTheScreen();
+    expect(router.getPathname()).toBe('/farm-welcome');
+  });
 });

@@ -11,12 +11,13 @@ jest.mock('@/services/auth-service', () => ({
 
 const mockAdminExists = jest.mocked(adminExists);
 const LoginStub = () => <Text>Login stub</Text>;
+const RegisterStub = () => <Text>Register stub</Text>;
 
 // With RNTL 14, render is async: renderRouter returns its promise with the router
 // helpers attached, so await it before querying `screen`.
 async function renderRoleSelection() {
   const router = renderRouter(
-    { 'role-selection': RoleSelectionScreen, login: LoginStub },
+    { 'role-selection': RoleSelectionScreen, login: LoginStub, register: RegisterStub },
     { initialUrl: '/role-selection' },
   );
   await router;
@@ -70,5 +71,20 @@ describe('RoleSelectionScreen', () => {
 
     expect(await screen.findByText('Login stub')).toBeOnTheScreen();
     expect(router.getPathname()).toBe('/login');
+  });
+
+  it.each([
+    ["I'm a Farm", 'farm'],
+    ["I'm a Community Member", 'community_member'],
+  ])('opens registration from the %s card', async (label, role) => {
+    mockAdminExists.mockResolvedValue(true);
+    const { router } = await renderRoleSelection();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByRole('button', { name: label }));
+
+    expect(await screen.findByText('Register stub')).toBeOnTheScreen();
+    expect(router.getPathname()).toBe('/register');
+    expect(router.getSearchParams()).toEqual({ role });
   });
 });

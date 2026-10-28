@@ -1,10 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 
-import { WelcomeDotIcon, WelcomeLeafIcon } from '@/components/icons';
+import {
+  FarmWelcomeDotIcon,
+  FarmWelcomeLeafIcon,
+  WelcomeDotIcon,
+  WelcomeLeafIcon,
+} from '@/components/icons';
 import { Spacing } from '@/constants/theme';
 
+type WelcomeDecorationProps = {
+  /** The farm and community welcome frames use slightly different leaf and dot icons. */
+  variant: 'community' | 'farm';
+};
+
 /** Row of small leaves and dots under the welcome message. Decorative only. */
-export function WelcomeDecoration() {
+export function WelcomeDecoration({ variant }: WelcomeDecorationProps) {
+  const Leaf = variant === 'farm' ? FarmWelcomeLeafIcon : WelcomeLeafIcon;
+  const Dot = variant === 'farm' ? FarmWelcomeDotIcon : WelcomeDotIcon;
+
   return (
     <View
       accessible={false}
@@ -12,11 +25,11 @@ export function WelcomeDecoration() {
       accessibilityElementsHidden
       style={styles.row}
     >
-      <WelcomeLeafIcon />
-      <WelcomeDotIcon />
-      <WelcomeLeafIcon />
-      <WelcomeDotIcon />
-      <WelcomeLeafIcon />
+      <Leaf />
+      <Dot />
+      <Leaf />
+      <Dot />
+      <Leaf />
     </View>
   );
 }

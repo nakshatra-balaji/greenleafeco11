@@ -29,13 +29,22 @@ import {
 
 type RoleConfig = {
   submitLabel: string;
+  namePlaceholder: string;
   emailPlaceholder: string;
   welcome: (name: string) => Href;
 };
 
-const ROLE_CONFIG: Partial<Record<SelfRegistrationRole, RoleConfig>> = {
+const ROLE_CONFIG: Record<SelfRegistrationRole, RoleConfig> = {
+  farm: {
+    submitLabel: 'CREATE FARM ACCOUNT',
+    // TODO(design): the farm frames have no name field yet (user-flows.md Flow 1).
+    namePlaceholder: 'e.g. Maria Santos',
+    emailPlaceholder: 'e.g. maria@farm.com',
+    welcome: () => '/farm-welcome',
+  },
   community_member: {
     submitLabel: 'CREATE ACCOUNT',
+    namePlaceholder: 'e.g. Alex Rivera',
     emailPlaceholder: 'e.g. name@email.com',
     welcome: (name) => ({ pathname: '/community-welcome', params: { name } }),
   },
@@ -52,7 +61,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ role?: string }>();
   const role = isSelfRegistrationRole(params.role) ? params.role : null;
-  const config = role ? ROLE_CONFIG[role] : undefined;
+  const config = role ? ROLE_CONFIG[role] : null;
 
   const [fields, setFields] = useState<AccountFields>(EMPTY_FIELDS);
   // A field shows its error only after the person has left it, so the form never opens in an error state.
@@ -161,7 +170,7 @@ export default function RegisterScreen() {
                 label="Full Name"
                 onBlur={() => markTouched('name')}
                 onChangeText={(text) => setField('name', text)}
-                placeholder="e.g. Alex Rivera"
+                placeholder={config.namePlaceholder}
                 textContentType="name"
                 validation={validationFor('name')}
                 value={fields.name}

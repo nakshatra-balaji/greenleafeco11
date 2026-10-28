@@ -74,7 +74,7 @@ export default function CommunityWelcomeScreen() {
                 </View>
               </View>
             </View>
-            <WelcomeDecoration />
+            <WelcomeDecoration variant="community" />
           </View>
           <View style={styles.actions}>
             <Button label="EXPLORE GREEN LEAF →" onPress={explore} />

@@ -23,6 +23,7 @@ const palette = {
   primaryTint: '#F0F7EB', // TODO(design): tints are provisional in ui-spec
   successTint: '#F0FAF0', // TODO(design): tints are provisional in ui-spec
   formInputBackground: '#F9FAF9',
+  success: '#6FD44D', // TODO(design): ui-spec color.success is TBD; value from the prototype
 } as const;
 
 export const Colors = {
@@ -47,6 +48,7 @@ export const Colors = {
     primaryTint: palette.primaryTint,
     successTint: palette.successTint,
     formInputBackground: palette.formInputBackground,
+    success: palette.success,
   },
   dark: {
     text: palette.white,
@@ -69,6 +71,7 @@ export const Colors = {
     primaryTint: palette.primaryTint,
     successTint: palette.successTint,
     formInputBackground: palette.formInputBackground,
+    success: palette.success,
   },
 } as const;
 
@@ -116,6 +119,8 @@ export const Radii = {
   logo: 8,
   card: 10,
   logoHero: 14,
+  callout: 8,
+  pill: 20,
 } as const;
 
 export const Sizes = {
@@ -171,6 +176,12 @@ export const Typography = {
     fontSize: 14,
     lineHeight: 19.6,
     fontWeight: '700',
+  },
+  bodyNormal: {
+    fontFamily: Fonts.mono,
+    fontSize: 16,
+    lineHeight: 22.4,
+    fontWeight: '400',
   },
   bodyNormalBold: {
     fontFamily: Fonts.mono,
