@@ -35,12 +35,14 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 | Entity | Community member | Farm | Reviewer | Admin |
 |---|---|---|---|---|
-| Farm | Read listed, public columns only | Read and update own | Read all | Read all; update approval status |
+| Farm | Read listed, public columns only | Read and update own | Read listed, public columns only | Read all; update approval status |
 | Evidence Submission | — | Create; read own; update own while draft or needs clarification | Read all; status changes only through a decision | Read all |
 | Review Decision | — | Read those on own submissions | Create; read all | Read all |
 | Volunteer Signup | Create and read own; withdraw own | Read signups for own opportunities; verify them | — | Read all |
 | Token Transaction | Read own | — | — | Read all |
 | Audit Log | — | — | — | Read all |
+
+Reviewers see farms only through the public projection ([api.md](api.md) §5.1), which lists only approved, listed farms. Open question for the evidence-review work: if a farm can submit evidence before it is approved, reviewers need some farm details, such as its name, for submissions they review, without seeing private contact details or the street address.
 
 RLS will be enabled on every table. 
 

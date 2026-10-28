@@ -11,13 +11,13 @@ select plan(22);
 -- without farms yet, Bob is a farm user with a farm, Carol is a community member.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@example.com',
-   '{"name": "Alice", "role": "farm", "consent_version": "2026-10-v1"}'),
+   '{"name": "Alice", "role": "farm", "consent_version": "consent-disclosures-v1"}'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@example.com',
-   '{"name": "Bob", "role": "farm", "consent_version": "2026-10-v1"}'),
+   '{"name": "Bob", "role": "farm", "consent_version": "consent-disclosures-v1"}'),
   ('00000000-0000-0000-0000-00000000000c', 'carol@example.com',
-   '{"name": "Carol", "role": "community_member", "consent_version": "2026-10-v1"}'),
+   '{"name": "Carol", "role": "community_member", "consent_version": "consent-disclosures-v1"}'),
   ('00000000-0000-0000-0000-00000000000d', 'dana@example.com',
-   '{"name": "Dana", "role": "farm", "consent_version": "2026-10-v1"}');
+   '{"name": "Dana", "role": "farm", "consent_version": "consent-disclosures-v1"}');
 
 insert into public.farms (profile_id, farm_name)
 values ('00000000-0000-0000-0000-00000000000b', 'Bob''s Farm');

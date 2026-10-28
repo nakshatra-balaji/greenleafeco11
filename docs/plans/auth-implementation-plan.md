@@ -16,7 +16,7 @@ The rules behind these are in [data-model.md](../data-model.md), [api.md](../api
 - Deleting an account deletes its profile, consents, and farm.
 - One shared Home; admins also see an `Invite user` button there.
 - Invitations use Supabase invitation links that last 24 hours; an expired one can be re-sent. Until an email provider is set up, the admin copies the link (`generateLink`) instead of Supabase emailing it ([dependencies.md](../dependencies.md)).
-- Consent version `2026-10-v1`. The disclosures link opens a placeholder screen for now.
+- Consent version `consent-disclosures-v1`, with the text in [consent-disclosures.md](../design/consent-disclosures.md). Its contact address and withdrawal details are still placeholders.
 
 **Out of scope:** farm setup after the Contact step; password reset; real role home screens; audit logging; admins changing roles; listing or revoking invitations; an email provider (tracked in [dependencies.md](../dependencies.md)).
 
@@ -152,10 +152,10 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 **4.2 Landing and Login.** Landing's three buttons. One Login for all roles, showing the designed wrong-password message. Hide "Forgot password?".
 
 **4.3 Register and Welcome**
-- One form for both roles: name, email, password, confirm password, and consent. It sends `2026-10-v1` from `src/constants/consent.ts`.
+- One form for both roles: name, email, password, confirm password, and consent. It sends `consent-disclosures-v1` from `src/constants/consent.ts`.
 - The designed validation messages; the button stays disabled until the form is valid.
 - Welcome screens: the farm one goes to the Contact step, the community one to Home.
-- A placeholder Pilot Program Disclosures screen for the consent link.
+- The consent checkbox and a Disclosures screen showing the role's text from [consent-disclosures.md](../design/consent-disclosures.md).
 
 **4.4 Home.** Placeholder text plus "Signed in as {name} ({role})", sign-out, and the admin-only `Invite user` button.
 
@@ -186,7 +186,7 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
   - Where the invitee's name is entered. We suggest the invite modal, because the profile is created when the invitation is sent (4.7).
   - Update the prototype: the farm register name field, and the 24-hour invitation text.
   - Design how "Invite Sent!" shows the invitation link to copy, until invitations are emailed (4.7).
-- **Client:** the Pilot Program Disclosures text. When it arrives, replace the placeholder and change the consent version before real pilot sign-ups.
+- **Client:** approve the [consent disclosures](../design/consent-disclosures.md) (the community member text is a draft), and supply the contact address and withdrawal/retention details. Change the consent version if the text changes before real pilot sign-ups.
 
 ## Notes
 

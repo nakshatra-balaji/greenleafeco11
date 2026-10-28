@@ -101,7 +101,7 @@ Define these as design tokens in code. Do not hard-code hex values in components
   - "Password must be at least 8 characters"
   - "Passwords don't match"
   - "Incorrect email or password. Please try again." (login, shown in a grey box with a red warning icon, not under a field)
-- **Consent checkbox:** "I agree to participate in the Green Leaf pilot data collection program" with a link "Learn what this covers in our Pilot Program Disclosures →". Until the client provides the disclosure text, the link opens a placeholder Pilot Program Disclosures screen (`TODO(design)`).
+- **Consent checkbox:** the checkbox text, link, and disclosure text for each role are in [consent-disclosures.md](consent-disclosures.md). The link opens a Disclosures screen showing that role's disclosures (screen layout `TODO(design)`).
 - **Textarea:** used for Description, Approval Rubric, Decision Notes, Clarification Request, Rejection Reason, Short Bio.
 - **Search field:** magnifier icon with placeholder text.
 - **Dropdown / select:** closed chevron field. Open state shows options with a bold name and a one-line description. Highlighted option has a pale green fill.

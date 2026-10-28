@@ -76,7 +76,7 @@ describe('authService', () => {
         password: 'password123',
         name: 'Pat Example',
         role: 'community_member',
-        consentVersion: '2026-10-v1',
+        consentVersion: 'consent-disclosures-v1',
       })
     ).resolves.toEqual({ user, session });
     expect(fake.auth.signUp).toHaveBeenCalledWith({
@@ -86,7 +86,7 @@ describe('authService', () => {
         data: {
           name: 'Pat Example',
           role: 'community_member',
-          consent_version: '2026-10-v1',
+          consent_version: 'consent-disclosures-v1',
         },
       },
     });
@@ -136,7 +136,7 @@ describe('authService', () => {
         password: 'password123',
         name: 'Pat Example',
         role: 'farm',
-        consentVersion: '2026-10-v1',
+        consentVersion: 'consent-disclosures-v1',
       })
     ).rejects.toMatchObject({
       code: 'CONFLICT',

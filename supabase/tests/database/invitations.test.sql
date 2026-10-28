@@ -11,9 +11,9 @@ select plan(33);
 -- promoted directly, so this works whether or not seed data has an admin.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'sender@example.com',
-   '{"name": "Sender", "role": "community_member", "consent_version": "2026-10-v1"}'),
+   '{"name": "Sender", "role": "community_member", "consent_version": "consent-disclosures-v1"}'),
   ('00000000-0000-0000-0000-0000000000c1', 'member@example.com',
-   '{"name": "Member", "role": "community_member", "consent_version": "2026-10-v1"}');
+   '{"name": "Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a1';
 
 -- A new invitation
@@ -91,7 +91,7 @@ select throws_ok(
 );
 insert into auth.users (id, email, raw_user_meta_data) values (
   '00000000-0000-0000-0000-0000000000d3', 'later@example.com',
-  '{"name": "Self Signup", "role": "community_member", "consent_version": "2026-10-v1"}'
+  '{"name": "Self Signup", "role": "community_member", "consent_version": "consent-disclosures-v1"}'
 );
 select is(
   (select role::text from public.profiles where id = '00000000-0000-0000-0000-0000000000d3'),

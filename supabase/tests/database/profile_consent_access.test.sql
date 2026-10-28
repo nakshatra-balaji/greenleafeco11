@@ -9,9 +9,9 @@ select plan(19);
 -- Two users, created through the sign-up trigger
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@example.com',
-   '{"name": "Alice Farmer", "role": "farm", "consent_version": "2026-10-v1"}'),
+   '{"name": "Alice Farmer", "role": "farm", "consent_version": "consent-disclosures-v1"}'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@example.com',
-   '{"name": "Bob Member", "role": "community_member", "consent_version": "2026-10-v1"}');
+   '{"name": "Bob Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 
 -- Signed in as Alice
 set local role authenticated;
@@ -88,7 +88,7 @@ select ok(
 );
 select is(
   (select version from public.consents where profile_id = '00000000-0000-0000-0000-00000000000a'),
-  '2026-10-v1', 'a user cannot change their consent'
+  'consent-disclosures-v1', 'a user cannot change their consent'
 );
 select throws_ok(
   $$insert into public.consents (profile_id, type, version, granted_at)

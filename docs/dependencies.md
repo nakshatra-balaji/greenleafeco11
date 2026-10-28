@@ -22,7 +22,7 @@ Each of these stands in for a dependency that isn't set up yet, and has to be re
 |---|---|---|
 | Invitations use `generateLink`: the admin copies the invitation link and sends it themselves, instead of Supabase emailing it ([api.md §6.10](api.md)). | Email provider | Setting up the email provider, then switching the `invite-user` Edge Function to `inviteUserByEmail` and updating the "Invite Sent!" screen. |
 | Supabase's built-in email server. It delivers only to the project's team members, at 2 emails per hour, and isn't meant for production. | Email provider | Setting up the email provider (for any auth email, not only invitations). |
-| A placeholder Pilot Program Disclosures screen ([ui-spec.md §3.2](design/ui-spec.md)). | Disclosure text from the client | Getting the text from WunderGrubs, replacing the placeholder, and changing the consent version before real pilot sign-ups. |
+| [Consent disclosures](design/consent-disclosures.md) with a placeholder contact address, undefined withdrawal/retention rules, and draft community member text. | Approved disclosures from the client | Getting WunderGrubs' approval and the missing details, and changing the consent version if the text changes, before real pilot sign-ups. |
 
 ## Local tools
 
