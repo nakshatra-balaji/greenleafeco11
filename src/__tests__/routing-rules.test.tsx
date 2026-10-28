@@ -118,7 +118,7 @@ describe('authentication routing rules', () => {
       }),
       '/contact',
       '/contact',
-      'Contact'
+      'Farm Contact'
     );
   });
 
@@ -145,7 +145,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Contact'
+      'Farm Contact'
     );
   });
 

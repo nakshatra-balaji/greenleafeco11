@@ -430,4 +430,4 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 8. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
 9. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
 10. **Button label case.** The register, admin, invitation, and community welcome frames use sentence case ("Create Account"). The app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Update the frames.
-11. **Not yet designed for sign-up:** the farm Contact step, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
+11. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.

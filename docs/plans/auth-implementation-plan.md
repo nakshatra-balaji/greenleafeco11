@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In
 
-**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1–4.5 and 4.7 are done; 4.6 is a placeholder Contact screen. Merged into `main` on 2026-10-28; new work branches from `main`.
+**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. All screens (4.1–4.7) are done; the final check (5) remains. Merged into `main` on 2026-10-28; new work branches from `main`.
 
 ## Goal
 
@@ -50,7 +50,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 4.3 Register and Welcome | L | Done |
 | 4.4 Home | S | Done |
 | 4.5 Create Admin Account | M | Done |
-| 4.6 Contact step | M | 2.4, 4.4 |
+| 4.6 Contact step | M | Done |
 | 4.7 Invitation screens | L | Done |
 | **5. Final check** | S | Everything |
 
@@ -161,7 +161,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 
 **4.5 Create Admin Account.** Flow 5: name, email, password, confirm password, and the locked Administrator chip. No consent. The screen checks `adminExists()` when it opens and returns to Landing if an admin exists. If sign-up fails and an admin now exists, someone else became admin first: show the sign-up trigger's "An administrator already exists." message, lock the form, and offer `← Back` to Landing (`TODO(design)`).
 
-**4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link. For now, Farm Welcome's `SET UP MY FARM →` opens a placeholder Contact screen, where a new farm can only sign out until this step is built.
+**4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link. Built from the prototype's `setup-step1-contact` frames, with the 1–4 step indicator. Contact person and email start from the account. Only the farm name is required; phone and email are checked if given. The button keeps the designed `Next Step →`, though it goes to Home until the Location step exists.
 
 **4.7 Invitation screens**
 - **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes. For now, "Invite Sent!" shows the invitation link to copy (`TODO(design)`). Copying uses `expo-clipboard`, so it works on phones too.
@@ -186,7 +186,7 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
   - Where the invitee's name is entered. We suggest the invite modal, because the profile is created when the invitation is sent (4.7).
   - Update the prototype: the farm register name field, and the 24-hour invitation text.
   - Design how "Invite Sent!" shows the invitation link to copy, until invitations are emailed (4.7).
-  - Design the Contact step (4.6), the "invalid or expired link" state on Accept invitation (4.7), and the "someone else became admin first" state on Create Admin Account (4.5).
+  - The Contact step's validation messages ("Farm name is required", "Please enter a valid phone number") and its `Next Step →` label, which goes to Home until step 2 exists (4.6). The "invalid or expired link" state on Accept invitation (4.7), and the "someone else became admin first" state on Create Admin Account (4.5).
   - The prototype fixes in [ui-spec.md](../design/ui-spec.md) §9 (items 8–10): the account form field styles, contrast, and button label case.
 - **Client:** approve the [consent disclosures](../design/consent-disclosures.md) (the community member text is a draft), and supply the contact address and withdrawal/retention details. Change the consent version if the text changes before real pilot sign-ups.
 

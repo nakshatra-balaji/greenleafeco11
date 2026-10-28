@@ -7,9 +7,17 @@ import { useTheme } from '@/hooks/use-theme';
 type ButtonProps = {
   label: string;
   disabled?: boolean;
+  /** Full width by default; `false` sizes to the label, like the setup steps' Next Step. */
+  fullWidth?: boolean;
 } & Pick<PressableProps, 'onPress' | 'accessibilityLabel'>;
 
-export function Button({ label, disabled = false, onPress, accessibilityLabel }: ButtonProps) {
+export function Button({
+  label,
+  disabled = false,
+  fullWidth = true,
+  onPress,
+  accessibilityLabel,
+}: ButtonProps) {
   const theme = useTheme();
 
   return (
@@ -21,6 +29,7 @@ export function Button({ label, disabled = false, onPress, accessibilityLabel }:
       onPress={onPress}
       style={[
         styles.button,
+        !fullWidth && styles.compact,
         { backgroundColor: disabled ? theme.gray5 : theme.primary },
       ]}
     >
@@ -44,6 +53,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.three,
+  },
+  compact: {
+    width: 'auto',
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radii.callout,
   },
   label: {
     ...Typography.bodyNormalBold,

@@ -39,7 +39,8 @@ type TextFieldProps = {
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   placeholder: string;
-  icon: FieldIcon;
+  /** Leading icon; omit for plain fields such as the farm setup steps. */
+  icon?: FieldIcon;
   error?: boolean;
   validation?: FieldValidation;
   locked?: boolean;
@@ -152,14 +153,16 @@ export function TextField({
           { backgroundColor, borderColor },
         ]}
       >
-        <View
-          style={formLook ? undefined : styles.icon}
-          accessible={false}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        >
-          {renderIcon(icon, validation, locked)}
-        </View>
+        {icon ? (
+          <View
+            style={formLook ? undefined : styles.icon}
+            accessible={false}
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+          >
+            {renderIcon(icon, validation, locked)}
+          </View>
+        ) : null}
         <TextInput
           nativeID={inputId}
           accessibilityLabel={label}

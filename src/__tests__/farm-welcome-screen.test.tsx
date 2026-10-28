@@ -4,6 +4,8 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import FarmContactScreen from '@/app/(farm-setup)/contact';
 import FarmWelcomeScreen from '@/app/(farm-setup)/welcome';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 // Welcome shows only right after sign-up; finishing it keeps the farm on Contact.
 const mockFinishWelcome = jest.fn();
 
@@ -30,7 +32,7 @@ describe('FarmWelcomeScreen', () => {
     await user.press(screen.getByRole('button', { name: 'SET UP MY FARM →' }));
 
     expect(mockFinishWelcome).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('header', { name: 'Contact' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Farm Contact' })).toBeOnTheScreen();
     expect(router.getPathname()).toBe('/contact');
   });
 });
