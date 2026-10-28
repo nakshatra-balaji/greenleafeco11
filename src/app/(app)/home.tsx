@@ -3,9 +3,13 @@ import { StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 
-// Placeholder home screen. Replaced by the GLE-103 home screen.
 export default function HomeScreen() {
+  const { profile } = useAuth();
+  const displayName = profile?.name;
+  const displayRole = profile?.role;
+
   return (
     <ThemedView style={styles.container}>
       <ThemedView style={styles.content}>
@@ -15,9 +19,15 @@ export default function HomeScreen() {
         <ThemedText themeColor="textSecondary" style={styles.centered}>
           Regenerative farming pilot program
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          The app is under construction.
-        </ThemedText>
+        {displayName && displayRole ? (
+          <ThemedText type="small" style={styles.centered}>
+            Signed in as {displayName} ({displayRole})
+          </ThemedText>
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            The app is under construction.
+          </ThemedText>
+        )}
       </ThemedView>
     </ThemedView>
   );
