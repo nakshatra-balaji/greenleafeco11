@@ -355,6 +355,7 @@ The prototype's role-selection screen has four cards. How people join each role 
 - **I'm a Farm** and **I'm a Community Member** open Register for that role.
 - **I'm an Administrator** shows only while no administrator exists, and opens Create Admin Account (first-run setup). Otherwise the screen shows three cards.
 - **I'm a Reviewer** is shown but disabled until the invitation backend exists. Reviewers join only through an invitation link.
+- No tagline under the logo. The prototype's "Grow trust. Earn recognition." was removed (Decided, 2026-10-28).
 
 ---
 

@@ -83,9 +83,6 @@ export default function RoleSelectionScreen() {
                 Green Leaf
               </ThemedText>
             </View>
-            <ThemedText style={[styles.tagline, { color: theme.gray3 }]}>
-              Grow trust. Earn recognition.
-            </ThemedText>
           </View>
           <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
           <View style={styles.cards}>
@@ -175,10 +172,6 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.heading5,
-    textAlign: 'center',
-  },
-  tagline: {
-    ...Typography.bodySmall,
     textAlign: 'center',
   },
   divider: {
