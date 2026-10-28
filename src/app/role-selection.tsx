@@ -111,7 +111,13 @@ export default function RoleSelectionScreen() {
           <View style={styles.cards}>
             <View style={styles.cardRow}>
               <RoleCard label="I'm a Farm" icon={<HousePlugIcon />} />
-              <RoleCard label="I'm a Community Member" icon={<UsersIcon />} />
+              <RoleCard
+                label="I'm a Community Member"
+                icon={<UsersIcon />}
+                onPress={() =>
+                  router.push({ pathname: '/register', params: { role: 'community_member' } })
+                }
+              />
             </View>
             <View style={styles.cardRow}>
               {showAdminCard ? (

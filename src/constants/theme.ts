@@ -21,6 +21,8 @@ const palette = {
   inputBackground: '#F9FAFB',
   borderSubtle: '#E0E0E0',
   primaryTint: '#F0F7EB', // TODO(design): tints are provisional in ui-spec
+  successTint: '#F0FAF0', // TODO(design): tints are provisional in ui-spec
+  formInputBackground: '#F9FAF9',
 } as const;
 
 export const Colors = {
@@ -43,6 +45,8 @@ export const Colors = {
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
     primaryTint: palette.primaryTint,
+    successTint: palette.successTint,
+    formInputBackground: palette.formInputBackground,
   },
   dark: {
     text: palette.white,
@@ -63,6 +67,8 @@ export const Colors = {
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
     primaryTint: palette.primaryTint,
+    successTint: palette.successTint,
+    formInputBackground: palette.formInputBackground,
   },
 } as const;
 
@@ -106,6 +112,7 @@ export const Spacing = {
 
 export const Radii = {
   control: 6,
+  field: 4,
   logo: 8,
   card: 10,
   logoHero: 14,
@@ -119,6 +126,9 @@ export const Sizes = {
   roleCardHeight: 150,
   logoIcon: 20,
   fieldIcon: 18,
+  checkbox: 20,
+  welcomeIllustration: 160,
+  welcomeBadge: 44,
   alertIcon: 20,
   inputHeight: 48,
   buttonHeight: 55,
@@ -130,6 +140,12 @@ export const Typography = {
     fontFamily: Fonts.sans,
     fontSize: 40,
     lineHeight: 44,
+    fontWeight: '700',
+  },
+  heading4: {
+    fontFamily: Fonts.sans,
+    fontSize: 32,
+    lineHeight: 35.2,
     fontWeight: '700',
   },
   heading5: {
