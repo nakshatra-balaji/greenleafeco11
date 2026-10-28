@@ -27,6 +27,25 @@ import {
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
+// Supabase requests have no time limit, so an unreachable server (for example,
+// a stale address in .env.local) would otherwise keep the app loading forever.
+export const LOAD_TIMEOUT_MS = 15000;
+
+const timeoutError: AppError = {
+  code: 'UNAVAILABLE',
+  message: 'Unable to connect. Check your connection and try again.',
+  retryable: true,
+};
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(timeoutError), LOAD_TIMEOUT_MS);
+  });
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export interface AuthServices {
   getSession(): Promise<Session | null>;
   onAuthChange(callback: () => void): Subscription;
@@ -100,10 +119,9 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
     setValue((current) => ({ ...current, status: 'loading', error: null }));
 
     try {
-      const [session, administratorExists] = await Promise.all([
-        services.getSession(),
-        services.adminExists(),
-      ]);
+      const [session, administratorExists] = await withTimeout(
+        Promise.all([services.getSession(), services.adminExists()])
+      );
 
       if (!session) {
         setValue((current) => ({
@@ -120,11 +138,13 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         return;
       }
 
-      const profile = await services.getCurrentProfile();
-      const [farm, invitationIsPending] = await Promise.all([
-        profile.role === 'farm' ? services.getMyFarm() : Promise.resolve(null),
-        services.invitationPending(),
-      ]);
+      const profile = await withTimeout(services.getCurrentProfile());
+      const [farm, invitationIsPending] = await withTimeout(
+        Promise.all([
+          profile.role === 'farm' ? services.getMyFarm() : Promise.resolve(null),
+          services.invitationPending(),
+        ])
+      );
 
       setValue((current) => ({
         ...current,

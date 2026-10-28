@@ -5,6 +5,7 @@ import { Pressable, Text } from 'react-native';
 import {
   AuthProvider,
   type AuthServices,
+  LOAD_TIMEOUT_MS,
   useAuth,
 } from '@/hooks/use-auth';
 import type { Farm } from '@/services/farm-service';
@@ -27,6 +28,7 @@ function AuthProbe() {
       <Text testID="profile">{auth.profile?.name ?? 'none'}</Text>
       <Text testID="farm">{auth.farm?.id ?? 'none'}</Text>
       <Text testID="admin-exists">{String(auth.administratorExists)}</Text>
+      <Text testID="error">{auth.error?.code ?? 'none'}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sign out"
@@ -106,5 +108,29 @@ describe('AuthProvider', () => {
     expect(services.signOut).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('profile')).toHaveTextContent('none');
     expect(screen.getByTestId('farm')).toHaveTextContent('none');
+  });
+
+  it('stops waiting and reports the server as unavailable when loading takes too long', async () => {
+    jest.useFakeTimers();
+    try {
+      const services = createServices();
+      services.getSession.mockReturnValue(new Promise(() => {}));
+
+      await render(
+        <AuthProvider services={services}>
+          <AuthProbe />
+        </AuthProvider>
+      );
+      expect(screen.getByTestId('error')).toHaveTextContent('none');
+
+      await act(async () => {
+        jest.advanceTimersByTime(LOAD_TIMEOUT_MS);
+      });
+
+      expect(screen.getByTestId('status')).toHaveTextContent('loading');
+      expect(screen.getByTestId('error')).toHaveTextContent('UNAVAILABLE');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
