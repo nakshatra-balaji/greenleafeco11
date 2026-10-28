@@ -12,7 +12,7 @@ Outside services and accounts Green Leaf relies on, with what's still needed bef
 | **Email provider** (SMTP) | Sending auth emails: invitations now, password resets later | **Needed, not chosen.** Interim workaround below. | Configured in Supabase under Authentication → SMTP settings. Starts at 30 emails per hour, adjustable. The client may want emails to come from its own domain. |
 | **Expo** | Running the app on phones (Expo Go); future builds | In use. Team organization: Russ adds members ([dev-env-setup.md](dev-env-setup.md)). | Getting Expo Go working on a phone is still open. |
 | **GitHub** | Code hosting and CI (GitHub Actions runs `npm run verify` on pull requests) | In use: `nakshatra-balaji/greenleafeco11`, owned by a teammate. | Branch protection on `main` isn't on yet; it needs the repository owner. |
-| **Figma** | Design prototype ([ui-spec.md](design/ui-spec.md)) | In use by the design team. | The Figma integration used by Claude Code needs **editor** access to read the file; it currently has none. |
+| **Figma** | Design prototype ([ui-spec.md](design/ui-spec.md)) | In use by the design team. | The Figma integration used by Claude Code needs **editor** access to read the file. |
 
 ## Interim workarounds
 
