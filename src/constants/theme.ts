@@ -26,6 +26,8 @@ const palette = {
   success: '#6FD44D', // TODO(design): ui-spec color.success is TBD; value from the prototype
   chipBackground: '#F5F5F5',
   cardBorder: '#E5E7EB',
+  // TODO(design): the modal backdrop's dimming isn't specified in ui-spec.
+  backdrop: 'rgba(0, 0, 0, 0.4)',
 } as const;
 
 export const Colors = {
@@ -53,6 +55,7 @@ export const Colors = {
     success: palette.success,
     chipBackground: palette.chipBackground,
     cardBorder: palette.cardBorder,
+    backdrop: palette.backdrop,
   },
   dark: {
     text: palette.white,
@@ -78,6 +81,7 @@ export const Colors = {
     success: palette.success,
     chipBackground: palette.chipBackground,
     cardBorder: palette.cardBorder,
+    backdrop: palette.backdrop,
   },
 } as const;
 

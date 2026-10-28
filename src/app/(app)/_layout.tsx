@@ -14,7 +14,8 @@ export default function AppLayout() {
         <Stack.Screen name="home" />
       </Stack.Protected>
       <Stack.Protected guard={access.admin}>
-        <Stack.Screen name="(admin)" />
+        {/* Admin screens open as modals over Home (ui-spec §3.7). */}
+        <Stack.Screen name="(admin)" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       </Stack.Protected>
     </Stack>
   );

@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In
 
-**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1–4.5 are done; 4.6 is a placeholder Contact screen, and 4.7 has the Accept invitation layout only, not yet connected to the invitation service. Merged into `main` on 2026-10-28; new work branches from `main`.
+**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. Screens 4.1–4.5 and 4.7 are done; 4.6 is a placeholder Contact screen. Merged into `main` on 2026-10-28; new work branches from `main`.
 
 ## Goal
 
@@ -51,7 +51,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 4.4 Home | S | Done |
 | 4.5 Create Admin Account | M | Done |
 | 4.6 Contact step | M | 2.4, 4.4 |
-| 4.7 Invitation screens | L | 4.4 (Accept invitation layout done) |
+| 4.7 Invitation screens | L | Done |
 | **5. Final check** | S | Everything |
 
 ## Steps
@@ -164,7 +164,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 **4.6 Contact step.** Farm name (required), plus contact person, phone, and email. `NEXT STEP →` creates the farm, then goes to Home. Hide `Back` on step 1. Add a provisional "Sign out" link. For now, Farm Welcome's `SET UP MY FARM →` opens a placeholder Contact screen, where a new farm can only sign out until this step is built.
 
 **4.7 Invitation screens**
-- **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes. For now, "Invite Sent!" shows the invitation link to copy (`TODO(design)`).
+- **Invite user** (Flow 14): a modal with email, role, and a name field until the UI team decides where the name goes. For now, "Invite Sent!" shows the invitation link to copy (`TODO(design)`). Copying uses `expo-clipboard`, so it works on phones too.
 - **Accept invitation** (Flow 4): an "invalid or expired link" state; otherwise locked name and email, a password field, and `ACTIVATE ACCOUNT`, which goes to Home.
 - Test both in the browser.
 

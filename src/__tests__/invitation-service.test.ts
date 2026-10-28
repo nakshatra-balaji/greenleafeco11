@@ -102,29 +102,43 @@ describe('invitationService', () => {
     );
   });
 
-  it('accepts an invitation in the required order', async () => {
+  it("opens an invitation by signing in with the link's session", async () => {
     const fake = createFakeSupabaseClient();
     fake.auth.setSession.mockResolvedValue({ data: {}, error: null });
-    fake.auth.updateUser.mockResolvedValue({ data: {}, error: null });
-    fake.rpc.mockResolvedValue({ data: null, error: null });
     const service = createInvitationService(fake.client);
 
     await expect(
-      service.acceptInvitation({
-        accessToken: 'access',
-        refreshToken: 'refresh',
-        password: 'password123',
-      })
+      service.openInvitation({ accessToken: 'access', refreshToken: 'refresh' })
     ).resolves.toBeUndefined();
     expect(fake.auth.setSession).toHaveBeenCalledWith({
       access_token: 'access',
       refresh_token: 'refresh',
     });
+    expect(fake.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('reports a link whose session is rejected', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.setSession.mockResolvedValue({
+      data: {},
+      error: { code: 'session_not_found', message: 'Session not found' },
+    });
+    const service = createInvitationService(fake.client);
+
+    await expect(
+      service.openInvitation({ accessToken: 'access', refreshToken: 'refresh' })
+    ).rejects.toMatchObject({ code: expect.any(String) });
+  });
+
+  it('finishes an invitation by setting the password, then completing it', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    fake.rpc.mockResolvedValue({ data: null, error: null });
+    const service = createInvitationService(fake.client);
+
+    await expect(service.finishInvitation('password123')).resolves.toBeUndefined();
     expect(fake.auth.updateUser).toHaveBeenCalledWith({ password: 'password123' });
     expect(fake.rpc).toHaveBeenCalledWith('complete_invitation');
-    expect(fake.auth.setSession.mock.invocationCallOrder[0]).toBeLessThan(
-      fake.auth.updateUser.mock.invocationCallOrder[0]
-    );
     expect(fake.auth.updateUser.mock.invocationCallOrder[0]).toBeLessThan(
       fake.rpc.mock.invocationCallOrder[0]
     );
@@ -132,20 +146,15 @@ describe('invitationService', () => {
 
   it('does not complete an invitation when setting the password fails', async () => {
     const fake = createFakeSupabaseClient();
-    fake.auth.setSession.mockResolvedValue({ data: {}, error: null });
     fake.auth.updateUser.mockResolvedValue({
       data: { user: null },
       error: { code: 'weak_password', message: 'Password is too weak' },
     });
     const service = createInvitationService(fake.client);
 
-    await expect(
-      service.acceptInvitation({
-        accessToken: 'access',
-        refreshToken: 'refresh',
-        password: 'short',
-      })
-    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(service.finishInvitation('short')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
     expect(fake.rpc).not.toHaveBeenCalled();
   });
 
