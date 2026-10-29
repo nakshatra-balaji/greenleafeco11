@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** Not started. Branch: `farm-registration`.
+**Status:** Not started. Branch: `finishing-registration`.
 
 ## Goal
 
