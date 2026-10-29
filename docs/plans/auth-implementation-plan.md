@@ -1,6 +1,8 @@
-# Implementation Plan: Sign-Up and Sign-In
+# Implementation Plan: Sign-Up and Sign-In (Completed)
 
-**Status:** In progress. The database (1.1–1.7), services (2.1–2.6), and routing (3.1–3.2) steps are done. All screens (4.1–4.7) are done; the final check (5) remains. Merged into `main` on 2026-10-28; new work branches from `main`.
+> **✅ COMPLETED.** This plan is finished. This document is kept as a historical record and is no longer being worked on. Every step (1.1–4.7) is merged into `main` (PRs #9–#13). Farm setup continues in [farm-registration-plan.md](farm-registration-plan.md).
+>
+> The hand-run final check (step 5) wasn't done as a separate step. Each screen was checked by hand as it was built, and the full run-through is carried into the farm registration plan's final check.
 
 ## Goal
 
@@ -52,7 +54,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 4.5 Create Admin Account | M | Done |
 | 4.6 Contact step | M | Done |
 | 4.7 Invitation screens | L | Done |
-| **5. Final check** | S | Everything |
+| **5. Final check** | S | Carried into the farm registration plan |
 
 ## Steps
 
