@@ -50,6 +50,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
 | description | text | yes | | |
+| produce_selections | text[] | yes | | Setup categories and custom produce names; null until Products is saved. Separate from priced token products; 1–50 nonempty entries when set |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | |
 | approval_status | boolean | no | false | |

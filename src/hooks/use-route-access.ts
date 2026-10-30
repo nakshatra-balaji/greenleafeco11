@@ -15,23 +15,24 @@ export function useRouteAccess() {
     !invitation &&
     !auth.justSignedUp &&
     role === 'farm' &&
-    auth.farm === null;
+    auth.farm?.setup_at == null;
   const app =
     signedIn &&
     !invitation &&
     !farmWelcome &&
     !communityWelcome &&
     !farmSetup;
-  const publicRoutes = signedOut && auth.administratorExists === true;
+  const publicRoutes = signedOut;
   const createAdmin = signedOut && auth.administratorExists === false;
   const acceptInvitation = publicRoutes || invitation;
 
   return {
     loading: auth.status === 'loading',
+    roleSelection: signedOut || (signedIn && !invitation),
     publicRoutes,
     createAdmin,
     acceptInvitation,
-    publicGroup: publicRoutes || createAdmin || acceptInvitation,
+    publicGroup: signedOut || signedIn,
     farmWelcome,
     farmContact: farmWelcome || farmSetup,
     farmSetupGroup: farmWelcome || farmSetup,

@@ -17,7 +17,7 @@ jest.mock('@/hooks/use-auth', () => ({
 }));
 
 const session = { access_token: 'access-token' } as Session;
-const farm = { id: 'farm-id' } as Farm;
+const farm = { id: 'farm-id', setup_at: '2026-10-30T20:00:00Z' } as Farm;
 
 function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
@@ -58,13 +58,26 @@ describe('authentication routing rules', () => {
     await expectRoute(authState({ status: 'loading' }), '/home', '/loading', 'Loading…');
   });
 
-  it('routes signed-out users to first-admin setup when no admin exists', async () => {
+  it('opens role selection when no admin exists', async () => {
     await expectRoute(
       authState({ administratorExists: false }),
       '/',
+      '/',
+      'Green Leaf'
+    );
+  });
+
+  it('allows first-admin setup when no admin exists', async () => {
+    await expectRoute(
+      authState({ administratorExists: false }),
+      '/create-admin',
       '/create-admin',
       'Create Admin Account'
     );
+  });
+
+  it('returns to role selection if an admin already exists', async () => {
+    await expectRoute(authState(), '/create-admin', '/', 'Green Leaf');
   });
 
   it('routes ordinary signed-out users to the landing page', async () => {
@@ -136,6 +149,19 @@ describe('authentication routing rules', () => {
     );
   });
 
+  it('opens role selection for a saved farm session at startup', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+      }),
+      '/',
+      '/',
+      'Green Leaf'
+    );
+  });
+
   it('routes a farm without a farm record to the contact step', async () => {
     await expectRoute(
       authState({
@@ -147,6 +173,18 @@ describe('authentication routing rules', () => {
       null,
       'Farm Contact'
     );
+  });
+
+  it('resumes an incomplete farm at Location instead of allowing Home', async () => {
+    await expectRoute(authState({
+      status: 'signedIn', session,
+      profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+      farm: { ...farm, setup_at: null },
+    }), '/home', '/location', 'Farm Location');
+  });
+
+  it.each(['/location', '/products', '/profile'])('blocks signed-out access to setup %s', async (path) => {
+    await expectRoute(authState(), path, '/', 'Green Leaf');
   });
 
   it('routes a configured farm to home', async () => {

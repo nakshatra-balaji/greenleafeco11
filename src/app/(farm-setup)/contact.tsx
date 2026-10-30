@@ -1,3 +1,4 @@
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,7 +20,7 @@ import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { isAppError, mapError } from '@/services/errors';
-import { createFarm } from '@/services/farm-service';
+import { createFarm, updateContact } from '@/services/farm-service';
 import {
   farmNameError,
   optionalEmailError,
@@ -28,22 +29,18 @@ import {
 
 type ContactField = 'farmName' | 'contactPerson' | 'contactPhone' | 'contactEmail';
 
-/**
- * Farm setup step 1, Contact (prototype setup-step1-contact, plan step 4.6).
- * Creates the farm with its name and contact details. Once it exists, the
- * routing rules open Home; the Location, Products, and Profile steps aren't
- * built yet.
- */
 export default function FarmContactScreen() {
   const theme = useTheme();
   const auth = useAuth();
+  const router = useRouter();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
 
   // Contact person and email start from the account, as in the prototype.
   const [fields, setFields] = useState<Record<ContactField, string>>({
-    farmName: '',
-    contactPerson: auth.profile?.name ?? '',
-    contactPhone: '',
-    contactEmail: auth.session?.user?.email ?? '',
+    farmName: auth.farm?.farm_name ?? '',
+    contactPerson: auth.farm?.contact_person ?? auth.profile?.name ?? '',
+    contactPhone: auth.farm?.contact_phone ?? '',
+    contactEmail: auth.farm?.contact_email ?? auth.session?.user?.email ?? '',
   });
   // A field shows its error only after the person has left it, so the form never opens in an error state.
   const [touched, setTouched] = useState<Partial<Record<ContactField, boolean>>>({});
@@ -96,19 +93,27 @@ export default function FarmContactScreen() {
     const optional = (value: string) => value.trim() || null;
 
     try {
-      await createFarm({
+      const input = {
         farmName: fields.farmName.trim(),
         contactPerson: optional(fields.contactPerson),
         contactPhone: optional(fields.contactPhone),
         contactEmail: optional(fields.contactEmail),
-      });
-      // The farm now exists, so the routing rules open Home.
+      };
+      if (auth.farm) await updateContact(auth.farm.id, input);
+      else await createFarm(input);
       await auth.reload();
+      router.replace('/location');
     } catch (error) {
       const appError = isAppError(error) ? error : mapError(error);
       setErrorMessage(appError.message);
       setLoading(false);
     }
+  }
+
+  if (auth.farm && edit !== '1') {
+    const farm = auth.farm;
+    const hasLocation = [farm.address_street, farm.address_city, farm.address_state, farm.address_zip].every((value) => value?.trim());
+    return <Redirect href={!hasLocation ? '/location' : farm.produce_selections?.length ? '/profile' : '/products'} />;
   }
 
   return (

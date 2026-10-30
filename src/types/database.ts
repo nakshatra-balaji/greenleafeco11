@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"produce_selections": (string)[] | null,"profile_id": string,"setup_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"produce_selections"?: (string)[] | null,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"produce_selections"?: (string)[] | null,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -106,6 +106,32 @@ isOneToOne: false
             "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"complete_farm_setup":
+{ Args: { "p_description"?: string }; Returns: {
+              "address_city": string | null,
+"address_state": string | null,
+"address_street": string | null,
+"address_zip": string | null,
+"approval_status": boolean,
+"contact_email": string | null,
+"contact_person": string | null,
+"contact_phone": string | null,
+"created_at": string,
+"description": string | null,
+"farm_name": string,
+"id": string,
+"listed_status": boolean,
+"produce_selections": (string)[] | null,
+"profile_id": string,
+"setup_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "farms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "complete_invitation":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },

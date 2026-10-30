@@ -87,6 +87,8 @@ Roles are obtained as follows:
 
 No user can change their own role; administrators can change other users' roles, except that the last administrator can't be demoted or deleted. All roles sign in through the same sign-in operation and screen.
 
+Opening the app at `/` lands on role selection, including with a saved session. Signed-in users continue with their existing account through the role cards or login link; role-specific routing still resumes required onboarding. Pending invitees must finish accepting their invitation. Administrator registration is never shown on role selection. First-run setup is accessible directly at `/create-admin` only while no administrator exists.
+
 ## 4. API surface by resource
 
 This table defines the intended exposure, not blanket CRUD permission. RLS applies to every table or view reachable through the Supabase data API.
@@ -205,7 +207,10 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
 - The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults and change only through administrator transitions.
-- Later steps update the same row. Finishing the wizard sets `setup_at`.
+- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
+- Products saves `produce_selections`: one or more of Vegetables, Fruits, Grains, Dairy, Eggs, Honey, Herbs, Flowers, Meat, Poultry, or custom produce names. These describe operations and do not create priced token-exchange products. The client trims and deduplicates entries (maximum 50, 80 characters each).
+- Profile previews only the farm name, city/state, and selections, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks location and selections, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
+- Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, Products when selections are missing, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
 ### 6.2 Submit evidence

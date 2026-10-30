@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   HousePlugIcon,
   SproutHeroIcon,
-  UserAdminIcon,
   UserReviewerIcon,
   UsersIcon,
 } from '@/components/icons';
@@ -55,8 +54,8 @@ function RoleCard({ label, icon, onPress, disabled = false }: RoleCardProps) {
 export default function RoleSelectionScreen() {
   const theme = useTheme();
   const router = useRouter();
-  // First-run setup only: the card shows only once we know no admin exists.
-  const showAdminCard = useAuth().administratorExists === false;
+  const auth = useAuth();
+  const signedIn = auth.status === 'signedIn';
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
@@ -90,27 +89,22 @@ export default function RoleSelectionScreen() {
               <RoleCard
                 label="I'm a Farm"
                 icon={<HousePlugIcon />}
-                onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
+                onPress={() => signedIn
+                  ? router.push('/home')
+                  : router.push({ pathname: '/register', params: { role: 'farm' } })}
               />
               <RoleCard
                 label="I'm a Community Member"
                 icon={<UsersIcon />}
                 onPress={() =>
-                  router.push({ pathname: '/register', params: { role: 'community_member' } })
+                  signedIn ? router.push('/home') : router.push({ pathname: '/register', params: { role: 'community_member' } })
                 }
               />
             </View>
             <View style={styles.cardRow}>
-              {showAdminCard ? (
-                <RoleCard
-                  label="I'm an Administrator"
-                  icon={<UserAdminIcon />}
-                  onPress={() => router.push('/create-admin')}
-                />
-              ) : null}
               {/* TODO: inert until the invitation backend exists; reviewers join only by invitation. */}
               <RoleCard disabled label="I'm a Reviewer" icon={<UserReviewerIcon />} />
-              {showAdminCard ? null : <View style={styles.cardPlaceholder} />}
+              <View style={styles.cardPlaceholder} />
             </View>
           </View>
           <View style={styles.flexSpacer} />
@@ -122,7 +116,7 @@ export default function RoleSelectionScreen() {
               accessibilityRole="link"
               accessibilityLabel="Log in"
               hitSlop={Spacing.two}
-              onPress={() => router.push('/login')}
+              onPress={() => router.push(signedIn ? '/home' : '/login')}
             >
               <ThemedText style={[styles.footerLink, { color: theme.primary }]}> Log in</ThemedText>
             </Pressable>

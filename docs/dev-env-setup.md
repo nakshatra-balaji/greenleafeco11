@@ -179,7 +179,7 @@ npx supabase stop
 | `farm@greenleaf.test` | Farm | Has a farm, "Fern Valley Farm" |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
 
-**First-run admin setup won't appear** after a normal `db reset`, because the seed creates an admin. To try it, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
+**First-run admin setup is available directly at `/create-admin` only while no administrator exists.** It is not shown on role selection. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, then open `/create-admin`.
 
 ---
 
@@ -254,3 +254,7 @@ GitHub Actions runs the same checks as `npm run verify` on every pull request an
 - Run `npm run verify` before pushing to catch failures early.
 
 CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. Always commit `package-lock.json` together with `package.json`.
+
+### Farm setup extension
+
+Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, Products, and Profile. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening `/` still shows role selection. The optional map pin is deferred.
