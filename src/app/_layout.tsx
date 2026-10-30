@@ -15,14 +15,14 @@ function RootNavigator() {
       <Stack.Protected guard={access.loading}>
         <Stack.Screen name="loading" />
       </Stack.Protected>
-      <Stack.Protected guard={access.publicGroup}>
-        <Stack.Screen name="(public)" />
-      </Stack.Protected>
       <Stack.Protected guard={access.farmSetupGroup}>
         <Stack.Screen name="(farm-setup)" />
       </Stack.Protected>
       <Stack.Protected guard={access.appGroup}>
         <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={access.publicGroup}>
+        <Stack.Screen name="(public)" />
       </Stack.Protected>
     </Stack>
   );

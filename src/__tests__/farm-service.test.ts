@@ -14,6 +14,7 @@ const farm: Farm = {
   farm_name: 'Green Acres',
   description: null,
   setup_at: null,
+  produce_selections: null,
   listed_status: false,
   approval_status: false,
   contact_phone: '555-0100',
@@ -92,6 +93,66 @@ describe('farmService', () => {
 
     await expect(service.createFarm({ farmName: 'Green Acres' })).resolves.toEqual(farm);
     expect(fake.query.maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves trimmed location fields without changing protected columns', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: farm, error: null });
+    const service = createFarmService(fake.client);
+
+    await expect(service.saveLocation(farm.id, {
+      street: ' 1420 Meadowbrook Road ', city: ' Salinas ', state: ' California ', zip: ' 93901 ',
+    })).resolves.toEqual(farm);
+    expect(fake.query.update).toHaveBeenCalledWith({
+      address_street: '1420 Meadowbrook Road', address_city: 'Salinas',
+      address_state: 'California', address_zip: '93901',
+    });
+    expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+  });
+
+  it('surfaces a denied location update instead of reporting success', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: null, error: { code: '42501' } });
+    const service = createFarmService(fake.client);
+
+    await expect(service.saveLocation('another-farm', {
+      street: '1420 Meadowbrook Road', city: 'Salinas', state: 'California', zip: '93901',
+    })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('updates contact details when returning to an existing farm', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: farm, error: null });
+    const service = createFarmService(fake.client);
+
+    await expect(service.updateContact(farm.id, { farmName: 'New farm name' })).resolves.toEqual(farm);
+    expect(fake.query.update).toHaveBeenCalledWith({
+      farm_name: 'New farm name', contact_person: null, contact_phone: null, contact_email: null,
+    });
+    expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+  });
+
+  it('trims and deduplicates operating produce without creating priced products', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: farm, error: null });
+    const service = createFarmService(fake.client);
+    await service.saveProduce(farm.id, [' Vegetables ', 'Vegetables', ' Maple Syrup ']);
+    expect(fake.from).toHaveBeenCalledWith('farms');
+    expect(fake.query.update).toHaveBeenCalledWith({ produce_selections: ['Vegetables', 'Maple Syrup'] });
+  });
+
+  it('rejects empty selections before writing', async () => {
+    const fake = createFakeSupabaseClient();
+    await expect(createFarmService(fake.client).saveProduce(farm.id, [' '])).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(fake.query.update).not.toHaveBeenCalled();
+  });
+
+  it('completes setup through the server operation without accepting an owner or timestamp', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: farm, error: null });
+    await expect(createFarmService(fake.client).completeSetup(' Bio ')).resolves.toEqual(farm);
+    expect(fake.rpc).toHaveBeenCalledWith('complete_farm_setup', { p_description: 'Bio' });
+    expect(fake.query.update).not.toHaveBeenCalled();
   });
 
   it('requires an authenticated user to create a farm', async () => {

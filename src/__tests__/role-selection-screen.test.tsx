@@ -5,7 +5,7 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import RoleSelectionScreen from '@/app/(public)/index';
 import type { AuthContextValue } from '@/hooks/use-auth';
 
-// The administrator card follows the signed-in state's admin check.
+// Role selection must never offer administrator registration.
 const mockAuth: Pick<AuthContextValue, 'administratorExists'> = { administratorExists: true };
 
 jest.mock('@/hooks/use-auth', () => ({
@@ -41,26 +41,8 @@ describe('RoleSelectionScreen', () => {
     expect(screen.queryByRole('button', { name: "I'm an Administrator" })).not.toBeOnTheScreen();
   });
 
-  it('shows the administrator card only while no admin exists', async () => {
-    adminExists(false);
-    await renderRoleSelection();
-
-    expect(await screen.findByRole('button', { name: "I'm an Administrator" })).toBeOnTheScreen();
-  });
-
-  it('opens first-run setup from the administrator card', async () => {
-    adminExists(false);
-    const { router } = await renderRoleSelection();
-    const user = userEvent.setup();
-
-    await user.press(await screen.findByRole('button', { name: "I'm an Administrator" }));
-
-    expect(await screen.findByText('Create admin stub')).toBeOnTheScreen();
-    expect(router.getPathname()).toBe('/create-admin');
-  });
-
-  it('keeps the administrator card hidden until the admin check has an answer', async () => {
-    adminExists(null);
+  it.each([false, null])('hides the administrator card when the admin check is %s', async (value) => {
+    adminExists(value);
     await renderRoleSelection();
 
     expect(await screen.findByRole('button', { name: "I'm a Farm" })).toBeOnTheScreen();
