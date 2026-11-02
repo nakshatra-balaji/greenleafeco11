@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BrandHeader } from '@/components/brand-header';
+import { Button } from '@/components/button';
+import { ErrorBanner } from '@/components/error-banner';
+import { SetupSteps } from '@/components/setup-steps';
+import { ThemedText } from '@/components/themed-text';
+import { Sizes, Spacing, Typography } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type Props = {
+  step: number;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  error?: string | null;
+  busy?: boolean;
+  disabled?: boolean;
+  onBack: () => void;
+  onNext: () => void;
+  nextLabel?: string;
+};
+
+export function FarmSetupPage({ step, title, subtitle, children, error, busy, disabled, onBack, onNext, nextLabel = 'Next Step →' }: Props) {
+  const theme = useTheme();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.white }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.content}>
+            <BrandHeader />
+            <SetupSteps current={step} />
+            <View style={{ gap: Spacing.one }}>
+              <ThemedText accessibilityRole="header" style={{ ...Typography.heading5, color: theme.gray1 }}>{title}</ThemedText>
+              <ThemedText style={{ ...Typography.bodySmall, color: theme.gray3 }}>{subtitle}</ThemedText>
+            </View>
+            {children}
+            {error ? <ErrorBanner message={error} /> : null}
+            {busy ? <ThemedText accessibilityLiveRegion="polite">Saving…</ThemedText> : null}
+            <View style={styles.footer}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={busy} onPress={onBack}>
+                <ThemedText style={{ ...Typography.bodySmallBold, color: theme.gray3 }}>← Back</ThemedText>
+              </Pressable>
+              <Button label={nextLabel} fullWidth={false} disabled={busy || disabled} onPress={onNext} />
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flexGrow: 1, alignItems: 'center', padding: Spacing.four },
+  content: { width: '100%', maxWidth: Sizes.maxAuthWidth, gap: Spacing.stack },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.four, paddingBottom: Spacing.two },
+});

@@ -12,6 +12,9 @@ export default function FarmSetupLayout() {
       </Stack.Protected>
       <Stack.Protected guard={access.farmContact}>
         <Stack.Screen name="contact" />
+        <Stack.Screen name="location" />
+        <Stack.Screen name="products" />
+        <Stack.Screen name="profile" />
       </Stack.Protected>
     </Stack>
   );

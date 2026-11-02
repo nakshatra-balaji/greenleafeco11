@@ -353,7 +353,7 @@ Badge verification shows public details only. A footer with a lock icon states t
 ### 4.4 Role selection (Decided, 2026-10-28)
 The prototype's role-selection screen has four cards. How people join each role is set in [api.md §3](../api.md).
 - **I'm a Farm** and **I'm a Community Member** open Register for that role.
-- **I'm an Administrator** shows only while no administrator exists, and opens Create Admin Account (first-run setup). Otherwise the screen shows three cards.
+- **Administrator registration** is never shown on role selection. The screen shows three cards. First-run setup is accessed directly at `/create-admin` only while no administrator exists (see [API specification](../api.md) §3).
 - **I'm a Reviewer** is shown but disabled until the invitation backend exists. Reviewers join only through an invitation link.
 - No tagline under the logo. The prototype's "Grow trust. Earn recognition." was removed (Decided, 2026-10-28).
 
@@ -431,3 +431,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 9. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
 10. **Button label case.** The register, admin, invitation, and community welcome frames use sentence case ("Create Account"). The app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Update the frames.
 11. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
+
+### Farm setup implementation alignment (2026-10-30)
+
+After farm registration and Welcome, setup follows Contact → Location → Products → Profile, based on the supplied prototype screenshots. Products uses selectable category pills and custom produce names, stored separately from priced token products ([API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, selections, and empty badge placeholders, followed by an optional bio and Finish Setup. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.

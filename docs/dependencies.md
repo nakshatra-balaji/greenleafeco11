@@ -31,3 +31,7 @@ Each developer installs these; [dev-env-setup.md](dev-env-setup.md) has the vers
 - **Node.js** (through nvm) and npm
 - **Docker Desktop**, which runs local Supabase
 - **Expo Go** on a phone, or a browser
+
+## Deferred integrations
+
+The optional farm-setup map pin is deferred. Setup collects address fields only; no map provider, geocoding service, or coordinate storage is introduced.

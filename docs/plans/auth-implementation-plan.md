@@ -1,6 +1,6 @@
 # Implementation Plan: Sign-Up and Sign-In (Completed)
 
-> **✅ COMPLETED.** This plan is finished. This document is kept as a historical record and is no longer being worked on. Every step (1.1–4.7) is merged into `main` (PRs #9–#13). Farm setup continues in [farm-registration-plan.md](farm-registration-plan.md).
+> **✅ COMPLETED.** This plan is finished. This document is kept as a historical record and is no longer being worked on. Every step (1.1–4.7) is merged into `main` (PRs #9–#13). The rest of farm setup (Location, Products, Profile) came in PR #14; see [Farm setup extension](#farm-setup-extension-2026-10-30) at the end. Remaining work continues in [farm-registration-plan.md](farm-registration-plan.md).
 >
 > The hand-run final check (step 5) wasn't done as a separate step. Each screen was checked by hand as it was built, and the full run-through is carried into the farm registration plan's final check.
 
@@ -151,7 +151,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 
 **4.1 Shared look and form pieces.** Color tokens; a text field (with a locked version); a primary button; a consent checkbox; an error box; a loading fallback; auth and farm page shells; the setup stepper; and a modal.
 
-**4.2 Landing and Login.** Landing is the role-selection screen, with four cards ([ui-spec.md](../design/ui-spec.md) §4.4): the Administrator card shows only while no admin exists, and the Reviewer card is disabled until 4.7. It is the signed-out landing at `/`. One Login for all roles, showing the designed wrong-password message. Hide "Forgot password?".
+**4.2 Landing and Login.** Landing is the role-selection screen, with three cards ([ui-spec.md](../design/ui-spec.md) §4.4): administrator registration is not shown, and the Reviewer card is disabled until 4.7. First-run administrator setup is accessed directly at `/create-admin` only while no admin exists. It is the signed-out landing at `/`. One Login for all roles, showing the designed wrong-password message. Hide "Forgot password?".
 
 **4.3 Register and Welcome**
 - One form for both roles: name, email, password, confirm password, and consent. It sends `consent-disclosures-v1` from `src/constants/consent.ts`.
@@ -199,3 +199,7 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
 - Logins created without sign-up metadata fail, including Studio's "Add user".
 - React Native Testing Library 14's `render` is async: `await render(...)`.
 - `screens.md` isn't in the repo.
+
+## Farm setup extension (2026-10-30)
+
+The original Contact-only scope above is superseded for farm setup by [API §6.1](../api.md#61-onboarding). Contact now continues to Location, Products, and Profile. `produce_selections` stores operating categories and custom names independently of token products; `complete_farm_setup` validates completion and controls `setup_at`. The optional map pin remains deferred. Completion opens the shared Home placeholder.
