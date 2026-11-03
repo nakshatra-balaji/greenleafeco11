@@ -353,7 +353,7 @@ Badge verification shows public details only. A footer with a lock icon states t
 ### 4.4 Role selection (Decided, 2026-10-28)
 The prototype's role-selection screen has four cards. How people join each role is set in [api.md §3](../api.md).
 - **I'm a Farm** and **I'm a Community Member** open Register for that role.
-- **Administrator registration** is never shown on role selection. The screen shows three cards. First-run setup is accessed directly at `/create-admin` only while no administrator exists (see [API specification](../api.md) §3).
+- **Administrator registration** is never shown on role selection. The screen shows three cards. While no administrator exists, the app opens straight to first-run setup instead of role selection (see [API specification](../api.md) §3).
 - **I'm a Reviewer** is shown but disabled until the invitation backend exists. Reviewers join only through an invitation link.
 - No tagline under the logo. The prototype's "Grow trust. Earn recognition." was removed (Decided, 2026-10-28).
 

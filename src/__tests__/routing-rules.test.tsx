@@ -58,12 +58,12 @@ describe('authentication routing rules', () => {
     await expectRoute(authState({ status: 'loading' }), '/home', '/loading', 'Loading…');
   });
 
-  it('opens role selection when no admin exists', async () => {
+  it('opens first-admin setup on first run, when no admin exists', async () => {
     await expectRoute(
       authState({ administratorExists: false }),
       '/',
-      '/',
-      'Green Leaf'
+      '/create-admin',
+      'Create Admin Account'
     );
   });
 
@@ -149,16 +149,32 @@ describe('authentication routing rules', () => {
     );
   });
 
-  it('opens role selection for a saved farm session at startup', async () => {
+  it.each([
+    ['community member', { id: 'member-id', name: 'Member', role: 'community_member' as const }],
+    ['farm with setup finished', { id: 'farm-id', name: 'Farm', role: 'farm' as const }],
+    ['reviewer', { id: 'reviewer-id', name: 'Reviewer', role: 'reviewer' as const }],
+    ['administrator', { id: 'admin-id', name: 'Admin', role: 'admin' as const }],
+  ])('opens Home, not role selection, when a %s launches the app', async (_label, profile) => {
+    mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
+    const view = await renderRouter('./src/app', { initialUrl: '/' });
+
+    expect(
+      await view.findByText(`Signed in as ${profile.name} (${profile.role})`)
+    ).toBeOnTheScreen();
+    expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
+  });
+
+  it('resumes setup, not role selection, when a farm in setup launches the app', async () => {
     await expectRoute(
       authState({
         status: 'signedIn',
         session,
         profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+        farm: { ...farm, setup_at: null },
       }),
       '/',
-      '/',
-      'Green Leaf'
+      '/location',
+      'Farm Location'
     );
   });
 

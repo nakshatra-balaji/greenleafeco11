@@ -87,7 +87,7 @@ Roles are obtained as follows:
 
 No user can change their own role; administrators can change other users' roles, except that the last administrator can't be demoted or deleted. All roles sign in through the same sign-in operation and screen.
 
-Opening the app at `/` lands on role selection, including with a saved session. Signed-in users continue with their existing account through the role cards or login link; role-specific routing still resumes required onboarding. Pending invitees must finish accepting their invitation. Administrator registration is never shown on role selection. First-run setup is accessible directly at `/create-admin` only while no administrator exists.
+Opening the app lands on: first-admin setup while no administrator exists; role selection when signed out; or, with a saved session, the person's home, or their remaining setup step if setup isn't finished. Pending invitees must finish accepting their invitation. Signed-in users never see role selection. Administrator registration isn't a card on role selection; first-run setup is the only screen shown while no administrator exists.
 
 ## 4. API surface by resource
 
