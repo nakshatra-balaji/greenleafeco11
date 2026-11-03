@@ -89,6 +89,28 @@ describe('AuthProvider', () => {
     expect(services.invitationPending).toHaveBeenCalledTimes(1);
   });
 
+  it('reloads the signed-in state when the authentication session changes', async () => {
+    const services = createServices();
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+
+    services.getSession.mockResolvedValue(session);
+    const authChangeCallback = services.onAuthChange.mock.calls[0][0];
+    await act(async () => {
+      authChangeCallback();
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
+    expect(screen.getByTestId('farm')).toHaveTextContent('farm-id');
+  });
+
   it('clears private state after signing out', async () => {
     const services = createServices();
     services.getSession.mockResolvedValue(session);
