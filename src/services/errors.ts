@@ -93,6 +93,9 @@ export function mapError(error: unknown): AppError {
         case 'weak_password':
         case 'email_address_invalid':
         case '22023':
+        // Database check constraint failed, or a value isn't one of an enum's values.
+        case '23514':
+        case '22P02':
             return {
                 code: 'VALIDATION_FAILED',
                 message: 'Please check the information you entered.',

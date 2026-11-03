@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** In progress. Farm setup is done (GLE-105, PR #14) and routing is partly done (3.1 and the launch fix). Products moves out of setup and onto the dashboard as priced products (team decision, 2026-11-03), which adds 1.3, 2.4, and changes to 4.2 and 4.3. The seed data (1.2), the products table (1.3), and removing the Products step from setup (4.2) are done. Still to do: the product service, name editing, role homes and their routing, the farm dashboard, Farm settings, and the final check. Branch: `finishing-registration`.
+**Status:** In progress. Farm setup is done (GLE-105, PR #14) and routing is partly done (3.1 and the launch fix). Products moves out of setup and onto the dashboard as priced products (team decision, 2026-11-03), which adds 1.3, 2.4, and changes to 4.2 and 4.3. The seed data (1.2), the products table (1.3), removing the Products step from setup (4.2), and the product service (2.4) are done. Still to do: name editing, role homes and their routing, the farm dashboard, Farm settings, and the final check. Branch: `finishing-registration`.
 
 ## Goal
 
@@ -44,7 +44,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.1 Farm service | S | Done (GLE-105) |
 | 2.2 Profile service | S | Start any time |
 | 2.3 Signed-in state | S | Done |
-| 2.4 Product service | S | 1.3 |
+| 2.4 Product service | S | Done |
 | **3. Routing** | | |
 | 3.1 Resuming setup and opening the app | M | Done (GLE-105, plus the launch fix) |
 | 3.2 Role homes | M | 3.1 |
@@ -96,7 +96,12 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 
 **2.3 Signed-in state · Done.** The farm row (including `setup_at`) is already in the signed-in state; setup screens derive the resume step from it.
 
-**2.4 Product service.** `listMyProducts()`, `createProduct()`, `updateProduct()`, and `deleteProduct()`, mapping rows to a `Product` type (name, category, token value). Tests for each, including rejected values.
+**2.4 Product service · Done.** `src/services/product-service.ts`:
+- `listMyProducts()` (sorted by name), `createProduct(farmId, input)`, `updateProduct(id, input)`, and `deleteProduct(id)`, returning a `Product` type (`id`, `name`, `category`, `tokenValue`) rather than database rows.
+- `PRODUCT_CATEGORIES` gives each category its display label, for pickers.
+- Input is checked before it's sent: a name of 1–80 characters (trimmed), a known category, and a whole-number token value above zero, with no upper limit. The 80-character limit is client-side only; the database checks the rest.
+- Updating or deleting a product the farm can't see returns `NOT_FOUND`, since the access rules make Supabase match nothing rather than raise an error.
+- `errors.ts` now maps the database's check (`23514`) and invalid-value (`22P02`) errors to `VALIDATION_FAILED`.
 
 ### 3. Routing
 

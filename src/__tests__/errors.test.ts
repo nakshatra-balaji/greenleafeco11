@@ -32,6 +32,20 @@ describe('mapError', () => {
     expect(result.message).not.toContain('duplicate key');
   });
 
+  it.each([
+    ['23514', 'new row for relation "products" violates check constraint "products_token_value_check"'],
+    ['22P02', 'invalid input value for enum product_category: "gadgets"'],
+  ])('maps PostgreSQL %s (bad value) to a validation error without internal details', (code, message) => {
+    const result = mapError({ code, message });
+
+    expect(result).toEqual({
+      code: 'VALIDATION_FAILED',
+      message: 'Please check the information you entered.',
+      retryable: false,
+    });
+    expect(result.message).not.toContain('products');
+  });
+
   it('maps PostgreSQL permission errors to forbidden', () => {
     const result = mapError({
       code: '42501',
