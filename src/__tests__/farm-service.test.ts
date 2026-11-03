@@ -14,7 +14,6 @@ const farm: Farm = {
   farm_name: 'Green Acres',
   description: null,
   setup_at: null,
-  produce_selections: null,
   listed_status: false,
   approval_status: false,
   contact_phone: '555-0100',
@@ -130,21 +129,6 @@ describe('farmService', () => {
       farm_name: 'New farm name', contact_person: null, contact_phone: null, contact_email: null,
     });
     expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
-  });
-
-  it('trims and deduplicates operating produce without creating priced products', async () => {
-    const fake = createFakeSupabaseClient();
-    fake.query.single.mockResolvedValue({ data: farm, error: null });
-    const service = createFarmService(fake.client);
-    await service.saveProduce(farm.id, [' Vegetables ', 'Vegetables', ' Maple Syrup ']);
-    expect(fake.from).toHaveBeenCalledWith('farms');
-    expect(fake.query.update).toHaveBeenCalledWith({ produce_selections: ['Vegetables', 'Maple Syrup'] });
-  });
-
-  it('rejects empty selections before writing', async () => {
-    const fake = createFakeSupabaseClient();
-    await expect(createFarmService(fake.client).saveProduce(farm.id, [' '])).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    expect(fake.query.update).not.toHaveBeenCalled();
   });
 
   it('completes setup through the server operation without accepting an owner or timestamp', async () => {

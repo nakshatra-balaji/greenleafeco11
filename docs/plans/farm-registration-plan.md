@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** In progress. Farm setup is done (GLE-105, PR #14) and routing is partly done (3.1 and the launch fix). Still to do: the seed data, name editing, role homes and their routing, the farm dashboard, Farm settings, and the final check. Branch: `finishing-registration`.
+**Status:** In progress. Farm setup is done (GLE-105, PR #14) and routing is partly done (3.1 and the launch fix). Products moves out of setup and onto the dashboard as priced products (team decision, 2026-11-03), which adds 1.3, 2.4, and changes to 4.2 and 4.3. The seed data (1.2), the products table (1.3), and removing the Products step from setup (4.2) are done. Still to do: the product service, name editing, role homes and their routing, the farm dashboard, Farm settings, and the final check. Branch: `finishing-registration`.
 
 ## Goal
 
@@ -10,14 +10,17 @@ Give every other role its own home to land on after signing up or signing in, re
 
 ## Decisions
 
-The rules behind these are in [data-model.md](../data-model.md) (`farms`), [api.md](../api.md) §3 and §6.1, and the Figma prototype's `setup-step` and `farm-dashboard` frames.
+The rules behind these are in [data-model.md](../data-model.md) (`farms`, `products`), [api.md](../api.md) §3 and §6.1, and the Figma prototype's `setup-step` and `farm-dashboard` frames.
 
-- **Setup steps: Contact, Location, Products, Profile**, as built in GLE-105. Products saves `produce_selections` on the farm: categories and custom produce names, not priced token products ([api.md](../api.md) §6.1). *Whether to keep the Products step is with the team.*
+- **Setup steps: Contact, Location, Profile** (team decision, 2026-11-03). GLE-105's Products step is removed from setup.
+- **Products live on the farm dashboard**, as the priced `products` from [data-model.md](../data-model.md#products): name, category, and token value (the number of the farm's tokens it can be exchanged for). A farm adds, edits, and removes its own products there.
+- **Product categories:** Vegetables, Fruits, Grains, Dairy, Eggs, Honey, Herbs, Flowers, Meat, Poultry, and Other (the prototype's chips, plus Other for anything else, such as maple syrup). This fills in the placeholder `product_category` enum.
+- **`produce_selections` is dropped.** GLE-105's unpriced list is replaced by products; the farm card's tags come from the categories of the farm's products. No real pilot data exists yet.
 - **No map pin** on the Location step (team decision, 2026-10-28).
 - **State / Region** is a dropdown of US states.
 - **Street, city, state, and ZIP are all required** to finish setup. The database enforces this.
-- **Finishing setup** calls `complete_farm_setup()`, which checks the location and selections, saves the bio, and sets `setup_at`. A farm with no farm row, or with no `setup_at`, is still in setup.
-- **Resuming setup:** no farm opens Contact; an incomplete address opens Location; no selections opens Products; otherwise Profile.
+- **Finishing setup** calls `complete_farm_setup()`, which checks the location, saves the bio, and sets `setup_at`. It no longer requires selections. A farm with no farm row, or with no `setup_at`, is still in setup.
+- **Resuming setup:** no farm opens Contact; an incomplete address opens Location; otherwise Profile.
 - **Where the app opens** ([api.md](../api.md) §3): first-admin setup while no administrator exists; role selection when signed out; otherwise the person's home, or their remaining setup step. Signed-in users never see role selection.
 - **Farm dashboard** shows the designed header, badge row (all unearned), and the Evidence status and volunteer sections as empty states. The `+ Submit evidence` and `+ Post a volunteer opportunity` buttons are left out until those features exist.
 - **Farm settings** is where a farm views and edits its details and account name, and signs out. It isn't designed (`TODO(design)`), so it reuses the setup step forms.
@@ -25,7 +28,7 @@ The rules behind these are in [data-model.md](../data-model.md) (`farms`), [api.
   - Reviewers and administrators use the staff page look from [ui-spec.md](../design/ui-spec.md) §1 (grey-blue background; logo, "Green Leaf", and a `REVIEWER` or `ADMIN` tag). Their designed screens (`reviewer-home`, `admin-dashboard`) need the review and criteria features, so only the header is used for now.
   - Community members use the public look. Their home isn't designed at all (user-flows Flow 2), so it's a placeholder (`TODO(design)`).
 
-**Out of scope:** priced products (token exchange); the map pin; the public farm listing (`public_farms`, with farm discovery, Feature 5); evidence, badges, and volunteering; real Badges tab content; the content of the designed reviewer and admin screens (queue, dashboard stats, user management).
+**Out of scope:** exchanging tokens for products (the token ledger); the map pin; the public farm listing (`public_farms`, with farm discovery, Feature 5); evidence, badges, and volunteering; real Badges tab content; the content of the designed reviewer and admin screens (queue, dashboard stats, user management).
 
 ## Overview
 
@@ -35,18 +38,20 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 |---|---|---|
 | **1. Database** | | |
 | 1.1 Finishing setup | S | Done (GLE-105) |
-| 1.2 Seed data | S | 1.1 |
+| 1.2 Seed data | S | Done |
+| 1.3 Products, and removing selections | M | Done |
 | **2. Services** | | |
 | 2.1 Farm service | S | Done (GLE-105) |
 | 2.2 Profile service | S | Start any time |
 | 2.3 Signed-in state | S | Done |
+| 2.4 Product service | S | 1.3 |
 | **3. Routing** | | |
 | 3.1 Resuming setup and opening the app | M | Done (GLE-105, plus the launch fix) |
 | 3.2 Role homes | M | 3.1 |
 | **4. Screens** | | |
 | 4.1 Shared pieces | M | Partly done (GLE-105) |
-| 4.2 Setup steps | M | Done (GLE-105) |
-| 4.3 Farm dashboard | M | 3.2, 4.1 |
+| 4.2 Setup steps | S | Done |
+| 4.3 Farm dashboard, with products | L | 2.4, 3.2, 4.1 |
 | 4.4 Farm settings | M | 2.2, 3.2, 4.1 |
 | 4.5 Badges tab | S | 3.2 |
 | 4.6 Community, reviewer, and admin homes | M | 2.2, 3.2, 4.1 |
@@ -60,20 +65,38 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
 
 **1.1 Finishing setup · Done (GLE-105).** `complete_farm_setup(p_description)` and `farms.produce_selections`, in `20261030200000_farm_setup.sql`, with `farm_setup.test.sql`.
 
-**1.2 Seed data**
-- Fern Valley Farm gets a full address, selections, and `setup_at`, so it lands on the dashboard. Today it lands in setup at Location.
-- Add a farm that's partway through setup (has a farm, no address), to test resuming at Location.
-- Update the test accounts list in [dev-env-setup.md](../dev-env-setup.md#test-accounts).
+**1.2 Seed data · Done.**
+- Fern Valley Farm (`farm@greenleaf.test`) has a full address and a bio, and finishes setup through `complete_farm_setup()` as the farm, as the Profile step does. It has three products: Heirloom Tomatoes, Herb Bundle, and Maple Syrup.
+- Sage Hollow Farm (`setupfarm@greenleaf.test`) has a farm but no address, so it resumes at Location.
+- The test accounts list in [dev-env-setup.md](../dev-env-setup.md#test-accounts) is updated.
+
+**1.3 Products, and removing selections · Done.** `20261103155801_products.sql`, with `products_access.test.sql` (19 checks) and an updated `farm_setup.test.sql`. data-model.md and api.md §4 and §6.1 are updated.
+- **Products:**
+  - Fill in `product_category` with the categories in Decisions.
+  - Create `products` as in [data-model.md](../data-model.md#products), except that `farm_id` cascades on delete, so deleting an account still works. A name can't be blank, and `token_value` must be greater than zero.
+  - Access rules: a farm reads, adds, edits, and deletes only its own farm's products. Clients can't change `farm_id`, and nobody else has access for now; the public listing comes with Feature 5.
+- **Removing selections:**
+  - Replace `complete_farm_setup()` with a version that no longer requires selections.
+  - Drop `farms.produce_selections` and its check.
+- Tests:
+  - a farm manages only its own products;
+  - invalid names, categories, and token values are rejected;
+  - other roles and anonymous users get nothing;
+  - deleting an account deletes its farm's products;
+  - setup finishes without selections.
+- Update `farm_setup.test.sql`, and run `npm run db:types`.
 
 ### 2. Services
 
 Each step is a typed module in `src/services/` with Jest tests using the fake Supabase client.
 
-**2.1 Farm service · Done (GLE-105).** `updateContact()`, `updateFarm()`, `saveLocation()`, `saveProduce()`, and `completeSetup()`. Farm settings reuses these.
+**2.1 Farm service · Done (GLE-105).** `updateContact()`, `updateFarm()`, `saveLocation()`, and `completeSetup()`. Farm settings reuses these. `saveProduce()` is removed with 1.3.
 
 **2.2 Profile service.** `updateMyName()`, for Farm settings and the role homes.
 
 **2.3 Signed-in state · Done.** The farm row (including `setup_at`) is already in the signed-in state; setup screens derive the resume step from it.
+
+**2.4 Product service.** `listMyProducts()`, `createProduct()`, `updateProduct()`, and `deleteProduct()`, mapping rows to a `Product` type (name, category, token value). Tests for each, including rejected values.
 
 ### 3. Routing
 
@@ -99,20 +122,30 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   - the US-state picker on Location.
 - To do:
   - A dropdown, taken out of Invite User's role picker and Location's state picker, so both use one.
-  - A farm card (logo, name, city and state, selections, empty badge circles), taken out of Profile's preview, which farm discovery will reuse later.
+  - A farm card (logo, name, city and state, product category tags, empty badge circles), taken out of Profile's preview, which farm discovery will reuse later.
   - The farm tab bar: Home, Badges, and Farm settings, with icons.
   - The page header with a role tag (`FARMER`, `REVIEWER`, `ADMIN`), shared by the farm dashboard and the staff homes.
   - An account section: the account name with an edit control, and Sign out. Used by Farm settings and the role homes.
 
-**4.2 Setup steps · Done (GLE-105).** Contact, Location, Products, and Profile, each saving on `Next Step →`, with `← Back` to edit earlier steps.
+**4.2 Setup steps · Done.** Built in GLE-105: each step saves on `Next Step →`, with `← Back` to edit earlier steps. Then, with 1.3:
+- The Products step (`products.tsx`, its route, and `saveProduce()`) is removed.
+- Location's `Next Step →` goes to Profile, and `SetupSteps` shows three steps.
+- The resume logic in Contact and Profile no longer sends farms to Products.
+- Profile's card preview has no category tags yet, since a new farm has no products.
+- `farm-setup-flow.test.tsx`, the farm service, Contact, and routing tests are updated.
 
 **4.3 Farm dashboard**
 - The header with the `FARMER` tag, "Welcome, {farm name}", and the six badge circles, all unearned.
 - "Evidence status" and "Your volunteer opportunities", each with an empty-state line (§8) and no buttons.
+- **"Your products"** (`TODO(design)`, not in the prototype):
+  - the farm's products, each with name, category, and token value;
+  - adding a product (name, category dropdown, token value), and editing or removing one;
+  - an empty-state line when there are none.
 - The badge labels come from the design until criteria are defined (ui-spec §9).
+- Tests: the products section lists, adds, edits, and removes through the product service, and shows its errors.
 
 **4.4 Farm settings**
-- View and edit the farm's contact, address, selections, and description, reusing the setup step fields and the existing farm service.
+- View and edit the farm's contact, address, and description, reusing the setup step fields and the existing farm service.
 - Edit the account name.
 - Sign out.
 - `TODO(design)`.
@@ -128,13 +161,16 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 ### 5. Docs and final check
 
 **Spec updates**, in the same branch:
-- Done: api.md §3, ui-spec §4.4, and dev-env-setup for where the app opens (2026-11-03). GLE-105 already updated api.md §6.1 for the setup steps.
+- Done: api.md §3, ui-spec §4.4, and dev-env-setup for where the app opens (2026-11-03).
 - To do:
-  - user-flows Flows 1–5: where each role lands after signing up, finishing setup, signing in, or accepting an invitation;
+  - api.md §6.1: three setup steps, and completion without selections; §4 and §8: farms manage their own products;
+  - data-model.md: `products` (cascade on delete, filled-in `product_category`), and `produce_selections` removed;
+  - ui-spec: the farm card's category tags and the dashboard's products section (the stepper and GLE-105's alignment note are done);
+  - user-flows Flows 1–5: where each role lands after signing up, finishing setup, signing in, or accepting an invitation (Flow 1's setup steps are done);
   - the open items below.
 
 **By hand:**
-- Register a farm and go through Welcome, Contact, Location, Products, and Profile to the dashboard.
+- Register a farm and go through Welcome, Contact, Location, and Profile to the dashboard. Add, edit, and remove a product there.
 - Leave setup at Location, restart the app, and confirm it resumes at Location.
 - Edit the farm and account name from Farm settings, then sign out.
 - Register a community member, accept an invitation as a reviewer, and create the first admin after `--no-seed`: each lands on its own home, can edit its name, and can sign out.
@@ -145,18 +181,19 @@ Then `npm run verify` and CI pass. Update this plan's status.
 
 ## Open items for others
 
-- **Team:** keep or drop the Products step. It was built in GLE-105 after the plan had dropped it; it stores selections, not priced products.
 - **UI team:**
-  - Remove the map pin from the Location step in the prototype.
+  - Remove the Products step from setup in the prototype (team decision, 2026-11-03), and remove the map pin from the Location step.
+  - Design the dashboard's products section, including adding and editing a product.
   - Design Farm settings and the Badges tab.
   - Design the dashboard's empty states for evidence and volunteering.
   - Design the community member home. Community Welcome promises volunteer browsing, badge verification, and token tracking, but only verification is designed.
   - Confirm the account section (edit name, sign out) for every role, and where sign-out lives.
 - **nakshab10:** this branch changes GLE-105's routing so that saved sessions open the person's home, not role selection, and first run opens first-admin setup (commit `0c9e53a`).
-- **Data model:** `products.farm_id` blocks deletion (`on delete restrict`), but deleting a profile deletes its farm. Once a farm has products, deleting the account would fail. Fix this when products are built.
+- **nakshab10:** this branch also removes GLE-105's Products step and `produce_selections` in favor of priced products on the dashboard (team decision, 2026-11-03).
+- **Later, with token exchange:** once exchanges reference products, deleting a product that has been exchanged must be blocked or replaced by retiring it, since the token ledger is append-only.
 
 ## Notes
 
-- After 1.2, Fern Valley Farm (`farm@greenleaf.test`) is the seeded farm with setup finished. Until then it lands in setup.
+- Seeded farms: Fern Valley Farm (`farm@greenleaf.test`) has setup finished; Sage Hollow Farm (`setupfarm@greenleaf.test`) is partway through; `newfarm@greenleaf.test` has no farm yet.
 - The dashboard's badge row has six labels from the prototype; they need to match the criteria names once those are defined.
 - To apply new migrations without clearing local accounts: `npx supabase migration up --local`.

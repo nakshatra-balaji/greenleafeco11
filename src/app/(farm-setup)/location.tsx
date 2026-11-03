@@ -32,7 +32,7 @@ export default function FarmLocationScreen() {
     try {
       await saveLocation(farm.id, fields);
       await auth.reload();
-      router.replace('/products');
+      router.replace('/profile');
     } catch (err) {
       setError((isAppError(err) ? err : mapError(err)).message);
     } finally { setBusy(false); }

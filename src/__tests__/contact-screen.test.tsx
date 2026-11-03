@@ -40,7 +40,7 @@ describe('FarmContactScreen', () => {
     await renderContact();
 
     expect(await screen.findByRole('header', { name: 'Farm Contact' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Step 1 of 4: Contact')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Step 1 of 3: Contact')).toBeOnTheScreen();
     expect(screen.getByLabelText('Farm Name')).toHaveProp('value', '');
     expect(screen.getByLabelText('Contact Person')).toHaveProp('value', 'Maria Rodriguez');
     expect(screen.getByLabelText('Email Address')).toHaveProp('value', 'maria@sunvalleyfarm.com');

@@ -110,7 +110,6 @@ export function createFarmService(client: FarmServiceClient) {
   }
 
   async function updateFarm(id: string, fields: {
-    produce_selections?: string[];
     farm_name?: string;
     contact_person?: string | null;
     contact_phone?: string | null;
@@ -139,14 +138,6 @@ export function createFarmService(client: FarmServiceClient) {
     });
   }
 
-  async function saveProduce(id: string, selections: string[]): Promise<Farm> {
-    const values = [...new Set(selections.map((value) => value.trim()).filter(Boolean))];
-    if (!values.length || values.length > 50 || values.some((value) => value.length > 80)) {
-      throw mapError({ code: '22023' });
-    }
-    return updateFarm(id, { produce_selections: values });
-  }
-
   async function completeSetup(description: string): Promise<Farm> {
     try {
       const result = await client.rpc('complete_farm_setup', { p_description: description.trim() });
@@ -157,9 +148,9 @@ export function createFarmService(client: FarmServiceClient) {
     }
   }
 
-  return { getMyFarm, createFarm, updateContact, saveLocation, saveProduce, completeSetup };
+  return { getMyFarm, createFarm, updateContact, saveLocation, completeSetup };
 }
 
 const defaultFarmService = createFarmService(supabase);
 
-export const { getMyFarm, createFarm, updateContact, saveLocation, saveProduce, completeSetup } = defaultFarmService;
+export const { getMyFarm, createFarm, updateContact, saveLocation, completeSetup } = defaultFarmService;

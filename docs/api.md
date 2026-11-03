@@ -98,7 +98,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
 | `farms` | Public projection only | Own full farm; authorized administrator access | Create own farm (setup wizard) and edit its editable fields | Administrator approval/listing transitions |
-| `products` | Public projection for listed farms | Farm owner and authorized roles | Owning farm | None currently |
+| `products` | Public projection for listed farms (with farm discovery; not built yet) | Owning farm only, for now | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
 | `criteria` | Active public criteria as approved | Role-appropriate criteria and versions | No | Administrator criterion versioning |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Farm for its submission flow; reviewer; administrator | No | Administrator rubric versioning |
 | `evidence_submissions` | No | Owning farm; reviewer; administrator | Draft creation and allowed draft fields only | Submit/withdraw transitions for farms; review transitions for reviewers |
@@ -203,14 +203,13 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 - **Administrator check:** a database function, callable by anyone, returns only whether an administrator exists, so the app knows whether to show first-run setup. It reveals nothing else and isn't relied on for security.
 - Supabase returns the trigger's error message to the client (code `P0001`), so those messages must stay free of internal details. The client still validates all inputs before calling sign-up and maps these errors to the application error model.
 
-**Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Products, Profile).
+**Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Profile). Products aren't part of setup; a farm manages its priced products from its dashboard ([data model](data-model.md#products)).
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
 - The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults and change only through administrator transitions.
 - Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
-- Products saves `produce_selections`: one or more of Vegetables, Fruits, Grains, Dairy, Eggs, Honey, Herbs, Flowers, Meat, Poultry, or custom produce names. These describe operations and do not create priced token-exchange products. The client trims and deduplicates entries (maximum 50, 80 characters each).
-- Profile previews only the farm name, city/state, and selections, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks location and selections, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
-- Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, Products when selections are missing, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
+- Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
+- Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
 ### 6.2 Submit evidence

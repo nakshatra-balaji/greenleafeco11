@@ -4,10 +4,10 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-const STEPS = ['Contact', 'Location', 'Products', 'Profile'];
+const STEPS = ['Contact', 'Location', 'Profile'];
 
 type SetupStepsProps = {
-  /** The current step, from 1 to 4. */
+  /** The current step, from 1 to 3. */
   current: number;
   /** Whether the current step's fields are complete, which shows its circle checked. */
   currentComplete?: boolean;
@@ -15,8 +15,9 @@ type SetupStepsProps = {
 
 /**
  * Farm setup's step indicator (prototype setup-step frames): numbered circles
- * for Contact, Location, Products, and Profile, and a bar filled up to the
- * current step.
+ * for Contact, Location, and Profile, and a bar filled up to the current step.
+ * The prototype's Products step moved to the farm dashboard (team decision,
+ * 2026-11-03).
  */
 export function SetupSteps({ current, currentComplete = false }: SetupStepsProps) {
   const theme = useTheme();

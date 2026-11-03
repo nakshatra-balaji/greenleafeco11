@@ -5,6 +5,10 @@ import type { ReactNode } from 'react';
 import type { AuthContextValue } from '@/hooks/use-auth';
 import type { Farm } from '@/services/farm-service';
 
+// These render the whole app router, and the first test also pays for loading
+// every screen, which can pass Jest's 5-second default on a cold run (as in CI).
+jest.setTimeout(30000);
+
 const mockUseAuth = jest.fn<AuthContextValue, []>();
 
 // The screens import services, which load the Supabase client; these tests
@@ -199,7 +203,7 @@ describe('authentication routing rules', () => {
     }), '/home', '/location', 'Farm Location');
   });
 
-  it.each(['/location', '/products', '/profile'])('blocks signed-out access to setup %s', async (path) => {
+  it.each(['/location', '/profile'])('blocks signed-out access to setup %s', async (path) => {
     await expectRoute(authState(), path, '/', 'Green Leaf');
   });
 

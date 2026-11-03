@@ -20,7 +20,6 @@ export default function FarmProfileScreen() {
   const [error, setError] = useState<string | null>(null);
   if (!farm) return <Redirect href="/contact" />;
   if (![farm.address_street, farm.address_city, farm.address_state, farm.address_zip].every((value) => value?.trim())) return <Redirect href="/location" />;
-  if (!farm.produce_selections?.length) return <Redirect href="/products" />;
 
   async function finish() {
     if (busy) return;
@@ -33,14 +32,14 @@ export default function FarmProfileScreen() {
     finally { setBusy(false); }
   }
   return (
-    <FarmSetupPage step={4} title="Public Profile Preview" subtitle="Here is how your farm card will appear to program participants." nextLabel="FINISH SETUP →" busy={busy} disabled={bio.length > 2000} error={error} onBack={() => router.replace('/products')} onNext={finish}>
+    <FarmSetupPage step={3} title="Public Profile Preview" subtitle="Here is how your farm card will appear to program participants." nextLabel="FINISH SETUP →" busy={busy} disabled={bio.length > 2000} error={error} onBack={() => router.replace('/location')} onNext={finish}>
       <View style={{ borderWidth: 1, borderColor: theme.gray4, borderRadius: 14, padding: 16, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 6, padding: 8 }}><SproutIcon /></View>
           <ThemedText style={{ flex: 1, fontSize: 20, fontWeight: '700' }}>{farm.farm_name}</ThemedText>
         </View>
         <ThemedText style={{ color: theme.gray3 }}>{farm.address_city}, {farm.address_state}</ThemedText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{farm.produce_selections.map((item) => <View key={item} style={{ backgroundColor: theme.borderSubtle, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4 }}><ThemedText style={{ fontWeight: '700' }}>{item}</ThemedText></View>)}</View>
+        {/* The design's product tags come from the farm's products, which it adds from the dashboard after setup. */}
         <View style={{ borderTopWidth: 1, borderColor: theme.borderSubtle, paddingTop: 14, gap: 12 }}>
           <ThemedText style={{ color: theme.gray3, fontWeight: '700' }}>Badges Earned</ThemedText>
           <ThemedText style={{ color: theme.gray3 }}>◌ ◌ ◌  Badges will appear here as you earn them</ThemedText>

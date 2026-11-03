@@ -113,7 +113,7 @@ export default function FarmContactScreen() {
   if (auth.farm && edit !== '1') {
     const farm = auth.farm;
     const hasLocation = [farm.address_street, farm.address_city, farm.address_state, farm.address_zip].every((value) => value?.trim());
-    return <Redirect href={!hasLocation ? '/location' : farm.produce_selections?.length ? '/profile' : '/products'} />;
+    return <Redirect href={hasLocation ? '/profile' : '/location'} />;
   }
 
   return (

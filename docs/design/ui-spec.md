@@ -315,7 +315,7 @@ Orange and purple are not in the style guide palette. Provisional.
 
 ### 3.9 Stepper
 
-Used in farm setup: four steps (Contact, Location, Products, Profile).
+Used in farm setup: three steps (Contact, Location, Profile). The prototype's Products step moved to the farm dashboard (team decision, 2026-11-03).
 - Completed: green circle with a check.
 - Current: outlined circle with number, green label.
 - Upcoming: grey circle with number.
@@ -434,4 +434,4 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 
 ### Farm setup implementation alignment (2026-10-30)
 
-After farm registration and Welcome, setup follows Contact → Location → Products → Profile, based on the supplied prototype screenshots. Products uses selectable category pills and custom produce names, stored separately from priced token products ([API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, selections, and empty badge placeholders, followed by an optional bio and Finish Setup. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.

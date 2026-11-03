@@ -176,7 +176,8 @@ npx supabase stop
 | `admin@greenleaf.test` | Admin | Can send invitations |
 | `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation |
 | `member@greenleaf.test` | Community member | |
-| `farm@greenleaf.test` | Farm | Has a farm, "Fern Valley Farm" |
+| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished and three products |
+| `setupfarm@greenleaf.test` | Farm | "Sage Hollow Farm", partway through setup, so it resumes at the Location step |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
@@ -257,4 +258,4 @@ CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. 
 
 ### Farm setup extension
 
-Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, Products, and Profile. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening the app with a saved session goes to that user's home (or remaining setup step), not role selection. The optional map pin is deferred.
+Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, and Profile; products are added later from the farm dashboard. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening the app with a saved session goes to that user's home (or remaining setup step), not role selection. The optional map pin is deferred.

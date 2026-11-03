@@ -25,7 +25,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field was added after the prototype, because every account needs a name; the prototype needs updating.)
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
-6. **Setup:** Contact → Location → Products → Profile. Use `NEXT STEP →` and `Back`.
+6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
 7. On the Profile step, review the public farm card preview. Add an optional short bio.
 8. Tap `FINISH SETUP →`. Land on **Farm dashboard** (assumed).
 
