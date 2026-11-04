@@ -168,6 +168,27 @@ describe('authentication routing rules', () => {
     expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });
 
+  it.each([
+    ['signed out', authState()],
+    ['signed in as a farm', authState({
+      status: 'signedIn', session, profile: { id: 'farm-id', name: 'Farm', role: 'farm' }, farm,
+    })],
+    ['signed in as a community member', authState({
+      status: 'signedIn', session, profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+    })],
+  ])('opens Verify badge when %s', async (_label, state) => {
+    await expectRoute(state, '/verify-badge', '/verify-badge', 'Verify a badge');
+  });
+
+  it.each(['/login', '/register?role=farm'])('keeps signed-in users off %s', async (path) => {
+    mockUseAuth.mockReturnValue(authState({
+      status: 'signedIn', session, profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+    }));
+    const view = await renderRouter('./src/app', { initialUrl: path });
+
+    expect(await view.findByText('Signed in as Member (community_member)')).toBeOnTheScreen();
+  });
+
   it('resumes setup, not role selection, when a farm in setup launches the app', async () => {
     await expectRoute(
       authState({

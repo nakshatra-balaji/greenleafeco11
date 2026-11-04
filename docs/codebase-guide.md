@@ -13,6 +13,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/app/(farm-setup)/` | Farm Welcome and the Contact step |
 | `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
+| `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups |
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
