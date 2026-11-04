@@ -17,6 +17,13 @@ jest.mock('@/hooks/use-auth', () => ({
   useAuth: () => mockAuth,
 }));
 
+// The farm dashboard loads the farm's products.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/services/product-service', () => ({
+  ...jest.requireActual('@/services/product-service'),
+  listMyProducts: jest.fn(() => Promise.resolve([])),
+}));
+
 async function renderHome() {
   const router = renderRouter(
     {

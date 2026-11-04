@@ -11,10 +11,18 @@ jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({
   signOut: jest.fn(),
 }) }));
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+jest.mock('@/services/product-service', () => ({
+  ...jest.requireActual('@/services/product-service'),
+  listMyProducts: jest.fn(() => Promise.resolve([])),
+}));
+
 it('opens the farm forms and shows honest empty states', async () => {
   await renderRouter({ home: HomeScreen, 'create-opportunity': CreateOpportunityScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
+  expect(await screen.findByText('No products yet')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: '＋ Submit evidence' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Upload soil sample photo' })).toBeDisabled();
