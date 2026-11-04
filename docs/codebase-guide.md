@@ -111,3 +111,15 @@ current farm details, but all edits are preview-only and **Save changes** remain
 disabled. Preferences lack persistence contracts; public listing remains a disabled
 administrator-controlled value under [api.md §6.1](api.md).
 Sign-out is functional and appears only in this tab.
+
+### Community, reviewer, and admin homes
+
+`src/app/(app)/home.tsx` picks the home for the signed-in role. Each home is a
+container (`community-home.tsx`, `reviewer-home.tsx`, `admin-home.tsx`) that
+reads the profile and `use-role-home-data.ts`, plus a `*-view.tsx` that only
+renders props. The data hooks return sample data in development builds until
+the services exist; replace each hook's body with the real service call. The
+"waiting 5+ days" threshold is `EVIDENCE_WAITING_DAYS` in
+`src/constants/role-home.ts`. Details and open items are in
+[ui-spec.md](design/ui-spec.md).
+

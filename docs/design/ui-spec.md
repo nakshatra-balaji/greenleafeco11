@@ -470,3 +470,31 @@ Farm settings retains the supplied profile and preferences layout, populated
 from the signed-in farm. Unsaved edits are labeled preview-only, Save changes is
 disabled, and public listing remains administrator-controlled according to the
 [security specification](../security.md). No new services or dependencies are added.
+
+### Community, reviewer, and admin homes UI (2026-11-04)
+
+`/home` shows each role's home from the Figma `community-home`, `reviewer-home`,
+and `admin-home` frames, chosen by the role on the signed-in profile. These are
+UI only. Apart from the account name, every number and list comes from
+`src/hooks/use-role-home-data.ts`. That file returns labeled sample data in
+development builds (`SHOW_SAMPLE_HOME_DATA`) and a "not connected yet" state in
+production builds, until the services exist. Screens render loading, error,
+empty, and not-connected states from the same hook.
+
+- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`), and
+  Sign out. Sign out sits at the end of each page because the frames have no
+  account section (`TODO(design)`).
+- **Disabled until their screens exist:** Find volunteer opportunities, Start
+  review, View criteria rubrics, Manage criteria, See audit log, the Needs
+  attention and Pilot feedback rows, notifications, and every bottom-nav item
+  except Home. Disabled buttons use the §3.1 disabled look.
+- **Navigation differs from §3.8:** the frames use a bottom bar for every role
+  (Community: Home, Farms, Volunteer, Wallet; Reviewer: Home, History, Criteria,
+  Profile; Admin: Home, Users, Criteria, Audit log, More). The code follows the
+  frames. §3.8 still needs updating once the team confirms.
+- **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
+  colors; `Radii.homeStaff` and `Radii.homeCommunity`; Manrope body styles in
+  `Typography`; and `HomeLayout` spacing, all in `src/constants/theme.ts`. Web
+  now loads Manrope 400 and 500 as well as 700.
+- The community home's presentation (`community-home-view.tsx`) is kept apart
+  from its data so the planned restyle doesn't touch data loading.
