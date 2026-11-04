@@ -103,3 +103,10 @@ explicitly a preview until active criteria can be loaded. Recurrence, safety and
 completion fields, and saved opportunity drafts require contract/model alignment
 before persistence; evidence states still require reconciliation under API §9.
 No new external service or dependency is introduced.
+
+The farm-settings tab now follows the settings wireframe: farm name, city/state
+location, contact email, land area units, and notification switches. It displays
+current farm details, but all edits are preview-only and **Save changes** remains
+disabled. Preferences lack persistence contracts; public listing remains a disabled
+administrator-controlled value under [api.md §6.1](api.md).
+Sign-out is functional and appears only in this tab.

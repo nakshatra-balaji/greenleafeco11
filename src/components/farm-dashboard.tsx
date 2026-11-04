@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { FarmSettings } from '@/components/farm-settings';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/button';
@@ -20,10 +21,14 @@ export function FarmDashboard() {
     try { await signOut(); } catch { setError('Unable to sign out. Please try again.'); setSigningOut(false); }
   }
   return <SafeAreaView style={ui.screen}>
-    <ScrollView contentContainerStyle={ui.scroll}>
+    <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.scroll}>
       <View style={ui.page}>
-      <View style={ui.header}><SproutIcon /><Text accessibilityRole="header" style={[ui.title, ui.brandTitle]}>Green Leaf</Text><View style={ui.chip}><Text style={ui.green}>FARMER</Text></View></View>
-      <Text style={ui.title}>Welcome, {farm?.farm_name ?? 'your farm'}</Text>
+      {tab === 'Farm settings' ? <View style={ui.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" style={[ui.backButton, { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 12 }]} onPress={() => setTab('Home')}><Text style={[ui.back, { fontSize: 25 }]}>←</Text></Pressable>
+        <View style={ui.grow}><Text accessibilityRole="header" style={ui.title}>Farm settings</Text><Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'}</Text></View><SproutIcon />
+      </View> : <><View style={ui.header}><SproutIcon /><Text accessibilityRole="header" style={[ui.title, ui.brandTitle]}>Green Leaf</Text><View style={ui.chip}><Text style={ui.green}>FARMER</Text></View></View>
+      <Text style={ui.title}>Welcome, {farm?.farm_name ?? 'your farm'}</Text></>}
       {tab === 'Home' && <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
           {['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'].map(label => <View key={label} style={ui.category}><View style={ui.categoryIcon}><SproutIcon /></View><Text style={[ui.muted, ui.categoryLabel]}>{label}</Text></View>)}
@@ -37,7 +42,7 @@ export function FarmDashboard() {
         <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Preview an opportunity before publishing becomes available.</Text></Card>
       </>}
       {tab === 'Badges' && <Card title="Your badges"><Text style={ui.muted}>Earned badges will appear here when badge services are available.</Text></Card>}
-      {tab === 'Farm settings' && <Card title="Farm settings"><Text style={ui.body}>{farm?.farm_name ?? 'Your farm'}</Text><Text style={ui.muted}>Farm profile editing will be available in a future update.</Text></Card>}
+      {tab === 'Farm settings' && <FarmSettings />}
       <Text style={ui.muted}>Signed in as {profile?.name} ({profile?.role})</Text>
       {tab === 'Farm settings' && <>
       <Button label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={() => void logout()} />
@@ -45,6 +50,7 @@ export function FarmDashboard() {
       </>}
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
     <View accessibilityRole="tablist" style={ui.navigation}>
       {['Home', 'Badges', 'Farm settings'].map(label => <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === label }} onPress={() => setTab(label)} style={ui.tab}><Text style={[tab === label ? ui.green : ui.muted, { textAlign: 'center' }]}>{label}</Text></Pressable>)}
     </View>
