@@ -83,72 +83,94 @@ One product, offered by exactly one farm, and managed by that farm from its dash
 **Constraints:** check (token_value > 0), check (name is not blank)
 
 ### criteria
-One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`.
+One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Until administrators can manage criteria in the app, criteria are seeded.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| badge_type | badge_type | yes | | The badge type this criterion belongs to |
+| badge_type | badge_type | yes | | The badge type this criterion belongs to. Null until badge types are defined |
 | name | text | no | | |
-| description | text | yes | | |
-| active | boolean | no | true | |
-| version | integer | no | 1 | |
+| description | text | yes | | Shown to farms when they submit evidence |
+| rubric | text | yes | | The approval rubric reviewers read when reviewing a submission |
+| active | boolean | no | true | Only active criteria accept new submissions |
+| version | integer | no | 1 | Increases when the criterion or its fields change; recorded on each submission when it's submitted |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
 ### evidence_fields
-One evidence field, required by exactly one criterion.
+One evidence field, part of exactly one criterion. Farms answer each field when submitting evidence for that criterion.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | criteria_id | uuid | no | | FK → criteria.id, on delete restrict. Indexed |
+| label | text | no | | The field's heading on the submit screen. Not blank |
+| field_type | evidence_field_type | no | | Which kind of answer the field takes |
+| required | boolean | no | true | Only required fields must be answered before submitting |
+| position | integer | no | | Display order within the criterion |
+| help_text | text | yes | | Guidance shown under the label |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** unique (criteria_id, position), check (label is not blank)
 
 ### evidence_submissions
-One evidence submission from a farm.
+One evidence submission from a farm for one criterion. A farm builds a submission over time as a draft, then submits it for review (team decisions, 2026-11-04):
+
+- **draft:** the farm adds answers and files across as many sessions as it likes. Reviewers can't see drafts.
+- **submitted:** locked for the farm and waiting for review. A farm can't withdraw a submission once it's submitted.
+- **needs_clarification:** a reviewer asked for more information. The submission reopens for the farm to edit and resubmit, which returns it to `submitted`.
+- **approved** and **rejected:** final. After a rejection the farm starts a new submission.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (a farm's submissions are deleted with it). Indexed |
 | criteria_id | uuid | no | | FK → criteria.id, on delete restrict. Indexed |
-| review_decision_id | uuid | yes | | FK → review_decisions.id, on delete restrict. Indexed. Null until reviewed |
-| status | evidence_submission_status | no | 'pending' | |
-| summary | text | yes | | |
-| submitted_at | timestamptz | yes | | Null until the submission is sent |
+| status | evidence_submission_status | no | 'draft' | Changes only through the submit and review functions |
+| criteria_version | integer | yes | | The criterion's `version` when last submitted. Null while a draft |
+| summary | text | yes | | A public-safe summary of the evidence, for badge verification later |
+| submitted_at | timestamptz | yes | | When last submitted (or resubmitted). Null while a draft |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** at most one open submission (`draft`, `submitted`, or `needs_clarification`) per farm and criterion: a unique index on (farm_id, criteria_id) where the status is open.
 
 ### evidence_submission_fields
-Junction between an evidence submission and an evidence field: the farm's answer to that field in that submission. One row per submission and field pair.
+Junction between an evidence submission and an evidence field: the farm's answer to that field in that submission. One row per submission and field pair. Which value columns are used depends on the field's type.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
-| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete restrict |
+| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade |
 | evidence_field_id | uuid | no | | PK; FK → evidence_fields.id, on delete restrict. Indexed |
-| path | text | yes | | Folder path in Supabase Storage holding this field's files |
-| description | text | yes | | |
+| path | text | yes | | For `image` and `file` fields: the folder in Supabase Storage holding this field's files, at most 5 files ([File storage](#file-storage)) |
+| text_value | text | yes | | For `text` fields: the written answer |
+| date_value | date | yes | | For `date` fields: the date given |
+| description | text | yes | | An optional caption for the answer |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** primary key (evidence_submission_id, evidence_field_id)
+**Constraints:** primary key (evidence_submission_id, evidence_field_id). Answers can be changed only while the submission is `draft` or `needs_clarification`, and only for fields of the submission's own criterion.
 
 ### review_decisions
-One review decision on one or more evidence submissions. Each submission links to its decision through `evidence_submissions.review_decision_id`, so a decision with many submissions needs no foreign key here. Only users with the reviewer role can make review decisions.
+One review decision on one evidence submission: one per review round, so a submission that goes through clarification has several, and together they're its review history (team decision, 2026-11-04). Only users with the reviewer role make review decisions.
+
+- **Starting a review** creates an `in_progress` decision for that reviewer, which locks the submission to them. Only one unfinished decision can exist per submission.
+- **Releasing** a review deletes the unfinished decision, so another reviewer can take it. The reviewer who started it, or an administrator for a stuck review, can release it.
+- **Finishing** sets the outcome, the reason, and `submitted_at`, and updates the submission's status. Finished decisions never change.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
+| evidence_submission_id | uuid | no | | FK → evidence_submissions.id, on delete cascade. Indexed |
 | reviewer_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
 | decision | review_decision_outcome | no | 'in_progress' | |
-| reason | text | yes | | |
-| submitted_at | timestamptz | yes | | Null while review is in progress |
+| reason | text | yes | | Required for `rejected` and `requires_clarification`; optional notes for `approved` |
+| submitted_at | timestamptz | yes | | Null while the review is in progress |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** every review decision must have at least one linked evidence submission. The schema can't enforce this from the decision side, so the verify function must create the decision and link its submissions in one transaction.
+**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
 
 ### badges
 One badge earned by one farm. `public_id` is the identifier shown publicly; it links to the farm's evidence submissions and approval reasons.
@@ -305,13 +327,25 @@ Used by `products.category`. The prototype's product categories, plus `other` fo
 | other |
 
 ### evidence_submission_status (enum)
-Used by `evidence_submissions.status`.
+Used by `evidence_submissions.status`. See [evidence_submissions](#evidence_submissions) for how a submission moves between them.
 
 | Value |
 |---|
+| draft |
+| submitted |
+| needs_clarification |
 | approved |
-| pending |
-| denied |
+| rejected |
+
+### evidence_field_type (enum)
+Used by `evidence_fields.field_type`.
+
+| Value | Answer |
+|---|---|
+| image | Up to 5 JPEG images |
+| file | Up to 5 PDF documents |
+| date | A date |
+| text | Written text |
 
 ### volunteer_opportunity_status (enum)
 Used by `volunteer_opportunities.status`.
@@ -333,7 +367,7 @@ Used by `volunteer_signups.status`.
 | incomplete |
 
 ### review_decision_outcome (enum)
-Used by `review_decisions.decision`.
+Used by `review_decisions.decision`. `in_progress` is a review a reviewer has started and not finished; the others are final.
 
 | Value |
 |---|
@@ -402,11 +436,11 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | farms.profile_id | profiles | 1:1 | Unique: one farm per profile. Deleted with the profile |
 | products.farm_id | farms | N:1 | Deleted with the farm |
 | evidence_fields.criteria_id | criteria | N:1 | |
-| evidence_submissions.farm_id | farms | N:1 | |
+| evidence_submissions.farm_id | farms | N:1 | Deleted with the farm |
 | evidence_submissions.criteria_id | criteria | N:1 | |
-| evidence_submissions.review_decision_id | review_decisions | N:1, nullable | Many submissions share one decision |
-| evidence_submission_fields.evidence_submission_id | evidence_submissions | N:1 | Junction |
+| evidence_submission_fields.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission |
 | evidence_submission_fields.evidence_field_id | evidence_fields | N:1 | Junction |
+| review_decisions.evidence_submission_id | evidence_submissions | N:1 | One per review round. Deleted with the submission |
 | review_decisions.reviewer_id | profiles | N:1 | |
 | badges.farm_id | farms | N:1 | |
 | badges.evidence_submission_id | evidence_submissions | N:1, nullable | Null until the badge is granted |
@@ -433,10 +467,14 @@ Evidence files pass through two stages in Supabase Storage: a temporary staging 
 4. The accepted file is stored in the final bucket as `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}`. The farm comes from the submission's `farm_id`, which is the foreign key chain: submission → farm → profile.
 5. The field's folder path, `{farm_id}/{evidence_submission_id}/{evidence_field_id}/`, is saved to `evidence_submission_fields.path`, and the staging file is deleted.
 
+Files are accepted only while the submission is `draft` or `needs_clarification`, and only for `image` fields (JPEG) or `file` fields (PDF). A field holds at most 5 files; the farm can remove one of its own files while the submission is editable.
+
 ### Access and limits
 - Both buckets are private. Users can write only to their own folder in staging, and nothing in staging is readable by users.
 - Images are resized on device to a maximum of 1000×1000 pixels before upload. The server rejects any image larger than that.
-- Maximum PDF size is 10 MB. 
+- Maximum PDF size is 10 MB.
+- At most 5 files per evidence field.
+- Deleting a farm deletes its folder in the final bucket along with its submissions, so its evidence doesn't outlive the account ([security.md](security.md)).
 - File sizes and total bucket size for the pilot must stay within the limits given by Supabase's free plan, which can be changed down the line as the client requires. 
 
 

@@ -5,7 +5,7 @@
 
 ## 1. Purpose and scope
 
-Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, admins to evaluate that evidence and manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
+Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, reviewers to evaluate that evidence, admins to manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
 
 This document defines the target software architecture and the boundaries that implementation must preserve. The repository's [`data-model.md`](./data-model.md) is authoritative for database entities, columns, relationships, enumerations, and file-storage rules. [`api.md`](./api.md) defines the application-facing interfaces.
 
@@ -124,7 +124,8 @@ Authorization must consider both role and relationship to the record:
 
 - farms may mutate only their own farm, products, submissions, opportunities, and volunteer verifications;
 - community members may mutate only their own profile, consent, and eligible signups;
-- administrators may read evidence assigned or made available for review and create review decisions, but may not alter farm-authored evidence; they also receive the additional operations required for program management; and
+- reviewers may read submitted evidence and create review decisions, but may not alter farm-authored evidence;
+- administrators may read evidence and review decisions for program management, but don't record review decisions or alter farm-authored evidence; they also receive the additional operations required for program management; and
 - public users receive only purpose-built public projections.
 
 Policies must not trust a role submitted in a request body. The effective role comes from the authenticated user's server-side profile or controlled JWT claims.

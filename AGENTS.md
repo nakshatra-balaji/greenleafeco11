@@ -84,8 +84,9 @@ before assuming that planned components or commands exist.
   and reviewers and administrators join only through administrator-issued invitations
   (see [API specification](docs/api.md) §3). Invitations use Supabase's built-in invite
   with a server-only `invitations` record ([data model](docs/data-model.md), API §6.10
-  and §6.11). Still needing alignment: evidence-submission states. Check whether the
-  documents have resolved this before implementing the affected workflows.
+  and §6.11). Evidence-submission states and review decisions are resolved too (team
+  decisions, 2026-11-04; see the [data model](docs/data-model.md#evidence_submissions) and
+  API §6.2 and §6.3).
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions
   and state any meaningful assumption.

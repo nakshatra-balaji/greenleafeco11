@@ -44,6 +44,28 @@ Relationships:
 
 No relationship is needed to the invitee: an invitation is matched to the invitee's login by email address.
 
+## Evidence submission and review (2026-11-04)
+
+See [evidence_submissions](../data-model.md#evidence_submissions) and [review_decisions](../data-model.md#review_decisions).
+
+### Criteria
+- **New attribute:** `rubric`.
+
+### Evidence field
+- **New attributes:** `label`, `field_type` (image, file, date, or text), `required`, `position`, `help_text`. This replaces the `label`, `field_type`, `order` mismatch below.
+
+### Evidence submission
+- **New attribute:** `criteria_version`.
+- **Removed attribute:** `review_decision_id`.
+- `status` values are now draft, submitted, needs_clarification, approved, and rejected.
+
+### Evidence submission field
+- **New attributes:** `text_value`, `date_value`.
+
+### Review decision
+- **New attribute:** `evidence_submission_id`.
+- **Changed relationship: Evidence Submission to Review Decision** is now 1:M ("Receives"). A submission has a decision for each review round. Previously one decision covered many submissions.
+
 ## Other mismatches noticed
 
 These were already out of date before the token changes. This is not a full audit of the diagram.
@@ -54,5 +76,5 @@ These were already out of date before the token changes. This is not a full audi
 | Volunteer Opportunity | `start_time`, `end_time` | `start_at`, `end_at` |
 | Volunteer Signup | `signed_up_time`; no `cancelled_at` | `signed_up_at`, `cancelled_at` |
 | Criteria | `active_flag` | `active` |
-| Evidence field | `label`, `field_type`, `order` | None of these; only `id`, `criteria_id`, and timestamps |
+| Evidence field | `order` | `position` (see Evidence submission and review above) |
 | Audit Log | `table`, `record_id`, `actor`, `timestamp` | `table_name`, `profile_id`, `changed_at`; no `record_id` |

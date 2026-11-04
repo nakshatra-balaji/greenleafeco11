@@ -1,0 +1,231 @@
+# Implementation Plan: Evidence Submission and Review
+
+**Status:** Not started. Branch: `submit-and-review`, based on `finishing-registration` until that merges into `main`. The specs are drafted and were compared with the team's screens and docs on 2026-11-04 (see Notes).
+
+## Goal
+
+A farm builds an evidence submission for a criterion over time (written answers, dates, photos, and PDFs), then submits it for review. A reviewer picks it up from a queue, reads the rubric and the evidence, and approves it, rejects it, or asks for clarification. A farm answers a clarification request by editing and resubmitting; a rejection is final. Every decision is kept as the submission's review history.
+
+This covers user stories 4C (evidence submission) and the review half of 2A. Badge issuance (4A) is a separate, later plan: approval only marks the submission approved.
+
+## Decisions
+
+Team decisions from 2026-11-04. The rules behind them are in [data-model.md](../data-model.md#evidence_submissions) (evidence and review sections, and File storage), [api.md](../api.md) §4, §6.2, §6.3, and §7, and [security.md](../security.md).
+
+- **Only reviewers record decisions.** Administrators can read submissions and decisions, and can release a stuck review, but don't decide.
+- **Submission states:** `draft → submitted → approved / rejected / needs_clarification`.
+  - A farm builds a draft over as many sessions as it likes. Reviewers never see drafts.
+  - Clarification reopens the submission for the farm to edit and resubmit. A rejection is final; the farm starts a new submission.
+  - A farm can't withdraw a submission once it's submitted.
+  - One open submission (`draft`, `submitted`, or `needs_clarification`) per farm and criterion.
+- **Reviews:** starting a review creates an `in_progress` decision that locks the submission to that reviewer. They can release it; an administrator can release a stuck one. Finishing records the outcome, reason, and time. Finished decisions never change.
+- **One decision per submission per review round**, linked from the decision to the submission. "One decision covers many submissions" is dropped.
+- **Evidence fields** have a label, a type (`image`, `file`, `date`, `text`), a required flag, a position, and optional help text. Fields can be optional.
+- **Answers:** up to **5 files** for `image` (JPEG) and `file` (PDF) fields, a `text_value` or `date_value` for the others, and an optional caption (`description`).
+- **Criteria** get a `rubric`, and each submission records the criterion `version` it was submitted against. Criteria are seeded until administrators can manage them.
+- **What reviewers see of a farm:** its name, city, and state, through the submission. Never contact details or the street address.
+- **Deleting a farm** deletes its submissions, answers, decisions, and evidence files.
+- **Files** follow the two-stage upload in [data-model.md](../data-model.md#file-storage): resized to 1000×1000 JPEG on the device, uploaded to a private staging bucket, checked by an Edge Function, and moved to a private final bucket. Files are viewed only through short-lived signed links.
+
+**Out of scope:** badge issuance and anything badge-related; managing criteria in the app (Flows 16–17); the audit log; email or push notifications to farms and reviewers.
+
+## Overview
+
+Sizes: **S** about half a day, **M** one to two days, **L** two to three days. Every step includes its own tests.
+
+| Step | Size | Needs |
+|---|---|---|
+| **1. Database** | | |
+| 1.1 Criteria and evidence fields | M | Start any time |
+| 1.2 Submissions and answers | L | 1.1 |
+| 1.3 Review decisions | M | 1.2 |
+| 1.4 Submit and review functions | L | 1.2, 1.3 |
+| 1.5 Farm details for reviewers | S | 1.2 |
+| 1.6 Seed data | S | 1.1–1.4 |
+| **2. Storage and uploads** | | |
+| 2.1 Buckets and storage access rules | M | 1.2 |
+| 2.2 Prepare upload (Edge Function) | M | 2.1 |
+| 2.3 Finalize upload (Edge Function) | L | 2.2 |
+| 2.4 Viewing and removing files | M | 2.1 |
+| 2.5 Cleanup | M | 2.3 |
+| **3. Services** | | |
+| 3.1 Criteria service | S | 1.1 |
+| 3.2 Evidence service | M | 1.2, 1.4 |
+| 3.3 Upload service | L | 2.2–2.4 |
+| 3.4 Review service | M | 1.3–1.5, 2.4 |
+| **4. Screens** | | |
+| 4.1 Dashboard evidence section | S | 3.2 |
+| 4.2 Choosing a criterion | S | 3.1 |
+| 4.3 Submit evidence | L | 3.1–3.3, 4.2 |
+| 4.4 Clarification and rejection, for the farm | M | 4.3 |
+| 4.5 Reviewer home and queue | M | 3.4 |
+| 4.6 Review submission | L | 3.3, 3.4, 4.5 |
+| 4.7 Decision screens | M | 4.6 |
+| 4.8 Review history | S | 4.5 |
+| **5. Docs and final check** | S | Everything |
+
+## Steps
+
+### 1. Database
+
+Each step is a migration with pgTAP tests in `supabase/tests/database/`, done when `npm run test:db` passes locally and in CI. None of these tables exist yet. Run `npm run db:types` after each.
+
+**1.1 Criteria and evidence fields**
+- `criteria` and `evidence_fields` as in the data model, with the `evidence_field_type` enum.
+- Access: signed-in farms, reviewers, and administrators read **active** criteria and their fields. Administrators also read inactive ones. Nobody writes from the app; seed data and later admin work do that.
+- Tests: active criteria visible to each role, inactive hidden from farms, no writes, nothing for anonymous users.
+
+**1.2 Submissions and answers**
+- `evidence_submissions` and `evidence_submission_fields` with the new status list, `criteria_version`, `text_value`, `date_value`, and cascades from `farms`.
+- The one-open-submission-per-criterion rule, as a partial unique index.
+- Access:
+  - A farm creates drafts for its own farm and active criteria, reads all its own submissions, and edits its summary and answers only while `draft` or `needs_clarification`.
+  - Reviewers and administrators read submissions that aren't drafts, and their answers.
+  - The status, `criteria_version`, and `submitted_at` change only through the functions in 1.4. `path` is set only by the upload function (2.3).
+- An answer's field must belong to the submission's criterion, and only the value column matching the field's type may be set.
+- Tests: own drafts only, a second open submission per criterion rejected, no edits once submitted, no status changes from the client, drafts hidden from reviewers, wrong-criterion and wrong-type answers rejected, deleting a farm deletes its submissions and answers.
+
+**1.3 Review decisions**
+- `review_decisions` with `evidence_submission_id`, the one-unfinished-decision-per-submission index, and cascade from submissions.
+- Access:
+  - Reviewers and administrators read all decisions.
+  - A farm reads **finished** decisions on its own submissions (outcome, reason, date) but **not** `reviewer_id`, through a view or function.
+  - No direct writes; only the functions in 1.4.
+- Tests: farms see only finished decisions on their own submissions and never the reviewer, no direct writes, decisions deleted with their submission.
+
+**1.4 Submit and review functions**
+- `submit_evidence(p_submission_id)` (api.md §6.2): the farm owns it; it's `draft` or `needs_clarification`; the criterion is active; every required field is answered (at least one file, or a value); it records `criteria_version`, sets `submitted_at` and `submitted`.
+- `start_review`, `release_review`, and `record_review_decision` (api.md §6.3): reviewers only (administrators can also release), the lock, a reason required for rejection and clarification, and the submission's new status set in the same transaction.
+- Concurrency and retries: two reviewers starting at once get one review and one `CONFLICT`; repeating a start or a finished decision returns the existing one rather than creating another.
+- Tests: each rule and each role's denial, plus the concurrency and retry cases (as in `first_admin.test.sql`'s race test).
+
+**1.5 Farm details for reviewers.** A view or function giving reviewers and administrators the submitting farm's name, city, and state for submissions they can see, and nothing else from `farms`. Tests: no contact details or street address, nothing for drafts or for other roles.
+
+**1.6 Seed data**
+- Two or three **placeholder criteria**, clearly marked as placeholders until the client supplies real ones, between them covering all four field types, with a mix of required and optional fields.
+- Fern Valley Farm gets submissions in several states (a draft, one submitted, one needing clarification with its decision, one approved, one rejected), so every screen has data. Seeded files aren't needed: answers can use text and dates, and file fields can be left to manual testing.
+- Update [dev-env-setup.md](../dev-env-setup.md#test-accounts).
+
+### 2. Storage and uploads
+
+Edge Function logic is tested with Jest like `invite-user`; buckets and storage rules with pgTAP against `storage.objects`.
+
+**2.1 Buckets and storage access rules**
+- Two private buckets: `evidence-staging` and `evidence`.
+- Staging: a farm can write only under `{its profile_id}/`; nobody can read it.
+- Final: no client writes. A farm reads its own farm's folder; reviewers and administrators read files of submissions that aren't drafts.
+- Configure both buckets in `supabase/config.toml` (sizes and allowed types) so local and hosted match.
+
+**2.2 Prepare upload.** `evidence-upload/prepare` (api.md §7.1): checks the caller, the submission's state, the field's criterion and type, and the 5-file cap, then returns a signed upload URL for staging. The URL is never logged.
+
+**2.3 Finalize upload.** `evidence-upload/finalize` (api.md §7.2):
+- Checks the file's actual contents, not its name or declared type: JPEG within 1000×1000, or PDF within 10 MB, matching the field's type.
+- Re-checks the 5-file cap and the submission's state.
+- Moves the file to `{farm_id}/{submission_id}/{field_id}/{upload_id}.{ext}`, sets the answer's `path`, and deletes the staging file.
+- A rejected file is deleted from staging and returns `FILE_REJECTED`.
+- Tests: valid and invalid files of each kind, a renamed file with the wrong contents, oversize files, the cap, a locked submission, another farm's submission.
+
+**2.4 Viewing and removing files**
+- Viewing (api.md §7.3): signed links that expire after a few minutes, for the farm's own files and for reviewers and administrators on non-draft submissions.
+- Removing: a farm removes one of its own files while the submission is editable.
+- Tests: each role's access, expired-link behavior where testable, removal blocked once submitted.
+
+**2.5 Cleanup**
+- Abandoned staging uploads are deleted after a set time, for example 24 hours (api.md §7.2 requires this).
+- Deleting a farm deletes its folder in the final bucket. The database can't delete storage files on its own, so this needs a server-side step; choose the approach here.
+- Record any Supabase Storage limits that apply in [dependencies.md](../dependencies.md).
+
+### 3. Services
+
+Each step is a typed module in `src/services/` with Jest tests using the fake Supabase client, returning app types rather than database rows (api.md §10).
+
+**3.1 Criteria service.** `listActiveCriteria()` with each criterion's description, rubric, and fields in order.
+
+**3.2 Evidence service.**
+- `startSubmission(criterionId)`, `getSubmission(id)`, `listMySubmissions()` with each one's status and latest finished decision.
+- `saveAnswer()` for text, date, and caption; `saveSummary()`; `submit(id)`.
+
+**3.3 Upload service.**
+- Picks a photo or PDF, resizes and re-encodes photos to a 1000×1000 JPEG on the device (which also strips location data), and calls prepare, the upload, and finalize.
+- `removeFile()` and `getFileLinks()` for viewing.
+- Deletes temporary copies on the device after uploading.
+- New packages, installed with `npx expo install`: `expo-image-picker`, `expo-document-picker`, and `expo-image-manipulator`.
+
+**3.4 Review service.**
+- `listQueue()`: submitted submissions, oldest first, with criterion, farm name and city, when submitted, whether resubmitted, and who holds an in-progress review.
+- `getStats()` for the reviewer home's strip: **pending** (submissions in `submitted`), **awaiting farm** (in `needs_clarification`), and **reviewed this week** (the reviewer's own decisions finished in the last 7 days).
+- `getSubmissionForReview(id)`, `startReview()`, `releaseReview()`, `recordDecision()`.
+- `listMyHistory()`: the reviewer's own finished decisions, newest first, as the reviewer home already expects.
+
+### 4. Screens
+
+Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or copy. Mark anything undesigned `TODO(design)` and use the §8 fallbacks. The Figma frames are in the prototype's `[REVIEWER] evidence review` and `farm dashboard` sections.
+
+**4.1 Dashboard evidence section.** The dashboard's Evidence status section already has `＋ Submit evidence` and an empty-state card (PR #16). Replace the empty state with a row per submission (ui-spec §3.4): `{criterion} — awaiting review` (clock icon), `— needs more info` (amber), drafts, and approved and rejected rows (not designed). Tapping a row opens it. `＋ Submit evidence` opens 4.2's criterion list instead of the preview.
+
+**4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Not designed (`TODO(design)`).
+- The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Until badge types link criteria to practices, they open the full list rather than one practice's criteria (see Open items).
+
+**4.3 Submit evidence** (`submit-evidence`)
+- Connect the existing preview from PR #16 (`src/app/(app)/(farm)/submit-evidence.tsx`), which already lays out a criterion's title, description, and a "Required evidence" card with a photo, a date, and a text field. It takes a submission instead of the hard-coded Cover Cropping preview, and drops the "Form preview" and "not available yet" notes.
+- The criterion's description, then each field in order by type: photo or PDF pickers with the files added so far (up to 5), a date field, or a text area, each with its label, help text, and caption.
+- Answers save as the farm goes, so the draft survives leaving the screen.
+- `Submit for review` stays disabled until every required field is answered. "First submission • Not yet reviewed" for a first submission.
+- Upload errors such as `FILE_REJECTED` show on the field.
+
+**4.4 Clarification and rejection, for the farm.**
+- **Needs clarification:** the reviewer's request above the editable form, then resubmit.
+- **Rejected:** the reason, read-only, and a way to start a new submission for the criterion.
+- Not designed (`TODO(design)`).
+
+**4.5 Reviewer home and queue** (`reviewer-home`)
+- The reviewer home from GLE-114 already has the stats strip, "Next in queue", and the Queue and History tabs, fed by sample data from `useReviewerHomeData()` in `src/hooks/use-role-home-data.ts`. Replace that hook's body with the review service (3.4), keeping its loading, error, and empty states.
+- Add what the home doesn't have yet: `Awaiting Review` or `Resubmitted` pills on queue cards, "In review by {name}" when held (`TODO(design)`), filters by criterion and sort order, and opening a card (4.6). The queue item type gains `resubmitted` and the holder's name.
+- The admin home's evidence counts (pending, and waiting 5+ days) could then come from submissions too. The rest of the admin home still needs its own services, so it stays on sample data in this plan.
+
+**4.6 Review submission** (`evidence-review-detail`)
+- The farm's name, city, and state; the criterion and its rubric; each answer, with `View` for files (signed links).
+- Starting a review, releasing it, and the three decision actions. Where the decision buttons sit isn't designed (user-flows Flow 11 gaps).
+- Earlier decisions on the submission (`evidence-review-history`).
+
+**4.7 Decision screens** (`evidence-review-approve-confirm`, `-reject-confirm`, `-clarify-confirm`, `-reject-default`, `-clarify-filled`): full screens with a context card, notes (optional for approval, required otherwise), the confirm button, and `Cancel`. Confirming returns to the queue.
+
+**4.8 Review history.** The reviewer home's History tab (GLE-114), with the reviewer's own decisions: outcome pill, criterion, short note, and review date, with filters. Empty state per §8.
+
+### 5. Docs and final check
+
+**Spec updates,** in the same branch:
+- user-flows Flows 6–8 and 11–12 for the states, the lock, and resubmission; Flow 11's "Approve triggers badge issuance and token credit to the farm" (see Open items).
+- ui-spec §3.4 pills (In review), §4.1 Review decisions, and §6 state coverage.
+- [dependencies.md](../dependencies.md): Supabase Storage and Edge Functions limits for evidence.
+- [codebase-guide.md](../codebase-guide.md): the evidence screens and services, replacing the "preview" description of Submit evidence.
+
+**By hand:**
+- As a farm: start a submission, answer every field type, upload photos and a PDF (including one rejected file), leave and come back to the draft, submit.
+- As a reviewer: see it in the queue, start a review, view each file, release it, start again, request clarification.
+- As the farm: read the request, edit, resubmit; the reviewer sees `Resubmitted`.
+- As a second reviewer: can't take a review someone else holds. As an administrator: release a stuck review.
+- Approve one submission and reject another; check History and the farm's dashboard rows.
+- Delete a farm account and confirm its submissions and files are gone.
+
+Then `npm run verify` and CI pass. Update this plan's status.
+
+## Open items for others
+
+- **Client:** the real criteria, their fields, and rubrics, to replace the seeded placeholders.
+- **UI team:**
+  - Design choosing a criterion, the file and photo pickers, and the farm's views of a clarification request and a rejection.
+  - Place the decision buttons on Review Submission, and design an "In review by" state on queue cards.
+  - Design approved and rejected rows on the farm dashboard.
+- **Client and team:** which criteria belong to which practice. The Badges tab shows six practices (Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community) that look like the badge types, but `badge_type` is still a placeholder enum. Until it's defined, seeded criteria have no badge type and the practice cards open the full criterion list.
+- **Team, before the badge plan:**
+  - user-flows Flow 11 and ui-spec §4.1 say approval "triggers badge issuance and token credit to the farm". Badge issuance is a separate plan, and a token credit to the farm contradicts the token model (tokens are credited to volunteers).
+  - `badges.evidence_submission_id` and `badges.farm_id` block deletion, which conflicts with deleting a farm's submissions. Settle when badges are built.
+
+## Notes
+
+- Specs for this plan (data-model, api.md §4, §6.2, §6.3, §7, §9, security.md, architecture.md, AGENTS.md, the codebase guide, and the ERD notes) were drafted on 2026-11-04, then compared with the team's screens and docs from `finishing-registration` the same day:
+  - **Consistent:** the Submit evidence preview's field types (photo, date, text) match `image`, `date`, and `text`; the reviewer home's decision outcomes match `review_decision_type`; its "awaiting farm" count maps to `needs_clarification`; and the admin home's waiting-evidence count maps to `submitted` with `submitted_at`.
+  - **Updated to match the decisions:** api.md §9 said only drafts are editable, and the codebase guide said evidence states were unresolved.
+  - **Adopted from the team's work:** reviewer history shows the reviewer's own decisions, and the plan connects the existing dashboard section, Submit evidence preview, Badges tab, and reviewer home rather than building new screens.
+- Upload is the riskiest part (two Edge Functions, storage rules, and three new packages). Consider building and testing 2.1–2.3 with a throwaway screen before the real ones.

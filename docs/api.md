@@ -99,11 +99,11 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
 | `farms` | Public projection only | Own full farm; authorized administrator access | Create own farm (setup wizard) and edit its editable fields | Administrator approval/listing transitions |
 | `products` | Public projection for listed farms (with farm discovery; not built yet) | Owning farm only, for now | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
-| `criteria` | Active public criteria as approved | Role-appropriate criteria and versions | No | Administrator criterion versioning |
-| `evidence_fields` | Only if the active application rubric is approved for publication | Farm for its submission flow; reviewer; administrator | No | Administrator rubric versioning |
-| `evidence_submissions` | No | Owning farm; reviewer; administrator | Draft creation and allowed draft fields only | Submit/withdraw transitions for farms; review transitions for reviewers |
-| `evidence_submission_fields` | No | Through authorized parent submission | Draft text/path association only as allowed | File finalization and submitted-record protection |
-| `review_decisions` | Public approval reason only through badge projection, if approved | Related farm; reviewer; administrator | No | Reviewer records/finalizes decision |
+| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
+| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
+| `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft and edits its summary while `draft` or `needs_clarification` | Submit for farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
+| `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2) |
+| `review_decisions` | Public approval reason only through badge projection, if approved | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
 | `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
 | `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
@@ -216,24 +216,38 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 ### 6.2 Submit evidence
 
+A farm builds a submission as a draft over as many sessions as it likes: it creates the draft for an active criterion, then saves answers and uploads files (§7). Only one open submission (`draft`, `submitted`, or `needs_clarification`) is allowed per farm and criterion. The states are defined in the [data model](data-model.md#evidence_submissions).
+
 **Proposed RPC:** `submit_evidence(p_submission_id)`
 
 - Access: owning farm.
-- Validates that the submission is still editable, belongs to the caller's farm, references an active criterion, and contains every required text answer and accepted file.
-- Captures the approved criterion version or immutable rubric snapshot.
-- Sets the submitted timestamp and pending/reviewable state.
-- Makes the submitted evidence immutable to the farm except through an explicitly approved clarification workflow.
+- Validates that the submission is `draft` or `needs_clarification`, belongs to the caller's farm, references an active criterion, and answers every required field: at least one file for `image` and `file` fields, a value for `date` and `text` fields.
+- Records the criterion's current `version` in `criteria_version`.
+- Sets `submitted_at` and the status to `submitted`. A resubmission after clarification works the same way.
+- The submission is then locked for the farm. A farm can't withdraw it; it reopens only if a reviewer requests clarification.
 
-### 6.3 Record a review decision
+### 6.3 Review a submission
 
-**Proposed RPC:** `record_review_decision(p_submission_ids, p_decision, p_reason)`
+Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
 
-- Access: administrator only. Evidence review is an administrator responsibility.
-- Validates that every submission is reviewable and visible to the caller.
-- Requires a reason for a final approved/rejected/clarification decision.
-- Creates the decision, links all included submissions, updates their statuses, and issues any resulting badges in one transaction.
-- A retry must not create duplicate decisions or badges.
-- The parameter remains plural only if the team approves the current data model's many-submissions-per-decision design; otherwise this contract becomes singular.
+**Proposed RPC:** `start_review(p_submission_id)`
+
+- Access: reviewers.
+- The submission must be `submitted` and have no review in progress.
+- Creates an `in_progress` decision for the caller, which locks the submission to them. If two reviewers start at once, one succeeds and the other gets `CONFLICT`. Starting a review the caller already holds returns it unchanged.
+
+**Proposed RPC:** `release_review(p_submission_id)`
+
+- Access: the reviewer holding the review, or an administrator (for a stuck review).
+- Deletes the unfinished decision, so another reviewer can start one. Finished decisions can't be released.
+
+**Proposed RPC:** `record_review_decision(p_submission_id, p_decision, p_reason)`
+
+- Access: the reviewer holding the review.
+- `p_decision` is `approved`, `rejected`, or `requires_clarification`. A reason is required for `rejected` and `requires_clarification`; for `approved` it's optional notes.
+- In one transaction, finishes the decision (outcome, reason, `submitted_at`) and sets the submission's status: `approved`, `rejected`, or `needs_clarification`.
+- Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
+- Badge issuance on approval is a separate, later workflow; approval only sets the status.
 
 ### 6.4 Sign up for an opportunity
 
@@ -347,7 +361,7 @@ Request:
 }
 ```
 
-The function authenticates the caller, verifies ownership and draft state, verifies that the evidence field belongs to the submission's criterion, creates an `upload_id`, and returns a short-lived signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
+The function authenticates the caller, verifies ownership and that the submission is `draft` or `needs_clarification`, verifies that the evidence field belongs to the submission's criterion and that `file_kind` matches its type (`jpeg` for `image` fields, `pdf` for `file` fields), rejects the request if the field already holds 5 files, creates an `upload_id`, and returns a short-lived signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
 
 Response:
 
@@ -378,16 +392,19 @@ Request:
 The function reauthenticates and reauthorizes the request, inspects actual file content rather than trusting the filename or client MIME type, and enforces:
 
 - JPEG images only, no larger than 1000 by 1000 pixels;
-- PDF documents only, no larger than 10 MB; and
-- the evidence field's approved file type.
+- PDF documents only, no larger than 10 MB;
+- the evidence field's type (`image` takes JPEG, `file` takes PDF); and
+- at most 5 files per field.
 
 An accepted file is moved to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket. The field folder path is associated with `evidence_submission_fields`. The staging object is deleted after success. A rejected file is deleted from staging and returns `FILE_REJECTED` without revealing storage internals.
 
 The implementation must define cleanup for abandoned staging uploads.
 
+**Removing a file:** while the submission is `draft` or `needs_clarification`, the owning farm can remove one of its files from a field through a server-side operation, which deletes the object from the final bucket.
+
 ### 7.3 Download evidence
 
-Authorized farms and administrators request short-lived signed download URLs through a protected server-side interface. A farm may access only its own evidence; an administrator may access evidence for program review and management. The final bucket remains private. Authorization is checked against the related submission on every URL request; knowing an object path is not sufficient.
+Authorized farms, reviewers, and administrators request short-lived signed download URLs through a protected server-side interface. A farm may access only its own evidence; a reviewer may access submitted evidence to review it; an administrator may access evidence for program management. The final bucket remains private. Authorization is checked against the related submission on every URL request; knowing an object path is not sufficient.
 
 ## 8. Authorization matrix
 
@@ -416,9 +433,9 @@ Authorized farms and administrators request short-lived signed download URLs thr
 
 ## 9. State transitions and invariants
 
-The exact enum vocabulary must be reconciled before migrations and client types are generated. Regardless of final names, the API must enforce these rules:
+The exact enum vocabulary must be reconciled before migrations and client types are generated. Evidence submission and review states are settled (team decisions, 2026-11-04; [data model](data-model.md#evidence_submissions), §6.2 and §6.3). Regardless of final names, the API must enforce these rules:
 
-- only drafts may be edited by their authors;
+- only drafts may be edited by their authors, plus evidence submissions a reviewer has reopened for clarification;
 - submission, review, badge issuance/revocation, opportunity publication/closure, signup withdrawal, and completion are explicit transitions;
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
 - invalid or revoked badges remain verifiable as invalid rather than being deleted;

@@ -105,7 +105,8 @@ are disabled pending the server workflows in [api.md](api.md). Form values are
 local to each screen and discarded when it unmounts. The cover-cropping rubric is
 explicitly a preview until active criteria can be loaded. Recurrence, safety and
 completion fields, and saved opportunity drafts require contract/model alignment
-before persistence; evidence states still require reconciliation under API §9.
+before persistence. Evidence states are settled ([api.md](api.md) §6.2 and §6.3),
+and [the evidence plan](plans/evidence-review-plan.md) connects this preview.
 No new external service or dependency is introduced.
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
