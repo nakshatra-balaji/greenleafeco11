@@ -49,8 +49,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
-| description | text | yes | | |
-| produce_selections | text[] | yes | | Setup categories and custom produce names; null until Products is saved. Separate from priced token products; 1–50 nonempty entries when set |
+| description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | |
 | approval_status | boolean | no | false | |
@@ -64,24 +63,24 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), check (farm_name is not blank)
+**Constraints:** unique (profile_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 
 ### products
-One product, offered by exactly one farm. `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
+One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (deleting a farm deletes its products). Indexed. Not changeable after creation. Once exchanges reference products, an exchanged product must be protected from deletion instead |
 | name | text | no | | |
 | category | product_category | no | | |
 | token_value | integer | no | | Tokens of the owning farm needed to exchange for this product. Must be greater than zero (check constraint) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (token_value > 0)
+**Constraints:** check (token_value > 0), check (name is not blank)
 
 ### criteria
 One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`.
@@ -289,7 +288,21 @@ Used by `consents.type`. Will expand to cover more types of user consents as nec
 | data_collection_consent |
 
 ### product_category (enum)
-Used by `products.category`. Placeholder: values to be defined after discussions with stakeholders.
+Used by `products.category`. The prototype's product categories, plus `other` for anything else.
+
+| Value |
+|---|
+| vegetables |
+| fruits |
+| grains |
+| dairy |
+| eggs |
+| honey |
+| herbs |
+| flowers |
+| meat |
+| poultry |
+| other |
 
 ### evidence_submission_status (enum)
 Used by `evidence_submissions.status`.
@@ -387,7 +400,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | profiles.id | auth.users.id | 1:1 | Shared ID |
 | consents.profile_id | profiles | N:1 | |
 | farms.profile_id | profiles | 1:1 | Unique: one farm per profile. Deleted with the profile |
-| products.farm_id | farms | N:1 | |
+| products.farm_id | farms | N:1 | Deleted with the farm |
 | evidence_fields.criteria_id | criteria | N:1 | |
 | evidence_submissions.farm_id | farms | N:1 | |
 | evidence_submissions.criteria_id | criteria | N:1 | |

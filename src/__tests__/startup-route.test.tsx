@@ -12,17 +12,13 @@ jest.mock('expo-linking', () => ({
   getLinkingURL: () => 'http://localhost:8081/',
 }));
 
-it('restores role selection after loading a saved session on web', async () => {
+it('leaves a plain launch to the routing rules, which open the right home', async () => {
   const { rerender } = await renderHook(
     ({ loading }: { loading: boolean }) => useReturnToOpenedRoute(loading),
     { initialProps: { loading: true } }
   );
+
+  await rerender({ loading: false });
+
   expect(mockReplace).not.toHaveBeenCalled();
-
-  await rerender({ loading: false });
-  expect(mockReplace).toHaveBeenCalledWith('/');
-
-  await rerender({ loading: true });
-  await rerender({ loading: false });
-  expect(mockReplace).toHaveBeenCalledTimes(1);
 });

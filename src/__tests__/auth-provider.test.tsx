@@ -29,6 +29,13 @@ function AuthProbe() {
       <Text testID="farm">{auth.farm?.id ?? 'none'}</Text>
       <Text testID="admin-exists">{String(auth.administratorExists)}</Text>
       <Text testID="error">{auth.error?.code ?? 'none'}</Text>
+      <Text testID="farm-name">{auth.farm?.farm_name ?? 'none'}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Rename farm"
+        onPress={() => auth.farm && auth.setFarm({ ...auth.farm, farm_name: 'Renamed Farm' })}>
+        <Text>Rename farm</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sign out"
@@ -87,6 +94,48 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
     expect(screen.getByTestId('farm')).toHaveTextContent('farm-id');
     expect(services.invitationPending).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the signed-in state when the authentication session changes', async () => {
+    const services = createServices();
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+
+    services.getSession.mockResolvedValue(session);
+    const authChangeCallback = services.onAuthChange.mock.calls[0][0];
+    await act(async () => {
+      authChangeCallback();
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
+    expect(screen.getByTestId('farm')).toHaveTextContent('farm-id');
+  });
+
+  it('replaces the farm after a save without reloading', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+
+    await render(
+      <AuthProvider services={services}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Rename farm' }));
+    });
+
+    expect(screen.getByTestId('farm-name')).toHaveTextContent('Renamed Farm');
+    expect(screen.getByTestId('status')).toHaveTextContent('signedIn');
+    expect(services.getMyFarm).toHaveBeenCalledTimes(1);
   });
 
   it('clears private state after signing out', async () => {

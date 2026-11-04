@@ -24,6 +24,10 @@ function RootNavigator() {
       <Stack.Protected guard={access.publicGroup}>
         <Stack.Screen name="(public)" />
       </Stack.Protected>
+      {/* Badge verification is public: reachable signed in or out (ui-spec). */}
+      <Stack.Protected guard={!access.loading}>
+        <Stack.Screen name="verify-badge" />
+      </Stack.Protected>
     </Stack>
   );
 }

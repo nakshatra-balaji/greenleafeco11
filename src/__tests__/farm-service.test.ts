@@ -14,7 +14,6 @@ const farm: Farm = {
   farm_name: 'Green Acres',
   description: null,
   setup_at: null,
-  produce_selections: null,
   listed_status: false,
   approval_status: false,
   contact_phone: '555-0100',
@@ -132,19 +131,33 @@ describe('farmService', () => {
     expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
   });
 
-  it('trims and deduplicates operating produce without creating priced products', async () => {
+  it('saves every settings field in one update, trimmed, with blank optional fields cleared', async () => {
     const fake = createFakeSupabaseClient();
     fake.query.single.mockResolvedValue({ data: farm, error: null });
     const service = createFarmService(fake.client);
-    await service.saveProduce(farm.id, [' Vegetables ', 'Vegetables', ' Maple Syrup ']);
-    expect(fake.from).toHaveBeenCalledWith('farms');
-    expect(fake.query.update).toHaveBeenCalledWith({ produce_selections: ['Vegetables', 'Maple Syrup'] });
+
+    await expect(service.saveSettings(farm.id, {
+      farmName: ' Green Acres ', contactPerson: ' Ana ', contactPhone: '  ', contactEmail: '',
+      street: ' 1 Road ', city: ' Salinas ', state: 'California', zip: ' 93901 ', description: '  ',
+    })).resolves.toEqual(farm);
+    expect(fake.query.update).toHaveBeenCalledTimes(1);
+    expect(fake.query.update).toHaveBeenCalledWith({
+      farm_name: 'Green Acres', contact_person: 'Ana', contact_phone: null, contact_email: null,
+      address_street: '1 Road', address_city: 'Salinas', address_state: 'California', address_zip: '93901',
+      description: null,
+    });
+    expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
   });
 
-  it('rejects empty selections before writing', async () => {
+  it('reports a settings value the database rejects as a validation failure', async () => {
     const fake = createFakeSupabaseClient();
-    await expect(createFarmService(fake.client).saveProduce(farm.id, [' '])).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    expect(fake.query.update).not.toHaveBeenCalled();
+    fake.query.single.mockResolvedValue({ data: null, error: { code: '23514' } });
+    const service = createFarmService(fake.client);
+
+    await expect(service.saveSettings(farm.id, {
+      farmName: 'Green Acres', contactPerson: '', contactPhone: '', contactEmail: '',
+      street: '1 Road', city: '', state: 'California', zip: '93901', description: '',
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
   it('completes setup through the server operation without accepting an owner or timestamp', async () => {

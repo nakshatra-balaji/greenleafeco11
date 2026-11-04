@@ -41,6 +41,7 @@ $$;
 do $$
 declare
   invitation_id uuid;
+  farm_id uuid;
 begin
   -- Administrator, through first-run setup
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000001', 'admin@greenleaf.test',
@@ -57,11 +58,33 @@ begin
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000003', 'member@greenleaf.test',
     '{"name": "Morgan Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 
-  -- Farm that has finished the Contact step
+  -- Farm that has finished setup: the address it would save on Location, then
+  -- complete_farm_setup() as the farm itself, as the Profile step does. Its
+  -- products are the ones it would add from the dashboard.
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000004', 'farm@greenleaf.test',
     '{"name": "Fern Farmer", "role": "farm", "consent_version": "consent-disclosures-v1"}');
+  insert into public.farms (
+    profile_id, farm_name, contact_person, contact_email,
+    address_street, address_city, address_state, address_zip
+  ) values (
+    '5eed0000-0000-0000-0000-000000000004', 'Fern Valley Farm', 'Fern Farmer', 'farm@greenleaf.test',
+    '1420 Meadowbrook Road', 'Salinas', 'California', '93901'
+  ) returning id into farm_id;
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
+  perform public.complete_farm_setup('A family farm growing vegetables and herbs with cover crops.');
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.products (farm_id, name, category, token_value) values
+    (farm_id, 'Heirloom Tomatoes', 'vegetables', 5),
+    (farm_id, 'Herb Bundle', 'herbs', 3),
+    (farm_id, 'Maple Syrup', 'other', 12);
+
+  -- Farm partway through setup: it has a farm but no address yet, so it
+  -- resumes at the Location step
+  perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000006', 'setupfarm@greenleaf.test',
+    '{"name": "Sage Setup", "role": "farm", "consent_version": "consent-disclosures-v1"}');
   insert into public.farms (profile_id, farm_name, contact_person, contact_email)
-  values ('5eed0000-0000-0000-0000-000000000004', 'Fern Valley Farm', 'Fern Farmer', 'farm@greenleaf.test');
+  values ('5eed0000-0000-0000-0000-000000000006', 'Sage Hollow Farm', 'Sage Setup', 'setupfarm@greenleaf.test');
 
   -- Farm that hasn't created its farm yet, so it lands on the Contact step
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000005', 'newfarm@greenleaf.test',

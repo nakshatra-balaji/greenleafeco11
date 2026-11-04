@@ -1,0 +1,122 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { FarmSettings } from '@/components/farm-settings';
+import { saveSettings, type Farm } from '@/services/farm-service';
+
+// Farm settings edits the farm's stored details after setup and saves them together.
+const farm: Farm = {
+  id: 'farm-1',
+  profile_id: 'profile-1',
+  farm_name: 'Maple Farm',
+  description: 'Vegetables and herbs.',
+  setup_at: '2026-11-01T12:00:00Z',
+  listed_status: false,
+  approval_status: false,
+  contact_phone: null,
+  contact_email: 'maple@example.com',
+  contact_person: 'Ana',
+  address_street: '1 Road',
+  address_city: 'Salinas',
+  address_state: 'California',
+  address_zip: '93901',
+  created_at: '2026-11-01T12:00:00Z',
+  updated_at: '2026-11-01T12:00:00Z',
+};
+
+// Like the real signed-in state, setFarm replaces the farm the screen reads.
+let mockFarm = farm;
+const mockSetFarm = jest.fn();
+
+jest.mock('@/hooks/use-auth', () => ({
+  useAuth: () => ({ farm: mockFarm, setFarm: mockSetFarm }),
+}));
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+jest.mock('@/services/farm-service', () => ({
+  ...jest.requireActual('@/services/farm-service'),
+  saveSettings: jest.fn(),
+}));
+
+const mockSave = jest.mocked(saveSettings);
+
+beforeEach(() => {
+  mockSave.mockReset();
+  mockFarm = farm;
+  mockSetFarm.mockReset();
+  mockSetFarm.mockImplementation((updated: Farm) => {
+    mockFarm = updated;
+  });
+});
+
+it('shows the farm’s stored details and nothing it can’t save', async () => {
+  await render(<FarmSettings />);
+
+  expect(screen.getByLabelText('Farm name')).toHaveDisplayValue('Maple Farm');
+  expect(screen.getByLabelText('Contact person')).toHaveDisplayValue('Ana');
+  expect(screen.getByLabelText('Phone')).toHaveDisplayValue('');
+  expect(screen.getByLabelText('Contact email')).toHaveDisplayValue('maple@example.com');
+  expect(screen.getByLabelText('Street address')).toHaveDisplayValue('1 Road');
+  expect(screen.getByLabelText('City')).toHaveDisplayValue('Salinas');
+  expect(screen.getByRole('button', { name: 'State: California' })).toBeOnTheScreen();
+  expect(screen.getByLabelText('ZIP code')).toHaveDisplayValue('93901');
+  expect(screen.getByLabelText('Description')).toHaveDisplayValue('Vegetables and herbs.');
+  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeDisabled();
+  expect(screen.queryByText('Land area units')).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Evidence updates' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});
+
+it('saves changed details together and shows they were saved', async () => {
+  const updated = { ...farm, farm_name: 'Maple Hollow Farm', address_state: 'Oregon', address_zip: '97401' };
+  mockSave.mockResolvedValue(updated);
+  await render(<FarmSettings />);
+
+  await fireEvent.changeText(screen.getByLabelText('Farm name'), 'Maple Hollow Farm');
+  await fireEvent.press(screen.getByRole('button', { name: 'State: California' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oregon' }));
+  await fireEvent.changeText(screen.getByLabelText('ZIP code'), '97401');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+
+  expect(mockSave).toHaveBeenCalledWith('farm-1', {
+    farmName: 'Maple Hollow Farm', contactPerson: 'Ana', contactPhone: '', contactEmail: 'maple@example.com',
+    street: '1 Road', city: 'Salinas', state: 'Oregon', zip: '97401', description: 'Vegetables and herbs.',
+  });
+  expect(mockSetFarm).toHaveBeenCalledWith(updated);
+  expect(await screen.findByText('Changes saved.')).toBeOnTheScreen();
+});
+
+it('keeps Save unavailable while a field is invalid', async () => {
+  await render(<FarmSettings />);
+
+  await fireEvent.changeText(screen.getByLabelText('City'), ' ');
+  expect(screen.getByText('City is required')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('City'), 'Salinas');
+  await fireEvent.changeText(screen.getByLabelText('ZIP code'), '939');
+  expect(screen.getByText('Enter a 5-digit ZIP or ZIP+4 code.')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('ZIP code'), '93901');
+  await fireEvent.changeText(screen.getByLabelText('Farm name'), '');
+  expect(screen.getByText('Farm name is required')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Farm name'), 'Maple Farm');
+  await fireEvent.changeText(screen.getByLabelText('Phone'), '12');
+  expect(screen.getByText('Please enter a valid phone number')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Contact email'), 'not-an-email');
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'x'.repeat(2001));
+  expect(screen.getByText('Description must be at most 2000 characters')).toBeOnTheScreen();
+
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+it('shows a failed save and keeps the edits', async () => {
+  mockSave.mockRejectedValue({ code: 'UNAVAILABLE', message: 'Unable to connect.', retryable: true });
+  await render(<FarmSettings />);
+
+  await fireEvent.changeText(screen.getByLabelText('Contact person'), 'Pat');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to connect.');
+  expect(screen.getByLabelText('Contact person')).toHaveDisplayValue('Pat');
+  expect(mockSetFarm).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+});

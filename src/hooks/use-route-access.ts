@@ -22,17 +22,20 @@ export function useRouteAccess() {
     !farmWelcome &&
     !communityWelcome &&
     !farmSetup;
-  const publicRoutes = signedOut;
+  // First run: with no administrator, signed-out visitors see only first-admin
+  // setup. Signed-in users never see the public screens; they land on their
+  // home or their remaining setup step.
+  const publicRoutes = signedOut && auth.administratorExists === true;
   const createAdmin = signedOut && auth.administratorExists === false;
   const acceptInvitation = publicRoutes || invitation;
 
   return {
     loading: auth.status === 'loading',
-    roleSelection: signedOut || (signedIn && !invitation),
+    roleSelection: publicRoutes,
     publicRoutes,
     createAdmin,
     acceptInvitation,
-    publicGroup: signedOut || signedIn,
+    publicGroup: publicRoutes || createAdmin || acceptInvitation,
     farmWelcome,
     farmContact: farmWelcome || farmSetup,
     farmSetupGroup: farmWelcome || farmSetup,

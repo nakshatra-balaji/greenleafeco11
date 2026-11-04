@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"produce_selections": (string)[] | null,"profile_id": string,"setup_at": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"produce_selections"?: (string)[] | null,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"produce_selections"?: (string)[] | null,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -80,6 +80,26 @@ isOneToOne: true
       columns: ["invited_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "category": Database["public"]['Enums']["product_category"],"created_at": string,"farm_id": string,"id": string,"name": string,"token_value": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": Database["public"]['Enums']["product_category"],"created_at"?: string,"farm_id": string,"id"?: string,"name": string,"token_value": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"farm_id"?: string,"id"?: string,"name"?: string,"token_value"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "products_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
       referencedColumns: ["id"]
     }
                   ]
@@ -121,7 +141,6 @@ isOneToOne: false
 "farm_name": string,
 "id": string,
 "listed_status": boolean,
-"produce_selections": (string)[] | null,
 "profile_id": string,
 "setup_at": string | null,
 "updated_at": string
@@ -158,7 +177,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "consent_type": "data_collection_consent","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -278,7 +297,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "consent_type": ["data_collection_consent"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const

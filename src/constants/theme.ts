@@ -29,6 +29,12 @@ const palette = {
   cardBorder: '#E5E7EB',
   // TODO(design): the modal backdrop's dimming isn't specified in ui-spec.
   backdrop: 'rgba(0, 0, 0, 0.4)',
+  // Role homes (Figma community-home, reviewer-home, admin-home). TODO(design):
+  // canvas, mist, and forest aren't in the ui-spec palette yet.
+  canvas: '#FAF9F4',
+  mist: '#EAF3E5',
+  forest: '#0F2318',
+  navShadow: 'rgba(15, 35, 24, 0.1)',
 } as const;
 
 export const Colors = {
@@ -58,6 +64,10 @@ export const Colors = {
     chipBackground: palette.chipBackground,
     cardBorder: palette.cardBorder,
     backdrop: palette.backdrop,
+    canvas: palette.canvas,
+    mist: palette.mist,
+    forest: palette.forest,
+    navShadow: palette.navShadow,
   },
   dark: {
     text: palette.white,
@@ -85,6 +95,10 @@ export const Colors = {
     chipBackground: palette.chipBackground,
     cardBorder: palette.cardBorder,
     backdrop: palette.backdrop,
+    canvas: palette.canvas,
+    mist: palette.mist,
+    forest: palette.forest,
+    navShadow: palette.navShadow,
   },
 } as const;
 
@@ -136,6 +150,9 @@ export const Radii = {
   pill: 20,
   panel: 16,
   round: 100,
+  // TODO(design): role-home radii are provisional; the community home is fully rounded.
+  homeStaff: 12,
+  homeCommunity: 24,
 } as const;
 
 // Shared phone layout: fluid on phones, centered and constrained on larger displays.
@@ -160,6 +177,39 @@ export const Sizes = {
   inputHeight: 48,
   buttonHeight: 55,
   maxAuthWidth: MobileLayout.contentWidth,
+  homeHeader: 120,
+  homeIcon: 24,
+  homeRow: 64,
+  homeQueueRow: 76,
+  homeNav: 64,
+  homeButton: 56,
+  homeDivider: 40,
+  homeChevron: 20,
+  homeSmallChevron: 16,
+  homeStatusIcon: 20,
+  hairline: 1,
+} as const;
+
+// Role-home layout from the Figma frames (provisional, like MobileLayout).
+export const HomeLayout = {
+  headerPaddingX: Spacing.three,
+  headerPaddingY: 12,
+  contentPaddingY: 30,
+  sectionGap: 30,
+  cardPadding: 12,
+  rowPadding: Spacing.three,
+  tilePaddingX: 14,
+  tilePaddingY: 12,
+  itemGap: Spacing.two,
+  navPadding: Spacing.two,
+  navInset: Spacing.three,
+  ledgerGap: 25,
+  rowGap: 10,
+  entryGap: 6,
+  navShadowOffsetY: 6,
+  navShadowRadius: 20,
+  ledgerEntryGap: Spacing.half,
+  textGap: Spacing.one,
 } as const;
 
 export const Typography = {
@@ -210,6 +260,55 @@ export const Typography = {
     fontSize: 16,
     lineHeight: 22.4,
     fontWeight: '700',
+  },
+  // Role homes use Manrope for body text (Figma "Green Leaf/Mobile" styles).
+  heading1: {
+    fontFamily: Fonts.sans,
+    fontSize: 56,
+    lineHeight: 61.6,
+    fontWeight: '700',
+  },
+  homeTitle: {
+    fontFamily: Fonts.sans,
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: '700',
+  },
+  homeBody: {
+    fontFamily: Fonts.sans,
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '400',
+  },
+  homeButton: {
+    fontFamily: Fonts.sans,
+    fontSize: 16,
+    lineHeight: 22.5,
+    fontWeight: '700',
+  },
+  homeSmall: {
+    fontFamily: Fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '400',
+  },
+  homeSmallBold: {
+    fontFamily: Fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+  },
+  homeCaption: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '400',
+  },
+  monoCaption: {
+    fontFamily: Fonts.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '400',
   },
 } as const satisfies Record<string, TextStyle>;
 

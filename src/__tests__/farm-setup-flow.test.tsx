@@ -4,7 +4,6 @@ import { Text } from 'react-native';
 
 import Contact from '@/app/(farm-setup)/contact';
 import Location from '@/app/(farm-setup)/location';
-import Products from '@/app/(farm-setup)/products';
 import Profile from '@/app/(farm-setup)/profile';
 import type { Farm } from '@/services/farm-service';
 import { completeSetup } from '@/services/farm-service';
@@ -31,10 +30,6 @@ jest.mock('@/services/farm-service', () => ({
     mockSavedFarm = { ...mockSavedFarm, address_street: input.street, address_city: input.city, address_state: input.state, address_zip: input.zip } as Farm;
     return mockSavedFarm;
   }),
-  saveProduce: jest.fn(async (_id, items) => {
-    mockSavedFarm = { ...mockSavedFarm, produce_selections: items } as Farm;
-    return mockSavedFarm;
-  }),
   completeSetup: jest.fn(async () => {
     mockSavedFarm = { ...mockSavedFarm, setup_at: '2026-10-30T20:00:00Z' } as Farm;
     return mockSavedFarm;
@@ -42,7 +37,7 @@ jest.mock('@/services/farm-service', () => ({
 }));
 
 async function renderFlow(initialUrl = '/contact') {
-  await renderRouter({ contact: Contact, location: Location, products: Products, profile: Profile, home: () => <Text>Farm home</Text> }, { initialUrl });
+  await renderRouter({ contact: Contact, location: Location, profile: Profile, home: () => <Text>Farm home</Text> }, { initialUrl });
 }
 
 beforeEach(() => {
@@ -51,7 +46,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-it('saves all four steps, supports Back, previews public fields, and completes setup', async () => {
+it('saves all three steps, supports Back, previews public fields, and completes setup', async () => {
   await renderFlow();
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText('Farm Name'), 'Sun Valley');
@@ -64,17 +59,14 @@ it('saves all four steps, supports Back, previews public fields, and completes s
   await user.press(await screen.findByRole('button', { name: 'California' }));
   await user.type(screen.getByLabelText('ZIP / Postal Code'), '93901');
   await user.press(screen.getByRole('button', { name: 'Next Step →' }));
-  expect(await screen.findByRole('header', { name: 'What does your farm produce?' })).toBeOnTheScreen();
-  await user.press(screen.getByRole('checkbox', { name: 'Vegetables' }));
-  await user.type(screen.getByLabelText('Add custom product'), 'Maple Syrup');
-  await user.press(screen.getByRole('button', { name: 'Next Step →' }));
+  // Location goes straight to Profile: products are added from the dashboard.
   expect(await screen.findByRole('header', { name: 'Public Profile Preview' })).toBeOnTheScreen();
-  expect(screen.getByText('Maple Syrup')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Step 3 of 3: Profile')).toBeOnTheScreen();
+  expect(screen.getByText('Salinas, California')).toBeOnTheScreen();
   expect(screen.queryByText('1420 Meadowbrook Road')).not.toBeOnTheScreen();
   expect(screen.queryByText('maria@example.com')).not.toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: 'Back' }));
-  expect(await screen.findByRole('checkbox', { name: 'Vegetables' })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'Maple Syrup' })).toBeChecked();
+  expect(await screen.findByLabelText('City')).toHaveProp('value', 'Salinas');
   await user.press(screen.getByRole('button', { name: 'Next Step →' }));
   await user.type(await screen.findByLabelText('Short Bio / Description'), 'Our regenerative farm');
   await user.press(screen.getByRole('button', { name: 'FINISH SETUP →' }));
@@ -82,14 +74,20 @@ it('saves all four steps, supports Back, previews public fields, and completes s
   expect(completeSetup).toHaveBeenCalledWith('Our regenerative farm');
 });
 
-it('resumes an existing farm at Products when location has been saved', async () => {
-  mockAuth.farm = { id: 'farm', farm_name: 'Sun Valley', address_street: 'Private street', address_city: 'Salinas', address_state: 'California', address_zip: '93901', produce_selections: null, setup_at: null } as Farm;
+it('resumes an existing farm at Location when its address is missing', async () => {
+  mockAuth.farm = { id: 'farm', farm_name: 'Sun Valley', address_street: null, address_city: null, address_state: null, address_zip: null, setup_at: null } as Farm;
   await renderFlow();
-  expect(await screen.findByRole('header', { name: 'What does your farm produce?' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Farm Location' })).toBeOnTheScreen();
+});
+
+it('resumes an existing farm at Profile once its location has been saved', async () => {
+  mockAuth.farm = { id: 'farm', farm_name: 'Sun Valley', address_street: 'Private street', address_city: 'Salinas', address_state: 'California', address_zip: '93901', setup_at: null } as Farm;
+  await renderFlow();
+  expect(await screen.findByRole('header', { name: 'Public Profile Preview' })).toBeOnTheScreen();
 });
 
 it('keeps Profile open with an error if completion fails', async () => {
-  mockAuth.farm = { id: 'farm', farm_name: 'Sun Valley', address_street: 'Private street', address_city: 'Salinas', address_state: 'California', address_zip: '93901', produce_selections: ['Vegetables'], setup_at: null } as Farm;
+  mockAuth.farm = { id: 'farm', farm_name: 'Sun Valley', address_street: 'Private street', address_city: 'Salinas', address_state: 'California', address_zip: '93901', setup_at: null } as Farm;
   jest.mocked(completeSetup).mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect.', retryable: true });
   await renderFlow('/profile');
   await userEvent.setup().press(await screen.findByRole('button', { name: 'FINISH SETUP →' }));

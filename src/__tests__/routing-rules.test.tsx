@@ -5,6 +5,10 @@ import type { ReactNode } from 'react';
 import type { AuthContextValue } from '@/hooks/use-auth';
 import type { Farm } from '@/services/farm-service';
 
+// These render the whole app router, and the first test also pays for loading
+// every screen, which can pass Jest's 5-second default on a cold run (as in CI).
+jest.setTimeout(30000);
+
 const mockUseAuth = jest.fn<AuthContextValue, []>();
 
 // The screens import services, which load the Supabase client; these tests
@@ -30,6 +34,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     justSignedUp: false,
     error: null,
     reload: jest.fn(),
+    setFarm: jest.fn(),
     signOut: jest.fn(),
     markJustSignedUp: jest.fn(),
     finishWelcome: jest.fn(),
@@ -58,12 +63,12 @@ describe('authentication routing rules', () => {
     await expectRoute(authState({ status: 'loading' }), '/home', '/loading', 'Loading…');
   });
 
-  it('opens role selection when no admin exists', async () => {
+  it('opens first-admin setup on first run, when no admin exists', async () => {
     await expectRoute(
       authState({ administratorExists: false }),
       '/',
-      '/',
-      'Green Leaf'
+      '/create-admin',
+      'Create Admin Account'
     );
   });
 
@@ -149,16 +154,54 @@ describe('authentication routing rules', () => {
     );
   });
 
-  it('opens role selection for a saved farm session at startup', async () => {
+  it.each([
+    ['community member', { id: 'member-id', name: 'Member', role: 'community_member' as const }],
+    ['farm with setup finished', { id: 'farm-id', name: 'Farm', role: 'farm' as const }],
+    ['reviewer', { id: 'reviewer-id', name: 'Reviewer', role: 'reviewer' as const }],
+    ['administrator', { id: 'admin-id', name: 'Admin', role: 'admin' as const }],
+  ])('opens Home, not role selection, when a %s launches the app', async (_label, profile) => {
+    mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
+    const view = await renderRouter('./src/app', { initialUrl: '/' });
+
+    // The farm dashboard shows the account line; the other homes greet by name.
+    expect(
+      await view.findByText(profile.role === 'farm' ? `Signed in as ${profile.name} (farm)` : profile.name)
+    ).toBeOnTheScreen();
+    expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ['signed out', authState()],
+    ['signed in as a farm', authState({
+      status: 'signedIn', session, profile: { id: 'farm-id', name: 'Farm', role: 'farm' }, farm,
+    })],
+    ['signed in as a community member', authState({
+      status: 'signedIn', session, profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+    })],
+  ])('opens Verify badge when %s', async (_label, state) => {
+    await expectRoute(state, '/verify-badge', '/verify-badge', 'Verify a badge');
+  });
+
+  it.each(['/login', '/register?role=farm'])('keeps signed-in users off %s', async (path) => {
+    mockUseAuth.mockReturnValue(authState({
+      status: 'signedIn', session, profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+    }));
+    const view = await renderRouter('./src/app', { initialUrl: path });
+
+    expect(await view.findByText('Member')).toBeOnTheScreen();
+  });
+
+  it('resumes setup, not role selection, when a farm in setup launches the app', async () => {
     await expectRoute(
       authState({
         status: 'signedIn',
         session,
         profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
+        farm: { ...farm, setup_at: null },
       }),
       '/',
-      '/',
-      'Green Leaf'
+      '/location',
+      'Farm Location'
     );
   });
 
@@ -183,7 +226,7 @@ describe('authentication routing rules', () => {
     }), '/home', '/location', 'Farm Location');
   });
 
-  it.each(['/location', '/products', '/profile'])('blocks signed-out access to setup %s', async (path) => {
+  it.each(['/location', '/profile'])('blocks signed-out access to setup %s', async (path) => {
     await expectRoute(authState(), path, '/', 'Green Leaf');
   });
 

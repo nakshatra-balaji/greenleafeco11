@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FarmBadges } from '@/components/farm-badges';
+import { FarmProducts } from '@/components/farm-products';
 import { PracticeIcon } from '@/components/practice-icon';
 import { FarmSettings } from '@/components/farm-settings';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -43,6 +44,7 @@ export function FarmDashboard() {
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
         <Button label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
         <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Preview an opportunity before publishing becomes available.</Text></Card>
+        <FarmProducts />
       </>}
       {tab === 'Badges' && <FarmBadges />}
       {tab === 'Farm settings' && <FarmSettings />}

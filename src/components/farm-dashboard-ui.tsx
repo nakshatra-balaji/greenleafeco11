@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/button';
@@ -31,10 +31,11 @@ export function FarmPage({ title, children }: { title: string; children: ReactNo
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return <View style={ui.card}>{title && <Text accessibilityRole="header" style={ui.cardTitle}>{title}</Text>}{children}</View>;
 }
-export function Field({ label, value, onChangeText, placeholder = '', multiline = false, numeric = false }: {
+export function Field({ label, value, onChangeText, placeholder = '', multiline = false, numeric = false, keyboardType, maxLength, editable = true, error }: {
   label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; numeric?: boolean;
+  keyboardType?: KeyboardTypeOptions; maxLength?: number; editable?: boolean; error?: string;
 }) {
-  return <View style={ui.field}><Text style={ui.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#828282" multiline={multiline} keyboardType={numeric ? 'number-pad' : 'default'} style={[ui.input, multiline && ui.multiline]} /></View>;
+  return <View style={ui.field}><Text style={ui.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#828282" multiline={multiline} keyboardType={keyboardType ?? (numeric ? 'number-pad' : 'default')} maxLength={maxLength} editable={editable} style={[ui.input, multiline && ui.multiline, !!error && ui.inputError]} />{!!error && <Text style={ui.error}>{error}</Text>}</View>;
 }
 export function Unavailable({ evidence = false }: { evidence?: boolean }) {
   return <><Text style={ui.muted}>{evidence ? 'Uploads and review submission are not available yet. Answers stay on this page only and are cleared when you leave.' : 'Publishing and saved drafts are not available yet. This preview is not saved and is cleared when you leave.'}</Text><Button label={evidence ? 'Submit for review' : 'Post opportunity'} disabled /></>;
@@ -63,6 +64,8 @@ export const ui = StyleSheet.create({
   field: { gap: 8, width: '100%', minWidth: 0 }, label: { fontFamily: Fonts.mono, fontSize: 14, fontWeight: '700', color: '#333333' },
   input: { borderWidth: 1, borderColor: '#D4D4D4', borderRadius: 10, padding: 12, minHeight: 48, fontFamily: Fonts.mono, fontSize: 14, color: '#333333' },
   multiline: { minHeight: 100, textAlignVertical: 'top' },
+  inputError: { borderColor: '#EB5757' },
+  error: { fontFamily: Fonts.mono, fontSize: 13, lineHeight: 20, color: '#EB5757' },
   row: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', alignItems: 'center' },
   chip: { backgroundColor: '#DDF2DF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
   green: { fontFamily: Fonts.mono, color: '#62A12F', fontSize: 13, fontWeight: '700' },

@@ -10,7 +10,6 @@ import {
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
-import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoleCardProps = {
@@ -64,8 +63,6 @@ function RoleCard({ label, description, icon, onPress, disabled = false }: RoleC
 export default function RoleSelectionScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const auth = useAuth();
-  const signedIn = auth.status === 'signedIn';
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
@@ -102,16 +99,14 @@ export default function RoleSelectionScreen() {
                 label="I'm a Farm"
                 description="Set up your farm and share your sustainable practices."
                 icon={<HousePlugIcon />}
-                onPress={() => signedIn
-                  ? router.push('/home')
-                  : router.push({ pathname: '/register', params: { role: 'farm' } })}
+                onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
               />
               <RoleCard
                 label="I'm a Community Member"
                 description="Discover farms and get involved in your community."
                 icon={<UsersIcon />}
                 onPress={() =>
-                  signedIn ? router.push('/home') : router.push({ pathname: '/register', params: { role: 'community_member' } })
+                  router.push({ pathname: '/register', params: { role: 'community_member' } })
                 }
               />
           </View>
@@ -124,7 +119,7 @@ export default function RoleSelectionScreen() {
               accessibilityRole="link"
               accessibilityLabel="Log in"
               hitSlop={Spacing.two}
-              onPress={() => router.push(signedIn ? '/home' : '/login')}
+              onPress={() => router.push('/login')}
             >
               <ThemedText style={[styles.footerLink, { color: theme.primary }]}> Log in</ThemedText>
             </Pressable>

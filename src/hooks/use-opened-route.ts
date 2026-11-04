@@ -59,21 +59,16 @@ export function openedRoute(url: string | null): string | null {
 export function useReturnToOpenedRoute(loading: boolean) {
   const router = useRouter();
   const returned = useRef(false);
-  const wasLoading = useRef(loading);
 
   useEffect(() => {
-    if (loading) {
-      wasLoading.current = true;
-      return;
-    }
-    if (returned.current) {
+    if (loading || returned.current) {
       return;
     }
 
     returned.current = true;
-    // Restoring a session can select the first protected screen (for example,
-    // Farm Contact). A plain launch must restore the role-selection route too.
-    const route = openedRoute(openedUrl) ?? (wasLoading.current ? '/' : null);
+    // A plain launch (no address) is left to the routing rules, which open the
+    // person's home, their remaining setup step, or first-admin setup.
+    const route = openedRoute(openedUrl);
     if (route) {
       router.replace(route as Href);
     }

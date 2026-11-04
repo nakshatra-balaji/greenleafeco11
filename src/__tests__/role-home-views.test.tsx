@@ -1,0 +1,150 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import { AdminHomeView } from '@/components/admin-home-view';
+import { CommunityHomeView } from '@/components/community-home-view';
+import { ReviewerHomeView } from '@/components/reviewer-home-view';
+import { sampleAdminHome, sampleCommunityHome, sampleReviewerHome } from '@/constants/role-home-samples';
+import type { HomeData } from '@/hooks/use-role-home-data';
+
+// The presentational homes render only the state they're given, so each
+// state is checked here without any data source.
+const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
+
+function ready<T>(data: T, sample = false): HomeData<T> {
+  return { status: 'ready', data, sample };
+}
+
+describe('community home', () => {
+  it('shows the balance, the latest ledger entries, and signups with their status', async () => {
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onVerifyBadge={jest.fn()} signOut={signOut} />);
+
+    expect(screen.getByText('40 tokens')).toBeOnTheScreen();
+    expect(screen.getByText('+25')).toBeOnTheScreen();
+    expect(screen.getByText('Awaiting farm confirmation')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /Garden workday, .* – upcoming/ })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Find volunteer opportunities' })).toBeDisabled();
+  });
+
+  it('labels sample data', async () => {
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} onVerifyBadge={jest.fn()} signOut={signOut} />);
+    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+  });
+
+  it('shows empty lists', async () => {
+    await render(
+      <CommunityHomeView
+        name="Alex"
+        state={ready({ tokenBalance: 0, recentLedger: [], signups: [] })}
+        onVerifyBadge={jest.fn()}
+        signOut={signOut}
+      />,
+    );
+    expect(screen.getByText('0 tokens')).toBeOnTheScreen();
+    expect(screen.getByText('No token activity yet.')).toBeOnTheScreen();
+    expect(screen.getByText("You haven't signed up for any opportunities yet.")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [{ status: 'loading' } as const, 'Loading…'],
+    [{ status: 'error', message: 'Unable to load your tokens.' } as const, 'Unable to load your tokens.'],
+    [{ status: 'unavailable' } as const, "Your tokens and volunteering will appear here once they're connected."],
+  ])('shows the %o state', async (state, text) => {
+    await render(<CommunityHomeView name="Alex" state={state} onVerifyBadge={jest.fn()} signOut={signOut} />);
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.queryByText(/tokens$/)).toBeNull();
+  });
+});
+
+describe('reviewer home', () => {
+  it('shows the stats and the oldest pending submission next', async () => {
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} signOut={signOut} />);
+
+    expect(screen.getByLabelText('5 pending')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 awaiting farm')).toBeOnTheScreen();
+    expect(screen.getByLabelText('8 reviewed this week')).toBeOnTheScreen();
+    expect(screen.getByText('Sun Valley Farm')).toBeOnTheScreen();
+    expect(screen.getByText('Submitted Oct 8, 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start review' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'View criteria rubrics' })).toBeDisabled();
+  });
+
+  it('starts the next review when that screen exists', async () => {
+    const onStartReview = jest.fn();
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} onStartReview={onStartReview} signOut={signOut} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Start review' }));
+    expect(onStartReview).toHaveBeenCalledWith('sample-submission-1');
+  });
+
+  it('switches between the queue and the reviewer’s own history', async () => {
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} signOut={signOut} />);
+    expect(screen.getByText('Cedar Grove Farm')).toBeOnTheScreen();
+
+    await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
+
+    expect(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' })).toBeSelected();
+    expect(screen.queryByText('Cedar Grove Farm')).toBeNull();
+    expect(screen.getByText(/Clarification requested/)).toBeOnTheScreen();
+  });
+
+  it('shows an empty queue and history', async () => {
+    await render(
+      <ReviewerHomeView
+        name="Sarah"
+        state={ready({ stats: { pending: 0, awaitingFarm: 0, reviewedThisWeek: 0 }, queue: [], history: [] })}
+        signOut={signOut}
+      />,
+    );
+    expect(screen.getByText('No submissions are waiting for review.')).toBeOnTheScreen();
+    await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
+    expect(screen.getByText("You haven't reviewed any submissions yet.")).toBeOnTheScreen();
+  });
+
+  it('shows the not-connected state', async () => {
+    await render(<ReviewerHomeView name="Sarah" state={{ status: 'unavailable' }} signOut={signOut} />);
+    expect(screen.getByText('Your review queue will appear here once evidence review is connected.')).toBeOnTheScreen();
+  });
+});
+
+describe('admin home', () => {
+  it('shows aggregate metrics, attention items, recent activity, and feedback', async () => {
+    await render(<AdminHomeView name="James" state={ready(sampleAdminHome())} onInviteUser={jest.fn()} signOut={signOut} />);
+
+    expect(screen.getByLabelText('1,240 Tokens credited')).toBeOnTheScreen();
+    expect(screen.getByText('1 invite not accepted')).toBeOnTheScreen();
+    expect(screen.getByText('3 evidence submissions waiting 5+ days')).toBeOnTheScreen();
+    expect(screen.getByText(/Reviewer invited/)).toBeOnTheScreen();
+    expect(screen.getByText('4.6 / 5 avg.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Manage criteria' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'See audit log' })).toBeDisabled();
+  });
+
+  it('shows empty attention, activity, and feedback', async () => {
+    await render(
+      <AdminHomeView
+        name="James"
+        state={ready({
+          metrics: { farms: 0, pendingEvidence: 0, badgesIssued: 0, tokensCredited: 0 },
+          pendingInvites: 0,
+          waitingEvidence: 0,
+          recentActivity: [],
+          feedbackAverage: null,
+        })}
+        onInviteUser={jest.fn()}
+        signOut={signOut}
+      />,
+    );
+    expect(screen.getByText('Nothing needs attention.')).toBeOnTheScreen();
+    expect(screen.getByText('No activity yet.')).toBeOnTheScreen();
+    expect(screen.getByText('No responses yet')).toBeOnTheScreen();
+  });
+
+  it('keeps Invite user available while metrics are not connected', async () => {
+    const onInviteUser = jest.fn();
+    await render(<AdminHomeView name="James" state={{ status: 'unavailable' }} onInviteUser={onInviteUser} signOut={signOut} />);
+
+    expect(screen.getByText('Program metrics will appear here once reporting is connected.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Invite user' }));
+    expect(onInviteUser).toHaveBeenCalled();
+  });
+});

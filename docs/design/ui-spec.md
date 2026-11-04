@@ -301,21 +301,25 @@ Orange and purple are not in the style guide palette. Provisional.
 
 ### 3.8 Navigation
 
-| Role | Navigation | Pattern |
-|---|---|---|
-| Admin | Dashboard, Users, Criteria, Audit, Reports | Top tab bar, scrolls horizontally |
-| Reviewer | Queue, History | Two-tab segmented control under a stats strip |
-| Farm | Home, Badges, Farm settings | Bottom tab bar with icons |
-| Community | In progress | Only the badge verify screens exist |
+Every role uses a bottom tab bar with icons, as in the Figma home frames (team decision, 2026-11-04).
 
-- Active item is green. Admin and Reviewer tabs also get a green underline.
+| Role | Bottom bar |
+|---|---|
+| Farm | Home, Badges, Farm settings |
+| Community | Home, Farms, Volunteer, Wallet |
+| Reviewer | Home, History, Criteria, Profile |
+| Admin | Home, Users, Criteria, Audit log, More |
+
+- Active item is green.
+- An item whose screen doesn't exist yet is shown disabled (§3.1).
+- Inside a home, sections can still use their own tabs. The reviewer home's Queue and History use a two-tab segmented control under a stats strip, with a green underline on the active tab.
 - Detail screens replace tabs with `← Back to {parent}`.
 - **Breadcrumbs (Decided):** Home icon, then levels separated by `>`. Current level is green.
 - **Pagination (Decided):** numbered squares. Current page is solid green. Others are outline.
 
 ### 3.9 Stepper
 
-Used in farm setup: four steps (Contact, Location, Products, Profile).
+Used in farm setup: three steps (Contact, Location, Profile). The prototype's Products step moved to the farm dashboard (team decision, 2026-11-03).
 - Completed: green circle with a check.
 - Current: outlined circle with number, green label.
 - Upcoming: grey circle with number.
@@ -353,7 +357,7 @@ Badge verification shows public details only. A footer with a lock icon states t
 ### 4.4 Role selection (Decided, 2026-10-28)
 The prototype's role-selection screen has four cards. How people join each role is set in [api.md §3](../api.md).
 - **I'm a Farm** and **I'm a Community Member** open Register for that role.
-- **Administrator registration** is never shown on role selection. The screen shows three cards. First-run setup is accessed directly at `/create-admin` only while no administrator exists (see [API specification](../api.md) §3).
+- **Administrator registration** is never shown on role selection. The screen shows three cards. While no administrator exists, the app opens straight to first-run setup instead of role selection (see [API specification](../api.md) §3).
 - **I'm a Reviewer** is shown but disabled until the invitation backend exists. Reviewers join only through an invitation link.
 - No tagline under the logo. The prototype's "Grow trust. Earn recognition." was removed (Decided, 2026-10-28).
 
@@ -434,7 +438,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 
 ### Farm setup implementation alignment (2026-10-30)
 
-After farm registration and Welcome, setup follows Contact → Location → Products → Profile, based on the supplied prototype screenshots. Products uses selectable category pills and custom produce names, stored separately from priced token products ([API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, selections, and empty badge placeholders, followed by an optional bio and Finish Setup. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
 
 ### Implemented mobile layout convention
 
@@ -466,7 +470,51 @@ agreed model change: [badge status](../data-model.md#badge_status-enum) currentl
 contains only `valid` and `invalid` and defines no expiration date. No live expiry
 or verification behavior is implemented by these previews.
 
-Farm settings retains the supplied profile and preferences layout, populated
-from the signed-in farm. Unsaved edits are labeled preview-only, Save changes is
-disabled, and public listing remains administrator-controlled according to the
-[security specification](../security.md). No new services or dependencies are added.
+Farm settings keeps the wireframe's card layout but shows only what the farm
+record stores (decision, 2026-11-04): Farm profile (name, contact person, phone,
+contact email), Location (street, city, a US-state dropdown, ZIP), and About your
+farm (the optional bio, with a character count). Save changes is enabled once
+something has changed and every field is valid. It saves all of them at once and
+then shows "Changes saved." The wireframe's land area units and notification
+switches are left out because nothing stores them (`TODO(design)`). Public
+listing remains a read-only switch, controlled by administrators according to the
+[security specification](../security.md). Sign out stays at the bottom of this tab.
+
+### Farm products section (2026-11-04)
+
+The farm dashboard's Home tab ends with **Your products**, below the volunteer
+opportunities. It isn't in the prototype, so it is built from the dashboard's own
+cards, fields, and buttons (`TODO(design)`). Each product shows its name, its
+category, and its token value ("Honey · 3 tokens"), sorted by name. **＋ Add a
+product** opens a form card with the name, a category dropdown, and the token
+value; Edit opens the same card filled in. Remove asks for confirmation inline
+before deleting; §4.2 calls for a confirmation modal, which remains
+`TODO(design)`. The section covers loading, empty, and load-failure (with Try
+again) states, and shows the server's field errors under each field. The rules
+are in the [data model](../data-model.md#products).
+
+### Community, reviewer, and admin homes UI (2026-11-04)
+
+`/home` shows each role's home from the Figma `community-home`, `reviewer-home`,
+and `admin-home` frames, chosen by the role on the signed-in profile. These are
+UI only. Apart from the account name, every number and list comes from
+`src/hooks/use-role-home-data.ts`. That file returns labeled sample data in
+development builds (`SHOW_SAMPLE_HOME_DATA`) and a "not connected yet" state in
+production builds, until the services exist. Screens render loading, error,
+empty, and not-connected states from the same hook.
+
+- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`), and
+  Sign out. Sign out sits at the end of each page because the frames have no
+  account section (`TODO(design)`).
+- **Disabled until their screens exist:** Find volunteer opportunities, Start
+  review, View criteria rubrics, Manage criteria, See audit log, the Needs
+  attention and Pilot feedback rows, notifications, and every bottom-nav item
+  except Home. Disabled buttons use the §3.1 disabled look.
+- **Navigation:** every role uses the bottom bar from the frames, now the rule in
+  §3.8 (team decision, 2026-11-04).
+- **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
+  colors; `Radii.homeStaff` and `Radii.homeCommunity`; Manrope body styles in
+  `Typography`; and `HomeLayout` spacing, all in `src/constants/theme.ts`. Web
+  now loads Manrope 400 and 500 as well as 700.
+- The community home's presentation (`community-home-view.tsx`) is kept apart
+  from its data so the planned restyle doesn't touch data loading.

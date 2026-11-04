@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import VerifyBadgeScreen from '@/app/(public)/verify-badge';
+import VerifyBadgeScreen from '@/app/verify-badge';
 
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: null }) }));
 
