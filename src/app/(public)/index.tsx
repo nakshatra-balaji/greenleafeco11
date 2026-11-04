@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   HousePlugIcon,
   SproutHeroIcon,
-  UserReviewerIcon,
   UsersIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -15,22 +14,27 @@ import { useTheme } from '@/hooks/use-theme';
 
 type RoleCardProps = {
   label: string;
+  description: string;
   icon: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
 };
 
-function RoleCard({ label, icon, onPress, disabled = false }: RoleCardProps) {
+function RoleCard({ label, description, icon, onPress, disabled = false }: RoleCardProps) {
   const theme = useTheme();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={description}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.card, { backgroundColor: theme.white, borderColor: theme.gray4 }]}
+      style={({ pressed }) => [styles.card, {
+        backgroundColor: pressed ? theme.primaryTint : theme.white,
+        borderColor: pressed ? theme.primary : theme.borderSubtle,
+      }]}
     >
       <View style={styles.cardContent}>
         <View
@@ -44,7 +48,13 @@ function RoleCard({ label, icon, onPress, disabled = false }: RoleCardProps) {
         >
           {icon}
         </View>
-        <ThemedText style={[styles.cardLabel, { color: theme.gray1 }]}>{label}</ThemedText>
+        <View style={styles.cardText}>
+          <ThemedText style={[styles.cardLabel, { color: theme.gray1 }]}>{label}</ThemedText>
+          <ThemedText style={[styles.cardDescription, { color: theme.gray2 }]}>{description}</ThemedText>
+        </View>
+        <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ThemedText style={{ fontSize: 28, color: theme.primary }}>›</ThemedText>
+        </View>
       </View>
     </Pressable>
   );
@@ -81,26 +91,24 @@ export default function RoleSelectionScreen() {
             </View>
           </View>
           <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
+          <ThemedText accessibilityRole="header" style={[styles.joinHeading, { color: theme.gray1 }]}>
+            How would you like to join?
+          </ThemedText>
           <View style={styles.cards}>
-            <View style={styles.cardRow}>
               <RoleCard
                 label="I'm a Farm"
+                description="Set up your farm and share your sustainable practices."
                 icon={<HousePlugIcon />}
                 onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
               />
               <RoleCard
                 label="I'm a Community Member"
+                description="Discover farms and get involved in your community."
                 icon={<UsersIcon />}
                 onPress={() =>
                   router.push({ pathname: '/register', params: { role: 'community_member' } })
                 }
               />
-            </View>
-            <View style={styles.cardRow}>
-              {/* TODO: inert until the invitation backend exists; reviewers join only by invitation. */}
-              <RoleCard disabled label="I'm a Reviewer" icon={<UserReviewerIcon />} />
-              <View style={styles.cardPlaceholder} />
-            </View>
           </View>
           <View style={styles.flexSpacer} />
           <View style={[styles.footer, { borderTopColor: theme.borderSubtle }]}>
@@ -171,35 +179,31 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 12,
   },
-  cardRow: {
-    flexDirection: 'row',
-    gap: 12,
+  joinHeading: {
+    ...Typography.bodyNormalBold,
+    textAlign: 'center',
   },
   card: {
-    flexGrow: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    height: Sizes.roleCardHeight,
+    width: '100%',
     padding: Spacing.stack,
-    // Leaves room for "Administrator" on one line at phone width, as in the prototype.
-    paddingRight: Spacing.three,
     borderWidth: 1,
     borderRadius: Radii.card,
   },
-  // Same padding and border as a card, so a lone card still takes half the row.
-  cardPlaceholder: {
-    flexGrow: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    padding: Spacing.stack,
-    paddingRight: Spacing.three,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
   cardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 14,
   },
+  cardText: {
+    flex: 1,
+    minWidth: 0,
+    gap: Spacing.one,
+  },
+  cardDescription: {
+    ...Typography.bodySmall,
+  },
   iconBox: {
+    flexShrink: 0,
     width: Sizes.roleIconBox,
     height: Sizes.roleIconBox,
     borderWidth: 1,
@@ -216,6 +220,7 @@ const styles = StyleSheet.create({
   footer: {
     width: '100%',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     paddingVertical: Spacing.three,
     borderTopWidth: 1,

@@ -47,6 +47,10 @@ it.each(['community_member', 'farm', 'reviewer', 'admin'] as const)(
     await renderHome();
 
     expect(await screen.findByText(`Signed in as Ana (${role})`)).toBeOnTheScreen();
+    if (role === 'farm') {
+      expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+      await fireEvent.press(screen.getByRole('tab', { name: 'Farm settings' }));
+    }
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
     if (role === 'admin') {
       expect(screen.getByRole('button', { name: 'Invite user' })).toBeEnabled();
@@ -70,7 +74,8 @@ it('signs out through the signed-in state', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'farm' };
   await renderHome();
 
-  await fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
 
   await waitFor(() => expect(mockAuth.signOut).toHaveBeenCalledTimes(1));
 });
@@ -80,7 +85,8 @@ it('keeps the profile and allows retrying a failed sign-out', async () => {
   mockAuth.signOut.mockRejectedValueOnce(new Error('private backend detail'));
   await renderHome();
 
-  await fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to sign out. Please try again.');
   expect(screen.getByText('Signed in as Ana (farm)')).toBeOnTheScreen();
 

@@ -138,6 +138,13 @@ export const Radii = {
   round: 100,
 } as const;
 
+// Shared phone layout: fluid on phones, centered and constrained on larger displays.
+export const MobileLayout = {
+  contentWidth: 480,
+  pagePadding: Spacing.four,
+  minTouchTarget: 48,
+} as const;
+
 export const Sizes = {
   logo: 36,
   logoHero: 52,
@@ -152,7 +159,7 @@ export const Sizes = {
   alertIcon: 20,
   inputHeight: 48,
   buttonHeight: 55,
-  maxAuthWidth: 480,
+  maxAuthWidth: MobileLayout.contentWidth,
 } as const;
 
 export const Typography = {
@@ -206,4 +213,4 @@ export const Typography = {
   },
 } as const satisfies Record<string, TextStyle>;
 
-export const MaxContentWidth = 800;
+export const MaxContentWidth = MobileLayout.contentWidth;

@@ -434,4 +434,39 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 
 ### Farm setup implementation alignment (2026-10-30)
 
-After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+
+### Implemented mobile layout convention
+
+Screens use a fluid, centered content column capped at 480px, with 24px page
+padding, matching the existing authentication and farm-setup screens. Larger
+browser windows keep this same content width. Farm bottom navigation follows the
+same column width; practice categories scroll horizontally rather than wrapping.
+Farm form fields stack vertically to stay usable on narrow phones. Primary buttons
+have a minimum height of 55px and grow for wrapped labels; farm back and tab
+controls have a minimum 48px touch target. These provisional layout values live
+in `MobileLayout` and `Sizes` in `src/constants/theme.ts`.
+
+### Farm badges and public verification UI (2026-11-03)
+
+The farm dashboard’s Badges tab implements the supplied earned-badge cards,
+practice progress bars, summary ring, and icon navigation. Until badge services
+exist, the default state shows unavailable records; an explicit sample preview
+shows the supplied three-of-six example. The six practice names and sample
+criterion counts remain design examples, not persisted criteria or awards.
+Practice cards open the existing evidence form preview.
+
+`/verify-badge` is accessible signed in or signed out and implements the supplied
+entry, Valid, and Expired layouts. Result examples are explicitly labeled sample
+data and opened only with preview actions. Verify validates a nonempty input and
+reports that the service is unavailable; QR scanning is disabled. Integration must
+follow [API §5.2](../api.md#52-public-badge-verification), including UUID public IDs
+rather than the prototype’s human-readable IDs. Expiration behavior requires an
+agreed model change: [badge status](../data-model.md#badge_status-enum) currently
+contains only `valid` and `invalid` and defines no expiration date. No live expiry
+or verification behavior is implemented by these previews.
+
+Farm settings retains the supplied profile and preferences layout, populated
+from the signed-in farm. Unsaved edits are labeled preview-only, Save changes is
+disabled, and public listing remains administrator-controlled according to the
+[security specification](../security.md). No new services or dependencies are added.

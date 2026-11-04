@@ -48,11 +48,12 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     width: '100%',
-    height: Sizes.buttonHeight,
+    minHeight: Sizes.buttonHeight,
     borderRadius: Radii.control,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
   },
   compact: {
     width: 'auto',
@@ -61,5 +62,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...Typography.bodyNormalBold,
+    textAlign: 'center',
+    flexShrink: 1,
   },
 });

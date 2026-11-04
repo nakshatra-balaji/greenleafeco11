@@ -49,11 +49,11 @@ describe('RoleSelectionScreen', () => {
     expect(screen.queryByRole('button', { name: "I'm an Administrator" })).not.toBeOnTheScreen();
   });
 
-  it('shows the reviewer card as disabled', async () => {
+  it('does not offer reviewer registration', async () => {
     adminExists(true);
     await renderRoleSelection();
 
-    expect(await screen.findByRole('button', { name: "I'm a Reviewer" })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: "I'm a Reviewer" })).not.toBeOnTheScreen();
   });
 
   it('opens login from the footer link', async () => {
