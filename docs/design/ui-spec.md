@@ -435,3 +435,14 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 ### Farm setup implementation alignment (2026-10-30)
 
 After farm registration and Welcome, setup follows Contact → Location → Products → Profile, based on the supplied prototype screenshots. Products uses selectable category pills and custom produce names, stored separately from priced token products ([API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, selections, and empty badge placeholders, followed by an optional bio and Finish Setup. Finishing currently opens the shared Home placeholder; a farm dashboard is not yet implemented. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+
+### Implemented mobile layout convention
+
+Screens use a fluid, centered content column capped at 480px, with 24px page
+padding, matching the existing authentication and farm-setup screens. Larger
+browser windows keep this same content width. Farm bottom navigation follows the
+same column width; practice categories scroll horizontally rather than wrapping.
+Farm form fields stack vertically to stay usable on narrow phones. Primary buttons
+have a minimum height of 55px and grow for wrapped labels; farm back and tab
+controls have a minimum 48px touch target. These provisional layout values live
+in `MobileLayout` and `Sizes` in `src/constants/theme.ts`.

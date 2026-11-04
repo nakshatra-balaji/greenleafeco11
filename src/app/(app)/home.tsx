@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FarmDashboard } from '@/components/farm-dashboard';
 import { Button, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -27,6 +28,8 @@ export default function HomeScreen() {
       setSigningOut(false);
     }
   }
+
+  if (profile?.role === 'farm') return <FarmDashboard />;
 
   return (
     <ThemedView style={styles.container}>
