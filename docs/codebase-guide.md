@@ -87,3 +87,19 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Edge Function | `handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
+
+### Farm dashboard UI foundation
+
+Completed farm accounts see the dashboard at `/home`. Farm-only routes
+`/create-opportunity` and `/submit-evidence` provide editable form previews based
+on the supplied wireframes. They use the authenticated farm name; they do not
+create records or claim badge awards, review updates, or volunteer signups.
+The dashboard also includes badge and farm-settings placeholder tabs.
+
+Opportunity publishing, draft persistence, evidence uploads, and review submission
+are disabled pending the server workflows in [api.md](api.md). Form values are
+local to each screen and discarded when it unmounts. The cover-cropping rubric is
+explicitly a preview until active criteria can be loaded. Recurrence, safety and
+completion fields, and saved opportunity drafts require contract/model alignment
+before persistence; evidence states still require reconciliation under API §9.
+No new external service or dependency is introduced.
