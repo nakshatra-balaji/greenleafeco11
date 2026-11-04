@@ -41,15 +41,12 @@ it('updates the community preview without claiming to publish', async () => {
   expect(screen.getByRole('button', { name: 'Post opportunity' })).toBeDisabled();
 });
 
-it('shows settings from the farm and keeps unsupported actions unavailable', async () => {
+it('opens Farm settings with sign-out, and keeps sign-out off Home', async () => {
   await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
   expect(screen.getByLabelText('Farm name')).toHaveDisplayValue('Maple Farm');
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Land area units: Acres (ac)' }));
-  await fireEvent.press(screen.getByRole('radio', { name: 'Hectares (ha)' }));
-  expect(screen.getByRole('button', { name: 'Land area units: Hectares (ha)' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(screen.getByText('Welcome, Maple Farm')).toBeOnTheScreen();

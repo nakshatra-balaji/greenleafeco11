@@ -49,7 +49,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
-| description | text | yes | | |
+| description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | |
 | approval_status | boolean | no | false | |
@@ -63,7 +63,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), check (farm_name is not blank)
+**Constraints:** unique (profile_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 

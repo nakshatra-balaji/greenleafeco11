@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** In progress. Farm setup is done (GLE-105, PR #14) and routing is partly done (3.1 and the launch fix). Products moves out of setup and onto the dashboard as priced products (team decision, 2026-11-03), which adds 1.3, 2.4, and changes to 4.2 and 4.3. The seed data (1.2), the products table (1.3), removing the Products step from setup (4.2), the profile service (2.2), signed-in state (2.3), and the product service (2.4) are done. Still to do: role homes and their routing, the farm dashboard, Farm settings, and the final check. Branch: `finishing-registration`.
+**Status:** Nearly done (2026-11-04). The database, services, routing, setup steps, farm dashboard with products, Farm settings, Badges tab, and role homes are built. The farm dashboard and its tabs came from PRs #16–18, and the role homes from GLE-114. Still to do: the rest of 4.1's shared pieces, the remaining spec updates in 5, and the final check with CI on a pull request. Name editing and the bottom-bar navigation are deferred or open (see Decisions). Branch: `finishing-registration`.
 
 ## Goal
 
@@ -22,8 +22,9 @@ The rules behind these are in [data-model.md](../data-model.md) (`farms`, `produ
 - **Finishing setup** calls `complete_farm_setup()`, which checks the location, saves the bio, and sets `setup_at`. It no longer requires selections. A farm with no farm row, or with no `setup_at`, is still in setup.
 - **Resuming setup:** no farm opens Contact; an incomplete address opens Location; otherwise Profile.
 - **Where the app opens** ([api.md](../api.md) §3): first-admin setup while no administrator exists; role selection when signed out; otherwise the person's home, or their remaining setup step. Signed-in users never see role selection.
-- **Farm dashboard** shows the designed header, badge row (all unearned), and the Evidence status and volunteer sections as empty states. The `+ Submit evidence` and `+ Post a volunteer opportunity` buttons are left out until those features exist.
-- **Farm settings** is where a farm views and edits its details and account name, and signs out. It isn't designed (`TODO(design)`), so it reuses the setup step forms.
+- **Farm dashboard** shows the designed header, badge row (all unearned), and the Evidence status and volunteer sections as empty states. The `+ Submit evidence` and `+ Post a volunteer opportunity` buttons stay, opening the preview forms from PR #16, which save nothing (decision, 2026-11-04).
+- **Farm settings** shows only what the farm record stores: contact details, address, and bio, saved together (decision, 2026-11-04). The wireframe's land area units and notification switches are left out, since nothing stores them. Sign out stays at the bottom of the tab.
+- **Account names aren't editable yet** (decision, 2026-11-04). The role homes keep Sign out at the bottom with no account section, as built in GLE-114. `updateMyName()` (2.2) is ready for when name editing is designed.
 - **Role homes.** Community members, reviewers, and administrators each get a small home in place of the shared Home: their role's page header, "Welcome, {name}", an account section to edit their name and sign out, and, for administrators, `Invite user`. They're where Community Welcome, Create Admin Account, and Accept Invitation lead.
   - Reviewers and administrators use the staff page look from [ui-spec.md](../design/ui-spec.md) §1 (grey-blue background; logo, "Green Leaf", and a `REVIEWER` or `ADMIN` tag). Their designed screens (`reviewer-home`, `admin-dashboard`) need the review and criteria features, so only the header is used for now.
   - Community members use the public look. Their home isn't designed at all (user-flows Flow 2), so it's a placeholder (`TODO(design)`).
@@ -47,14 +48,14 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.4 Product service | S | Done |
 | **3. Routing** | | |
 | 3.1 Resuming setup and opening the app | M | Done (GLE-105, plus the launch fix) |
-| 3.2 Role homes | M | 3.1 |
+| 3.2 Role homes | M | Done (GLE-114) |
 | **4. Screens** | | |
 | 4.1 Shared pieces | M | Partly done (GLE-105) |
 | 4.2 Setup steps | S | Done |
-| 4.3 Farm dashboard, with products | L | 2.4, 3.2, 4.1 |
-| 4.4 Farm settings | M | 2.2, 3.2, 4.1 |
-| 4.5 Badges tab | S | 3.2 |
-| 4.6 Community, reviewer, and admin homes | M | 2.2, 3.2, 4.1 |
+| 4.3 Farm dashboard, with products | L | Done (#16–18, plus products) |
+| 4.4 Farm settings | M | Done (#17, plus saving) |
+| 4.5 Badges tab | S | Done (#18) |
+| 4.6 Community, reviewer, and admin homes | M | Done (GLE-114), without name editing |
 | **5. Docs and final check** | S | Everything |
 
 ## Steps
@@ -110,7 +111,7 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 - The launch fix on this branch (2026-11-03): first run opens first-admin setup, and a saved session opens the person's home or remaining setup step instead of role selection.
 - Tests in `routing-rules.test.tsx` and `startup-route.test.tsx`.
 
-**3.2 Role homes**
+**3.2 Role homes · Done (GLE-114).**
 - A farm with setup finished lands on a tab layout: Home (the dashboard), Badges, and Farm settings.
 - Community members, reviewers, and administrators land on their own home at `/home`. Invite User stays admin-only.
 - The shared placeholder Home is removed. Profile's `FINISH SETUP` opens the farm dashboard instead.
@@ -139,25 +140,27 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 - Profile's card preview has no category tags yet, since a new farm has no products.
 - `farm-setup-flow.test.tsx`, the farm service, Contact, and routing tests are updated.
 
-**4.3 Farm dashboard**
+**4.3 Farm dashboard · Done.** The dashboard and its tabs came from PRs #16–18; the products section (`farm-products.tsx`, `farm-products.test.tsx`) was added on this branch.
 - The header with the `FARMER` tag, "Welcome, {farm name}", and the six badge circles, all unearned.
-- "Evidence status" and "Your volunteer opportunities", each with an empty-state line (§8) and no buttons.
+- "Evidence status" and "Your volunteer opportunities", each with an empty-state line (§8) and a button to its preview form.
 - **"Your products"** (`TODO(design)`, not in the prototype):
   - the farm's products, each with name, category, and token value;
   - adding a product (name, category dropdown, token value), and editing or removing one;
   - an empty-state line when there are none.
 - The badge labels come from the design until criteria are defined (ui-spec §9).
 - Tests: the products section lists, adds, edits, and removes through the product service, and shows its errors.
+- Removing asks for confirmation inline; ui-spec §4.2's confirmation modal is `TODO(design)`.
 
-**4.4 Farm settings**
-- View and edit the farm's contact, address, and description, reusing the setup step fields and the existing farm service.
-- Edit the account name.
-- Sign out.
+**4.4 Farm settings · Done.** The layout came from PR #17; saving was added on this branch.
+- View and edit the farm's contact details, address (with the shared US states list), and bio.
+- `saveSettings()` in the farm service saves them in one update. `setFarm()` in the signed-in state then replaces the farm without reloading the page.
+- Migration `20261104211143_farm_settings_rules.sql` keeps setup's rules for later edits: the bio stays within 2,000 characters, and a farm that has finished setup can't blank its address. It is tested in `farm_settings.test.sql`.
+- Sign out at the bottom of the tab. No account-name editing (see Decisions).
 - `TODO(design)`.
 
-**4.5 Badges tab.** Placeholder text until badges exist.
+**4.5 Badges tab · Done (#18).** Earned and in-progress badges, with labeled sample data behind a preview button until badges exist.
 
-**4.6 Community, reviewer, and admin homes**
+**4.6 Community, reviewer, and admin homes · Done (GLE-114)**, from the Figma frames, with labeled sample data. Name editing and the account section are deferred (see Decisions). The bottom bar on every role's home differs from ui-spec §3.8, which still needs a team decision. The original plan was:
 - **Community member:** the public look, "Welcome, {name}", a placeholder line, and the account section. `TODO(design)`.
 - **Reviewer:** the staff look with the `REVIEWER` tag, "Welcome, {name}", a placeholder line in place of the review queue, and the account section.
 - **Administrator:** the staff look with the `ADMIN` tag, "Welcome, {name}", `Invite user`, and the account section.
@@ -166,18 +169,19 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 ### 5. Docs and final check
 
 **Spec updates**, in the same branch:
-- Done: api.md §3, ui-spec §4.4, and dev-env-setup for where the app opens (2026-11-03).
+- Done:
+  - api.md §3, ui-spec §4.4, and dev-env-setup for where the app opens (2026-11-03);
+  - api.md §4, §6.1 (three setup steps, completion without selections, and editing after setup), and §8, and data-model.md (`products`, and the farm constraints);
+  - ui-spec: the dashboard's products section and Farm settings (2026-11-04).
 - To do:
-  - api.md §6.1: three setup steps, and completion without selections; §4 and §8: farms manage their own products;
-  - data-model.md: `products` (cascade on delete, filled-in `product_category`), and `produce_selections` removed;
-  - ui-spec: the farm card's category tags and the dashboard's products section (the stepper and GLE-105's alignment note are done);
+  - ui-spec: the farm card's category tags, and §3.8 navigation once the team decides;
   - user-flows Flows 1–5: where each role lands after signing up, finishing setup, signing in, or accepting an invitation (Flow 1's setup steps are done);
   - the open items below.
 
 **By hand:**
 - Register a farm and go through Welcome, Contact, Location, and Profile to the dashboard. Add, edit, and remove a product there.
 - Leave setup at Location, restart the app, and confirm it resumes at Location.
-- Edit the farm and account name from Farm settings, then sign out.
+- Edit the farm's details from Farm settings, then sign out. (Products and Farm settings were checked in the browser on 2026-11-04.)
 - Register a community member, accept an invitation as a reviewer, and create the first admin after `--no-seed`: each lands on its own home, can edit its name, and can sign out.
 - Sign in as each seeded account, and restart the app signed in: each opens on its home.
 - Send and accept an invitation (carried over from [auth-implementation-plan.md](auth-implementation-plan.md) step 5).

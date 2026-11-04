@@ -1,56 +1,137 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Card, Field, ui } from '@/components/farm-dashboard-ui';
+import { isZipCode, US_STATES } from '@/constants/us-states';
 import { useAuth } from '@/hooks/use-auth';
+import { isAppError, mapError } from '@/services/errors';
+import {
+  MAX_FARM_DESCRIPTION_LENGTH,
+  saveSettings,
+  type Farm,
+  type FarmSettingsInput,
+} from '@/services/farm-service';
+import { farmNameError, optionalEmailError, optionalPhoneError } from '@/utils/account-validation';
 
-/** Presentation preview until settings persistence and notification contracts exist. */
+function formFrom(farm: Farm | null): FarmSettingsInput {
+  return {
+    farmName: farm?.farm_name ?? '',
+    contactPerson: farm?.contact_person ?? '',
+    contactPhone: farm?.contact_phone ?? '',
+    contactEmail: farm?.contact_email ?? '',
+    street: farm?.address_street ?? '',
+    city: farm?.address_city ?? '',
+    state: farm?.address_state ?? '',
+    zip: farm?.address_zip ?? '',
+    description: farm?.description ?? '',
+  };
+}
+
+function required(value: string, message: string): string | undefined {
+  return value.trim() ? undefined : message;
+}
+
+/**
+ * Edits the farm's stored details after setup (docs/api.md §6.1): the Contact,
+ * Location, and Profile step fields. TODO(design): the wireframe's land area
+ * units and notification preferences aren't stored, so they're left out.
+ */
 export function FarmSettings() {
-  const { farm } = useAuth();
-  const [name, setName] = useState(farm?.farm_name ?? '');
-  const [location, setLocation] = useState([farm?.address_city, farm?.address_state].filter(Boolean).join(', '));
-  const [email, setEmail] = useState(farm?.contact_email ?? '');
-  const [units, setUnits] = useState('Acres (ac)');
-  const [unitsOpen, setUnitsOpen] = useState(false);
-  const [evidence, setEvidence] = useState(true);
-  const [volunteers, setVolunteers] = useState(true);
+  const { farm, setFarm } = useAuth();
+  const [form, setForm] = useState<FarmSettingsInput>(() => formFrom(farm));
+  const [choosingState, setChoosingState] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const errors: Partial<Record<keyof FarmSettingsInput, string>> = {
+    farmName: farmNameError(form.farmName),
+    contactPhone: optionalPhoneError(form.contactPhone),
+    contactEmail: optionalEmailError(form.contactEmail),
+    street: required(form.street, 'Street address is required'),
+    city: required(form.city, 'City is required'),
+    state: required(form.state, 'State is required'),
+    zip: isZipCode(form.zip) ? undefined : 'Enter a 5-digit ZIP or ZIP+4 code.',
+    description: form.description.length > MAX_FARM_DESCRIPTION_LENGTH
+      ? `Description must be at most ${MAX_FARM_DESCRIPTION_LENGTH} characters`
+      : undefined,
+  };
+  const valid = Object.values(errors).every((message) => !message);
+  const changed = (Object.keys(form) as (keyof FarmSettingsInput)[]).some((key) => form[key] !== formFrom(farm)[key]);
+
+  function change(key: keyof FarmSettingsInput, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setSaved(false);
+    setError(null);
+  }
+
+  async function save() {
+    if (!farm || !valid || !changed || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await saveSettings(farm.id, form);
+      setFarm(updated);
+      setForm(formFrom(updated));
+      setSaved(true);
+    } catch (caught) {
+      setError((isAppError(caught) ? caught : mapError(caught)).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (key: keyof FarmSettingsInput, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
+    <Field label={label} value={form[key]} onChangeText={(value) => change(key, value)} editable={!busy} error={errors[key]} {...extra} />;
+
   return <>
     <Card>
       <Text accessibilityRole="header" style={ui.heading}>Farm profile</Text>
-      <Field label="Farm name" value={name} onChangeText={setName} />
-      <Field label="Location" value={location} onChangeText={setLocation} />
-      <Field label="Contact email" value={email} onChangeText={setEmail} />
-      <Text style={ui.muted}>Use your farm’s contact email for farm updates.</Text>
+      {field('farmName', 'Farm name')}
+      {field('contactPerson', 'Contact person')}
+      {field('contactPhone', 'Phone', { keyboardType: 'phone-pad' })}
+      {field('contactEmail', 'Contact email', { keyboardType: 'email-address' })}
     </Card>
     <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Preferences</Text>
+      <Text accessibilityRole="header" style={ui.heading}>Location</Text>
+      {field('street', 'Street address')}
+      {field('city', 'City')}
       <View style={ui.field}>
-        <Text style={ui.label}>Land area units</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Land area units: ${units}`} accessibilityState={{ expanded: unitsOpen }} onPress={() => setUnitsOpen(!unitsOpen)} style={[ui.input, styles.select]}>
-          <Text style={ui.body}>{units}</Text><Text style={ui.muted}>⌄</Text>
+        <Text style={ui.label}>State</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`State: ${form.state || 'not selected'}`} accessibilityState={{ expanded: choosingState, disabled: busy }} disabled={busy} onPress={() => setChoosingState(!choosingState)} style={[ui.input, styles.select, !!errors.state && ui.inputError]}>
+          <Text style={form.state ? ui.body : ui.muted}>{form.state || 'Select a state'}</Text><Text style={ui.muted}>⌄</Text>
         </Pressable>
-        {unitsOpen && <View accessibilityRole="radiogroup" style={styles.options}>{['Acres (ac)', 'Hectares (ha)'].map(option => <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: units === option }} onPress={() => { setUnits(option); setUnitsOpen(false); }} style={styles.option}><Text style={units === option ? ui.green : ui.body}>{option}</Text></Pressable>)}</View>}
+        {choosingState && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" style={styles.options}>
+          {US_STATES.map((state) => <Pressable key={state} accessibilityRole="radio" accessibilityState={{ checked: form.state === state }} onPress={() => { change('state', state); setChoosingState(false); }} style={styles.option}><Text style={form.state === state ? ui.green : ui.body}>{state}</Text></Pressable>)}
+        </ScrollView>}
+        {!!errors.state && <Text style={ui.error}>{errors.state}</Text>}
       </View>
-      <Preference label="Evidence updates" description="Review results and requests for more info." value={evidence} onChange={setEvidence} />
-      <Preference label="Volunteer reminders" description="Upcoming activities and new sign-ups." value={volunteers} onChange={setVolunteers} />
-      <View style={styles.divider} />
-      <Preference label="Public farm profile" description="Let the community discover your farm." value={farm?.listed_status ?? false} disabled />
+      {field('zip', 'ZIP code', { keyboardType: 'numbers-and-punctuation' })}
+    </Card>
+    <Card>
+      <Text accessibilityRole="header" style={ui.heading}>About your farm</Text>
+      {field('description', 'Description', { multiline: true, placeholder: 'Tell visitors about your farm...' })}
+      <Text style={ui.muted}>{form.description.length} / {MAX_FARM_DESCRIPTION_LENGTH} characters · Optional</Text>
+    </Card>
+    <Card>
+      <Preference label="Public farm profile" description="Let the community discover your farm." value={farm?.listed_status ?? false} />
       <Text style={ui.muted}>Public listing is managed by an administrator.</Text>
     </Card>
-    <Text style={ui.muted}>Settings preview: edits are not saved. Notification preferences and land area units are not connected yet.</Text>
-    <Button label="Save changes" disabled />
+    {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+    {saved && !changed && <Text accessibilityRole="alert" style={ui.green}>Changes saved.</Text>}
+    <Button label={busy ? 'Saving…' : 'Save changes'} disabled={!changed || !valid || busy} onPress={() => void save()} />
   </>;
 }
-function Preference({ label, description, value, onChange, disabled = false }: {
-  label: string; description: string; value: boolean; onChange?: (value: boolean) => void; disabled?: boolean;
-}) {
-  return <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>{label}</Text><Text style={[ui.muted, styles.description]}>{description}</Text></View><Switch accessibilityState={{ disabled, checked: value }} accessibilityLabel={label} accessibilityHint={disabled ? 'Managed by an administrator' : 'Preview only; changes are not saved'} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ false: '#E0E0E0', true: '#62A12F' }} thumbColor="#FFFFFF" /></View>;
+
+// Read-only: listed_status changes only through administrator actions (security.md).
+function Preference({ label, description, value }: { label: string; description: string; value: boolean }) {
+  return <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>{label}</Text><Text style={[ui.muted, styles.description]}>{description}</Text></View><Switch accessibilityState={{ disabled: true, checked: value }} accessibilityLabel={label} accessibilityHint="Managed by an administrator" value={value} disabled trackColor={{ false: '#E0E0E0', true: '#62A12F' }} thumbColor="#FFFFFF" /></View>;
 }
+
 const styles = StyleSheet.create({
   preference: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   description: { marginTop: 6 },
-  divider: { height: 1, backgroundColor: '#E0E0E0' },
   select: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  options: { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10 },
+  options: { maxHeight: 240, borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10 },
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
 });

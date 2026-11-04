@@ -18,6 +18,22 @@ export interface FarmLocationInput {
   zip: string;
 }
 
+// Everything Farm settings edits, saved together after setup.
+export interface FarmSettingsInput extends FarmLocationInput {
+  farmName: string;
+  contactPerson: string;
+  contactPhone: string;
+  contactEmail: string;
+  description: string;
+}
+
+export const MAX_FARM_DESCRIPTION_LENGTH = 2000;
+
+// Optional text: trimmed, and blank saved as empty (null).
+function optional(value: string): string | null {
+  return value.trim() || null;
+}
+
 type FarmServiceClient = Pick<typeof supabase, 'auth' | 'from' | 'rpc'>;
 
 function hasErrorCode(error: unknown, code: string): boolean {
@@ -118,6 +134,7 @@ export function createFarmService(client: FarmServiceClient) {
     address_city?: string;
     address_state?: string;
     address_zip?: string;
+    description?: string | null;
   }): Promise<Farm> {
     try {
       const result = await client.from('farms').update(fields).eq('id', id).select('*').single();
@@ -138,6 +155,22 @@ export function createFarmService(client: FarmServiceClient) {
     });
   }
 
+  // One update, so a failed save changes nothing. The database keeps the
+  // address complete and the bio within its limit after setup.
+  async function saveSettings(id: string, input: FarmSettingsInput): Promise<Farm> {
+    return updateFarm(id, {
+      farm_name: input.farmName.trim(),
+      contact_person: optional(input.contactPerson),
+      contact_phone: optional(input.contactPhone),
+      contact_email: optional(input.contactEmail),
+      address_street: input.street.trim(),
+      address_city: input.city.trim(),
+      address_state: input.state.trim(),
+      address_zip: input.zip.trim(),
+      description: optional(input.description),
+    });
+  }
+
   async function completeSetup(description: string): Promise<Farm> {
     try {
       const result = await client.rpc('complete_farm_setup', { p_description: description.trim() });
@@ -148,9 +181,10 @@ export function createFarmService(client: FarmServiceClient) {
     }
   }
 
-  return { getMyFarm, createFarm, updateContact, saveLocation, completeSetup };
+  return { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, completeSetup };
 }
 
 const defaultFarmService = createFarmService(supabase);
 
-export const { getMyFarm, createFarm, updateContact, saveLocation, completeSetup } = defaultFarmService;
+export const { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, completeSetup } =
+  defaultFarmService;

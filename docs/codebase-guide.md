@@ -19,7 +19,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
 | `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, and invitations, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)) |
 | `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
-| `src/constants/` | Theme (colors, type, spacing) and the consent text and version |
+| `src/constants/` | Theme (colors, type, spacing), the consent text and version, and the US states list used for farm addresses |
 | `src/utils/` | Form validation |
 | `src/lib/supabase.ts` | The single Supabase client, used only by services |
 | `src/types/database.ts` | Generated from the database by `npm run db:types`. Don't edit by hand. |
@@ -73,6 +73,9 @@ These run against your local database inside a transaction that is rolled back, 
 | `signup_trigger` | Sign-up creates the profile and consent. Invalid sign-ups (missing name, or a reviewer or admin role) create nothing. |
 | `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
+| `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
+| `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or name, exceed the bio limit, or publish itself. |
+| `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
 | `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
 | `smoke` | The test setup works. |
@@ -105,12 +108,15 @@ completion fields, and saved opportunity drafts require contract/model alignment
 before persistence; evidence states still require reconciliation under API §9.
 No new external service or dependency is introduced.
 
-The farm-settings tab now follows the settings wireframe: farm name, city/state
-location, contact email, land area units, and notification switches. It displays
-current farm details, but all edits are preview-only and **Save changes** remains
-disabled. Preferences lack persistence contracts; public listing remains a disabled
-administrator-controlled value under [api.md §6.1](api.md).
-Sign-out is functional and appears only in this tab.
+The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
+edits, and removes the farm's products through `product-service`.
+
+The Farm settings tab (`farm-settings.tsx`) edits what the farm record stores: the
+contact details, address, and bio. **Save changes** saves them together through
+`saveSettings()` in `farm-service`, then replaces the farm in the signed-in state
+with `setFarm()`, so the page doesn't reload. Public listing is a read-only switch
+controlled by administrators ([api.md §6.1](api.md)). Sign-out is functional and
+appears only in this tab.
 
 ### Community, reviewer, and admin homes
 

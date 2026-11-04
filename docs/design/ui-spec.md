@@ -466,10 +466,28 @@ agreed model change: [badge status](../data-model.md#badge_status-enum) currentl
 contains only `valid` and `invalid` and defines no expiration date. No live expiry
 or verification behavior is implemented by these previews.
 
-Farm settings retains the supplied profile and preferences layout, populated
-from the signed-in farm. Unsaved edits are labeled preview-only, Save changes is
-disabled, and public listing remains administrator-controlled according to the
-[security specification](../security.md). No new services or dependencies are added.
+Farm settings keeps the wireframe's card layout but shows only what the farm
+record stores (decision, 2026-11-04): Farm profile (name, contact person, phone,
+contact email), Location (street, city, a US-state dropdown, ZIP), and About your
+farm (the optional bio, with a character count). Save changes is enabled once
+something has changed and every field is valid. It saves all of them at once and
+then shows "Changes saved." The wireframe's land area units and notification
+switches are left out because nothing stores them (`TODO(design)`). Public
+listing remains a read-only switch, controlled by administrators according to the
+[security specification](../security.md). Sign out stays at the bottom of this tab.
+
+### Farm products section (2026-11-04)
+
+The farm dashboard's Home tab ends with **Your products**, below the volunteer
+opportunities. It isn't in the prototype, so it is built from the dashboard's own
+cards, fields, and buttons (`TODO(design)`). Each product shows its name, its
+category, and its token value ("Honey · 3 tokens"), sorted by name. **＋ Add a
+product** opens a form card with the name, a category dropdown, and the token
+value; Edit opens the same card filled in. Remove asks for confirmation inline
+before deleting; §4.2 calls for a confirmation modal, which remains
+`TODO(design)`. The section covers loading, empty, and load-failure (with Try
+again) states, and shows the server's field errors under each field. The rules
+are in the [data model](../data-model.md#products).
 
 ### Community, reviewer, and admin homes UI (2026-11-04)
 
