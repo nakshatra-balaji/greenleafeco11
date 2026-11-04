@@ -301,14 +301,18 @@ Orange and purple are not in the style guide palette. Provisional.
 
 ### 3.8 Navigation
 
-| Role | Navigation | Pattern |
-|---|---|---|
-| Admin | Dashboard, Users, Criteria, Audit, Reports | Top tab bar, scrolls horizontally |
-| Reviewer | Queue, History | Two-tab segmented control under a stats strip |
-| Farm | Home, Badges, Farm settings | Bottom tab bar with icons |
-| Community | In progress | Only the badge verify screens exist |
+Every role uses a bottom tab bar with icons, as in the Figma home frames (team decision, 2026-11-04).
 
-- Active item is green. Admin and Reviewer tabs also get a green underline.
+| Role | Bottom bar |
+|---|---|
+| Farm | Home, Badges, Farm settings |
+| Community | Home, Farms, Volunteer, Wallet |
+| Reviewer | Home, History, Criteria, Profile |
+| Admin | Home, Users, Criteria, Audit log, More |
+
+- Active item is green.
+- An item whose screen doesn't exist yet is shown disabled (§3.1).
+- Inside a home, sections can still use their own tabs. The reviewer home's Queue and History use a two-tab segmented control under a stats strip, with a green underline on the active tab.
 - Detail screens replace tabs with `← Back to {parent}`.
 - **Breadcrumbs (Decided):** Home icon, then levels separated by `>`. Current level is green.
 - **Pagination (Decided):** numbered squares. Current page is solid green. Others are outline.
@@ -506,10 +510,8 @@ empty, and not-connected states from the same hook.
   review, View criteria rubrics, Manage criteria, See audit log, the Needs
   attention and Pilot feedback rows, notifications, and every bottom-nav item
   except Home. Disabled buttons use the §3.1 disabled look.
-- **Navigation differs from §3.8:** the frames use a bottom bar for every role
-  (Community: Home, Farms, Volunteer, Wallet; Reviewer: Home, History, Criteria,
-  Profile; Admin: Home, Users, Criteria, Audit log, More). The code follows the
-  frames. §3.8 still needs updating once the team confirms.
+- **Navigation:** every role uses the bottom bar from the frames, now the rule in
+  §3.8 (team decision, 2026-11-04).
 - **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
   colors; `Radii.homeStaff` and `Radii.homeCommunity`; Manrope body styles in
   `Typography`; and `HomeLayout` spacing, all in `src/constants/theme.ts`. Web

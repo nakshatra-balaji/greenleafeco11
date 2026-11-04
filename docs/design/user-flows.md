@@ -27,9 +27,11 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
 7. On the Profile step, review the public farm card preview. Add an optional short bio.
-8. Tap `FINISH SETUP →`. Land on **Farm dashboard** (assumed).
+8. Tap `FINISH SETUP →`. Land on **Farm dashboard**, the Home tab of the farm's bottom bar (Home, Badges, Farm settings).
 
-**Gaps:** validation on setup steps, map pin picker, custom product entry, resume if setup is left half-done.
+**Leaving setup partway:** signing in or reopening the app returns to the next unfinished step: Contact if no farm has been saved, Location if the address is incomplete, and Profile otherwise.
+**Products:** added afterwards from the dashboard's **Your products** section, not during setup.
+**Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin is deferred by agreement.
 
 ### Flow 2: Community member sign-up
 **User:** Community member.
@@ -37,9 +39,9 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 2. **Register:** name, email, password, confirm, consent.
 3. `CREATE ACCOUNT` stays disabled until the form is valid and consent is checked.
 4. See **Welcome**. Tap `EXPLORE GREEN LEAF →`.
-5. Destination is not designed.
+5. Land on **Community home**, from the Figma `community-home` frame.
 
-**Gaps:** the Community home. The welcome screen promises volunteer browsing, badge verification, and token tracking. Only verification is designed.
+**Gaps:** of the home's actions, only `Verify a badge` works. Volunteer browsing and token tracking, which Welcome promises, wait on their features, and the bottom bar's Farms, Volunteer, and Wallet items are disabled until then. A restyle of the community home is planned.
 
 ### Flow 3: Log in
 **User:** Any role. Reviewers and Admins use the same Login screen as Farms and Community members; their accounts are created only through an invitation (Flow 4) or first-run setup (Flow 5).
@@ -47,29 +49,30 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 2. **Login:** email, password.
 3. Tap `LOG IN`.
 4. On failure: grey box "Incorrect email or password. Please try again." Stay on the screen.
-5. On success: go to the role's home (Farm dashboard, Community home which is Not designed, Reviewer Queue, or Admin Dashboard).
+5. On success: go to the role's home: **Farm dashboard**, **Community home**, **Reviewer home**, or **Admin home**. A farm that hasn't finished setup goes to its next setup step instead (Flow 1).
 
-**Gaps:** Forgot password, loading, account lockout.
+**Returning users:** reopening the app with a saved session goes straight to the same place, skipping Landing. Signed-in users never see Landing, Login, or Register.
+**Gaps:** Forgot password (the link does nothing yet) and account lockout. While signing in, the screen shows "Loading…" (`TODO(design)`).
 
-### Flow 4: Reviewer accepts an invitation
-**User:** Invited reviewer.
+### Flow 4: Reviewer or admin accepts an invitation
+**User:** Invited reviewer or administrator.
 1. Open the invitation link from email. Land on **Accept Invitation**.
 2. Name and email are prefilled and locked. See the `Authorized Reviewer` pill.
 3. Enter password and confirm.
 4. Tap `ACTIVATE ACCOUNT`.
-5. Land on **Queue** (assumed).
+5. Land on the role's home: **Reviewer home** (its Queue tab) or **Admin home**.
 
 **Rule shown:** the link is unique and expires in 24 hours (changed from the 7 days shown in the prototype, to match Supabase's invitation links; the prototype's text needs updating).
-**Gaps:** expired or reused link, validation errors.
+**Gaps:** the expired or reused link messages are provisional (`TODO(design)`). The review queue shows sample data until evidence review is connected.
 
 ### Flow 5: First-run admin setup
 **User:** First administrator.
-1. Open the app on a fresh install. Land on **Create Admin Account**.
+1. Open the app while no administrator exists. Land on **Create Admin Account**. Once an administrator exists, the screen can't be reached again.
 2. Enter name, email, password, confirm. Role is fixed as Administrator.
 3. Tap `CREATE ADMIN ACCOUNT`.
-4. Land on **Admin Dashboard** (assumed).
+4. Land on **Admin home**, from the Figma `admin-home` frame, with `Invite user`.
 
-**Gaps:** first-run detection, validation, success state.
+**Gaps:** no separate success screen; the admin lands directly on the home. The home's figures are sample data until their services exist.
 
 ---
 
@@ -242,22 +245,27 @@ The largest design gaps sit on the farm side of step 3 (clarification and reject
 
 ```
 Landing
- ├─ I'm a Farm ─► Register ─► Welcome ─► Setup 1–4 ─► Farm dashboard
- ├─ I'm a Community Member ─► Register ─► Welcome ─► [Home: not designed]
- └─ Log in ─► role home
+ ├─ I'm a Farm ─► Register ─► Welcome ─► Setup: Contact ─► Location ─► Profile ─► Farm dashboard
+ ├─ I'm a Community Member ─► Register ─► Welcome ─► Community home
+ └─ Log in ─► role home (or a farm's next setup step)
 
-Farm dashboard
+Farm dashboard (bottom bar: Home · Badges · Farm settings)
  ├─ Submit evidence
  ├─ Create opportunity
- ├─ Manage opportunity [not designed]
- └─ Tabs: Home · Badges [not designed] · Farm settings [not designed]
+ ├─ Your products: add, edit, remove
+ └─ Manage opportunity [not designed]
 
-Invitation link ─► Accept Invitation ─► Queue
+Community home (bottom bar: Home · Farms · Volunteer · Wallet)
+ └─ Verify a badge
+
+Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
+Reviewer home (bottom bar: Home · History · Criteria · Profile)
  Queue ─► Review Submission ─► Approve / Clarify / Reject
  History tab
 
-Create Admin Account ─► Dashboard ─► Activity Log
- Tabs: Dashboard · Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit · Reports
+Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► Activity Log
+ Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log
+ Reports [placement in the bottom bar: not designed]
 
 Verify a badge ─► Valid / Expired   [placement in app: not designed]
 ```
