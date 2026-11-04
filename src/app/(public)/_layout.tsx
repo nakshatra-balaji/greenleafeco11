@@ -21,6 +21,7 @@ export default function PublicLayout() {
       <Stack.Protected guard={access.createAdmin}>
         <Stack.Screen name="create-admin" />
       </Stack.Protected>
+      <Stack.Screen name="verify-badge" />
     </Stack>
   );
 }

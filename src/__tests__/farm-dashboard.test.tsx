@@ -42,7 +42,37 @@ it('shows settings from the farm and keeps unsupported actions unavailable', asy
   await fireEvent.press(screen.getByRole('button', { name: 'Land area units: Acres (ac)' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Hectares (ha)' }));
   expect(screen.getByRole('button', { name: 'Land area units: Hectares (ha)' })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(screen.getByText('Welcome, Maple Farm')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+});
+
+it('separates sample badge progress from the farm’s records', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  expect(screen.getByText('Badge records are not connected yet.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  expect(screen.getByText('3 of 6 badges earned')).toBeOnTheScreen();
+  expect(screen.getByText('Sample badge progress · not your farm’s records.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Close sample' }));
+  expect(screen.queryByText('3 of 6 badges earned')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Water Care' }));
+  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
+});
+
+it('returns from a badge evidence preview to the Badges tab', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Soil Health' }));
+  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Earned badges' })).toBeOnTheScreen();
+});
+
+it('falls back to Home when a form is opened without navigation history', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
+  expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
 });
