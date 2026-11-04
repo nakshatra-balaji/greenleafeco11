@@ -15,7 +15,10 @@ export function FarmPage({ title, children }: { title: string; children: ReactNo
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.scroll}>
         <View style={ui.page}>
         <View style={ui.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={() => router.replace('/home')} style={ui.backButton}><Text style={ui.back}>‹</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/home');
+          }} style={ui.backButton}><Text style={ui.back}>‹</Text></Pressable>
           <View style={ui.grow}><Text accessibilityRole="header" style={ui.title}>{title}</Text><Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'}</Text></View>
           <SproutIcon />
         </View>

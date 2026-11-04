@@ -446,3 +446,27 @@ Farm form fields stack vertically to stay usable on narrow phones. Primary butto
 have a minimum height of 55px and grow for wrapped labels; farm back and tab
 controls have a minimum 48px touch target. These provisional layout values live
 in `MobileLayout` and `Sizes` in `src/constants/theme.ts`.
+
+### Farm badges and public verification UI (2026-11-03)
+
+The farm dashboard’s Badges tab implements the supplied earned-badge cards,
+practice progress bars, summary ring, and icon navigation. Until badge services
+exist, the default state shows unavailable records; an explicit sample preview
+shows the supplied three-of-six example. The six practice names and sample
+criterion counts remain design examples, not persisted criteria or awards.
+Practice cards open the existing evidence form preview.
+
+`/verify-badge` is accessible signed in or signed out and implements the supplied
+entry, Valid, and Expired layouts. Result examples are explicitly labeled sample
+data and opened only with preview actions. Verify validates a nonempty input and
+reports that the service is unavailable; QR scanning is disabled. Integration must
+follow [API §5.2](../api.md#52-public-badge-verification), including UUID public IDs
+rather than the prototype’s human-readable IDs. Expiration behavior requires an
+agreed model change: [badge status](../data-model.md#badge_status-enum) currently
+contains only `valid` and `invalid` and defines no expiration date. No live expiry
+or verification behavior is implemented by these previews.
+
+Farm settings retains the supplied profile and preferences layout, populated
+from the signed-in farm. Unsaved edits are labeled preview-only, Save changes is
+disabled, and public listing remains administrator-controlled according to the
+[security specification](../security.md). No new services or dependencies are added.
