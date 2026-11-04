@@ -162,8 +162,9 @@ describe('authentication routing rules', () => {
     mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
     const view = await renderRouter('./src/app', { initialUrl: '/' });
 
+    // The farm dashboard shows the account line; the other homes greet by name.
     expect(
-      await view.findByText(`Signed in as ${profile.name} (${profile.role})`)
+      await view.findByText(profile.role === 'farm' ? `Signed in as ${profile.name} (farm)` : profile.name)
     ).toBeOnTheScreen();
     expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });
@@ -186,7 +187,7 @@ describe('authentication routing rules', () => {
     }));
     const view = await renderRouter('./src/app', { initialUrl: path });
 
-    expect(await view.findByText('Signed in as Member (community_member)')).toBeOnTheScreen();
+    expect(await view.findByText('Member')).toBeOnTheScreen();
   });
 
   it('resumes setup, not role selection, when a farm in setup launches the app', async () => {

@@ -1,0 +1,355 @@
+// Shared presentational pieces for the community, reviewer, and admin homes
+// (Figma community-home, reviewer-home, admin-home). Nothing here loads data.
+
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
+import { ErrorBanner } from '@/components/error-banner';
+import { BellIcon, ChevronLeftIcon, HomePlantIcon, HomeRowLeafIcon } from '@/components/icons';
+import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import type { HomeData } from '@/hooks/use-role-home-data';
+import { useTheme } from '@/hooks/use-theme';
+
+/** The community home is fully rounded; the reviewer and admin homes use the staff radius. */
+export type HomeVariant = 'community' | 'staff';
+
+function radiusFor(variant: HomeVariant) {
+  return variant === 'community'
+    ? { card: Radii.homeCommunity, control: Radii.round }
+    : { card: Radii.homeStaff, control: Radii.homeStaff };
+}
+
+export interface HomeNavItem {
+  label: string;
+  icon: ReactNode;
+  selected?: boolean;
+}
+
+export function HomeShell({
+  variant,
+  name,
+  nav,
+  children,
+}: {
+  variant: HomeVariant;
+  name: string;
+  nav: HomeNavItem[];
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const radius = radiusFor(variant);
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.column}>
+          <View style={[styles.header, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
+            {variant === 'community' && (
+              // Figma "Mode-aware Mist gradient": mist fading to white.
+              <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+                <Defs>
+                  <LinearGradient id="homeHeaderGradient" x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor={theme.mist} />
+                    <Stop offset="1" stopColor={theme.white} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height="100%" rx={radius.card} fill="url(#homeHeaderGradient)" />
+              </Svg>
+            )}
+            <View style={styles.brand}>
+              <View style={[styles.leafMark, { backgroundColor: theme.white, borderRadius: radius.control }]}>
+                <HomePlantIcon />
+              </View>
+              <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
+                Green Leaf
+              </Text>
+            </View>
+            <View style={styles.identity}>
+              <View style={styles.grow}>
+                <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Welcome back,</Text>
+                <Text style={[Typography.homeTitle, { color: theme.forest }]}>{name}</Text>
+              </View>
+              {/* TODO(design): notifications aren't designed or built. */}
+              <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
+                <BellIcon />
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.content}>{children}</View>
+        </View>
+      </ScrollView>
+      <HomeNav variant={variant} items={nav} />
+    </SafeAreaView>
+  );
+}
+
+function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[] }) {
+  const theme = useTheme();
+  const radius = radiusFor(variant);
+
+  return (
+    <View style={styles.navArea}>
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel="Main navigation"
+        style={[
+          styles.nav,
+          {
+            backgroundColor: theme.white,
+            borderRadius: radius.control,
+            shadowColor: theme.navShadow,
+          },
+          variant === 'staff' && { borderTopWidth: Sizes.hairline, borderColor: theme.borderSubtle },
+        ]}
+      >
+        {items.map((item) => (
+          // Only Home exists so far; the other destinations aren't built.
+          <Pressable
+            key={item.label}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: !!item.selected, disabled: !item.selected }}
+            disabled={!item.selected}
+            style={[styles.navItem, { borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
+          >
+            <View style={styles.iconBox}>{item.icon}</View>
+            <Text
+              style={[
+                Typography.homeCaption,
+                item.selected && variant === 'staff' && styles.bold,
+                { color: item.selected ? theme.white : theme.gray2 },
+              ]}
+            >
+              {item.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function HomeCard({ variant, style, children }: { variant: HomeVariant; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: theme.white, borderColor: theme.borderSubtle, borderRadius: radiusFor(variant).card }, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function HomeSectionTitle({ children }: { children: string }) {
+  const theme = useTheme();
+  return (
+    <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
+      {children}
+    </Text>
+  );
+}
+
+/** A list row with a leaf icon and a chevron. Without `onPress` it isn't interactive yet. */
+export function HomeListRow({
+  variant,
+  title,
+  subtitle,
+  onPress,
+  tall = false,
+}: {
+  variant: HomeVariant;
+  title: string;
+  subtitle: string;
+  onPress?: () => void;
+  tall?: boolean;
+}) {
+  const theme = useTheme();
+  const radius = radiusFor(variant);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}`}
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={[
+        styles.row,
+        tall ? styles.queueRow : styles.listRow,
+        { backgroundColor: theme.white, borderColor: theme.borderSubtle, borderRadius: radius.card },
+      ]}
+    >
+      <View style={[styles.leadingIcon, { backgroundColor: theme.mist, borderRadius: radius.control }]}>
+        <HomeRowLeafIcon />
+      </View>
+      <View style={[styles.grow, styles.rowText]}>
+        <Text style={[Typography.homeBody, { color: theme.forest }]}>{title}</Text>
+        <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{subtitle}</Text>
+      </View>
+      <View style={styles.chevron}>
+        <ChevronLeftIcon />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Primary (green) or secondary (lime) action. Disabled actions use the ui-spec §3.1 disabled look. */
+export function HomeActionButton({
+  variant,
+  label,
+  tone = 'primary',
+  onPress,
+  style,
+}: {
+  variant: HomeVariant;
+  label: string;
+  tone?: 'primary' | 'secondary';
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = useTheme();
+  const disabled = !onPress;
+  const background = disabled ? theme.gray5 : tone === 'primary' ? theme.primary : theme.accent;
+  const color = disabled ? theme.gray3 : tone === 'primary' ? theme.white : theme.forest;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.action, { backgroundColor: background, borderRadius: radiusFor(variant).control }, style]}
+    >
+      <Text style={[Typography.homeButton, styles.centered, { color }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A green text link; without `onPress` it isn't interactive yet. */
+export function HomeTextLink({ label, onPress }: { label: string; onPress?: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={styles.link}
+    >
+      <Text style={[Typography.homeSmall, { color: theme.primary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** One line of muted text, for empty and not-connected sections (ui-spec §8). */
+export function HomeMutedText({ children }: { children: string }) {
+  const theme = useTheme();
+  return <Text style={[Typography.homeSmall, { color: theme.gray3 }]}>{children}</Text>;
+}
+
+/**
+ * Renders a home's loading, error, and not-connected states, or its content.
+ * A sample-data label sits above sample content so it can't pass for records.
+ */
+export function HomeDataState<T>({
+  variant,
+  state,
+  unavailableMessage,
+  children,
+}: {
+  variant: HomeVariant;
+  state: HomeData<T>;
+  unavailableMessage: string;
+  children: (data: T) => ReactNode;
+}) {
+  const theme = useTheme();
+  switch (state.status) {
+    case 'loading':
+      return (
+        <HomeCard variant={variant}>
+          <HomeMutedText>Loading…</HomeMutedText>
+        </HomeCard>
+      );
+    case 'error':
+      return <ErrorBanner message={state.message} />;
+    case 'unavailable':
+      return (
+        <HomeCard variant={variant}>
+          <HomeMutedText>{unavailableMessage}</HomeMutedText>
+        </HomeCard>
+      );
+    case 'ready':
+      return (
+        <>
+          {state.sample && (
+            <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground, borderRadius: radiusFor(variant).control }]}>
+              <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>
+                Sample data · not connected to Green Leaf records yet
+              </Text>
+            </View>
+          )}
+          {children(state.data)}
+        </>
+      );
+  }
+}
+
+export function HomeSignOut({ signingOut, error, onSignOut }: { signingOut: boolean; error: string | null; onSignOut: () => void }) {
+  return (
+    // TODO(design): the homes have no account section yet; Sign out sits at the end of the page.
+    <View style={styles.signOut}>
+      <HomeTextLink label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : onSignOut} />
+      {error && <ErrorBanner message={error} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  scroll: { flexGrow: 1, alignItems: 'center' },
+  column: { width: '100%', maxWidth: MobileLayout.contentWidth },
+  header: {
+    minHeight: Sizes.homeHeader,
+    paddingHorizontal: HomeLayout.headerPaddingX,
+    paddingVertical: HomeLayout.headerPaddingY,
+    gap: HomeLayout.headerPaddingY,
+    overflow: 'hidden',
+  },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
+  leafMark: { width: Sizes.logo, height: Sizes.logo, alignItems: 'center', justifyContent: 'center' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
+  grow: { flex: 1, minWidth: 0 },
+  iconBox: { width: Sizes.homeIcon, height: Sizes.homeIcon, alignItems: 'center', justifyContent: 'center' },
+  content: {
+    paddingHorizontal: MobileLayout.pagePadding,
+    paddingVertical: HomeLayout.contentPaddingY,
+    gap: HomeLayout.sectionGap,
+  },
+  navArea: { alignItems: 'center', paddingHorizontal: HomeLayout.navInset },
+  nav: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: MobileLayout.contentWidth - HomeLayout.navInset * 2,
+    height: Sizes.homeNav,
+    padding: HomeLayout.navPadding,
+    gap: HomeLayout.textGap,
+    marginBottom: HomeLayout.navInset,
+    shadowOffset: { width: 0, height: HomeLayout.navShadowOffsetY },
+    shadowOpacity: 1,
+    shadowRadius: HomeLayout.navShadowRadius,
+    elevation: HomeLayout.navShadowOffsetY,
+  },
+  navItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: HomeLayout.textGap },
+  bold: { fontWeight: '700' },
+  card: { borderWidth: Sizes.hairline, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.cardPadding, borderWidth: Sizes.hairline },
+  listRow: { minHeight: Sizes.homeRow, paddingHorizontal: HomeLayout.rowPadding, paddingVertical: HomeLayout.itemGap },
+  queueRow: { minHeight: Sizes.homeQueueRow, padding: HomeLayout.rowPadding },
+  leadingIcon: { width: Sizes.roleIconBox, height: Sizes.roleIconBox, alignItems: 'center', justifyContent: 'center' },
+  rowText: { gap: HomeLayout.textGap },
+  chevron: { width: Sizes.homeChevron, height: Sizes.homeChevron, transform: [{ rotate: '180deg' }] },
+  action: { minHeight: Sizes.homeButton, alignItems: 'center', justifyContent: 'center', paddingHorizontal: HomeLayout.rowPadding },
+  centered: { textAlign: 'center' },
+  link: { alignSelf: 'flex-start', minHeight: MobileLayout.minTouchTarget, justifyContent: 'center' },
+  sampleLabel: { alignSelf: 'flex-start', paddingHorizontal: HomeLayout.cardPadding, paddingVertical: HomeLayout.textGap },
+  signOut: { gap: HomeLayout.itemGap },
+});
