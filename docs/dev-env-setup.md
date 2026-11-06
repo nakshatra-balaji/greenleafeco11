@@ -234,7 +234,7 @@ Database tests live in `supabase/tests/database/` and end in `.test.sql`. They'r
 - declares how many checks it runs with `select plan(n);`
 - ends with `select * from finish();`
 
-See `smoke.test.sql` for a minimal example. Tests for who can read and write each table (Row Level Security) go here as the schema is built.
+See `products_access.test.sql` for an example: it acts as different signed-in users to check who can read and write a table (Row Level Security).
 
 
 ## Installing packages

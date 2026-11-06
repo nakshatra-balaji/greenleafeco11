@@ -74,12 +74,11 @@ These run against your local database inside a transaction that is rolled back, 
 | `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
 | `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
-| `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or name, exceed the bio limit, or publish itself. |
+| `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
 | `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
 | `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
 | `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
-| `smoke` | The test setup works. |
 
 ### App tests (`src/__tests__/` and `supabase/functions/invite-user/`)
 
