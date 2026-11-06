@@ -97,6 +97,8 @@ One criterion of a badge type. Evidence fields that make up its rubric point her
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
+**Constraints:** check (name is not blank), check (version is at least 1)
+
 ### evidence_fields
 One evidence field, part of exactly one criterion. Farms answer each field when submitting evidence for that criterion.
 
@@ -112,7 +114,7 @@ One evidence field, part of exactly one criterion. Farms answer each field when 
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (criteria_id, position), check (label is not blank)
+**Constraints:** unique (criteria_id, position), check (label is not blank), check (position is at least 0). A criterion that has fields can't be deleted; retire it by setting `active` to false.
 
 ### evidence_submissions
 One evidence submission from a farm for one criterion. A farm builds a submission over time as a draft, then submits it for review (team decisions, 2026-11-04):

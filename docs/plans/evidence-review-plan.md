@@ -36,7 +36,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | Step | Size | Needs |
 |---|---|---|
 | **1. Database** | | |
-| 1.1 Criteria and evidence fields | M | Start any time |
+| 1.1 Criteria and evidence fields | M | Done (GLE-124) |
 | 1.2 Submissions and answers | L | 1.1 |
 | 1.3 Review decisions | M | 1.2 |
 | 1.4 Submit and review functions | L | 1.2, 1.3 |
@@ -70,8 +70,10 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 
 Each step is a migration with pgTAP tests in `supabase/tests/database/`, done when `npm run test:db` passes locally and in CI. None of these tables exist yet. Run `npm run db:types` after each.
 
-**1.1 Criteria and evidence fields**
+**1.1 Criteria and evidence fields · Done (GLE-124).** `20261106175308_criteria_and_evidence_fields.sql`, with `criteria_access.test.sql` (30 checks).
 - `criteria` and `evidence_fields` as in the data model, with the `evidence_field_type` enum.
+- `badge_type` is created as an empty placeholder enum, so `criteria.badge_type` stays null and its generated type is `unknown` until badge types are defined.
+- Added checks: a nonblank criterion name, a version of at least 1, and a field position of at least 0. A criterion with fields can't be deleted; it's retired by setting `active` to false.
 - Access: signed-in farms, reviewers, and administrators read **active** criteria and their fields. Administrators also read inactive ones. Nobody writes from the app; seed data and later admin work do that.
 - Tests: active criteria visible to each role, inactive hidden from farms, no writes, nothing for anonymous users.
 

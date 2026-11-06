@@ -43,6 +43,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"criteria": {
+                  Row: {
+                    "active": boolean,"badge_type": unknown,"created_at": string,"description": string | null,"id": string,"name": string,"rubric": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"evidence_fields": {
+                  Row: {
+                    "created_at": string,"criteria_id": string,"field_type": Database["public"]['Enums']["evidence_field_type"],"help_text": string | null,"id": string,"label": string,"position": number,"required": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"criteria_id": string,"field_type": Database["public"]['Enums']["evidence_field_type"],"help_text"?: string | null,"id"?: string,"label": string,"position": number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"criteria_id"?: string,"field_type"?: Database["public"]['Enums']["evidence_field_type"],"help_text"?: string | null,"id"?: string,"label"?: string,"position"?: number,"required"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "evidence_fields_criteria_id_fkey"
+      columns: ["criteria_id"]
+isOneToOne: false
+      referencedRelation: "criteria"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"farms": {
                   Row: {
                     "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
@@ -177,7 +211,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -297,7 +331,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const
