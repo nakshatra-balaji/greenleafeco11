@@ -1,6 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+-- Farm-level access (who reads a farm, setup_at being server-only) is in farm_access.test.sql.
+select plan(11);
 insert into auth.users(id, email, raw_user_meta_data) values
 ('00000000-0000-0000-0000-0000000000e1', 'setup-farm@example.com', '{"name":"Farm", "role":"farm", "consent_version":"v1"}'),
 ('00000000-0000-0000-0000-0000000000e2', 'setup-other@example.com', '{"name":"Other", "role":"farm", "consent_version":"v1"}'),
@@ -13,16 +14,12 @@ select throws_ok($$select public.complete_farm_setup('Bio')$$, '22023', null, 'c
 update public.farms set address_street='1420 Meadowbrook Road', address_city='Salinas', address_state='California';
 select throws_ok($$select public.complete_farm_setup('Bio')$$, '22023', null, 'completion needs every address field, including ZIP');
 update public.farms set address_zip='93901';
--- Products moved out of setup (team decision, 2026-11-03): the selections column is gone.
-select hasnt_column('public', 'farms', 'produce_selections', 'farms no longer has produce selections');
-select throws_ok($$update public.farms set setup_at = now()$$, '42501', null, 'completion timestamp is server controlled');
 select throws_ok($$select public.complete_farm_setup(repeat('x',2001))$$, '22023', null, 'bio length enforced on server');
 select lives_ok($$select public.complete_farm_setup('  Our farm bio  ')$$, 'owner completes setup with a location and no products');
 select ok((select setup_at is not null and description = 'Our farm bio' and not listed_status and not approval_status from public.farms), 'completion saves bio without publishing or approving');
 select is((select (public.complete_farm_setup('Changed on retry')).setup_at), (select setup_at from public.farms), 'retry preserves timestamp');
 select is((select description from public.farms), 'Our farm bio', 'retry preserves completed bio');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2"}', true);
-select is((select count(*)::int from public.farms), 0, 'another farm cannot read the address');
 select throws_ok($$select public.complete_farm_setup('Hacked')$$, '22023', null, 'another farm cannot complete someone else setup');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e3"}', true);
 select throws_ok($$select public.complete_farm_setup('Bio')$$, '42501', null, 'community members cannot complete farm setup');

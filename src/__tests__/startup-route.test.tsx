@@ -2,6 +2,9 @@ import { renderHook } from '@testing-library/react-native';
 
 import { useReturnToOpenedRoute } from '@/hooks/use-opened-route';
 
+// Kept apart from opened-route.test.tsx on purpose: the hook reads the address
+// the app was opened with once, when its module loads, so each address needs
+// its own test file.
 const mockReplace = jest.fn();
 
 jest.mock('expo-router', () => ({

@@ -43,9 +43,9 @@ it('updates the community preview without claiming to publish', async () => {
 
 it('opens Farm settings with sign-out, and keeps sign-out off Home', async () => {
   await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
+  // The settings form itself is tested in farm-settings.test.tsx.
   await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
-  expect(screen.getByLabelText('Farm name')).toHaveDisplayValue('Maple Farm');
-  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  expect(screen.getByRole('header', { name: 'Farm settings' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
