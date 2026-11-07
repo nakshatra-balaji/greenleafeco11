@@ -1,25 +1,70 @@
-import { useState } from 'react';
-import { Text } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Button } from '@/components/button';
-import { Card, ui } from '@/components/farm-dashboard-ui';
-import { evidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels } from '@/constants/evidence-preview';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-// TODO(design): draft, approved, and rejected dashboard rows.
-export function FarmEvidence() {
-  const router = useRouter();
-  const [preview, setPreview] = useState(false);
+import { Button } from '@/components/button';
+import { ErrorBanner } from '@/components/error-banner';
+import { Card, ui } from '@/components/farm-dashboard-ui';
+import { PracticeIcon } from '@/components/practice-icon';
+import { useTheme } from '@/hooks/use-theme';
+
+export type EvidenceStatus = 'draft' | 'submitted' | 'needs_clarification' | 'approved' | 'rejected';
+export type EvidenceSummary = { id: string; criterionName: string; status: EvidenceStatus };
+export type EvidenceSectionState =
+  | { status: 'unavailable' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; submissions: EvidenceSummary[] };
+
+const labels: Record<EvidenceStatus, string> = {
+  draft: 'Draft', submitted: 'Awaiting review', needs_clarification: 'Needs more info',
+  approved: 'Approved', rejected: 'Rejected',
+};
+
+/** GLE-137 presentation boundary. Services and navigation supply state/callbacks. */
+export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOpenSubmission, onRetry }: {
+  state?: EvidenceSectionState;
+  onSubmit?: () => void;
+  onOpenSubmission?: (id: string) => void;
+  onRetry?: () => void;
+}) {
+  const theme = useTheme();
   return <>
     <Text accessibilityRole="header" style={ui.heading}>Evidence status</Text>
-    <Button label="＋ Submit evidence" onPress={() => router.push('/submit-evidence')} />
-    <Text style={ui.muted}>Evidence records are not connected yet.</Text>
-    <Button label={preview ? 'Close sample submissions' : 'Preview sample submissions'} onPress={() => setPreview(!preview)} />
-    {preview ? <>
-      <Text style={ui.muted}>Sample submissions • Not your farm’s records.</Text>
-      {evidencePreviewStatuses.map(status => <Card key={status}>
-        <Text style={ui.body}>{evidenceCriterionPreview.name} — {evidenceStatusLabels[status]}</Text>
-        <Button label={`Preview ${evidenceStatusLabels[status].toLowerCase()}`} onPress={() => router.push({ pathname: '/submit-evidence', params: { preview: status } })} />
-      </Card>)}
-    </> : <Card><Text style={ui.body}>No evidence status to display</Text><Text style={ui.muted}>Submission history will appear here when evidence services are available.</Text></Card>}
+    <Button label="＋ Submit evidence" disabled={!onSubmit} onPress={onSubmit} />
+    {/* TODO(design): loading, empty, draft and final outcome rows use §8 fallbacks. */}
+    {state.status === 'unavailable' && <Card>
+      <Text style={ui.body}>No evidence status to display</Text>
+      <Text style={ui.muted}>Submission history will appear here when evidence services are available.</Text>
+    </Card>}
+    {state.status === 'loading' && <Card><Text accessibilityLiveRegion="polite" style={ui.body}>Loading…</Text></Card>}
+    {state.status === 'error' && <View style={styles.stack}>
+      <ErrorBanner message={state.message} />
+      {onRetry && <Button label="Try again" onPress={onRetry} />}
+    </View>}
+    {state.status === 'ready' && (state.submissions.length === 0
+      ? <Text style={ui.muted}>No evidence submissions yet.</Text>
+      : <View style={styles.stack}>{state.submissions.map(submission => {
+        const clarification = submission.status === 'needs_clarification';
+        const color = clarification ? theme.gray1 : theme.gray2;
+        const rowStyle = [ui.card, clarification && { backgroundColor: theme.warning, borderColor: theme.warning }];
+        const label = `${submission.criterionName} — ${labels[submission.status]}`;
+        const content = <View style={styles.row}>
+          {submission.status === 'submitted' && <PracticeIcon name="clock" color={color} />}
+          {clarification && <PracticeIcon name="warning" color={color} />}
+          <Text style={[ui.body, ui.grow, { color }]}>{label}</Text>
+          {onOpenSubmission && <Text accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[styles.chevron, { color }]}>›</Text>}
+        </View>;
+        return onOpenSubmission
+          ? <Pressable key={submission.id} accessibilityRole="button" accessibilityLabel={label}
+              accessibilityHint="Open evidence submission"
+              onPress={() => onOpenSubmission(submission.id)} style={({ pressed }) => [...rowStyle, pressed && styles.pressed]}>{content}</Pressable>
+          : <View key={submission.id} style={rowStyle}>{content}</View>;
+      })}</View>)}
   </>;
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 12 },
+  pressed: { opacity: 0.75 },
+  chevron: { fontSize: 28 },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
+});

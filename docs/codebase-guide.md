@@ -115,14 +115,24 @@ and [the evidence plan](plans/evidence-review-plan.md) connects this preview.
 No new external service or dependency is introduced.
 
 GLE-138 extends the evidence preview with a criterion-selection step and all five
-submission states. The dashboard's **Preview sample submissions** action reveals
-explicit examples that open `/submit-evidence?preview={status}`. The form uses
+submission states. Direct preview routes use `/submit-evidence?preview={status}`.
+The temporary dashboard sample controls have been removed. The form uses
 `src/constants/evidence-preview.ts` for sample criterion/field definitions and
 status labels. It supports local text/date/caption edits, date validation, up to
 five sample files per photo/PDF field, and confirmation before removing a sample.
 Clarification is editable; submitted, approved, and rejected examples are read-only.
 A rejected example can reset to a new draft preview. Real file viewing, selection,
 upload, and submit/resubmit remain disabled. No draft is saved when leaving.
+
+The Home tab's evidence section (`farm-evidence.tsx`, GLE-137) accepts loading,
+unavailable, error/retry, empty, and populated presentation states. Awaiting review
+has a clock icon; needs more info uses the specified amber fill with dark text and
+a warning icon. With an open callback, each entire row is a button with its
+criterion/status label and press feedback; without it, rows remain static.
+Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
+The dashboard passes the unavailable data state; Submit evidence opens the
+GLE-138 criterion-selection preview. Live submission rows await service integration.
+
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
 edits, and removes the farm's products through `product-service`.

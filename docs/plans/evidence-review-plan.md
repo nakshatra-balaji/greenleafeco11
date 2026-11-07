@@ -5,8 +5,8 @@
 ## GLE-138 implementation scope
 
 GLE-138 is **frontend only** (project-owner decision, 2026-11-07).
-Steps 4.1–4.4 have screen previews: the dashboard can explicitly show sample
-submission statuses; Submit evidence opens a sample criterion choice; the form
+Steps 4.1–4.4 have presentation components and screen previews. The temporary
+dashboard sample controls were removed after review; Submit evidence opens a sample criterion choice; the form
 covers all four evidence field types, captions, date validation, sample file
 counts/removal, clarification, and read-only submitted/approved/rejected states.
 A rejected example can start a fresh form preview. Undesigned layouts retain
@@ -216,6 +216,17 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or copy. Mark anything undesigned `TODO(design)` and use the §8 fallbacks. The Figma frames are in the prototype's `[REVIEWER] evidence review` and `farm dashboard` sections.
 
 **4.1 Dashboard evidence section.** The dashboard's Evidence status section already has `＋ Submit evidence` and an empty-state card (PR #16). Replace the empty state with a row per submission (ui-spec §3.4): `{criterion} — awaiting review` (clock icon), `— needs more info` (amber), drafts, and approved and rejected rows (not designed). Tapping a row opens it. `＋ Submit evidence` opens 4.2's criterion list instead of the preview.
+- GLE-137 progress: `FarmEvidence` now renders all five submission states and loading,
+  empty, unavailable, and retryable error states, with callbacks for opening a
+  submission and choosing a criterion. The dashboard uses its unavailable state
+  until 3.2 is connected. Submit evidence opens GLE-138’s labeled criterion
+  preview; live submission data and detail navigation remain unimplemented.
+  Frontend status treatments are complete: awaiting review has a clock icon,
+  clarification uses the specified amber with dark text and a warning icon,
+  and the entire row opens through its callback, with press feedback and an
+  accessible label. Draft, approved, and rejected rows use the documented plain
+  fallback pending final designs (`TODO(design)`). Backend integration remains
+  outside this frontend scope.
 
 **4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Not designed (`TODO(design)`).
 - The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Until badge types link criteria to practices, they open the full list rather than one practice's criteria (see Open items).

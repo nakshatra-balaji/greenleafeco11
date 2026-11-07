@@ -39,7 +39,7 @@ export function FarmDashboard() {
           {['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'].map(label => <View key={label} style={ui.category}><View style={ui.categoryIcon}><SproutIcon /></View><Text style={[ui.muted, ui.categoryLabel]}>{label}</Text></View>)}
         </ScrollView>
         <Text style={ui.muted}>Practice categories · Badge progress is not available yet.</Text>
-        <FarmEvidence />
+        <FarmEvidence onSubmit={() => router.push('/submit-evidence')} />
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
         <Button label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
         <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Preview an opportunity before publishing becomes available.</Text></Card>

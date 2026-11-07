@@ -84,13 +84,3 @@ it('falls back to Home when a form is opened without navigation history', async 
   await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
 });
-
-it('opens labeled sample evidence states without presenting them as farm records', async () => {
-  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
-  expect(screen.queryByText('Sample submissions • Not your farm’s records.')).toBeNull();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Preview sample submissions' }));
-  expect(screen.getByText('Sample submissions • Not your farm’s records.')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Preview needs more info' }));
-  expect(await screen.findByText('Clarification requested')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Resubmit for review' })).toBeDisabled();
-});
