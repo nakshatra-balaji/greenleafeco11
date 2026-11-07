@@ -77,6 +77,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"evidence_submission_fields": {
+                  Row: {
+                    "created_at": string,"date_value": string | null,"description": string | null,"evidence_field_id": string,"evidence_submission_id": string,"path": string | null,"text_value": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date_value"?: string | null,"description"?: string | null,"evidence_field_id": string,"evidence_submission_id": string,"path"?: string | null,"text_value"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"date_value"?: string | null,"description"?: string | null,"evidence_field_id"?: string,"evidence_submission_id"?: string,"path"?: string | null,"text_value"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "evidence_submission_fields_evidence_field_id_fkey"
+      columns: ["evidence_field_id"]
+isOneToOne: false
+      referencedRelation: "evidence_fields"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "evidence_submission_fields_evidence_submission_id_fkey"
+      columns: ["evidence_submission_id"]
+isOneToOne: false
+      referencedRelation: "evidence_submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"evidence_submissions": {
+                  Row: {
+                    "created_at": string,"criteria_id": string,"criteria_version": number | null,"farm_id": string,"id": string,"status": Database["public"]['Enums']["evidence_submission_status"],"submitted_at": string | null,"summary": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"criteria_id": string,"criteria_version"?: number | null,"farm_id": string,"id"?: string,"status"?: Database["public"]['Enums']["evidence_submission_status"],"submitted_at"?: string | null,"summary"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"criteria_id"?: string,"criteria_version"?: number | null,"farm_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["evidence_submission_status"],"submitted_at"?: string | null,"summary"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "evidence_submissions_criteria_id_fkey"
+      columns: ["criteria_id"]
+isOneToOne: false
+      referencedRelation: "criteria"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "evidence_submissions_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"farms": {
                   Row: {
                     "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
@@ -211,7 +263,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -331,7 +383,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const

@@ -37,7 +37,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 |---|---|---|
 | **1. Database** | | |
 | 1.1 Criteria and evidence fields | M | Done (GLE-124) |
-| 1.2 Submissions and answers | L | 1.1 |
+| 1.2 Submissions and answers | L | Done (GLE-125) |
 | 1.3 Review decisions | M | 1.2 |
 | 1.4 Submit and review functions | L | 1.2, 1.3 |
 | 1.5 Farm details for reviewers | S | 1.2 |
@@ -77,7 +77,10 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
 - Access: signed-in farms, reviewers, and administrators read **active** criteria and their fields. Administrators also read inactive ones. Nobody writes from the app; seed data and later admin work do that.
 - Tests: active criteria visible to each role, inactive hidden from farms, no writes, nothing for anonymous users.
 
-**1.2 Submissions and answers**
+**1.2 Submissions and answers · Done (GLE-125).** `20261107010820_evidence_submissions.sql`, with `evidence_submissions.test.sql` (51 checks).
+- A trigger, `check_evidence_answer()`, enforces the answer rules for every writer, not only the app: the submission must be open (`55000` otherwise), and the field must belong to its criterion with the matching value column (`23514` otherwise).
+- A check keeps the status and submission columns consistent: a draft has no `submitted_at` or `criteria_version`, and every other status has both.
+- Nothing is deleted from the app: a farm clears an answer by setting it to null, can't delete a draft, and removes files through the server (2.4).
 - `evidence_submissions` and `evidence_submission_fields` with the new status list, `criteria_version`, `text_value`, `date_value`, and cascades from `farms`.
 - The one-open-submission-per-criterion rule, as a partial unique index.
 - Access:
@@ -144,6 +147,7 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 **3.1 Criteria service.** `listActiveCriteria()` with each criterion's description, rubric, and fields in order.
 
 **3.2 Evidence service.**
+- `errors.ts` doesn't map `55000` (a closed submission) yet; map it to `INVALID_STATE_TRANSITION`.
 - `startSubmission(criterionId)`, `getSubmission(id)`, `listMySubmissions()` with each one's status and latest finished decision.
 - `saveAnswer()` for text, date, and caption; `saveSummary()`; `submit(id)`.
 

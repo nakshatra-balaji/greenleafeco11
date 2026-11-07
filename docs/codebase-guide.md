@@ -75,6 +75,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
 | `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
 | `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
+| `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
 | `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
 | `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |

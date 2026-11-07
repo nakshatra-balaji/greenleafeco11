@@ -136,7 +136,7 @@ One evidence submission from a farm for one criterion. A farm builds a submissio
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** at most one open submission (`draft`, `submitted`, or `needs_clarification`) per farm and criterion: a unique index on (farm_id, criteria_id) where the status is open.
+**Constraints:** at most one open submission (`draft`, `submitted`, or `needs_clarification`) per farm and criterion: a unique index on (farm_id, criteria_id) where the status is open. Check: a `draft` has no `submitted_at`, every other status has one, and `criteria_version` (at least 1) is set exactly when `submitted_at` is.
 
 ### evidence_submission_fields
 Junction between an evidence submission and an evidence field: the farm's answer to that field in that submission. One row per submission and field pair. Which value columns are used depends on the field's type.
@@ -152,7 +152,7 @@ Junction between an evidence submission and an evidence field: the farm's answer
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** primary key (evidence_submission_id, evidence_field_id). Answers can be changed only while the submission is `draft` or `needs_clarification`, and only for fields of the submission's own criterion.
+**Constraints:** primary key (evidence_submission_id, evidence_field_id). Answers can be changed only while the submission is `draft` or `needs_clarification`, only for fields of the submission's own criterion, and only in the value column matching the field's type (`path` for `image` and `file`, `text_value` for `text`, `date_value` for `date`; `description` for any). A trigger enforces these for every writer, including server functions. An answer to an `image` or `file` field may exist without a `path`, for example a caption saved before the first upload.
 
 ### review_decisions
 One review decision on one evidence submission: one per review round, so a submission that goes through clarification has several, and together they're its review history (team decision, 2026-11-04). Only users with the reviewer role make review decisions.
