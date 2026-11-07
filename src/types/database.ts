@@ -291,6 +291,61 @@ isOneToOne: false
         to: "invitations"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"record_review_decision":
+{ Args: { "p_decision": Database["public"]['Enums']["review_decision_outcome"],"p_reason"?: string,"p_submission_id": string }; Returns: {
+              "created_at": string,
+"decision": Database["public"]['Enums']["review_decision_outcome"],
+"evidence_submission_id": string,
+"id": string,
+"reason": string | null,
+"reviewer_id": string,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "review_decisions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"release_review":
+{ Args: { "p_submission_id": string }; Returns: undefined
+                           },
+"start_review":
+{ Args: { "p_submission_id": string }; Returns: {
+              "created_at": string,
+"decision": Database["public"]['Enums']["review_decision_outcome"],
+"evidence_submission_id": string,
+"id": string,
+"reason": string | null,
+"reviewer_id": string,
+"submitted_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "review_decisions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"submit_evidence":
+{ Args: { "p_submission_id": string }; Returns: {
+              "created_at": string,
+"criteria_id": string,
+"criteria_version": number | null,
+"farm_id": string,
+"id": string,
+"status": Database["public"]['Enums']["evidence_submission_status"],
+"submitted_at": string | null,
+"summary": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "evidence_submissions"
+        isOneToOne: true
+        isSetofReturn: false
       } }
           }
           Enums: {

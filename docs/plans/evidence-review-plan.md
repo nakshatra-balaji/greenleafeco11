@@ -39,7 +39,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 1.1 Criteria and evidence fields | M | Done (GLE-124) |
 | 1.2 Submissions and answers | L | Done (GLE-125) |
 | 1.3 Review decisions | M | Done (GLE-126) |
-| 1.4 Submit and review functions | L | 1.2, 1.3 |
+| 1.4 Submit and review functions | L | Done (GLE-127) |
 | 1.5 Farm details for reviewers | S | 1.2 |
 | 1.6 Seed data | S | 1.1–1.4 |
 | **2. Storage and uploads** | | |
@@ -102,11 +102,24 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
   - No direct writes; only the functions in 1.4.
 - Tests: farms see only finished decisions on their own submissions and never the reviewer, no direct writes, decisions deleted with their submission.
 
-**1.4 Submit and review functions**
+**1.4 Submit and review functions · Done (GLE-127).** `20261107173534_submit_and_review_functions.sql`, with `submit_and_review.test.sql` (51 checks).
+- A required photo or PDF field counts as answered when its answer's folder holds at least one file in the `evidence` bucket, counted from `storage.objects`, so removing the last file makes it unanswered again. 2.1 must name the bucket `evidence` and leave versioning off, or old copies would count.
+- Every function locks the submission row first. `check_evidence_answer()` now locks it too, so an answer saved during a submit waits and is then refused (`55000`), and a submit during an answer save waits and sees the saved answer.
+- Errors:
+  - `23514` for missing answers, with the missing field IDs, in form order, in the error's detail;
+  - `22023` for a missing or blank reason, or `in_progress` as the outcome;
+  - `23505` for a review another reviewer holds;
+  - `55000` for the wrong state;
+  - `42501` for the wrong role, or another farm's submission or another reviewer's review.
+- Retries: submitting a submitted submission returns it unchanged; starting a review the caller holds returns it; releasing with nothing in progress does nothing; repeating a finished decision with the same outcome and reason returns it.
+- Simultaneous requests can't be tested in pgTAP's single session, so they were checked with two database sessions on 2026-11-07, using temporary data that was deleted afterwards:
+  - two reviewers starting at once, ten rounds: one review and one `CONFLICT` every time;
+  - an answer save during a submit waited for it and was refused;
+  - a submit during an answer save waited for it and saw the cleared answer.
 - `submit_evidence(p_submission_id)` (api.md §6.2): the farm owns it; it's `draft` or `needs_clarification`; the criterion is active; every required field is answered (at least one file, or a value); it records `criteria_version`, sets `submitted_at` and `submitted`.
 - `start_review`, `release_review`, and `record_review_decision` (api.md §6.3): reviewers only (administrators can also release), the lock, a reason required for rejection and clarification, and the submission's new status set in the same transaction.
 - Concurrency and retries: two reviewers starting at once get one review and one `CONFLICT`; repeating a start or a finished decision returns the existing one rather than creating another.
-- Tests: each rule and each role's denial, plus the concurrency and retry cases (as in `first_admin.test.sql`'s race test).
+- Tests: each rule and each role's denial, plus the concurrency and retry cases (simultaneous requests checked with two sessions, as `first_admin.test.sql` notes).
 
 **1.5 Farm details for reviewers.** A view or function giving reviewers and administrators the submitting farm's name, city, and state for submissions they can see, and nothing else from `farms`. Tests: no contact details or street address, nothing for drafts or for other roles.
 
@@ -131,12 +144,13 @@ Edge Function logic is tested with Jest like `invite-user`; buckets and storage 
 - Checks the file's actual contents, not its name or declared type: JPEG within 1000×1000, or PDF within 10 MB, matching the field's type.
 - Re-checks the 5-file cap and the submission's state.
 - Moves the file to `{farm_id}/{submission_id}/{field_id}/{upload_id}.{ext}`, sets the answer's `path`, and deletes the staging file.
+- The move happens outside the database transaction, so the farm could submit between the move and setting `path`. Check the submission's state again after the move, and delete the file if it's no longer editable.
 - A rejected file is deleted from staging and returns `FILE_REJECTED`.
 - Tests: valid and invalid files of each kind, a renamed file with the wrong contents, oversize files, the cap, a locked submission, another farm's submission.
 
 **2.4 Viewing and removing files**
 - Viewing (api.md §7.3): signed links that expire after a few minutes, for the farm's own files and for reviewers and administrators on non-draft submissions.
-- Removing: a farm removes one of its own files while the submission is editable.
+- Removing: a farm removes one of its own files while the submission is editable. Lock the submission as `check_evidence_answer()` does (1.4), so a removal can't slip in after a submit's checks.
 - Tests: each role's access, expired-link behavior where testable, removal blocked once submitted.
 
 **2.5 Cleanup**
@@ -152,6 +166,7 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 
 **3.2 Evidence service.**
 - `errors.ts` doesn't map `55000` (a closed submission) yet; map it to `INVALID_STATE_TRANSITION`.
+- `submit(id)`'s missing-answer error lists the field IDs in the error's `details`; map them to `fieldErrors`.
 - `startSubmission(criterionId)`, `getSubmission(id)`, `listMySubmissions()` with each one's status and latest finished decision.
 - `saveAnswer()` for text, date, and caption; `saveSummary()`; `submit(id)`.
 
