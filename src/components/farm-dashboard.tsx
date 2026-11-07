@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FarmBadges } from '@/components/farm-badges';
 import { FarmProducts } from '@/components/farm-products';
+import { FarmEvidence } from '@/components/farm-evidence';
 import { PracticeIcon } from '@/components/practice-icon';
 import { FarmSettings } from '@/components/farm-settings';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -38,9 +39,9 @@ export function FarmDashboard() {
           {['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'].map(label => <View key={label} style={ui.category}><View style={ui.categoryIcon}><SproutIcon /></View><Text style={[ui.muted, ui.categoryLabel]}>{label}</Text></View>)}
         </ScrollView>
         <Text style={ui.muted}>Practice categories · Badge progress is not available yet.</Text>
-        <Text accessibilityRole="header" style={ui.heading}>Evidence status</Text>
-        <Button label="＋ Submit evidence" onPress={() => router.push('/submit-evidence')} />
-        <Card><Text style={ui.body}>No evidence status to display</Text><Text style={ui.muted}>Submission history will appear here when evidence services are available.</Text></Card>
+        {/* TODO(GLE-137): connect evidence service (§3.2), criterion list (§4.2),
+            and saved submission route (§4.3); the current form is preview-only. */}
+        <FarmEvidence />
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
         <Button label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
         <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Preview an opportunity before publishing becomes available.</Text></Card>

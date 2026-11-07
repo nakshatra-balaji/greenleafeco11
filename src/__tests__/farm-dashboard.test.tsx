@@ -23,10 +23,7 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: '＋ Submit evidence' }));
-  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Upload soil sample photo' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(screen.getByRole('button', { name: '＋ Submit evidence' })).toBeDisabled();
   await fireEvent.press(await screen.findByRole('button', { name: '＋ Post a volunteer opportunity' }));
   expect(await screen.findByRole('button', { name: 'Post opportunity' })).toBeDisabled();
 });
