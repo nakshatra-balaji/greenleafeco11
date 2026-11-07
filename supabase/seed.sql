@@ -79,6 +79,95 @@ begin
     (farm_id, 'Herb Bundle', 'herbs', 3),
     (farm_id, 'Maple Syrup', 'other', 12);
 
+  -- Placeholder criteria until the client supplies the real ones. Between them
+  -- they use every field type, with required and optional fields. No badge
+  -- type yet, since badge types aren't defined.
+  insert into public.criteria (id, name, description, rubric) values
+    ('5eedc000-0000-0000-0000-000000000001', 'Cover cropping (placeholder)',
+     'Placeholder until the real criteria arrive. Show that you plant cover crops between cash crops.',
+     'Placeholder rubric. Approve if the photos show a cover crop and the species and planting date are given.'),
+    ('5eedc000-0000-0000-0000-000000000002', 'Soil testing (placeholder)',
+     'Placeholder until the real criteria arrive. Share a recent soil test and what it showed.',
+     'Placeholder rubric. Approve if the test is from the last year and the results are summarized.'),
+    ('5eedc000-0000-0000-0000-000000000003', 'Water care (placeholder)',
+     'Placeholder until the real criteria arrive. Describe how you conserve water.',
+     'Placeholder rubric. Approve if the practice is described with an estimate of the water it saves.'),
+    ('5eedc000-0000-0000-0000-000000000004', 'Habitat for wildlife (placeholder)',
+     'Placeholder until the real criteria arrive. Describe habitat you''ve added for pollinators or wildlife.',
+     'Placeholder rubric. Approve if the habitat is described clearly.');
+  insert into public.evidence_fields (id, criteria_id, label, field_type, required, position, help_text) values
+    ('5eedf000-0000-0000-0000-000000000011', '5eedc000-0000-0000-0000-000000000001', 'Photo of the cover crop', 'image', true, 0, 'Up to 5 photos.'),
+    ('5eedf000-0000-0000-0000-000000000012', '5eedc000-0000-0000-0000-000000000001', 'Planting date', 'date', true, 1, null),
+    ('5eedf000-0000-0000-0000-000000000013', '5eedc000-0000-0000-0000-000000000001', 'Species planted', 'text', true, 2, null),
+    ('5eedf000-0000-0000-0000-000000000014', '5eedc000-0000-0000-0000-000000000001', 'Seed receipt', 'file', false, 3, 'A PDF of the receipt, if you have one.'),
+    ('5eedf000-0000-0000-0000-000000000021', '5eedc000-0000-0000-0000-000000000002', 'Lab report', 'file', false, 0, 'A PDF from the lab.'),
+    ('5eedf000-0000-0000-0000-000000000022', '5eedc000-0000-0000-0000-000000000002', 'Test date', 'date', true, 1, null),
+    ('5eedf000-0000-0000-0000-000000000023', '5eedc000-0000-0000-0000-000000000002', 'What the results showed', 'text', true, 2, null),
+    ('5eedf000-0000-0000-0000-000000000031', '5eedc000-0000-0000-0000-000000000003', 'How you conserve water', 'text', true, 0, null),
+    ('5eedf000-0000-0000-0000-000000000032', '5eedc000-0000-0000-0000-000000000003', 'Photo of the system', 'image', false, 1, null),
+    ('5eedf000-0000-0000-0000-000000000033', '5eedc000-0000-0000-0000-000000000003', 'Date started', 'date', false, 2, null),
+    ('5eedf000-0000-0000-0000-000000000041', '5eedc000-0000-0000-0000-000000000004', 'Habitat you''ve added', 'text', true, 0, null),
+    ('5eedf000-0000-0000-0000-000000000042', '5eedc000-0000-0000-0000-000000000004', 'Photo of the habitat', 'image', false, 1, null);
+
+  -- Fern Valley's evidence, one submission in each state, with past dates so
+  -- screens show a history. It's written directly rather than through the
+  -- submit and review functions, which would date everything now, but records
+  -- what they would. No files are seeded: the draft's required photo is left
+  -- for testing uploads by hand, and the other criteria's photo and PDF
+  -- fields are optional. Answers are added while each submission is still a
+  -- draft, as the answer rules require.
+  insert into public.evidence_submissions (id, farm_id, criteria_id, summary, created_at) values
+    -- A draft, started yesterday.
+    ('5eed5000-0000-0000-0000-000000000001', farm_id, '5eedc000-0000-0000-0000-000000000001',
+     null, now() - interval '1 day'),
+    -- Rejected: the first soil-testing submission.
+    ('5eed5000-0000-0000-0000-000000000002', farm_id, '5eedc000-0000-0000-0000-000000000002',
+     'A soil test from September.', now() - interval '21 days'),
+    -- Needs clarification.
+    ('5eed5000-0000-0000-0000-000000000004', farm_id, '5eedc000-0000-0000-0000-000000000003',
+     'Drip irrigation on every vegetable bed.', now() - interval '7 days'),
+    -- Approved.
+    ('5eed5000-0000-0000-0000-000000000005', farm_id, '5eedc000-0000-0000-0000-000000000004',
+     'A native hedgerow along the north field.', now() - interval '11 days');
+  insert into public.evidence_submission_fields (evidence_submission_id, evidence_field_id, text_value, date_value) values
+    ('5eed5000-0000-0000-0000-000000000001', '5eedf000-0000-0000-0000-000000000012', null, '2026-10-15'),
+    ('5eed5000-0000-0000-0000-000000000001', '5eedf000-0000-0000-0000-000000000013', 'Crimson clover and cereal rye', null),
+    ('5eed5000-0000-0000-0000-000000000002', '5eedf000-0000-0000-0000-000000000022', null, '2026-09-12'),
+    ('5eed5000-0000-0000-0000-000000000002', '5eedf000-0000-0000-0000-000000000023', 'The soil looks healthy.', null),
+    ('5eed5000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000031', 'Drip lines on all vegetable beds instead of sprinklers.', null),
+    ('5eed5000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000033', null, '2025-04-01'),
+    ('5eed5000-0000-0000-0000-000000000005', '5eedf000-0000-0000-0000-000000000041', 'A hedgerow of native shrubs along the north field.', null);
+  update public.evidence_submissions s
+  set status = v.status::public.evidence_submission_status, submitted_at = v.submitted_at, criteria_version = 1
+  from (values
+    ('5eed5000-0000-0000-0000-000000000002'::uuid, 'rejected', now() - interval '20 days'),
+    ('5eed5000-0000-0000-0000-000000000004'::uuid, 'needs_clarification', now() - interval '6 days'),
+    ('5eed5000-0000-0000-0000-000000000005'::uuid, 'approved', now() - interval '10 days')
+  ) as v (id, status, submitted_at)
+  where s.id = v.id;
+  -- Submitted and waiting for review: a new soil-testing submission, started
+  -- after the first was rejected (one open submission per criterion).
+  insert into public.evidence_submissions (id, farm_id, criteria_id, summary, created_at) values
+    ('5eed5000-0000-0000-0000-000000000003', farm_id, '5eedc000-0000-0000-0000-000000000002',
+     'An October soil test showing healthy organic matter.', now() - interval '3 days');
+  insert into public.evidence_submission_fields (evidence_submission_id, evidence_field_id, text_value, date_value) values
+    ('5eed5000-0000-0000-0000-000000000003', '5eedf000-0000-0000-0000-000000000022', null, '2026-10-28'),
+    ('5eed5000-0000-0000-0000-000000000003', '5eedf000-0000-0000-0000-000000000023', 'Organic matter 4.2%, pH 6.5, nitrogen adequate.', null);
+  update public.evidence_submissions
+  set status = 'submitted', submitted_at = now() - interval '2 days', criteria_version = 1
+  where id = '5eed5000-0000-0000-0000-000000000003';
+  -- Riley's decisions on them. The approval is within the last week, so it
+  -- counts as reviewed this week on the reviewer home.
+  insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, created_at, submitted_at, updated_at) values
+    ('5eed5000-0000-0000-0000-000000000002', '5eed0000-0000-0000-0000-000000000002', 'rejected',
+     'This doesn''t say what the lab measured. Please start a new submission with the test results.',
+     now() - interval '19 days', now() - interval '18 days', now() - interval '18 days'),
+    ('5eed5000-0000-0000-0000-000000000004', '5eed0000-0000-0000-0000-000000000002', 'requires_clarification',
+     'How much water does this save compared with before? An estimate is fine.',
+     now() - interval '5 days', now() - interval '4 days', now() - interval '4 days'),
+    ('5eed5000-0000-0000-0000-000000000005', '5eed0000-0000-0000-0000-000000000002', 'approved',
+     null, now() - interval '3 days', now() - interval '3 days', now() - interval '3 days');
+
   -- Farm partway through setup: it has a farm but no address yet, so it
   -- resumes at the Location step
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000006', 'setupfarm@greenleaf.test',

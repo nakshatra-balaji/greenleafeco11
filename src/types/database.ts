@@ -329,6 +329,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"submission_farm_details":
+{ Args: { "p_submission_ids": (string)[] }; Returns: {
+              "address_city": string,"address_state": string,"evidence_submission_id": string,"farm_name": string
+            }[]
+                           },
 "submit_evidence":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,

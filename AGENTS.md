@@ -21,11 +21,11 @@ The repository contains the Expo application foundation (`src/`), local Supabase
 configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,
 linting, app tests, and database tests. The database has migrations for profiles,
 consents, farms, invitations, products, criteria with their evidence fields,
-evidence submissions with their answers, and review decisions with the submit and
-review functions, with pgTAP tests, and the sign-up and sign-in services and
-routing are under `src/services` and `src/hooks`. Other parts of the schema, such
-as the audit log, are not yet implemented. Inspect the actual repository before
-assuming that planned components or commands exist.
+evidence submissions with their answers, review decisions with the submit and
+review functions, and farm details for reviewers, with pgTAP tests, and the
+sign-up and sign-in services and routing are under `src/services` and `src/hooks`.
+Other parts of the schema, such as the audit log, are not yet implemented. Inspect
+the actual repository before assuming that planned components or commands exist.
 
 ## Respect development boundaries
 

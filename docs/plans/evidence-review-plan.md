@@ -40,8 +40,8 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 1.2 Submissions and answers | L | Done (GLE-125) |
 | 1.3 Review decisions | M | Done (GLE-126) |
 | 1.4 Submit and review functions | L | Done (GLE-127) |
-| 1.5 Farm details for reviewers | S | 1.2 |
-| 1.6 Seed data | S | 1.1–1.4 |
+| 1.5 Farm details for reviewers | S | Done (GLE-128) |
+| 1.6 Seed data | S | Done (GLE-128) |
 | **2. Storage and uploads** | | |
 | 2.1 Buckets and storage access rules | M | 1.2 |
 | 2.2 Prepare upload (Edge Function) | M | 2.1 |
@@ -121,9 +121,14 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
 - Concurrency and retries: two reviewers starting at once get one review and one `CONFLICT`; repeating a start or a finished decision returns the existing one rather than creating another.
 - Tests: each rule and each role's denial, plus the concurrency and retry cases (simultaneous requests checked with two sessions, as `first_admin.test.sql` notes).
 
-**1.5 Farm details for reviewers.** A view or function giving reviewers and administrators the submitting farm's name, city, and state for submissions they can see, and nothing else from `farms`. Tests: no contact details or street address, nothing for drafts or for other roles.
+**1.5 Farm details for reviewers · Done (GLE-128).** `20261107174712_submission_farm_details.sql`, with `submission_farm_details.test.sql` (9 checks). `submission_farm_details(p_submission_ids)` takes the submissions the caller has already listed, such as a page of the queue (3.4), and returns each one's farm name, city, and state; drafts and other roles get no rows.
 
-**1.6 Seed data**
+A view or function giving reviewers and administrators the submitting farm's name, city, and state for submissions they can see, and nothing else from `farms`. Tests: no contact details or street address, nothing for drafts or for other roles.
+
+**1.6 Seed data · Done (GLE-128).**
+- Four placeholder criteria rather than three, so each open submission has its own criterion (one open per farm and criterion) and the approved one doesn't share a criterion with an open one. The rejected and submitted ones are both soil testing: the farm started a new submission after the rejection.
+- Written directly with past dates, recording what the functions would. The draft's required photo is unanswered, for testing uploads by hand; the other criteria's photo and PDF fields are optional.
+- CI loads the seed before the database tests, so tests count only their own rows; `review_decisions.test.sql` was changed to do so. The seed was checked in a throwaway copy of the local schema: it loads, the seeded accounts can use the functions, and every database test passes with it.
 - Two or three **placeholder criteria**, clearly marked as placeholders until the client supplies real ones, between them covering all four field types, with a mix of required and optional fields.
 - Fern Valley Farm gets submissions in several states (a draft, one submitted, one needing clarification with its decision, one approved, one rejected), so every screen has data. Seeded files aren't needed: answers can use text and dates, and file fields can be left to manual testing.
 - Update [dev-env-setup.md](../dev-env-setup.md#test-accounts).

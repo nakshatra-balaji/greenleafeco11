@@ -88,7 +88,9 @@ set local role authenticated;
 -- Reviewers and administrators read every decision, including who made it,
 -- but can't write.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e7e01", "role": "authenticated"}', true);
-select is((select count(*)::int from public.review_decisions), 3, 'a reviewer reads every decision');
+-- Counting only this file's reviewers, since seed data may have decisions too.
+select is((select count(*)::int from public.review_decisions
+   where reviewer_id in ('00000000-0000-0000-0000-0000000e7e01', '00000000-0000-0000-0000-0000000e7e02')), 3, 'a reviewer reads every decision');
 select is(
   (select reviewer_id from public.review_decisions where id = '00000000-0000-0000-0000-00000e7d0002'),
   '00000000-0000-0000-0000-0000000e7e02'::uuid,
@@ -106,7 +108,8 @@ select throws_ok(
   '42501', null, 'a reviewer cannot release a review directly');
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e7ad1", "role": "authenticated"}', true);
-select is((select count(*)::int from public.review_decisions), 3, 'an administrator reads every decision');
+select is((select count(*)::int from public.review_decisions
+   where reviewer_id in ('00000000-0000-0000-0000-0000000e7e01', '00000000-0000-0000-0000-0000000e7e02')), 3, 'an administrator reads every decision');
 select throws_ok(
   $$delete from public.review_decisions where id = '00000000-0000-0000-0000-00000e7d0002'$$,
   '42501', null, 'an administrator cannot release a review directly');
@@ -199,7 +202,8 @@ select is(
 select lives_ok(
   $$delete from auth.users where id = '00000000-0000-0000-0000-0000000e7fb1'$$,
   'deleting a farm account deletes its submissions'' decisions, finished ones included');
-select is((select count(*)::int from public.review_decisions), 0, 'no decisions remain after both deletions');
+select is((select count(*)::int from public.review_decisions
+   where reviewer_id in ('00000000-0000-0000-0000-0000000e7e01', '00000000-0000-0000-0000-0000000e7e02')), 0, 'no decisions remain after both deletions');
 
 select * from finish();
 rollback;

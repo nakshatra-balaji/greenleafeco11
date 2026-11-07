@@ -174,11 +174,23 @@ npx supabase stop
 | Email | Role | Notes |
 |---|---|---|
 | `admin@greenleaf.test` | Admin | Can send invitations |
-| `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation |
+| `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation; made the seeded review decisions |
 | `member@greenleaf.test` | Community member | |
-| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished and three products |
+| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished, three products, and evidence submissions (below) |
 | `setupfarm@greenleaf.test` | Farm | "Sage Hollow Farm", partway through setup, so it resumes at the Location step |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
+
+**Evidence.** The seed adds four placeholder criteria, each named "(placeholder)" until the client supplies the real ones, and gives Fern Valley Farm one submission in each state:
+
+| Criterion | State | Notes |
+|---|---|---|
+| Cover cropping | Draft | Its required photo isn't uploaded yet, so it can't be submitted until you add one |
+| Soil testing | Rejected | Riley's reason asks for the test results |
+| Soil testing | Submitted | A new submission after the rejection, waiting for review |
+| Water care | Needs clarification | Riley asked how much water it saves; the farm can edit and resubmit |
+| Habitat for wildlife | Approved | Approved 3 days ago |
+
+No files are seeded.
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
