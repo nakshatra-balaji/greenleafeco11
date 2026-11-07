@@ -6,8 +6,9 @@ const decorativeProps = Platform.OS === 'web'
   ? { 'aria-hidden': true as const, focusable: false }
   : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
-export type PracticeIconName = 'soil' | 'cover' | 'leaf' | 'water' | 'flower' | 'community' | 'home' | 'badge' | 'settings' | 'shield' | 'check' | 'clock' | 'scan' | 'lock' | 'reset' | 'warning';
+export type PracticeIconName = 'soil' | 'cover' | 'leaf' | 'water' | 'flower' | 'community' | 'home' | 'badge' | 'settings' | 'shield' | 'check' | 'clock' | 'scan' | 'lock' | 'reset' | 'warning' | 'calendar';
 const paths: Record<PracticeIconName, string> = {
+  calendar: 'M4 5h16v16H4Z M8 2v6 M16 2v6 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 18h1 M12 18h1',
   soil: 'M12 21V10 M12 15C4 16 3 10 3 7c6-1 9 2 9 6 M12 10c0-6 4-8 9-7 0 5-3 8-9 7 M5 21h14',
   cover: 'M5 21 19 3 M8 17c-6-1-5-5-4-6 4 0 6 2 4 6 M12 12c-5-1-5-5-4-6 4 0 6 2 4 6 M16 7c-3-2-2-5 0-6 3 2 3 4 0 6 M10 17c1-5 5-6 7-4-1 4-4 5-7 4 M14 12c1-5 5-6 7-4-1 4-4 5-7 4',
   leaf: 'M3 21c1-8 8-6 14-14 M5 17C-1 5 14 11 20 2c5 15-3 20-15 15',

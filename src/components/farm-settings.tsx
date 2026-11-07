@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { Button } from '@/components/button';
-import { Card, Field, ui } from '@/components/farm-dashboard-ui';
+import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { isZipCode, US_STATES } from '@/constants/us-states';
 import { useAuth } from '@/hooks/use-auth';
 import { isAppError, mapError } from '@/services/errors';

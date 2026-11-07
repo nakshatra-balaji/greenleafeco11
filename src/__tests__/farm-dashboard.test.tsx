@@ -84,3 +84,16 @@ it('falls back to Home when a form is opened without navigation history', async 
   await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
 });
+
+
+it('keeps dashboard examples opt-in and opens the matching evidence state', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  expect(screen.queryByText('Community Garden Workday')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample dashboard' }));
+  expect(screen.getByText('Sample dashboard · not your farm’s records.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Manage Community Garden Workday' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'No-Till Practices — Needs more info' }));
+  expect(await screen.findByText('Clarification requested')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Farmer practice statement')).toHaveProp('editable', true);
+  expect(screen.getByRole('button', { name: 'Resubmit for review' })).toBeDisabled();
+});

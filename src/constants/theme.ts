@@ -18,6 +18,9 @@ const palette = {
   gray4: '#BDBDBD',
   gray5: '#E0E0E0',
   warning: '#E2B93B', // ui-spec §2: clarification and action-needed states
+  warningTint: '#FFF7E7', // Farmer clarification and expired-badge surfaces.
+  warningBorder: '#F4D297',
+  warningText: '#CA7816', // Supplied expired-badge reference
   danger: '#EB5757',
   dangerTint: '#FEF2F2', // TODO(design): error tints are provisional in ui-spec
   inputBackground: '#F9FAFB',
@@ -55,6 +58,9 @@ export const Colors = {
     gray4: palette.gray4,
     gray5: palette.gray5,
     warning: palette.warning,
+    warningTint: palette.warningTint,
+    warningBorder: palette.warningBorder,
+    warningText: palette.warningText,
     danger: palette.danger,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
@@ -87,6 +93,9 @@ export const Colors = {
     gray4: palette.gray4,
     gray5: palette.gray5,
     warning: palette.warning,
+    warningTint: palette.warningTint,
+    warningBorder: palette.warningBorder,
+    warningText: palette.warningText,
     danger: palette.danger,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,

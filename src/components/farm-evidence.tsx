@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
-import { Card, ui } from '@/components/farm-dashboard-ui';
+import { Card, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { PracticeIcon } from '@/components/practice-icon';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -45,7 +44,7 @@ export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOp
       : <View style={styles.stack}>{state.submissions.map(submission => {
         const clarification = submission.status === 'needs_clarification';
         const color = clarification ? theme.gray1 : theme.gray2;
-        const rowStyle = [ui.card, clarification && { backgroundColor: theme.warning, borderColor: theme.warning }];
+        const rowStyle = [ui.card, styles.evidenceRow, clarification && { backgroundColor: theme.warningTint, borderColor: theme.warning }];
         const label = `${submission.criterionName} — ${labels[submission.status]}`;
         const content = <View style={styles.row}>
           {submission.status === 'submitted' && <PracticeIcon name="clock" color={color} />}
@@ -63,7 +62,8 @@ export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOp
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
+  stack: { gap: 10 },
+  evidenceRow: { paddingVertical: 6, paddingHorizontal: 14 },
   pressed: { opacity: 0.75 },
   chevron: { fontSize: 28 },
   row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },

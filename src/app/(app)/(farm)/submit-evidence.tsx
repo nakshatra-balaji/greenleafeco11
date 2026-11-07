@@ -1,8 +1,9 @@
+import { Colors } from '@/constants/theme';
 import { useState } from 'react';
+import { PracticeIcon } from '@/components/practice-icon';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Button } from '@/components/button';
-import { Card, FarmPage, Field, ui } from '@/components/farm-dashboard-ui';
+import { Card, FarmPage, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { evidenceCriterionPreview as criterion, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
 
 export default function SubmitEvidenceScreen() {
@@ -43,7 +44,7 @@ function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | nu
         <Button label="Preview Cover Cropping form" onPress={newDraft} />
       </Card>
     </> : <>
-      <View><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View>
+      <View style={ui.row}><View style={[ui.iconTile, { width: 56, height: 56 }]}><PracticeIcon name="cover" size={32} /></View><View style={ui.grow}><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View></View>
       {status === 'draft' && <Text style={ui.muted}>First submission • Not yet reviewed</Text>}
       {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
       {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of the cover crop practice.</Text></Card>}
@@ -59,7 +60,7 @@ function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | nu
             {fileField ? <>
               {selected.length === 0 && <Text style={ui.muted}>No file selected</Text>}
               {selected.map(name => <View key={name} style={ui.field}>
-                <Text style={ui.body}>{name} • Sample file</Text>
+                <View style={[ui.row, { backgroundColor: Colors.light.primaryTint, borderRadius: 12, padding: 14 }]}><PracticeIcon name="check" /><Text style={[ui.body, ui.grow]}>{name} • Sample file</Text></View>
                 <Button label={`View ${name}`} disabled />
                 {editable && <Button label={`Remove ${name}`} onPress={() => setRemove(`${field.id}:${name}`)} />}
                 {remove === `${field.id}:${name}` && <>

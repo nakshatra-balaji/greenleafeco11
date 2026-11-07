@@ -24,3 +24,14 @@ it('shows the valid and expired designs only as explicit samples', async () => {
   expect(screen.getByText('Expired')).toBeOnTheScreen();
   expect(screen.getByText('Badge inactive')).toBeOnTheScreen();
 });
+
+
+it('previews a missing badge and clears the error when the ID changes', async () => {
+  await renderRouter({ 'verify-badge': VerifyBadgeScreen }, { initialUrl: '/verify-badge' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview badge not found' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Badge not found. Check the ID and try again.');
+  await fireEvent.changeText(screen.getByLabelText('Badge ID'), 'another-id');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Badge verification is not connected yet. No badge has been verified.');
+});

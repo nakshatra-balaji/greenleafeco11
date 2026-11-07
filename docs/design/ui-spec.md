@@ -530,3 +530,31 @@ separate, labeled sample-file actions exercise counts and removal confirmation.
 Removal currently confirms inline (`TODO(design)` for the §4.2 modal).
 The prototype's photo/date/text examples and the optional PDF are sample field
 definitions, not program requirements. All edits are local to the open form.
+
+
+### Farmer reference refresh (2026-11-07)
+
+The supplied farmer screenshots supersede the earlier farmer presentation: a
+centered outlined sprout logo, white page, Manrope headings and IBM Plex Mono
+form labels/body text, rounded green primary actions, pale amber clarification
+rows, and lime badge summary and valid-verification panels. Shared presentation
+lives in `FarmBrand`, `FarmButton`, and `ui` in
+`src/components/farm-dashboard-ui.tsx`; these controls are scoped to farmer and
+badge-verification screens. The fluid 480px content column and minimum touch
+targets still apply. The tab label is **Settings**, with the page heading
+**Farm settings**.
+
+**Preview boundaries:** Home offers an explicit sample dashboard toggle for the
+pictured practice circles, evidence statuses, and volunteer cards. Sample Manage
+controls are disabled. Evidence rows open GLE-138's local status previews; they
+still use its single sample Cover Cropping rubric, rather than implying that
+practice-to-criterion mappings exist. Badge progress and verification results
+remain explicit examples. Verification also offers a labeled not-found preview;
+entering an ID clears that preview, and Verify still reports the unavailable
+service. No example reports a real submission, award, upload, or verification.
+
+The screenshot refresh preserves the previously agreed stored settings fields,
+read-only administrator-controlled listing, product management, criterion
+selection, optional evidence documents and captions, and local sample-file
+removal. Notification preferences, land units, recurring opportunities, and QR
+scanning remain deferred; this presentation change adds no service or schema.

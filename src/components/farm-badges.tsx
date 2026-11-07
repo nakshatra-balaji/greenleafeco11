@@ -1,3 +1,4 @@
+import { Colors } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -24,20 +25,20 @@ export function FarmBadges() {
     {earned.length === 0 && <Card><Text style={ui.muted}>Earned badges will appear here when badge services are available.</Text></Card>}
     <View style={styles.list}>{earned.map(item => <View key={item.name} style={styles.earned}><View style={styles.earnedIcon}><PracticeIcon name={item.icon} color="white" /></View><View style={ui.grow}><Text style={styles.name}>{item.name}</Text><Text style={ui.muted}>{item.description}</Text></View><View style={styles.check}><PracticeIcon name="check" color="white" size={18} /></View></View>)}</View>
     <View style={styles.section}><Text accessibilityRole="header" style={ui.heading}>Keep growing</Text><Text style={ui.muted}>{example ? '3 to unlock' : 'Practice categories'}</Text></View>
-    <View style={styles.list}>{remaining.map(item => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={`Submit evidence for ${item.name}`} onPress={() => router.push('/submit-evidence')} style={styles.practice}><View style={styles.row}><View style={styles.pendingIcon}><PracticeIcon name={item.icon} color="#828282" /></View><View style={ui.grow}><Text style={styles.name}>{item.name}</Text><Text style={ui.muted}>{item.next}</Text></View><Text style={styles.chevron}>›</Text></View>{example && <View style={styles.row}><View style={styles.track}><View style={[styles.fill, { width: `${item.count / item.total * 100}%` }]} /></View><Text style={ui.muted}>{item.count} of {item.total} criteria</Text></View>}</Pressable>)}</View>
+    <View style={styles.list}>{remaining.map(item => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={`Submit evidence for ${item.name}`} onPress={() => router.push('/submit-evidence')} style={styles.practice}><View style={styles.row}><View style={styles.pendingIcon}><PracticeIcon name={item.icon} color={Colors.light.gray3} /></View><View style={ui.grow}><Text style={styles.name}>{item.name}</Text><Text style={ui.muted}>{item.next}</Text></View><Text style={styles.chevron}>›</Text></View>{example && <View style={styles.row}><View style={styles.track}><View style={[styles.fill, { width: `${item.count / item.total * 100}%` }]} /></View><Text style={ui.muted}>{item.count} of {item.total} criteria</Text></View>}</Pressable>)}</View>
     <Text style={ui.muted}>New evidence is reviewed before badges update.</Text>
     <Pressable accessibilityRole="button" onPress={() => router.push('/verify-badge')} style={styles.link}><Text style={ui.green}>Verify a badge →</Text></Pressable>
   </>;
 }
 const styles = StyleSheet.create({
   preview: { gap: 4 }, link: { minHeight: 48, justifyContent: 'center' },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16, borderWidth: 1, borderColor: '#D5EED7', backgroundColor: '#F4FAF4', borderRadius: 16 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16, borderWidth: 1, borderColor: Colors.light.primary, backgroundColor: Colors.light.accent, borderRadius: 12 },
   section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
   list: { gap: 10 }, row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  earned: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 16 },
-  earnedIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#62A12F', alignItems: 'center', justifyContent: 'center' },
-  name: { ...ui.cardTitle, marginBottom: 4 }, check: { backgroundColor: '#6BD34B', borderRadius: 14, padding: 3 },
-  practice: { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 16, padding: 14, gap: 12 },
-  pendingIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E0E0E0', backgroundColor: '#F4FAF4', alignItems: 'center', justifyContent: 'center' },
-  chevron: { fontSize: 28, color: '#828282' }, track: { flex: 1, height: 6, borderRadius: 4, backgroundColor: '#E8EFE4', overflow: 'hidden' }, fill: { height: '100%', borderRadius: 4, backgroundColor: '#62A12F' },
+  earned: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 2, borderColor: Colors.light.primary, borderRadius: 8 },
+  earnedIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
+  name: { ...ui.cardTitle, marginBottom: 4 }, check: { backgroundColor: Colors.light.success, borderRadius: 14, padding: 3 },
+  practice: { borderWidth: 2, borderColor: Colors.light.primary, borderRadius: 8, padding: 14, gap: 12 },
+  pendingIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: Colors.light.gray5, backgroundColor: Colors.light.accent, alignItems: 'center', justifyContent: 'center' },
+  chevron: { fontSize: 28, color: Colors.light.gray3 }, track: { flex: 1, height: 6, borderRadius: 4, backgroundColor: Colors.light.mist, overflow: 'hidden' }, fill: { height: '100%', borderRadius: 4, backgroundColor: Colors.light.primary },
 });

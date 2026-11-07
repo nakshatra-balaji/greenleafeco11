@@ -75,7 +75,7 @@ it('distinguishes waiting and clarification with icons, labels, and an amber row
     { id: 'clarification', criterionName: 'Cover crops', status: 'needs_clarification' },
   ] }} onOpenSubmission={jest.fn()} />);
   const warningRow = screen.getByRole('button', { name: 'Cover crops — Needs more info' });
-  expect(warningRow).toHaveStyle({ backgroundColor: Colors.light.warning });
+  expect(warningRow).toHaveStyle({ backgroundColor: Colors.light.warningTint });
   expect(screen.getByText('Cover crops — Needs more info')).toHaveStyle({ color: Colors.light.gray1 });
   expect(PracticeIcon).toHaveBeenCalledWith(expect.objectContaining({ name: 'clock' }), undefined);
   expect(PracticeIcon).toHaveBeenCalledWith(expect.objectContaining({ name: 'warning', color: Colors.light.gray1 }), undefined);
