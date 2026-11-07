@@ -3,8 +3,8 @@
 **Status:** Mid-Level Draft
 **Last updated:** 2026-11-07
 **Source:** Figma files:
-- Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype)
-- Style guide: (https://www.figma.com/design/jAOutCAV51Q10SjvNykIWZ/Style-Guide), revised 2026-11-07
+- Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=11-2&t=Yow1n0sa3SkwkVE3-1)
+- Style guide: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=0-1&t=0vra3ritJ4A2SijL-1), revised 2026-11-07
 
 ### Revision notes (2026-11-07)
 
@@ -510,7 +510,6 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 11. **Data for the Playful elements.** Streaks, the "in progress" medal state, Week / Month / Year ranges, and criteria progress are not defined in the business requirements, the API, or the data model. [Badge status](../data-model.md#badge_status-enum) has only `valid` and `invalid`. Decide what counts, and where the data comes from, before building these.
 12. **Badge ID sample.** The guide shows `GL-SOIL-024` in the Code style. The API uses UUID public IDs ([API §5.2](../api.md#52-public-badge-verification)). Treat the guide's ID as a sample, or define a display code.
 13. **Not shown in the revised guide.** The neutral steps `black-1`, `black-3`, `gray-1`, `gray-3`, and `gray-4`, the grid, and the fill icon set are carried over from the previous spec.
-14. **Style guide link.** Confirm the link at the top of this spec points to the revised guide.
 
 ### Farm setup implementation alignment (2026-10-30)
 
