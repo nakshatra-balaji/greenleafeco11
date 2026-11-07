@@ -169,7 +169,12 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   submission and choosing a criterion. The dashboard uses its unavailable state
   until 3.2, 4.2, and 4.3 exist; Submit evidence is disabled there rather than
   opening the unsaved preview. Live data and navigation remain unimplemented.
-  Clarification color and undesigned rows remain `TODO(design)`.
+  Frontend status treatments are complete: awaiting review has a clock icon,
+  clarification uses the specified amber with dark text and a warning icon,
+  and the entire row opens through its callback, with press feedback and an
+  accessible label. Draft, approved, and rejected rows use the documented plain
+  fallback pending final designs (`TODO(design)`). Backend integration remains
+  outside this frontend scope.
 
 **4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Not designed (`TODO(design)`).
 - The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Until badge types link criteria to practices, they open the full list rather than one practice's criteria (see Open items).

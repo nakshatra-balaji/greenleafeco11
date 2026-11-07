@@ -109,6 +109,15 @@ before persistence. Evidence states are settled ([api.md](api.md) §6.2 and §6.
 and [the evidence plan](plans/evidence-review-plan.md) connects this preview.
 No new external service or dependency is introduced.
 
+The Home tab's evidence section (`farm-evidence.tsx`, GLE-137) accepts loading,
+unavailable, error/retry, empty, and populated presentation states. Awaiting review
+has a clock icon; needs more info uses the specified amber fill with dark text and
+a warning icon. With an open callback, each entire row is a button with its
+criterion/status label and press feedback; without it, rows remain static.
+Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
+The dashboard still passes the unavailable state, with Submit evidence disabled,
+until the service and criterion/submission routes are connected.
+
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
 edits, and removes the farm's products through `product-service`.
 

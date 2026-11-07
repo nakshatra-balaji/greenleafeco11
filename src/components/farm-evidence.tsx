@@ -19,7 +19,7 @@ const labels: Record<EvidenceStatus, string> = {
   approved: 'Approved', rejected: 'Rejected',
 };
 
-/** GLE-137 presentation boundary. Wire listMySubmissions and routes when available. */
+/** GLE-137 presentation boundary. Services and navigation supply state/callbacks. */
 export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOpenSubmission, onRetry }: {
   state?: EvidenceSectionState;
   onSubmit?: () => void;
@@ -43,22 +43,28 @@ export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOp
     {state.status === 'ready' && (state.submissions.length === 0
       ? <Text style={ui.muted}>No evidence submissions yet.</Text>
       : <View style={styles.stack}>{state.submissions.map(submission => {
-        // TODO(design): amber clarification color and final outcome row designs.
-        const color = submission.status === 'needs_clarification' ? theme.gray1 : theme.gray2;
+        const clarification = submission.status === 'needs_clarification';
+        const color = clarification ? theme.gray1 : theme.gray2;
+        const rowStyle = [ui.card, clarification && { backgroundColor: theme.warning, borderColor: theme.warning }];
         const label = `${submission.criterionName} — ${labels[submission.status]}`;
         const content = <View style={styles.row}>
           {submission.status === 'submitted' && <PracticeIcon name="clock" color={color} />}
+          {clarification && <PracticeIcon name="warning" color={color} />}
           <Text style={[ui.body, ui.grow, { color }]}>{label}</Text>
+          {onOpenSubmission && <Text accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[styles.chevron, { color }]}>›</Text>}
         </View>;
         return onOpenSubmission
           ? <Pressable key={submission.id} accessibilityRole="button" accessibilityLabel={label}
-              onPress={() => onOpenSubmission(submission.id)} style={ui.card}>{content}</Pressable>
-          : <Card key={submission.id}>{content}</Card>;
+              accessibilityHint="Open evidence submission"
+              onPress={() => onOpenSubmission(submission.id)} style={({ pressed }) => [...rowStyle, pressed && styles.pressed]}>{content}</Pressable>
+          : <View key={submission.id} style={rowStyle}>{content}</View>;
       })}</View>)}
   </>;
 }
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
+  pressed: { opacity: 0.75 },
+  chevron: { fontSize: 28 },
   row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });
