@@ -43,7 +43,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 1.5 Farm details for reviewers | S | Done (GLE-128) |
 | 1.6 Seed data | S | Done (GLE-128) |
 | **2. Storage and uploads** | | |
-| 2.1 Buckets and storage access rules | M | 1.2 |
+| 2.1 Buckets and storage access rules | M | Done (GLE-129) |
 | 2.2 Prepare upload (Edge Function) | M | 2.1 |
 | 2.3 Finalize upload (Edge Function) | L | 2.2 |
 | 2.4 Viewing and removing files | M | 2.1 |
@@ -137,11 +137,19 @@ A view or function giving reviewers and administrators the submitting farm's nam
 
 Edge Function logic is tested with Jest like `invite-user`; buckets and storage rules with pgTAP against `storage.objects`.
 
-**2.1 Buckets and storage access rules**
+**2.1 Buckets and storage access rules · Done (GLE-129).** `20261107175552_evidence_storage.sql`, with `evidence_storage.test.sql` (20 checks).
+- The buckets are created in the migration, not `config.toml`: CI starts only the database (`supabase db start`), which doesn't create `config.toml` buckets, and a hosted project gets them with its migrations. Both are private, with a 10 MB limit and JPEG and PDF only.
+- Staging: a farm inserts only directly under `{profile_id}/`; there's no read rule, and uploading needs none.
+- Final bucket: a file is readable when its submission is (through the `evidence_submissions` policies) and the farm in its path is the submission's farm. No write rules.
+- Storage blocks direct SQL deletes on `storage.objects` (`protect_objects_delete`, `42501`), so removing files (2.4) and deleting a farm's folder (2.5) must use the Storage API.
+- Checked by hand on 2026-11-07 against the local Storage service, with two temporary farm accounts, deleted afterwards:
+  - Storage refuses the wrong type, an 11 MB file, another account's staging folder, reading staging, and direct uploads or deletes in the final bucket.
+  - The owning farm downloads its file and creates a signed link; another farm and a signed-out caller get "not found".
+- CI's steps were rehearsed in a throwaway database (`db start`, then `test db`): every migration and the seed load, and all database tests pass.
 - Two private buckets: `evidence-staging` and `evidence`.
 - Staging: a farm can write only under `{its profile_id}/`; nobody can read it.
 - Final: no client writes. A farm reads its own farm's folder; reviewers and administrators read files of submissions that aren't drafts.
-- Configure both buckets in `supabase/config.toml` (sizes and allowed types) so local and hosted match.
+- Both buckets' sizes and allowed types are set in the migration (above), not in `supabase/config.toml`, so local, CI, and hosted match.
 
 **2.2 Prepare upload.** `evidence-upload/prepare` (api.md §7.1): checks the caller, the submission's state, the field's criterion and type, and the 5-file cap, then returns a signed upload URL for staging. The URL is never logged.
 
