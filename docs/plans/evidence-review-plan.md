@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** Not started. Branch: `submit-and-review`, based on `finishing-registration` until that merges into `main`. The specs are drafted and were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `finishing-registration` until that merges into `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## GLE-138 implementation scope
 
@@ -65,7 +65,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.4 Viewing and removing files | M | 2.1 |
 | 2.5 Cleanup | M | 2.3 |
 | **3. Services** | | |
-| 3.1 Criteria service | S | 1.1 |
+| 3.1 Criteria service | S | Done (GLE-133) |
 | 3.2 Evidence service | M | 1.2, 1.4 |
 | 3.3 Upload service | L | 2.2–2.4 |
 | 3.4 Review service | M | 1.3–1.5, 2.4 |
@@ -191,7 +191,7 @@ Edge Function logic is tested with Jest like `invite-user`; buckets and storage 
 
 Each step is a typed module in `src/services/` with Jest tests using the fake Supabase client, returning app types rather than database rows (api.md §10).
 
-**3.1 Criteria service.** `listActiveCriteria()` with each criterion's description, rubric, and fields in order.
+**3.1 Criteria service · Done (GLE-133).** `listActiveCriteria()` returns each active criterion's name, description, rubric, and version, with app-facing evidence fields sorted by position. The query explicitly excludes retired criteria even for administrators, whose database access also permits inactive rows. Database and transport failures use the shared app error model.
 
 **3.2 Evidence service.**
 - `errors.ts` doesn't map `55000` (a closed submission) yet; map it to `INVALID_STATE_TRANSITION`.
