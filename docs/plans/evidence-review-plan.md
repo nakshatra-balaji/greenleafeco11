@@ -38,7 +38,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | **1. Database** | | |
 | 1.1 Criteria and evidence fields | M | Done (GLE-124) |
 | 1.2 Submissions and answers | L | Done (GLE-125) |
-| 1.3 Review decisions | M | 1.2 |
+| 1.3 Review decisions | M | Done (GLE-126) |
 | 1.4 Submit and review functions | L | 1.2, 1.3 |
 | 1.5 Farm details for reviewers | S | 1.2 |
 | 1.6 Seed data | S | 1.1–1.4 |
@@ -90,7 +90,11 @@ Each step is a migration with pgTAP tests in `supabase/tests/database/`, done wh
 - An answer's field must belong to the submission's criterion, and only the value column matching the field's type may be set.
 - Tests: own drafts only, a second open submission per criterion rejected, no edits once submitted, no status changes from the client, drafts hidden from reviewers, wrong-criterion and wrong-type answers rejected, deleting a farm deletes its submissions and answers.
 
-**1.3 Review decisions**
+**1.3 Review decisions · Done (GLE-126).** `20261107172046_review_decisions.sql`, with `review_decisions.test.sql` (36 checks).
+- Farms read their decisions through `farm_review_decisions(p_submission_id)`: finished decisions only, with the outcome, reason, and `submitted_at`, but not the reviewer.
+- Checks: an `in_progress` decision has no `submitted_at` and a finished one has it; `rejected` and `requires_clarification` need a reason that isn't blank.
+- A trigger, `protect_finished_review_decision()`, blocks any change to a finished decision for every writer (`55000`). It doesn't block deletes, so deleting a submission still deletes its decisions; `release_review` (1.4) must delete only an `in_progress` one.
+- The generated type for `farm_review_decisions` marks `reason` as non-null, but it's null for an approval without notes.
 - `review_decisions` with `evidence_submission_id`, the one-unfinished-decision-per-submission index, and cascade from submissions.
 - Access:
   - Reviewers and administrators read all decisions.

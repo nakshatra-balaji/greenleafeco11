@@ -203,6 +203,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"review_decisions": {
+                  Row: {
+                    "created_at": string,"decision": Database["public"]['Enums']["review_decision_outcome"],"evidence_submission_id": string,"id": string,"reason": string | null,"reviewer_id": string,"submitted_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decision"?: Database["public"]['Enums']["review_decision_outcome"],"evidence_submission_id": string,"id"?: string,"reason"?: string | null,"reviewer_id": string,"submitted_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decision"?: Database["public"]['Enums']["review_decision_outcome"],"evidence_submission_id"?: string,"id"?: string,"reason"?: string | null,"reviewer_id"?: string,"submitted_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_decisions_evidence_submission_id_fkey"
+      columns: ["evidence_submission_id"]
+isOneToOne: false
+      referencedRelation: "evidence_submissions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_decisions_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -240,6 +266,11 @@ isOneToOne: false
 "complete_invitation":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"farm_review_decisions":
+{ Args: { "p_submission_id": string }; Returns: {
+              "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
+            }[]
+                           },
 "invitation_pending":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -263,7 +294,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -383,7 +414,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const
