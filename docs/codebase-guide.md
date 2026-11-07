@@ -114,6 +114,16 @@ before persistence. Evidence states are settled ([api.md](api.md) §6.2 and §6.
 and [the evidence plan](plans/evidence-review-plan.md) connects this preview.
 No new external service or dependency is introduced.
 
+GLE-138 extends the evidence preview with a criterion-selection step and all five
+submission states. The dashboard's **Preview sample submissions** action reveals
+explicit examples that open `/submit-evidence?preview={status}`. The form uses
+`src/constants/evidence-preview.ts` for sample criterion/field definitions and
+status labels. It supports local text/date/caption edits, date validation, up to
+five sample files per photo/PDF field, and confirmation before removing a sample.
+Clarification is editable; submitted, approved, and rejected examples are read-only.
+A rejected example can reset to a new draft preview. Real file viewing, selection,
+upload, and submit/resubmit remain disabled. No draft is saved when leaving.
+
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
 edits, and removes the farm's products through `product-service`.
 

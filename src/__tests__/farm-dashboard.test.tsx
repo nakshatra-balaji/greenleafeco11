@@ -24,6 +24,7 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: '＋ Submit evidence' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Upload soil sample photo' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
@@ -63,6 +64,7 @@ it('separates sample badge progress from the farm’s records', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Close sample' }));
   expect(screen.queryByText('3 of 6 badges earned')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Water Care' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
 });
 
@@ -70,6 +72,7 @@ it('returns from a badge evidence preview to the Badges tab', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Soil Health' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
@@ -80,4 +83,14 @@ it('falls back to Home when a form is opened without navigation history', async 
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
+});
+
+it('opens labeled sample evidence states without presenting them as farm records', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  expect(screen.queryByText('Sample submissions • Not your farm’s records.')).toBeNull();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Preview sample submissions' }));
+  expect(screen.getByText('Sample submissions • Not your farm’s records.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview needs more info' }));
+  expect(await screen.findByText('Clarification requested')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Resubmit for review' })).toBeDisabled();
 });

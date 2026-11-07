@@ -1,22 +1,89 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Button } from '@/components/button';
-import { Card, FarmPage, Field, ui, Unavailable } from '@/components/farm-dashboard-ui';
+import { Card, FarmPage, Field, ui } from '@/components/farm-dashboard-ui';
+import { evidenceCriterionPreview as criterion, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
 
 export default function SubmitEvidenceScreen() {
-  const [date, setDate] = useState('');
-  const [statement, setStatement] = useState('');
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const status = evidencePreviewStatuses.includes(preview as EvidenceStatus) ? preview as EvidenceStatus : null;
+  return <EvidencePreview key={status ?? 'choose'} initialStatus={status} />;
+}
+
+// TODO(design): choosing criteria, clarification/rejection, and file controls.
+// All state is local: these examples never call a backend or create records.
+function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | null }) {
+  const [status, setStatus] = useState(initialStatus);
+  const [values, setValues] = useState<Record<string, string>>(initialStatus && initialStatus !== 'draft' ? { date: '2026-10-15', statement: 'We planted rye cover crops in the north field.' } : {});
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [files, setFiles] = useState<Record<string, string[]>>(initialStatus && initialStatus !== 'draft' ? { photo: ['sample-photo.jpg'] } : {});
+  const [remove, setRemove] = useState<string | null>(null);
+  const editable = status === 'draft' || status === 'needs_clarification';
+  const complete = criterion.fields.every(field => !field.required || (field.type === 'image' || field.type === 'file' ? !!files[field.id]?.length : field.type === 'date' ? validEvidenceDate(values[field.id] ?? '') : !!values[field.id]?.trim()));
+  function addSample(fieldId: string, extension: string) {
+    setFiles(current => {
+      const selected = current[fieldId] ?? [];
+      if (selected.length >= 5) return current;
+      let number = 1;
+      while (selected.includes(`sample-${number}.${extension}`)) number++;
+      return { ...current, [fieldId]: [...selected, `sample-${number}.${extension}`] };
+    });
+  }
+  function newDraft() {
+    setStatus('draft'); setValues({}); setCaptions({}); setFiles({}); setRemove(null);
+  }
   return <FarmPage title="Submit evidence">
-    <View><Text style={ui.title}>Cover Cropping</Text><Text style={ui.muted}>Form preview · Not submitted</Text></View>
-    <Text style={ui.body}>Planting non-cash crops to protect and enrich soil between growing seasons. Cover crops reduce erosion, improve water retention, and add organic matter back into the soil.</Text>
-    <Card title="Required evidence">
-      <Text style={ui.muted}>Preview rubric. Final requirements will come from the program’s active criterion.</Text>
-      <Text style={ui.label}>Soil sample photo</Text>
-      <Button label="Upload soil sample photo" disabled />
-      <Text style={ui.muted}>No photo uploaded. Secure evidence uploads are not available yet.</Text>
-      <Field label="Cover crop planting date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
-      <Field label="Farmer practice statement" value={statement} onChangeText={setStatement} multiline placeholder="Describe what you planted, where, and how it supports soil health." />
-    </Card>
-    <Unavailable evidence />
+    <Text style={ui.muted}>Screen preview • Sample criterion and evidence. Changes stay on this page and are cleared when you leave.</Text>
+    {!status ? <>
+      <Text style={ui.heading}>Choose a criterion</Text>
+      <Text style={ui.muted}>Active criteria will appear here when the criteria service is connected.</Text>
+      <Card title={criterion.name}>
+        <Text style={ui.body}>{criterion.description}</Text>
+        <Button label="Preview Cover Cropping form" onPress={newDraft} />
+      </Card>
+    </> : <>
+      <View><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View>
+      {status === 'draft' && <Text style={ui.muted}>First submission • Not yet reviewed</Text>}
+      {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
+      {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of the cover crop practice.</Text></Card>}
+      <Text style={ui.body}>{criterion.description}</Text>
+      <Card title="Required evidence">
+        {criterion.fields.map(field => {
+          const fileField = field.type === 'image' || field.type === 'file';
+          const selected = files[field.id] ?? [];
+          const dateError = field.type === 'date' && !!values[field.id] && !validEvidenceDate(values[field.id]);
+          return <View key={field.id} style={ui.field}>
+            <Text style={ui.label}>{field.label} ({field.required ? 'required' : 'optional'})</Text>
+            <Text style={ui.muted}>{field.helpText}</Text>
+            {fileField ? <>
+              {selected.length === 0 && <Text style={ui.muted}>No file selected</Text>}
+              {selected.map(name => <View key={name} style={ui.field}>
+                <Text style={ui.body}>{name} • Sample file</Text>
+                <Button label={`View ${name}`} disabled />
+                {editable && <Button label={`Remove ${name}`} onPress={() => setRemove(`${field.id}:${name}`)} />}
+                {remove === `${field.id}:${name}` && <>
+                  <Text style={ui.body}>Remove this sample file?</Text>
+                  <Button label="Confirm remove" onPress={() => { setFiles(current => ({ ...current, [field.id]: selected.filter(file => file !== name) })); setRemove(null); }} />
+                  <Button label="Cancel remove" onPress={() => setRemove(null)} />
+                </>}
+              </View>)}
+              {editable && <>
+                <Button label={field.type === 'image' ? 'Upload soil sample photo' : 'Browse PDF'} disabled />
+                <Button label={`Add sample ${field.type === 'image' ? 'photo' : 'PDF'}`} disabled={selected.length >= 5} onPress={() => addSample(field.id, field.type === 'image' ? 'jpg' : 'pdf')} />
+              </>}
+              <Text style={ui.muted}>{selected.length} of 5 files • {field.type === 'image' ? 'JPEG up to 1000×1000' : 'PDF up to 10 MB'}</Text>
+            </> : <Field label={field.label} value={values[field.id] ?? ''} onChangeText={value => setValues(current => ({ ...current, [field.id]: value }))} editable={editable} multiline={field.type === 'text'} placeholder={field.type === 'date' ? 'YYYY-MM-DD' : field.helpText} error={dateError ? 'Enter a valid date as YYYY-MM-DD.' : undefined} />}
+            <Field label={`Caption for ${field.label}`} value={captions[field.id] ?? ''} onChangeText={value => setCaptions(current => ({ ...current, [field.id]: value }))} editable={editable} />
+          </View>;
+        })}
+      </Card>
+      {editable && <>
+        <Text style={ui.muted}>{complete ? 'Required evidence complete in this preview.' : 'Complete every required field before submitting.'}</Text>
+        <Text style={ui.muted}>Saving drafts, uploading files, and sending evidence for review will be available when evidence services are connected.</Text>
+        <Button label={status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'} disabled />
+      </>}
+      {status === 'rejected' && <Button label="Preview a new submission" onPress={newDraft} />}
+    </>}
   </FarmPage>;
 }

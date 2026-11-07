@@ -458,7 +458,7 @@ practice progress bars, summary ring, and icon navigation. Until badge services
 exist, the default state shows unavailable records; an explicit sample preview
 shows the supplied three-of-six example. The six practice names and sample
 criterion counts remain design examples, not persisted criteria or awards.
-Practice cards open the existing evidence form preview.
+Practice cards open the evidence criterion-selection preview.
 
 `/verify-badge` is accessible signed in or signed out and implements the supplied
 entry, Valid, and Expired layouts. Result examples are explicitly labeled sample
@@ -518,3 +518,15 @@ empty, and not-connected states from the same hook.
   now loads Manrope 400 and 500 as well as 700.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
+
+### Evidence submission frontend preview (GLE-138, 2026-11-07)
+
+The farm dashboard offers an explicit sample-submissions preview for draft,
+awaiting review, needs more info, approved, and rejected states. Criterion choice,
+photo/PDF sample controls, captions, clarification, rejection, and extra dashboard
+rows use existing farm cards/fields/buttons with `TODO(design)` pending final frames.
+Real upload/view and submit/resubmit controls are disabled until services land;
+separate, labeled sample-file actions exercise counts and removal confirmation.
+Removal currently confirms inline (`TODO(design)` for the §4.2 modal).
+The prototype's photo/date/text examples and the optional PDF are sample field
+definitions, not program requirements. All edits are local to the open form.

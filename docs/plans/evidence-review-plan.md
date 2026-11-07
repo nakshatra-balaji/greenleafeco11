@@ -2,6 +2,22 @@
 
 **Status:** Not started. Branch: `submit-and-review`, based on `finishing-registration` until that merges into `main`. The specs are drafted and were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
+## GLE-138 implementation scope
+
+GLE-138 is **frontend only** (project-owner decision, 2026-11-07).
+Steps 4.1–4.4 have screen previews: the dashboard can explicitly show sample
+submission statuses; Submit evidence opens a sample criterion choice; the form
+covers all four evidence field types, captions, date validation, sample file
+counts/removal, clarification, and read-only submitted/approved/rejected states.
+A rejected example can start a fresh form preview. Undesigned layouts retain
+`TODO(design)` and reuse the farm components.
+
+All examples are labeled sample data. Values last only while the form is mounted.
+Real file selection/viewing, uploads, saved drafts, submit/resubmit, and live
+criteria/status data remain unconnected. Buttons for those operations are
+disabled. Steps 2 and 3 remain separate prerequisites; this story adds no service,
+Edge Function, migration, or dependency. Reviewer screens remain outside GLE-138.
+
 ## Goal
 
 A farm builds an evidence submission for a criterion over time (written answers, dates, photos, and PDFs), then submits it for review. A reviewer picks it up from a queue, reads the rubric and the evidence, and approves it, rejects it, or asks for clarification. A farm answers a clarification request by editing and resubmitting; a rejection is final. Every decision is kept as the submission's review history.
