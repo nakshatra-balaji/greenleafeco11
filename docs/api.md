@@ -412,7 +412,7 @@ Response:
 
 Finalizing an upload that's already stored returns the same response, even after the farm has submitted, so a retry is safe. The database checks the submission's state and the 5-file cap again at the moment the file is stored, so a file that arrives after the farm submits, or after the field fills up, is refused even if the earlier checks passed. Errors: those of §7.1, plus `NOT_FOUND` for an upload that was never sent to staging. The staging file is deleted on every refusal except `UNAVAILABLE`, which can be retried.
 
-The implementation must define cleanup for abandoned staging uploads.
+Staging uploads are deleted 24 hours after they're written, finalized or not, so an upload left that long reports `NOT_FOUND` and has to be prepared again. An hourly job deletes them, along with final-bucket files whose submission no longer exists ([architecture.md §6.2](architecture.md#62-evidence-submission-and-review)).
 
 Removing a file is in §7.4.
 

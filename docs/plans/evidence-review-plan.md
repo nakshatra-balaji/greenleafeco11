@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -200,7 +200,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.2 Prepare upload (Edge Function) | M | Done (GLE-130) |
 | 2.3 Finalize upload (Edge Function) | L | Done (GLE-130) |
 | 2.4 Viewing and removing files | M | Done (GLE-131) |
-| 2.5 Cleanup | M | 2.3 |
+| 2.5 Cleanup | M | Done (GLE-132) |
 | **3. Services** | | |
 | 3.1 Criteria service | S | Done (GLE-133) |
 | 3.2 Evidence service | M | 1.2, 1.4 |
@@ -345,7 +345,19 @@ The plan for this step:
   - A delete trigger on `storage.objects` like `evidence_files_accept` (GLE-130) can do this for every writer. It must still let deletes through for a deleted farm's files (2.5), whose submission no longer exists.
 - Tests: each role's access, expired-link behavior where testable, removal blocked once submitted.
 
-**2.5 Cleanup**
+**2.5 Cleanup · Done (GLE-132).** The migration `20261108171608_evidence_cleanup.sql` and the `evidence-cleanup` Edge Function. Tests: `evidence_cleanup.test.sql` (16 checks) and `evidence-cleanup/handler.test.ts` (15 Jest tests).
+- **An hourly database job calls the function** (decided 2026-11-08). `pg_cron` runs `request_evidence_cleanup()` at 17 minutes past each hour, which sends the request with `pg_net`, reading the project's address and the service role key from Vault (`project_url` and `service_role_key`). Each environment adds those by hand; until then the job does nothing. A GitHub Actions schedule was the alternative, keeping the key out of the database but depending on GitHub.
+- The function accepts only the service role key, compared in constant time. It deletes through Storage in batches of 500 (Storage's own limit per delete), up to 20 batches of each kind per run, and returns counts only. Each bucket is cleaned even if the other fails; a failure returns `503` and the next hour continues.
+- **What's deleted:** staging uploads more than 24 hours old, finalized or not (`expired_staging_uploads`), and final-bucket files whose submission no longer exists or that aren't under their submission's farm (`orphaned_evidence_files`). Both are server-only. Finding orphans this way covers every way a submission disappears, not only deleting a farm, so no trigger on `farms` is needed; a deleted farm's files go within the hour.
+- Assumed, as small reversible details: 24 hours (the plan's example; an upload token lasts two hours), hourly, and no grace period for a deleted farm's files.
+- Checked by hand on 2026-11-08 against the local stack (`supabase functions serve`, real Storage), with two temporary farms and a temporary criterion, all deleted afterwards. 14 checks passed:
+  - a deleted farm's submitted photo was left behind until the run, then deleted, stored copy included; the kept farm's photo stayed and still opened;
+  - a staging upload backdated past 24 hours was deleted, and a fresh one kept;
+  - no key, the publishable key, and a farm's session were refused and deleted nothing; a second run found nothing;
+  - with the Vault secrets set for the check only, the database's own request reached the function and ran it.
+- CI's steps were rehearsed in a throwaway database: the migrations, including `pg_cron` and `pg_net`, and the seed load, and every database test passes.
+
+The plan for this step:
 - Abandoned staging uploads are deleted after a set time, for example 24 hours (api.md §7.2 requires this).
   - Finalize leaves a staging file behind when it fails in a way a retry might fix, or when deleting the staging copy fails after storing the file. Prepared uploads that were never finalized also stay.
 - Deleting a farm deletes its folder in the final bucket. The database can't delete storage files on its own, so this needs a server-side step; choose the approach here.
@@ -367,7 +379,7 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 **3.3 Upload service.**
 - Picks a photo or PDF, resizes and re-encodes photos to a 1000×1000 JPEG on the device (which also strips location data), and calls prepare, the upload, and finalize.
   - Upload with `supabase.storage.from('evidence-staging').uploadToSignedUrl(path, token, file)`, using prepare's `path` and `token` (GLE-130). The function's errors are already in the app error shape (`code`, `message`, `retryable`).
-  - Retry finalize on `UNAVAILABLE`; it's safe to repeat. On `NOT_FOUND`, upload again from prepare.
+  - Retry finalize on `UNAVAILABLE`; it's safe to repeat. On `NOT_FOUND`, upload again from prepare. Staging uploads are deleted after 24 hours (GLE-132), so a draft can't rely on an unfinalized upload.
 - `removeFile()` and `getFileLinks()` for viewing.
   - `removeFile()` calls `evidence-upload/remove` (api.md §7.4); retry on `UNAVAILABLE`.
   - `getFileLinks()` lists with `evidence_files` and signs with `createSignedUrls(paths, 300)` on `evidence` (api.md §7.3). Treat `size_bytes` as possibly null.

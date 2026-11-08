@@ -281,6 +281,11 @@ isOneToOne: false
               "created_at": string,"evidence_field_id": string,"file_kind": string,"file_path": string,"size_bytes": number,"upload_id": string
             }[]
                            },
+"expired_staging_uploads":
+{ Args: { "p_limit"?: number }; Returns: {
+              "file_path": string
+            }[]
+                           },
 "farm_review_decisions":
 { Args: { "p_submission_id": string }; Returns: {
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
@@ -288,6 +293,11 @@ isOneToOne: false
                            },
 "invitation_pending":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"orphaned_evidence_files":
+{ Args: { "p_limit"?: number }; Returns: {
+              "file_path": string
+            }[]
                            },
 "prepare_invitation":
 { Args: { "p_email": string,"p_invited_by": string,"p_name": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: {
@@ -326,6 +336,9 @@ isOneToOne: false
       } },
 "release_review":
 { Args: { "p_submission_id": string }; Returns: undefined
+                           },
+"request_evidence_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {

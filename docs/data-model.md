@@ -476,7 +476,8 @@ Files are accepted only while the submission is `draft` or `needs_clarification`
 - Images are resized on device to a maximum of 1000×1000 pixels before upload. The server rejects any image larger than that.
 - Maximum PDF size is 10 MB.
 - At most 5 files per evidence field.
-- Deleting a farm deletes its folder in the final bucket along with its submissions, so its evidence doesn't outlive the account ([security.md](security.md)).
+- Deleting a farm deletes its folder in the final bucket along with its submissions, so its evidence doesn't outlive the account ([security.md](security.md)). The submissions go at once; an hourly cleanup job then deletes any final-bucket file whose submission no longer exists.
+- Staging uploads are deleted by the same job 24 hours after they're written, finalized or not.
 - File sizes and total bucket size for the pilot must stay within the limits given by Supabase's free plan, which can be changed down the line as the client requires. 
 
 

@@ -88,7 +88,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 1. A farm creates or edits an evidence-submission draft for an active criterion.
 2. Images are resized on-device to at most 1000 by 1000 pixels and converted to JPEG. Documents must be PDF and no larger than 10 MB.
 3. The upload service asks the Edge Function for a signed upload token for the private staging bucket, under the authenticated profile's folder, and uploads the file with it.
-4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted.
+4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted. Every hour, a database job (`pg_cron` and `pg_net`) calls the `evidence-cleanup` Edge Function, which deletes staging uploads more than 24 hours old and final-bucket files whose submission no longer exists, such as a deleted farm's. Only Storage's API deletes a file's stored copy, so the database lists the files and the function deletes them.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
 6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
 7. An approval and any resulting badge issuance occur in one transaction. The database prevents duplicate active badges for the same approved achievement.
@@ -163,6 +163,7 @@ At minimum, deployment includes:
 
 - versioned PostgreSQL migrations for schema, constraints, RLS policies, views, functions, and triggers;
 - versioned Edge Function source;
+- the Vault secrets that scheduled jobs use (`project_url` and `service_role_key`), added by hand in each environment and never committed;
 - deterministic seed data for local/test criteria where allowed;
 - generated TypeScript database types after schema changes; and
 - CI checks for formatting, linting, type checking, unit tests, migration validation, and authorization tests.

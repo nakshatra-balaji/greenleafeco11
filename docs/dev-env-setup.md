@@ -234,11 +234,24 @@ All schema changes go through migration files in Git, never through a dashboard.
 | `npm run verify` | All four, in order |
 
 Edge Function logic is covered by Jest alongside the app tests. To run the
-`invite-user` or `evidence-upload` function locally for a manual request, start
+`invite-user`, `evidence-upload`, or `evidence-cleanup` function locally for a manual request, start
 Supabase and then run `npx supabase functions serve invite-user` (or
 `evidence-upload`; with no name, every function) in a second terminal. The local
 Supabase URL and keys are supplied to the function automatically; never put a
 secret key in the app's `.env.local` file.
+
+Evidence cleanup runs every hour from the database, but locally it does nothing
+until its two Vault secrets exist. To run it once by hand, serve the functions and
+send it a POST request with the service role key (`SERVICE_ROLE_KEY` in
+`npx supabase status -o env`):
+```
+curl -X POST http://127.0.0.1:54321/functions/v1/evidence-cleanup -H "Authorization: Bearer <service role key>"
+```
+On Windows PowerShell, type `curl.exe` instead of `curl`. To have the hourly job run
+locally too, add the secrets in Studio's SQL editor:
+`select vault.create_secret('http://kong:8000', 'project_url');` and
+`select vault.create_secret('<service role key>', 'service_role_key');`.
+`db reset` removes them.
 
 App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset, and render components with React Native Testing Library. See `home-screen.test.tsx` for an example. Note that `render` is async in this version, so use `await render(...)`.
 
