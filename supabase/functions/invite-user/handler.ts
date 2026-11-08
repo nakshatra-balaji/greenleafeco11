@@ -1,5 +1,10 @@
 export type InvitationRole = 'reviewer' | 'admin';
 
+// How the invitation reaches the invitee: Supabase emails it, or the sending
+// administrator gets the link to pass on. Supabase keeps one live link per
+// invitee, so an invitation can't be both: a new link cancels the last one.
+export type InvitationDelivery = 'email' | 'link';
+
 export interface InvitationRecord {
   id: string;
   email: string;
@@ -20,6 +25,13 @@ export interface InviteUserDependencies {
     name: string;
     invitedBy: string;
   }): Promise<InvitationRecord>;
+  // Has Supabase create the invitation link and email it. Throws Supabase's
+  // error, which may be its email rate limit.
+  sendInvitationEmail(input: {
+    email: string;
+    invitationId: string;
+  }): Promise<void>;
+  // Has Supabase create the invitation link without emailing it.
   generateInviteLink(input: {
     email: string;
     invitationId: string;
@@ -40,6 +52,7 @@ type ApiErrorCode =
   | 'FORBIDDEN'
   | 'VALIDATION_FAILED'
   | 'CONFLICT'
+  | 'RATE_LIMITED'
   | 'UNAVAILABLE';
 
 function failure(
@@ -60,6 +73,34 @@ function errorCode(error: unknown): string | undefined {
   }
 
   return typeof error.code === 'string' ? error.code : undefined;
+}
+
+// Supabase's email rate limit: 30 emails an hour by default with an email
+// provider, and 2 with its built-in server (docs/dependencies.md).
+function isEmailRateLimit(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const value = error as { status?: unknown; code?: unknown };
+  return value.status === 429 || value.code === 'over_email_send_rate_limit';
+}
+
+// Supabase won't invite an address whose account is already confirmed, which
+// includes an invitee who opened their link but never set a password.
+function isConfirmedAccount(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const value = error as { status?: unknown; code?: unknown };
+  return value.status === 422 || value.code === 'email_exists' || value.code === 'user_already_exists';
+}
+
+// Supabase's built-in email server delivers only to the project's team
+// members, so other addresses need an email provider, or a link.
+function isUnauthorizedAddress(error: unknown): boolean {
+  return errorCode(error) === 'email_address_not_authorized';
 }
 
 function mapPreparationError(error: unknown): InviteUserResult {
@@ -85,7 +126,7 @@ function mapPreparationError(error: unknown): InviteUserResult {
 }
 
 function parseInput(input: unknown):
-  | { email: string; role: InvitationRole; name: string }
+  | { email: string; role: InvitationRole; name: string; delivery: InvitationDelivery }
   | null {
   if (typeof input !== 'object' || input === null) {
     return null;
@@ -95,16 +136,19 @@ function parseInput(input: unknown):
   const email = typeof value.email === 'string' ? value.email.trim().toLowerCase() : '';
   const name = typeof value.name === 'string' ? value.name.trim() : '';
   const role = value.role;
+  // Emailed unless the administrator asks for a link.
+  const delivery = value.delivery === undefined ? 'email' : value.delivery;
 
   if (
     !/^[^@\s]+@[^@\s]+$/.test(email) ||
     !name ||
-    (role !== 'reviewer' && role !== 'admin')
+    (role !== 'reviewer' && role !== 'admin') ||
+    (delivery !== 'email' && delivery !== 'link')
   ) {
     return null;
   }
 
-  return { email, name, role };
+  return { email, name, role, delivery };
 }
 
 export async function inviteUser(
@@ -155,25 +199,55 @@ export async function inviteUser(
   try {
     previousInvitation = await dependencies.getInvitation(invitation.email);
     preparedInvitation = await dependencies.prepareInvitation({
-      ...invitation,
+      email: invitation.email,
+      role: invitation.role,
+      name: invitation.name,
       invitedBy: caller.id,
     });
   } catch (error) {
     return mapPreparationError(error);
   }
 
-  try {
-    const inviteLink = await dependencies.generateInviteLink({
-      email: invitation.email,
-      invitationId: preparedInvitation.id,
-    });
+  const target = { email: invitation.email, invitationId: preparedInvitation.id };
 
-    return { status: 200, body: { invite_link: inviteLink } };
-  } catch {
+  try {
+    if (invitation.delivery === 'link') {
+      // The link signs in whoever opens it: it goes only to the sending
+      // administrator, and is never logged.
+      const inviteLink = await dependencies.generateInviteLink(target);
+      return { status: 200, body: { status: 'link_created', invite_link: inviteLink } };
+    }
+
+    await dependencies.sendInvitationEmail(target);
+    return { status: 200, body: { status: 'sent' } };
+  } catch (error) {
+    // Without the email or link, the invitation would block the address for
+    // 24 hours.
     try {
       await dependencies.rollbackInvitation(preparedInvitation.id, previousInvitation);
     } catch {
       // The response remains generic and never exposes server internals.
+    }
+
+    if (isConfirmedAccount(error)) {
+      return failure(409, 'CONFLICT', 'This email already has an account.');
+    }
+
+    if (isUnauthorizedAddress(error)) {
+      return failure(
+        422,
+        'VALIDATION_FAILED',
+        "Invitations can't be emailed to this address yet. Create an invite link and send it to them instead."
+      );
+    }
+
+    if (isEmailRateLimit(error)) {
+      return failure(
+        429,
+        'RATE_LIMITED',
+        'Too many emails have been sent recently. Please wait a while and try again.',
+        true
+      );
     }
 
     return failure(

@@ -253,6 +253,10 @@ locally too, add the secrets in Studio's SQL editor:
 `select vault.create_secret('<service role key>', 'service_role_key');`.
 `db reset` removes them.
 
+Emails, such as invitations, aren't delivered locally: open the mail catcher at
+http://127.0.0.1:54324 to read them. Their links point at `127.0.0.1`, so open them on
+the computer running Supabase, in the browser.
+
 App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset, and render components with React Native Testing Library. See `home-screen.test.tsx` for an example. Note that `render` is async in this version, so use `await render(...)`.
 
 Database tests live in `supabase/tests/database/` and end in `.test.sql`. They're written in pgTAP and run against your local database. Each test file:

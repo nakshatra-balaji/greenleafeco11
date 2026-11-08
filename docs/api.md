@@ -313,18 +313,20 @@ Evidence review is a reviewer responsibility (team decision, 2026-11-04). Admini
 Request:
 
 ```json
-{ "email": "person@example.com", "role": "reviewer", "name": "Pat Example" }
+{ "email": "person@example.com", "role": "reviewer", "name": "Pat Example", "delivery": "email" }
 ```
 
+`delivery` is `email`, the default, to have Supabase email the invitation, or `link` to have the link returned for the administrator to send themselves. It's one or the other: Supabase keeps one live link per invitee, so a new link cancels the last one (decided 2026-11-08; the link option covers addresses the project can't email yet).
+
 - Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
-- Validates the email, a role of `reviewer` or `admin`, and a non-blank name.
+- Validates the email, a role of `reviewer` or `admin`, a non-blank name, and a `delivery` of `email` or `link`.
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
   - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
   - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
-- Calls Supabase's `auth.admin.generateLink` with type `invite`, a redirect to the app's accept-invitation screen, and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks. Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and returns the link without emailing it. The sign-up trigger creates the profile with the invitation's role and name, and no consent.
-- If Supabase can't create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
-- Returns `{ "invite_link": "…" }` to the sending administrator only, who passes it on. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
-- **Interim:** this is until an email provider is set up ([dependencies.md](dependencies.md)). Then the function switches to `auth.admin.inviteUserByEmail`, which creates the same link and emails it, and returns `{ "status": "sent" }` instead.
+- Calls Supabase with a redirect to the app's accept-invitation screen and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks: `auth.admin.inviteUserByEmail` for `email`, which emails the invitation link through the project's email settings ([dependencies.md](dependencies.md)), or `auth.admin.generateLink` with type `invite` for `link`, which creates the same link without emailing it. Either way, Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and the sign-up trigger creates the profile with the invitation's role and name, and no consent.
+- If Supabase doesn't send the email or create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
+- Returns `{ "status": "sent" }` for `email`; the link goes only to the invitee's inbox. For `link`, returns `{ "status": "link_created", "invite_link": "…" }` to the sending administrator only, who passes it on privately. The link signs in whoever opens it, so it must not be logged or stored.
+- Errors: `FORBIDDEN`; `VALIDATION_FAILED`, also when the project can't email that address yet (Supabase's built-in email server reaches only the project's team), with a message suggesting a link instead; `CONFLICT`, also for an address Supabase already counts as confirmed, such as an invitee who opened their link but never set a password; `RATE_LIMITED` (retryable) when Supabase's email limit is reached; and `UNAVAILABLE` (retryable).
 
 ### 6.11 Accept an invitation
 

@@ -173,8 +173,8 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 1. Open `Users`. Tap `+ INVITE USER`.
 2. **Invite modal:** enter email. Pick Reviewer or Admin.
 3. Tap `SEND INVITE`.
-4. See "Invite Sent!". Tap `DONE`.
-   - **Interim:** until an email provider is set up, Supabase doesn't email the invitation. "Invite Sent!" instead shows the invitation link for the admin to copy and send privately. Not designed (`TODO(design)`).
+4. See "Invite Sent!", confirming the invitation was emailed. Tap `DONE`.
+   - Or tap `CREATE INVITE LINK` instead of `SEND INVITE`: "Invite Link Ready" shows the invitation link to copy and send privately, for addresses the project can't email yet. Not designed (`TODO(design)`).
 5. The user shows as Invited until they accept (row Not designed).
 
 **Rule shown:** only Reviewer and Admin roles can be invited.

@@ -6,10 +6,10 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 describe('invitationService', () => {
-  it('sends an invitation and returns its link', async () => {
+  it('has the server email an invitation', async () => {
     const fake = createFakeSupabaseClient();
     fake.functions.invoke.mockResolvedValue({
-      data: { invite_link: 'https://example.com/invite' },
+      data: { status: 'sent' },
       error: null,
     });
     const service = createInvitationService(fake.client);
@@ -19,15 +19,51 @@ describe('invitationService', () => {
         email: 'person@example.com',
         name: 'Pat Example',
         role: 'reviewer',
+        delivery: 'email',
       })
-    ).resolves.toBe('https://example.com/invite');
+    ).resolves.toEqual({ delivery: 'email' });
     expect(fake.functions.invoke).toHaveBeenCalledWith('invite-user', {
       body: {
         email: 'person@example.com',
         name: 'Pat Example',
         role: 'reviewer',
+        delivery: 'email',
       },
     });
+  });
+
+  it('creates an invitation link for the admin to pass on', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValue({
+      data: { status: 'link_created', invite_link: 'https://example.com/invite' },
+      error: null,
+    });
+    const service = createInvitationService(fake.client);
+
+    await expect(
+      service.sendInvitation({
+        email: 'person@example.com',
+        name: 'Pat Example',
+        role: 'admin',
+        delivery: 'link',
+      })
+    ).resolves.toEqual({ delivery: 'link', inviteLink: 'https://example.com/invite' });
+    expect(fake.functions.invoke).toHaveBeenCalledWith('invite-user', {
+      body: expect.objectContaining({ delivery: 'link' }),
+    });
+  });
+
+  it.each([
+    ['a link when the email was asked for', 'email', { status: 'link_created', invite_link: 'https://example.com/invite' }],
+    ['no link when a link was asked for', 'link', { status: 'sent' }],
+  ] as const)('rejects a reply with %s', async (_description, delivery, data) => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValue({ data, error: null });
+    const service = createInvitationService(fake.client);
+
+    await expect(
+      service.sendInvitation({ email: 'person@example.com', name: 'Pat Example', role: 'reviewer', delivery })
+    ).rejects.toMatchObject({ code: 'UNKNOWN' });
   });
 
   it('preserves a safe error returned by the invitation function', async () => {
@@ -53,6 +89,7 @@ describe('invitationService', () => {
         email: 'person@example.com',
         name: 'Pat Example',
         role: 'reviewer',
+        delivery: 'email',
       })
     ).rejects.toMatchObject({ code: 'CONFLICT', retryable: false });
   });
@@ -70,6 +107,7 @@ describe('invitationService', () => {
         email: 'person@example.com',
         name: 'Pat Example',
         role: 'reviewer',
+        delivery: 'email',
       })
     ).rejects.toEqual({
       code: 'UNAVAILABLE',

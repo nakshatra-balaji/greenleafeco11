@@ -42,13 +42,14 @@ beforeEach(() => {
 });
 
 describe('InviteUserScreen', () => {
-  it('opens with SEND INVITE disabled until email, name, and role are valid', async () => {
+  it('opens with both send buttons disabled until email, name, and role are valid', async () => {
     await renderInvite();
     const user = userEvent.setup();
 
     expect(await screen.findByRole('header', { name: 'Invite User' })).toBeOnTheScreen();
     expect(screen.getByText('Only Reviewer and Admin roles can be invited')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'SEND INVITE' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'CREATE INVITE LINK' })).toBeDisabled();
 
     await user.type(screen.getByLabelText('Email Address'), 'pat@example.com');
     await user.type(screen.getByLabelText('Full Name'), 'Pat');
@@ -57,10 +58,11 @@ describe('InviteUserScreen', () => {
     await user.press(screen.getByRole('button', { name: /^Role:/ }));
     await user.press(screen.getByRole('menuitem', { name: 'Reviewer' }));
     expect(screen.getByRole('button', { name: 'SEND INVITE' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'CREATE INVITE LINK' })).toBeEnabled();
   });
 
-  it('sends the invitation and shows the link to copy', async () => {
-    mockSend.mockResolvedValue(INVITE_LINK);
+  it('emails the invitation and confirms who it was sent to', async () => {
+    mockSend.mockResolvedValue({ delivery: 'email' });
     await renderInvite();
     const user = userEvent.setup();
 
@@ -71,13 +73,48 @@ describe('InviteUserScreen', () => {
       email: 'Pat@Example.com',
       name: 'Pat Example',
       role: 'admin',
+      delivery: 'email',
     });
     expect(await screen.findByRole('header', { name: 'Invite Sent!' })).toBeOnTheScreen();
+    expect(screen.getByText('An invitation has been sent to Pat@Example.com')).toBeOnTheScreen();
+    expect(screen.getByText('They will appear as Invited until they accept.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(screen.queryByText(INVITE_LINK)).toBeNull();
+  });
+
+  it('creates an invite link instead, and copies it', async () => {
+    mockSend.mockResolvedValue({ delivery: 'link', inviteLink: INVITE_LINK });
+    await renderInvite();
+    const user = userEvent.setup();
+
+    await fillForm(user, 'Reviewer');
+    await user.press(screen.getByRole('button', { name: 'CREATE INVITE LINK' }));
+
+    expect(mockSend).toHaveBeenCalledWith({
+      email: 'Pat@Example.com',
+      name: 'Pat Example',
+      role: 'reviewer',
+      delivery: 'link',
+    });
+    expect(await screen.findByRole('header', { name: 'Invite Link Ready' })).toBeOnTheScreen();
     expect(screen.getByText(INVITE_LINK)).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Copy link' }));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(INVITE_LINK);
     expect(await screen.findByText('Copied!')).toBeOnTheScreen();
+  });
+
+  it('closes from Invite Sent! with DONE', async () => {
+    mockSend.mockResolvedValue({ delivery: 'email' });
+    const { router } = await renderInvite();
+    const user = userEvent.setup();
+
+    await fillForm(user, 'Reviewer');
+    await user.press(screen.getByRole('button', { name: 'SEND INVITE' }));
+    await user.press(await screen.findByRole('button', { name: 'DONE' }));
+
+    expect(await screen.findByText('Home stub')).toBeOnTheScreen();
+    expect(router.getPathname()).toBe('/home');
   });
 
   it('shows the service error and keeps the form', async () => {

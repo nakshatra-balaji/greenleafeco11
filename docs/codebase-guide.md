@@ -25,7 +25,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/types/database.ts` | Generated from the database by `npm run db:types`. Don't edit by hand. |
 | `src/__tests__/`, `src/test-utils/` | App tests and the fake Supabase client they use |
 | `supabase/migrations/` | The database, built in order: tables, access rules, sign-up trigger, first-admin rule, invitations |
-| `supabase/functions/invite-user/` | Edge Function that creates invitation links. It uses the secret key, so it runs only on the server. |
+| `supabase/functions/invite-user/` | Edge Function that has Supabase email an invitation, or creates its link for the admin to send. It uses the secret key, so it runs only on the server. |
 | `supabase/functions/evidence-upload/` | Edge Function for evidence files: `/prepare` issues a token for one upload to the farm's staging folder, `/finalize` checks the file's contents and stores it in the final bucket, and `/remove` deletes one of the farm's files ([api.md §7](api.md#7-evidence-upload-interface)). |
 | `supabase/functions/evidence-cleanup/` | Edge Function the database's hourly job calls with the service role key. It deletes staging uploads more than 24 hours old and final-bucket files whose submission no longer exists. |
 | `supabase/seed.sql` | Test accounts ([dev-env-setup.md](dev-env-setup.md#test-accounts)) |
@@ -40,7 +40,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 1. Start Docker Desktop, then `npx supabase start`. Studio, the database dashboard, is at http://127.0.0.1:54323.
 2. Check that `.env.local` uses your computer's **current** IP address (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS). If the IP is stale, the app shows "Unable to connect" after 15 seconds.
 3. `npx expo start --clear`, then press `w` for the browser or scan the QR code with Expo Go.
-4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. To accept, open the copied link in a private window.
+4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. Invitation emails land in the local mail catcher at http://127.0.0.1:54324, or use `CREATE INVITE LINK` to get the link; to accept, open it in a private window on the same computer.
 5. **To upload evidence:** run `npx supabase functions serve evidence-upload` in a second terminal (or `npx supabase functions serve` for every function).
 
 **Resetting data:**
@@ -103,7 +103,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
-| Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
+| Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 | Edge Function | `evidence-cleanup/handler.test.ts` | Only the service role key runs cleanup; batches until none are left or the run's limit; each bucket is cleaned even if the other fails; failures report counts so far and are retryable |
 

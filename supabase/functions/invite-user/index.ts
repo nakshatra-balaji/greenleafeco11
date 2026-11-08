@@ -118,6 +118,21 @@ Deno.serve(async (request) => {
       return data as InvitationRecord;
     },
 
+    // Supabase creates the account, or reuses the never-used one on a
+    // re-send, and emails the link through the project's email settings.
+    async sendInvitationEmail({ email, invitationId }) {
+      const { error } = await serverClient.auth.admin.inviteUserByEmail(email, {
+        redirectTo: acceptInvitationUrl,
+        data: { invitation_id: invitationId },
+      });
+
+      if (error) {
+        throw error;
+      }
+    },
+
+    // The same link, returned instead of emailed, for the administrator to
+    // pass on.
     async generateInviteLink({ email, invitationId }) {
       const { data, error } = await serverClient.auth.admin.generateLink({
         type: 'invite',

@@ -4,11 +4,21 @@ import { isAppError, mapError, mapFunctionError } from '@/services/errors';
 
 export type InvitationRole = 'reviewer' | 'admin';
 
+// Emailed by the server, or a link for the administrator to send themselves.
+// One or the other: a new link cancels the last one.
+export type InvitationDelivery = 'email' | 'link';
+
 export interface SendInvitationInput {
   email: string;
   name: string;
   role: InvitationRole;
+  delivery: InvitationDelivery;
 }
+
+export type InvitationResult =
+  | { delivery: 'email' }
+  // The link signs in whoever opens it: show it, never log or store it.
+  | { delivery: 'link'; inviteLink: string };
 
 export interface InvitationCredentials {
   accessToken: string;
@@ -28,7 +38,9 @@ const invalidInvitationError: AppError = {
 };
 
 export function createInvitationService(client: InvitationServiceClient) {
-  async function sendInvitation(input: SendInvitationInput): Promise<string> {
+  // Has the server email the invitation, or create its link for the
+  // administrator to pass on.
+  async function sendInvitation(input: SendInvitationInput): Promise<InvitationResult> {
     let result;
 
     try {
@@ -44,16 +56,25 @@ export function createInvitationService(client: InvitationServiceClient) {
       );
     }
 
-    if (
-      typeof result.data !== 'object' ||
-      result.data === null ||
-      !('invite_link' in result.data) ||
-      typeof result.data.invite_link !== 'string'
-    ) {
-      throw mapError(new Error('The invitation function returned no link.'));
+    const data = (typeof result.data === 'object' && result.data !== null ? result.data : {}) as {
+      status?: unknown;
+      invite_link?: unknown;
+    };
+
+    if (input.delivery === 'email' && data.status === 'sent') {
+      return { delivery: 'email' };
     }
 
-    return result.data.invite_link;
+    if (
+      input.delivery === 'link' &&
+      data.status === 'link_created' &&
+      typeof data.invite_link === 'string' &&
+      data.invite_link.length > 0
+    ) {
+      return { delivery: 'link', inviteLink: data.invite_link };
+    }
+
+    throw mapError(new Error('The invitation function returned an unexpected response.'));
   }
 
   function readInvitationLink(redirectUrl: string): InvitationCredentials {
