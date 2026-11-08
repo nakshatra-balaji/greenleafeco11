@@ -1,4 +1,6 @@
 import { Colors } from '@/constants/theme';
+import { useLocalSearchParams } from 'expo-router';
+import { badgeEvidencePreviews } from '@/constants/evidence-preview';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,8 +9,10 @@ import { FarmBrand, ui, FarmButton as Button } from '@/components/farm-dashboard
 
 /** Visual examples only: expiry and the public badge service are not implemented. */
 export default function VerifyBadgeScreen() {
+  const { preview, practice } = useLocalSearchParams<{ preview?: string; practice?: string }>();
+  const badge = badgeEvidencePreviews.find(item => item.id === practice);
   const [id, setId] = useState('');
-  const [result, setResult] = useState<'valid' | 'expired' | null>(null);
+  const [result, setResult] = useState<'valid' | 'expired' | null>(preview === 'valid' ? 'valid' : null);
   const [message, setMessage] = useState('');
   const [notFound, setNotFound] = useState(false);
   const expired = result === 'expired';
@@ -20,8 +24,8 @@ export default function VerifyBadgeScreen() {
       {!expired && <View style={[styles.statusCircle, { backgroundColor: expired ? Colors.light.warningTint : Colors.light.accent, borderColor: expired ? Colors.light.warningBorder : Colors.light.primary }]}><View style={[styles.statusInner, { backgroundColor: color }]}><PracticeIcon name={expired ? 'clock' : 'check'} size={36} color="white" /></View></View>}
       <Text accessibilityRole="header" style={[styles.status, { color }, expired && styles.expiredPill]}>{expired ? 'Expired' : 'Valid'}</Text>
       <Text style={styles.sample}>Design preview · sample badge, not a verification result</Text>
-      <View style={[ui.card, !expired && { borderColor: color, borderWidth: 2 }]}>{[['Farm', expired ? 'Meadow Ridge Farm' : 'Sun Valley Farm'], ['Criterion', expired ? 'Water Conservation' : 'Cover Cropping'], ['Badge ID', expired ? 'GL-WC-2024-0062' : 'GL-CC-2026-0184'], ['Issue date', expired ? 'Apr 12, 2024' : 'Sep 18, 2026']].map(([label, value], index) => <View key={label} style={[styles.detail, index < 3 && styles.divider]}><Text style={ui.muted}>{label}</Text><Text selectable style={styles.value}>{value}</Text></View>)}</View>
-      <View style={[styles.callout, { backgroundColor: expired ? Colors.light.warningTint : Colors.light.accent, borderColor: expired ? Colors.light.warningBorder : Colors.light.primary }]}><View style={styles.calloutIcon}><PracticeIcon name={expired ? 'clock' : 'shield'} color={color} /></View><View style={ui.grow}><Text style={[ui.label, { color }]}>{expired ? 'Badge inactive' : 'Evidence summary'}</Text><Text style={[ui.body, { marginTop: 6 }]}>{expired ? 'This badge expired on Apr 12, 2026 and is no longer active.' : 'Verified: cover cropping practiced across the current growing season.'}</Text></View></View>
+      <View style={[ui.card, !expired && { borderColor: color, borderWidth: 2 }]}>{[['Farm', expired ? 'Meadow Ridge Farm' : 'Sun Valley Farm'], ['Criterion', expired ? 'Water Conservation' : badge?.name ?? 'Cover Cropping'], ['Badge ID', expired ? 'GL-WC-2024-0062' : badge ? `Sample · ${badge.id}` : 'GL-CC-2026-0184'], ['Issue date', expired ? 'Apr 12, 2024' : 'Sep 18, 2026']].map(([label, value], index) => <View key={label} style={[styles.detail, index < 3 && styles.divider]}><Text style={ui.muted}>{label}</Text><Text selectable style={styles.value}>{value}</Text></View>)}</View>
+      <View style={[styles.callout, { backgroundColor: expired ? Colors.light.warningTint : Colors.light.accent, borderColor: expired ? Colors.light.warningBorder : Colors.light.primary }]}><View style={styles.calloutIcon}><PracticeIcon name={expired ? 'clock' : 'shield'} color={color} /></View><View style={ui.grow}><Text style={[ui.label, { color }]}>{expired ? 'Badge inactive' : 'Evidence summary'}</Text><Text style={[ui.body, { marginTop: 6 }]}>{expired ? 'This badge expired on Apr 12, 2026 and is no longer active.' : badge ? `Verified: ${badge.description}` : 'Verified: cover cropping practiced across the current growing season.'}</Text></View></View>
       <Pressable accessibilityRole="button" style={styles.reset} onPress={() => { setResult(null); setMessage(''); setNotFound(false); }}><PracticeIcon name="reset" /><Text style={ui.green}>Verify another badge</Text></Pressable>
     </> : <>
       <Text accessibilityRole="header" style={styles.title}>Verify a badge</Text><Text style={styles.subtitle}>Confirm a badge is valid before you trust it.</Text>

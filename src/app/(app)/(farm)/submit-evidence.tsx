@@ -1,97 +1,150 @@
 import { Colors } from '@/constants/theme';
+import { CriteriaSelection, type CriteriaSelectionState } from '@/components/criteria-selection';
 import { useState } from 'react';
 import { PracticeIcon } from '@/components/practice-icon';
-import { Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Card, FarmPage, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
-import { badgeEvidencePreviews, evidenceCriterionPreview, evidenceCriteriaPreviews, type EvidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Card, FarmPage, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
+import { badgeSubmissionPreviews, badgeCriteriaPreviews, evidenceCriterionPreview, evidenceCriteriaPreviews, type EvidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
+
+type SampleEvidence = { values: Record<string, string>; files: Record<string, string[]>; submittedAt: string };
 
 export default function SubmitEvidenceScreen() {
-  const { preview, practice } = useLocalSearchParams<{ preview?: string; practice?: string }>();
-  const badgeCriterion = badgeEvidencePreviews.find(item => item.id === practice);
+  const router = useRouter();
+  const { preview, practice, selectionState, sampleProgress } = useLocalSearchParams<{ preview?: string; practice?: string; selectionState?: string; sampleProgress?: string }>();
+  const badge = badgeCriteriaPreviews.find(item => item.id === practice);
+  const [savedSamples, setSavedSamples] = useState<Record<string, SampleEvidence>>({});
+  const [sampleSubmissions, setSampleSubmissions] = useState<{ criterionId: string; status: EvidenceStatus }[]>(() => sampleProgress === 'true' ? badgeSubmissionPreviews[practice ?? ''] ?? [] : []);
+  const pickerState: CriteriaSelectionState = selectionState === 'loading'
+    ? { status: 'loading' }
+    : selectionState === 'error'
+      ? { status: 'error', message: 'We couldn’t load the criteria. Please try again.' }
+      : { status: 'ready', criteria: selectionState === 'empty' ? [] : (badge?.criteria ?? evidenceCriteriaPreviews).map(item => ({ ...item, active: true })), submissions: sampleSubmissions };
+  function backToDashboard() {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/home', params: { tab: 'Badges' } });
+  }
   const status = evidencePreviewStatuses.includes(preview as EvidenceStatus) ? preview as EvidenceStatus : null;
   const [selected, setSelected] = useState<EvidenceCriterionPreview | null>(null);
-  const criterion = badgeCriterion ?? selected ?? (status ? evidenceCriterionPreview : null);
-  if (!criterion) return <FarmPage title="Select criterion">
-    <Text style={ui.muted}>Screen preview • All sample criteria are listed. Badge-to-criterion links are not defined yet.</Text>
-    <Text style={ui.heading}>Choose a criterion</Text>
-    <Text style={ui.muted}>These are examples, not the live program requirements.</Text>
-    {evidenceCriteriaPreviews.map(item => <Card key={item.id} title={item.name}>
-      <Text style={ui.body}>{item.description}</Text>
-      <Text style={ui.muted}>{item.fields.map(field => `${field.label} (${field.required ? 'required' : 'optional'})`).join(' • ')}</Text>
-      <Button label={`Preview ${item.name} form`} onPress={() => setSelected(item)} />
-    </Card>)}
+  const criterion = selected ?? (status ? badge?.criteria[0] ?? evidenceCriterionPreview : null);
+  if (!criterion) return <FarmPage title={badge?.name ?? "Criteria"} onBack={backToDashboard}>
+    <CriteriaSelection description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
+    <Text style={ui.muted}>All criteria are required. Sample criteria • Not the live program requirements.</Text>
   </FarmPage>;
-  return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={status ?? 'draft'} onChoose={() => setSelected(null)} canChoose={!status && !badgeCriterion} />;
+  return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={savedSamples[criterion.id] ? 'submitted' : status ?? sampleSubmissions.find(item => item.criterionId === criterion.id)?.status ?? 'draft'} sample={savedSamples[criterion.id]} onChoose={() => setSelected(null)} canChoose={!status} badgeName={badge?.name} onPreviewSubmit={!status ? sample => { setSavedSamples(current => ({ ...current, [criterion.id]: sample })); setSampleSubmissions(current => [...current.filter(item => item.criterionId !== criterion.id), { criterionId: criterion.id, status: 'submitted' }]); } : undefined} />;
 }
 
-// TODO(design): criterion selection, clarification/rejection, and file controls.
-// All state is local: these examples never call a backend or create records.
-function EvidencePreview({ initialStatus, criterion, onChoose, canChoose }: { initialStatus: EvidenceStatus; criterion: EvidenceCriterionPreview; onChoose: () => void; canChoose: boolean }) {
+// Local design preview only. No files are uploaded and no records are created.
+function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPreviewSubmit, sample }: { initialStatus: EvidenceStatus; criterion: EvidenceCriterionPreview; onChoose: () => void; canChoose: boolean; badgeName?: string; sample?: SampleEvidence; onPreviewSubmit?: (sample: SampleEvidence) => void }) {
+  const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
-  const [values, setValues] = useState<Record<string, string>>(initialStatus && initialStatus !== 'draft' ? { date: '2026-10-15', statement: 'We planted rye cover crops in the north field.' } : {});
-  const [captions, setCaptions] = useState<Record<string, string>>({});
-  const [files, setFiles] = useState<Record<string, string[]>>(initialStatus && initialStatus !== 'draft' ? { photo: ['sample-photo.jpg'] } : {});
+  const [step, setStep] = useState<'form' | 'review' | 'sent' | 'details'>(initialStatus === 'draft' || initialStatus === 'needs_clarification' ? 'form' : 'details');
+  const [values, setValues] = useState<Record<string, string>>(sample?.values ?? (initialStatus !== 'draft' ? { date: '2026-10-15', statement: criterion.id === 'cover-cropping' ? 'I planted rye and clover in North Meadow after harvest to keep living roots in the soil, reduce erosion and build organic matter over winter.' : `Sample answer: ${criterion.description}` } : {}));
+  const [files, setFiles] = useState<Record<string, string[]>>(sample?.files ?? (initialStatus !== 'draft' ? { photo: ['sample-1.jpg'] } : {}));
   const [remove, setRemove] = useState<string | null>(null);
+  const [submittedAt, setSubmittedAt] = useState<string | null>(sample?.submittedAt ?? null);
   const editable = status === 'draft' || status === 'needs_clarification';
-  const complete = criterion.fields.every(field => !field.required || (field.type === 'image' || field.type === 'file' ? !!files[field.id]?.length : field.type === 'date' ? validEvidenceDate(values[field.id] ?? '') : !!values[field.id]?.trim()));
-  function addSample(fieldId: string, extension: string) {
+  const complete = criterion.fields.every(field => (field.type !== 'date' || !values[field.id] || validEvidenceDate(values[field.id])) && (!field.required || (field.type === 'image' || field.type === 'file' ? !!files[field.id]?.length : field.type === 'date' ? validEvidenceDate(values[field.id] ?? '') : !!values[field.id]?.trim())));
+  const title = step === 'form' ? criterion.name : step === 'review' ? 'Review evidence' : step === 'sent' ? undefined : 'Submission details';
+  function backToBadges() { router.replace({ pathname: '/home', params: { tab: 'Badges' } }); }
+  function addSample(id: string, extension: string) {
     setFiles(current => {
-      const selected = current[fieldId] ?? [];
+      const selected = current[id] ?? [];
       if (selected.length >= 5) return current;
       let number = 1;
       while (selected.includes(`sample-${number}.${extension}`)) number++;
-      return { ...current, [fieldId]: [...selected, `sample-${number}.${extension}`] };
+      return { ...current, [id]: [...selected, `sample-${number}.${extension}`] };
     });
   }
-  function newDraft() {
-    setStatus('draft'); setValues({}); setCaptions({}); setFiles({}); setRemove(null);
+  function back() {
+    if (step === 'review') setStep('form');
+    else if (canChoose) onChoose();
+    else if (router.canGoBack()) router.back();
+    else backToBadges();
   }
-  return <FarmPage title={`Evidence for ${criterion.name}`}>
-    <Text style={ui.muted}>Screen preview • Sample criterion and evidence. Changes stay on this page and are cleared when you leave.</Text>
-    {canChoose && <Button label="Back to criterion selection" onPress={onChoose} />}
-    <>
-      <View style={ui.row}><View style={[ui.iconTile, { width: 56, height: 56 }]}><PracticeIcon name="leaf" size={32} /></View><View style={ui.grow}><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View></View>
-      {status === 'draft' && <Text style={ui.muted}>First submission • Not yet reviewed</Text>}
-      {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
-      {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of this practice.</Text></Card>}
-      <Text style={ui.body}>{criterion.description}</Text>
-      <Card title="Required evidence">
-        {criterion.fields.map(field => {
-          const fileField = field.type === 'image' || field.type === 'file';
-          const selected = files[field.id] ?? [];
-          const dateError = field.type === 'date' && !!values[field.id] && !validEvidenceDate(values[field.id]);
-          return <View key={field.id} style={ui.field}>
-            <Text style={ui.label}>{field.label} ({field.required ? 'required' : 'optional'})</Text>
-            <Text style={ui.muted}>{field.helpText}</Text>
-            {fileField ? <>
-              {selected.length === 0 && <Text style={ui.muted}>No file selected</Text>}
-              {selected.map(name => <View key={name} style={ui.field}>
-                <View style={[ui.row, { backgroundColor: Colors.light.primaryTint, borderRadius: 12, padding: 14 }]}><PracticeIcon name="check" /><Text style={[ui.body, ui.grow]}>{name} • Sample file</Text></View>
-                <Button label={`View ${name}`} disabled />
-                {editable && <Button label={`Remove ${name}`} onPress={() => setRemove(`${field.id}:${name}`)} />}
-                {remove === `${field.id}:${name}` && <>
-                  <Text style={ui.body}>Remove this sample file?</Text>
-                  <Button label="Confirm remove" onPress={() => { setFiles(current => ({ ...current, [field.id]: selected.filter(file => file !== name) })); setRemove(null); }} />
-                  <Button label="Cancel remove" onPress={() => setRemove(null)} />
-                </>}
-              </View>)}
-              {editable && <>
-                <Button label={field.type === 'image' ? `Upload ${field.label.toLowerCase()}` : 'Browse PDF'} disabled />
-                <Button label={`Add sample ${field.type === 'image' ? 'photo' : 'PDF'}`} disabled={selected.length >= 5} onPress={() => addSample(field.id, field.type === 'image' ? 'jpg' : 'pdf')} />
-              </>}
-              <Text style={ui.muted}>{selected.length} of 5 files • {field.type === 'image' ? 'JPEG up to 1000×1000' : 'PDF up to 10 MB'}</Text>
-            </> : <Field label={field.label} value={values[field.id] ?? ''} onChangeText={value => setValues(current => ({ ...current, [field.id]: value }))} editable={editable} multiline={field.type === 'text'} placeholder={field.type === 'date' ? 'YYYY-MM-DD' : field.helpText} error={dateError ? 'Enter a valid date as YYYY-MM-DD.' : undefined} />}
-            <Field label={`Caption for ${field.label}`} value={captions[field.id] ?? ''} onChangeText={value => setCaptions(current => ({ ...current, [field.id]: value }))} editable={editable} />
-          </View>;
-        })}
-      </Card>
-      {editable && <>
-        <Text style={ui.muted}>{complete ? 'Required evidence complete in this preview.' : 'Complete every required field before submitting.'}</Text>
-        <Text style={ui.muted}>Saving drafts, uploading files, and sending evidence for review will be available when evidence services are connected.</Text>
-        <Button label={status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'} disabled />
+  function fileControls(field: EvidenceCriterionPreview['fields'][number]) {
+    const selected = files[field.id] ?? [];
+    return <View style={styles.field}>
+      {field.type === 'image' && selected.length > 0 && <View accessibilityLabel="Sample photo placeholder" style={styles.photo}><PracticeIcon name="soil" size={64} /><Text style={ui.muted}>Sample photo preview</Text></View>}
+      {selected.length === 0 && (step === 'review' || step === 'details' ? <Text style={ui.muted}>Not attached</Text> : <View style={styles.fileRow}><Text style={[ui.muted, ui.grow]}>No {field.type === 'image' ? 'photo' : 'file'} selected</Text><Pressable accessibilityRole="button" accessibilityLabel={field.type === 'image' ? 'Browse photo' : 'Browse PDF'} accessibilityState={{ disabled: true }} disabled style={styles.browse}><Text style={styles.browseText}>Browse</Text></Pressable></View>)}
+      {selected.map(name => <View key={name} style={styles.field}>
+        <View style={styles.fileRow}><PracticeIcon name="check" /><Text style={[ui.green, ui.grow]}>{name} • Sample file</Text></View>
+        {editable && step === 'form' && <Link label={`Remove ${name}`} onPress={() => setRemove(`${field.id}:${name}`)} />}
+        {remove === `${field.id}:${name}` && step === 'form' && <><Text style={ui.body}>Remove this sample file?</Text><Button label="Confirm remove" onPress={() => { setFiles(current => ({ ...current, [field.id]: selected.filter(file => file !== name) })); setRemove(null); }} /><Link label="Cancel remove" onPress={() => setRemove(null)} /></>}
+      </View>)}
+      {editable && step === 'form' && <Button label={`Add sample ${field.type === 'image' ? 'photo' : 'PDF'}`} disabled={selected.length >= 5} onPress={() => addSample(field.id, field.type === 'image' ? 'jpg' : 'pdf')} />}
+      {step === 'form' && <Text style={ui.muted}>{selected.length} of 5 files • {field.type === 'image' ? 'JPEG up to 1000×1000' : 'PDF up to 10 MB'}</Text>}
+    </View>;
+  }
+  function evidenceFields(readOnly: boolean) {
+    return criterion.fields.map(field => <View key={field.id} style={styles.field}>
+      <View style={styles.labelRow}><Text style={[styles.label, ui.grow]}>{field.label}</Text><Text style={field.required ? ui.green : ui.muted}>{field.required ? 'Required' : 'Optional'}</Text></View>
+      {field.type === 'image' || field.type === 'file' ? fileControls(field) : <>
+        <TextInput accessibilityLabel={field.label} value={values[field.id] ?? ''} onChangeText={value => setValues(current => ({ ...current, [field.id]: value }))} editable={!readOnly} multiline={field.type === 'text'} placeholder={field.type === 'date' ? 'YYYY-MM-DD' : field.helpText} placeholderTextColor={Colors.light.gray3} style={[ui.input, styles.input, field.type === 'text' && styles.statement, readOnly && field.type === 'text' && styles.readOnly]} />
+        {field.type === 'date' && !!values[field.id] && !validEvidenceDate(values[field.id]) && <Text accessibilityRole="alert" style={ui.error}>Enter a valid date as YYYY-MM-DD.</Text>}
       </>}
-      {status === 'rejected' && <Button label="Preview a new submission" onPress={newDraft} />}
-    </>
+      {!readOnly && <Text style={ui.muted}>{field.helpText}</Text>}
+    </View>);
+  }
+  return <FarmPage key={title ?? 'sent'} title={title} onBack={back}
+    footer={step !== 'details' || status === 'rejected' ? <View style={styles.footer}>
+      {step === 'form' && <Button label="Continue" onPress={() => { setRemove(null); setStep('review'); }} />}
+      {step === 'review' && <>
+        {!complete && <Text accessibilityRole="alert" style={ui.error}>Complete required fields and correct any invalid dates before submitting.</Text>}
+        <Button label={status === 'needs_clarification' ? 'Resubmit for review' : 'Submit'} disabled />
+        <Button label="Preview sample submission" disabled={!complete} onPress={() => { const timestamp = new Date().toLocaleString(); setStatus('submitted'); setSubmittedAt(timestamp); setStep('sent'); onPreviewSubmit?.({ values, files, submittedAt: timestamp }); }} />
+      </>}
+      {step === 'sent' && <Link label="Back to badge" onPress={canChoose ? onChoose : backToBadges} />}
+      {step === 'details' && status === 'rejected' && <Link label="Preview a new submission" onPress={() => { setStatus('draft'); setStep('form'); setValues({}); setFiles({}); }} />}
+    </View> : undefined}
+    navigation={step === 'sent' || step === 'details' ? <EvidenceNavigation /> : undefined}>
+    <Text style={styles.preview}>Screen preview • Sample evidence only. Nothing is uploaded, sent, or saved.</Text>
+    {editable && (step === 'form' || step === 'review') && <Text style={styles.step}>STEP {step === 'form' ? 1 : 2} OF 2 · {step === 'form' ? 'ADD EVIDENCE' : 'CHECK & SUBMIT'}</Text>}
+    {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
+    {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of this practice.</Text></Card>}
+    {step === 'form' && <><Text style={styles.description}>{criterion.description}</Text>{evidenceFields(false)}<Notice text="New evidence is reviewed before badges update." /></>}
+    {step === 'review' && <><Text style={styles.description}>Check your evidence before sending it for review.</Text><Card><View style={styles.labelRow}><Text style={[ui.heading, ui.grow]}>{criterion.name}</Text><Link label="Edit" onPress={() => setStep('form')} /></View>{evidenceFields(true)}</Card><Notice text="Submitting sends this evidence for review. Your badges will not change until it has been reviewed." /></>}
+    {step === 'sent' && <><View style={styles.success}><View style={styles.successIcon}><PracticeIcon name="check" size={44} /></View><Text style={ui.title}>Submission received</Text><Text style={[styles.description, styles.center]}>Thank you for sharing how you care for your farm.</Text></View><Card title={criterion.name}><Text style={styles.status}>◷ Pending review · Sample</Text><Text style={ui.muted}>Sample submission · {submittedAt}</Text></Card><Text style={ui.heading}>What happens next?</Text><Text style={ui.body}>A reviewer will check your evidence. You can follow its status in your submission details.</Text><Notice text="This is a local preview. No evidence has been sent for review." /></>}
+    {step === 'details' && <><Card><View style={styles.labelRow}><Text style={[ui.body, ui.grow]}>Sample submission</Text><Text style={styles.status}>{status === 'submitted' ? '◷ Pending review' : evidenceStatusLabels[status]}</Text></View><Text style={ui.muted}>{submittedAt ?? 'Sample submission date · 8 Nov 2026'}</Text><Text style={ui.body}>{status === 'submitted' ? 'Your evidence is in the review queue. No action is needed right now.' : `Sample status: ${evidenceStatusLabels[status]}`}</Text></Card><Card title={criterion.name}>{evidenceFields(true)}</Card><Notice text="New evidence is reviewed before badges update. This preview does not change your badges." /></>}
+
   </FarmPage>;
 }
+function EvidenceNavigation() {
+  const router = useRouter();
+  return <View style={ui.navigation}>
+    {(['Home', 'Badges', 'Settings'] as const).map(label => <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: label === 'Badges' }} style={ui.tab} onPress={() => router.replace({ pathname: '/home', params: { tab: label === 'Settings' ? 'Farm settings' : label } })}>
+      <PracticeIcon name={label === 'Home' ? 'home' : label === 'Badges' ? 'badge' : 'settings'} color={label === 'Badges' ? Colors.light.primary : Colors.light.gray3} />
+      <Text style={label === 'Badges' ? ui.green : ui.muted}>{label}</Text>
+    </Pressable>)}
+  </View>;
+}
+function Link({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}><Text style={styles.linkText}>{label}</Text></Pressable>;
+}
+function Notice({ text }: { text: string }) {
+  return <View style={styles.notice}><Text style={styles.info}>ⓘ</Text><Text style={[ui.body, ui.grow]}>{text}</Text></View>;
+}
+const styles = StyleSheet.create({
+  preview: { ...ui.muted, fontSize: 11 },
+  step: { ...ui.green, fontWeight: '400', fontSize: 14 },
+  description: { ...ui.muted, fontSize: 17, lineHeight: 26 },
+  field: { gap: 12 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  label: { ...ui.body, color: Colors.light.gray2, fontSize: 17 },
+  input: { borderRadius: 5, padding: 20 },
+  statement: { minHeight: 180, textAlignVertical: 'top', lineHeight: 25 },
+  readOnly: { borderWidth: 0, padding: 0, minHeight: 0 },
+  browse: { backgroundColor: Colors.light.primary, paddingHorizontal: 20, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
+  browseText: { ...ui.buttonText, fontSize: 14 },
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.light.gray4, borderRadius: 5, padding: 12 },
+  photo: { minHeight: 220, backgroundColor: Colors.light.mist, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: Colors.light.mist, padding: 16, borderRadius: 10 },
+  info: { fontSize: 23, color: Colors.light.primary },
+  footer: { gap: 8 },
+  link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  linkText: { ...ui.green, fontSize: 17 },
+  success: { alignItems: 'center', gap: 24, paddingVertical: 24 },
+  successIcon: { width: 92, height: 92, borderRadius: 46, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
+  center: { textAlign: 'center' },
+  status: { ...ui.body, backgroundColor: Colors.light.mist, padding: 12, borderRadius: 18 },
+});

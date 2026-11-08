@@ -2,6 +2,87 @@
 
 **Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `finishing-registration` until that merges into `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
+## Submitted criteria in Keep growing (2026-11-08)
+
+Opening an in-progress sample badge carries its existing sample submissions into
+the criterion list: Water Care has two submitted criteria, Biodiversity has one,
+and Community has none. Submitted criteria show a checkmark and **Complete ·
+Submitted for review**, with **View submission** instead of **Submit evidence**.
+Unsubmitted criteria retain their submission buttons. “Complete” here means the
+farm has submitted its evidence; it does not indicate reviewer approval or a
+badge award. Approved criteria show **Complete · Approved**. New local sample
+submissions retain the same behavior when returning to the criterion list.
+
+## Multiple example criteria per badge (2026-11-08)
+
+Every sample badge now has multiple independent criterion cards using the Soil
+Health layout, each with a description, evidence requirements, and its own form.
+Soil Health retains its four examples. Cover Cropping, No-Till, Water Care, and
+Biodiversity each have three; Community has two. Added examples cover species
+mixes and seasonal cover, residue management and disturbance monitoring,
+efficient irrigation and water monitoring, pollinator planting and habitat
+connections, and community education. These remain illustrative frontend fixtures;
+no seeded criteria, official program assignments, or badge-award rules change.
+Earned badges still open their Valid result; criterion lists remain available
+through the existing badge-to-criteria flow.
+
+## Badge status navigation clarification (2026-11-08)
+
+Earned badge cards open the **Valid** badge result, showing the selected badge's
+public summary, rather than criterion selection. **Verify another badge** opens
+the verification input. Under **Keep growing**, badge cards open criteria;
+a separate **Check submission status** action opens read-only **Submission details**
+with pending-review status and that badge's criterion evidence. Back returns to
+Badges. These status actions currently appear only in the opt-in sample preview;
+there are no connected live badge or submission records. Public badge results
+remain explicitly labeled sample data, and never expose private evidence.
+
+## Submission screen design update (2026-11-08)
+
+The latest supplied screen sequence supersedes earlier preview layouts below.
+The latest Badges reference removes **Choose a criterion**; individual badge
+cards remain the entry points to their criteria. Earned and in-progress cards
+use compact grouped sections with green outlines, progress bars, and the review
+notice. Sample controls remain below the main content, with sample records
+explicitly labeled and opt-in until badge services are connected.
+The picker keeps criterion cards and shows “Choose a criterion to submit evidence
+for.” beneath its badge title. Selecting a criterion opens a form titled with
+that criterion's name. Every criterion now uses two steps: **Add evidence**
+with **Continue**, then **Review evidence** with **Submit**. Photos are selected
+in the form and shown in review; there is no separate photo-check screen.
+The review's **Edit** action and back arrow return to the form.
+
+Answers and sample file selections survive step navigation and review edits.
+Required fields and calendar dates gate the local sample submission action.
+Confirmation has no page heading/back arrow and returns to the same badge
+with **Back to badge**. Submitted criterion cards offer **View submission** to
+open read-only details, preserving the actual local answers, files, and timestamp
+during the current route visit. Confirmation and details have Home, Badges, and
+Settings tabs, with Badges selected. Primary actions sit below the scroll area.
+Confirmation and details use local sample status and time, never a fabricated
+backend submission identifier. All screens remain explicitly labeled previews;
+real browse/upload and submit/resubmit actions remain disabled. Image previews
+use a labeled placeholder until real file selection is implemented. File rules
+continue to follow [the data model](../data-model.md#file-storage), including
+JPEG images up to 1000×1000 and PDFs up to 10 MB, at most five files per field.
+Clarification remains editable; rejected previews can start a fresh form.
+
+## Current criteria screen design (2026-11-08)
+
+The project owner's latest screenshot supersedes the earlier row/plus layouts
+and field-as-criterion preview examples below. Each badge opens a page titled
+with its name and an unboxed badge description underneath (latest header update).
+The badge page has no “Select criterion” heading or generic selection instruction. Every criterion has its own card with a name, description,
+evidence-field list, and full-width **Submit evidence** button opening only
+that criterion's form. Evidence fields may be optional; the criteria themselves
+are all required. Photos, dates, and reports are evidence fields, not independent
+criteria. Submitted sample criteria retain a checkmark/status in their cards.
+
+The Soil Health sample page uses the four cards shown in the screenshot:
+Cover Cropping, Soil Testing, Water Care, and Habitat for Wildlife, in that order.
+Assignments remain illustrative frontend data, not official program definitions.
+Existing local sample submission behavior and loading/empty/error states remain.
+
 ## GLE-138 implementation scope
 
 GLE-138 is **frontend only** (project-owner decision, 2026-11-07).
@@ -17,6 +98,62 @@ Real file selection/viewing, uploads, saved drafts, submit/resubmit, and live
 criteria/status data remain unconnected. Buttons for those operations are
 disabled. Steps 2 and 3 remain separate prerequisites; this story adds no service,
 Edge Function, migration, or dependency. Reviewer screens remain outside GLE-138.
+
+## Badge-to-criterion navigation update
+
+Project-owner decision, 2026-11-07: practice cards now open **Select criterion**
+with badge context, rather than opening a badge-named evidence form. Selecting a
+criterion opens **Evidence for [criterion]**; **Back to criterion selection**
+returns to the same badge's list. The redundant **Choose a criterion** button has been removed from Badges;
+practice cards provide the entry into criterion selection. These illustrative assignments are
+frontend fixtures only: Soil Health shows Soil Testing, Cover Cropping, and Reduced
+Tillage; other practices have one example criterion. Official assignments and
+badge-award rules remain undefined. This supersedes the earlier direct-to-form
+navigation notes below.
+
+Project-owner update: all criteria are **Required** for now. Each criterion has
+an outlined circular plus action beside its name that opens only its evidence
+form. A submitted criterion stays visible with a filled circle and checkmark,
+replacing the plus; this indicates evidence submitted, not approval or a badge
+award. Draft and clarification-needed criteria remain excluded from new selection.
+Individual evidence fields retain their existing required/optional flags.
+
+The frontend's **Preview sample submission** action becomes available when all
+required fields are complete and marks only that criterion as submitted in local
+screen state. Nothing is sent to the backend or persisted; leaving the route
+clears this sample state. Real submit/resubmit buttons remain disabled.
+
+Latest frontend clarification: the rows shown within a badge are independently
+submitted and reviewed criteria. In the Water Care preview, **How you conserve
+water**, **Photo of the system**, and **Date started** are now separate required
+sample criteria, each with its own form and plus/check action. The badge card
+has no overall submission action and no field-level required/optional list.
+Other single-practice examples use the same row-based presentation; Soil Health
+retains its three illustrative criteria. This supersedes the earlier preview
+assignments above. These fixtures do not redefine the seeded database criteria:
+live integration must supply program-approved criterion definitions and fields.
+Each submission and review in the existing backend already targets one criterion,
+not an entire badge; no backend approval or badge issuance was added here.
+
+## GLE-139 implementation scope
+
+GLE-139 — **Criteria selection screen** is complete for its frontend-only scope
+(project-owner decision and supplied Figma wireframes, 2026-11-07).
+
+- Badges practice cards open their criterion lists; there is no separate picker button.
+- The picker follows the supplied cards, with criterion descriptions, evidence
+  labels, evidence-field required/optional indicators, and circular plus actions opening
+  the corresponding existing local form preview.
+- Loading uses three skeleton cards. Empty and error states use centered icon
+  cards with **Back to dashboard** and **Try again**, respectively.
+- The component excludes inactive criteria and criteria with an open submission.
+  The route still supplies sample criteria with no existing submissions; real
+  eligibility and fetching remain future integration work. Retry restores the
+  sample list without making a network request.
+- Preview each state at `/submit-evidence?selectionState=loading`,
+  `/submit-evidence?selectionState=empty`, or
+  `/submit-evidence?selectionState=error`. The default route shows the sample list.
+- No backend, upload, or draft-persistence changes, new services, or dependencies.
 
 ## Goal
 
@@ -228,8 +365,19 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   fallback pending final designs (`TODO(design)`). Backend integration remains
   outside this frontend scope.
 
-**4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Not designed (`TODO(design)`).
+**4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Frontend complete (GLE-139), using the project owner’s supplied wireframes; live integration remains unconnected.
 - The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Practice cards now open their matching **Evidence for [practice]** form directly via a `practice` route parameter. These are frontend examples only, not official badge-to-criterion assignments.
+- Frontend-only implementation (project-owner decision, 2026-11-07):
+  `CriteriaSelection` accepts loading, error/retry, and ready states. It lists
+  active criteria, excludes criteria with `draft` or `needs_clarification`
+  submissions, shows submitted/approved criteria with checkmarks, and shows an empty
+  state when none remain.
+  Cards show descriptions and required/optional evidence fields; selecting a card
+  opens that criterion's local form preview. The Badges tab's practice cards
+  open the picker with badge context and preserve the tab on return. The route supplies
+  sample criteria and an empty sample submission list; live eligibility,
+  fetching/retry, and draft creation remain unconnected. Component tests exercise
+  eligibility and all display states without backend calls.
 
 **4.3 Submit evidence** (`submit-evidence`)
 - Connect the existing preview from PR #16 (`src/app/(app)/(farm)/submit-evidence.tsx`), which already lays out a criterion's title, description, and a "Required evidence" card with a photo, a date, and a text field. It takes a submission instead of the hard-coded Cover Cropping preview, and drops the "Form preview" and "not available yet" notes.
@@ -279,7 +427,7 @@ Then `npm run verify` and CI pass. Update this plan's status.
 
 - **Client:** the real criteria, their fields, and rubrics, to replace the seeded placeholders.
 - **UI team:**
-  - Design choosing a criterion, the file and photo pickers, and the farm's views of a clarification request and a rejection.
+  - Design the file and photo pickers and the farm's views of a clarification request and a rejection. Criterion selection wireframes were supplied for GLE-139.
   - Place the decision buttons on Review Submission, and design an "In review by" state on queue cards.
   - Design approved and rejected rows on the farm dashboard.
 - **Client and team:** which criteria belong to which practice. The Badges tab shows six practices (Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community) that look like the badge types, but `badge_type` is still a placeholder enum. Seeded criteria have no badge type. Practice cards use local sample forms until official assignments are defined.

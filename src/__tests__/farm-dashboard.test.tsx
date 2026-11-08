@@ -1,6 +1,7 @@
 import { Text } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import VerifyBadgeScreen from '@/app/verify-badge';
 import HomeScreen from '@/app/(app)/home';
 import CreateOpportunityScreen from '@/app/(app)/(farm)/create-opportunity';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
@@ -26,9 +27,11 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
   expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Soil Health' }));
-  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Submit evidence for Soil Testing' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Browse PDF' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
@@ -67,24 +70,67 @@ it('separates sample badge progress from the farm’s records', async () => {
   expect(screen.getByText('Sample badge progress · not your farm’s records.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Close sample' }));
   expect(screen.queryByText('3 of 6 badges earned')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Water Care' }));
-  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Water Care' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Submit evidence for Water Care' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
+});
+
+it('opens the matching valid badge from an earned sample badge', async () => {
+  await renderRouter({ home: HomeScreen, 'verify-badge': VerifyBadgeScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'View valid badge for Soil Health' }));
+  expect(screen.getByRole('header', { name: 'Valid' })).toBeOnTheScreen();
+  expect(screen.getByText('Soil Health')).toBeOnTheScreen();
+  expect(screen.getByText('Design preview · sample badge, not a verification result')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Verify another badge' }));
+  expect(screen.getByRole('button', { name: 'Verify' })).toBeOnTheScreen();
+});
+
+it('opens read-only submission details when checking Keep growing status', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  expect(screen.queryByRole('button', { name: 'Check submission status for Water Care' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Check submission status for Water Care' }));
+  expect(screen.getByRole('header', { name: 'Submission details' })).toBeOnTheScreen();
+  expect(screen.getByText('Water Care')).toBeOnTheScreen();
+  expect(screen.getByText('◷ Pending review')).toBeOnTheScreen();
+  expect(screen.getByLabelText('How you conserve water')).toHaveProp('editable', false);
+  expect(screen.queryByLabelText('Farmer practice statement')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
 });
 
 it('returns from a badge evidence preview to the Badges tab', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Soil Health' }));
-  expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
+  expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Soil Testing' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(screen.getByRole('button', { name: 'Submit evidence for Habitat for Wildlife' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Earned badges' })).toBeOnTheScreen();
 });
 
-it('falls back to Home when a form is opened without navigation history', async () => {
+it('opens criterion selection from Badges and returns to the same tab', async () => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  expect(screen.queryByRole('button', { name: 'Choose a criterion' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
+  expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+});
+
+it('falls back to Badges when the picker is opened without navigation history', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
-  expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
+  expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
 });
 
 
@@ -97,15 +143,45 @@ it('keeps dashboard examples opt-in and opens the matching evidence state', asyn
   await fireEvent.press(screen.getByRole('button', { name: 'No-Till Practices — Needs more info' }));
   expect(await screen.findByText('Clarification requested')).toBeOnTheScreen();
   expect(screen.getByLabelText('Farmer practice statement')).toHaveProp('editable', true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   expect(screen.getByRole('button', { name: 'Resubmit for review' })).toBeDisabled();
 });
 
-it.each(['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'])('opens the matching evidence form directly from %s', async practice => {
+it.each([
+  ['Soil Health', 'Soil Testing'], ['Cover Cropping', 'Cover Cropping'],
+  ['No-Till', 'Reduced Tillage'], ['Water Care', 'Water Care'],
+  ['Biodiversity', 'Habitat for Wildlife'], ['Community', 'Volunteer Participation'],
+])('opens criteria before evidence from %s', async (practice, criterion) => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: `Preview evidence for ${practice}` }));
-  expect(await screen.findByRole('header', { name: `Evidence for ${practice}` })).toBeOnTheScreen();
-  expect(screen.queryByText('Choose a criterion')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Back to criterion selection' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: `View criteria for ${practice}` }));
+  expect((await screen.findAllByRole('header', { name: practice }))[0]).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: `Submit evidence for ${criterion}` }));
+  expect(await screen.findByRole('header', { name: criterion })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Back to dashboard' })).toBeOnTheScreen();
+  expect(screen.getByText('Screen preview • Sample evidence only. Nothing is uploaded, sent, or saved.')).toBeOnTheScreen();
+});
+
+it.each([
+  ['Water Care', ['Water Care', 'Efficient Irrigation'], 'Water Use Monitoring'],
+  ['Biodiversity', ['Habitat for Wildlife'], 'Pollinator Planting'],
+  ['Community', [], 'Volunteer Participation'],
+] as const)('marks existing submitted criteria complete for the %s sample', async (badge, submitted, available) => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: `View criteria for ${badge}` }));
+  for (const criterion of submitted) {
+    expect(screen.getByLabelText(`Evidence submitted for ${criterion}`)).toHaveTextContent('Complete • Submitted for review');
+    expect(screen.queryByRole('button', { name: `Submit evidence for ${criterion}` })).toBeNull();
+    expect(screen.getByRole('button', { name: `View submission for ${criterion}` })).toBeOnTheScreen();
+  }
+  expect(screen.getByRole('button', { name: `Submit evidence for ${available}` })).toBeEnabled();
+  if (submitted.length) {
+    await fireEvent.press(screen.getByRole('button', { name: `View submission for ${submitted[0]}` }));
+    expect(screen.getByRole('header', { name: 'Submission details' })).toBeOnTheScreen();
+    expect(screen.getByText('◷ Pending review')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  }
 });

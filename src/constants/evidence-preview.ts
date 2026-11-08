@@ -11,7 +11,7 @@ export interface EvidenceCriterionPreview { id: string; name: string; descriptio
 export const evidenceCriterionPreview: EvidenceCriterionPreview = {
   id: 'cover-cropping',
   name: 'Cover Cropping',
-  description: 'Planting non-cash crops to protect and enrich soil between growing seasons. Cover crops reduce erosion, improve water retention, and add organic matter back into the soil.',
+  description: 'Show how cover crops protect and enrich your soil.',
   fields: [
     { id: 'photo', label: 'Soil sample photo', type: 'image', required: true, helpText: 'Add photos documenting your practice.' },
     { id: 'date', label: 'Cover crop planting date', type: 'date', required: true, helpText: 'Use YYYY-MM-DD.' },
@@ -78,3 +78,57 @@ export const evidencePreviewStatuses = Object.keys(evidenceStatusLabels) as Evid
 export function validEvidenceDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 }
+
+/** Extra frontend examples; these do not define official program requirements. */
+function practiceCriterion(id: string, name: string, description: string, statementLabel: string): EvidenceCriterionPreview {
+  return {
+    id, name, description,
+    fields: [
+      { id: 'statement', label: statementLabel, type: 'text', required: true, helpText: description },
+      { id: 'photo', label: 'Practice photo', type: 'image', required: false, helpText: 'Add photos showing this practice on your farm.' },
+      { id: 'date', label: 'Date started', type: 'date', required: false, helpText: 'Use YYYY-MM-DD.' },
+      { id: 'document', label: 'Supporting PDF', type: 'file', required: false, helpText: 'Add a record or plan as a PDF, up to 10 MB.' },
+    ],
+  };
+}
+
+const additionalBadgeCriteria: Record<string, EvidenceCriterionPreview[]> = {
+  'cover-cropping': [
+    practiceCriterion('cover-crop-diversity', 'Cover Crop Diversity', 'Describe the cover crop species you grow and why you chose the mix.', 'Species and benefits'),
+    practiceCriterion('seasonal-soil-cover', 'Seasonal Soil Cover', 'Explain how you keep soil covered between harvest and the next planting.', 'Seasonal cover plan'),
+  ],
+  'no-till': [
+    practiceCriterion('residue-management', 'Residue Management', 'Describe how you leave crop residues on the surface to protect your soil.', 'Residue management practice'),
+    practiceCriterion('soil-disturbance-monitoring', 'Soil Disturbance Monitoring', 'Explain how you track and reduce soil disturbance during field operations.', 'Field operations summary'),
+  ],
+  'water-care': [
+    practiceCriterion('irrigation-efficiency', 'Efficient Irrigation', 'Describe how your irrigation system delivers water where crops need it.', 'Irrigation method'),
+    practiceCriterion('water-use-monitoring', 'Water Use Monitoring', 'Explain how you track water use and adjust irrigation to soil and weather conditions.', 'Water monitoring practice'),
+  ],
+  biodiversity: [
+    practiceCriterion('pollinator-planting', 'Pollinator Planting', 'Describe the flowering plants you grow to support pollinators across the season.', 'Pollinator planting plan'),
+    practiceCriterion('wildlife-corridors', 'Wildlife Corridors', 'Show how hedgerows, field margins, or connected habitats support wildlife.', 'Habitat connections'),
+  ],
+  community: [
+    practiceCriterion('community-education', 'Community Education', 'Describe a farm visit, workshop, or activity that shares sustainable farming practices.', 'Education activity'),
+  ],
+};
+
+/** Illustrative badge assignments only; official program mappings are undefined. */
+export const badgeCriteriaPreviews = badgeEvidencePreviews.map(practice => ({
+  id: practice.id,
+  name: practice.name,
+  description: practice.id === 'soil-health' ? 'Build healthier soil through practices that protect soil structure, support soil life, and improve fertility.' : practice.description,
+  criteria: practice.id === 'soil-health'
+    ? evidenceCriteriaPreviews
+    : [
+        { ...practice, name: practice.id === 'no-till' ? 'Reduced Tillage' : practice.id === 'community' ? 'Volunteer Participation' : practice.id === 'biodiversity' ? 'Habitat for Wildlife' : practice.name },
+        ...(additionalBadgeCriteria[practice.id] ?? []),
+      ],
+}));
+
+/** Submitted sample evidence behind the Keep growing progress examples. */
+export const badgeSubmissionPreviews: Record<string, { criterionId: string; status: EvidenceStatus }[]> = {
+  'water-care': badgeCriteriaPreviews.find(badge => badge.id === 'water-care')!.criteria.slice(0, 2).map(criterion => ({ criterionId: criterion.id, status: 'submitted' })),
+  biodiversity: badgeCriteriaPreviews.find(badge => badge.id === 'biodiversity')!.criteria.slice(0, 1).map(criterion => ({ criterionId: criterion.id, status: 'submitted' })),
+};

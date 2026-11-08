@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Platform } from 'react-native';
@@ -14,6 +15,7 @@ import {
   adminExists as checkAdminExists,
   getSession,
   onAuthChange,
+  type AuthChangeCallback,
   signOut as endSession,
 } from '@/services/auth-service';
 import type { AppError } from '@/services/errors';
@@ -48,7 +50,7 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
 
 export interface AuthServices {
   getSession(): Promise<Session | null>;
-  onAuthChange(callback: () => void): Subscription;
+  onAuthChange(callback: AuthChangeCallback): Subscription;
   adminExists(): Promise<boolean>;
   getCurrentProfile(): Promise<CurrentProfile>;
   getMyFarm(): Promise<Farm | null>;
@@ -117,6 +119,11 @@ interface AuthProviderProps extends PropsWithChildren {
 
 export function AuthProvider({ children, services = defaultServices }: AuthProviderProps) {
   const [value, setValue] = useState(initialValue);
+  const currentAuth = useRef(value);
+
+  useEffect(() => {
+    currentAuth.current = value;
+  }, [value]);
 
   const reload = useCallback(async () => {
     setValue((current) => ({ ...current, status: 'loading', error: null }));
@@ -197,7 +204,18 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
     }
 
     void reload();
-    const subscription = services.onAuthChange(() => {
+    const subscription = services.onAuthChange((event, session) => {
+      // Returning to a browser tab can emit SIGNED_IN for the existing user.
+      // Preserve the mounted routes and their state for routine session updates.
+      if (
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
+        session &&
+        currentAuth.current.status === 'signedIn' &&
+        currentAuth.current.session?.user.id === session.user.id
+      ) {
+        setValue((current) => ({ ...current, session }));
+        return;
+      }
       void reload();
     });
 

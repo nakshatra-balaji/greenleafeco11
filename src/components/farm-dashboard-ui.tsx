@@ -6,23 +6,26 @@ import { SproutIcon } from '@/components/icons';
 import { Colors, Fonts, MobileLayout } from '@/constants/theme';
 import { PracticeIcon, type PracticeIconName } from '@/components/practice-icon';
 
-export function FarmPage({ title, children }: { title: string; children: ReactNode }) {
+export function FarmPage({ title, children, onBack, footer, navigation }: { title?: string; children: ReactNode; onBack?: () => void; footer?: ReactNode; navigation?: ReactNode }) {
   const router = useRouter();
   return <SafeAreaView style={ui.screen}>
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.scroll}>
         <View style={ui.page}>
         <FarmBrand />
-        <View style={ui.pageHeading}>
+        {title && <View style={ui.pageHeading}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={() => {
+            if (onBack) { onBack(); return; }
             if (router.canGoBack()) router.back();
             else router.replace('/home');
           }} style={ui.backButton}><Text style={ui.back}>‹</Text></Pressable>
           <Text accessibilityRole="header" style={[ui.title, ui.grow]}>{title}</Text>
-        </View>
+        </View>}
         {children}
         </View>
       </ScrollView>
+      {footer && <View style={ui.pageFooter}>{footer}</View>}
+      {navigation}
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
@@ -50,6 +53,7 @@ export function Unavailable({ evidence = false }: { evidence?: boolean }) {
   return <><Text style={ui.muted}>{evidence ? 'Uploads and review submission are not available yet. Answers stay on this page only and are cleared when you leave.' : 'Publishing and saved drafts are not available yet. This preview is not saved and is cleared when you leave.'}</Text><FarmButton label={evidence ? 'Submit for review' : 'Post opportunity'} disabled /></>;
 }
 export const ui = StyleSheet.create({
+  pageFooter: { width: '100%', maxWidth: MobileLayout.contentWidth + MobileLayout.pagePadding * 2, alignSelf: 'center', borderTopWidth: 1, borderColor: Colors.light.gray5, padding: MobileLayout.pagePadding, gap: 8 },
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingTop: 12, paddingBottom: 16 },
   logo: { width: 46, height: 46, borderWidth: 1, borderColor: Colors.light.gray4, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   brandText: { fontFamily: Fonts.sans, fontSize: 28, fontWeight: '700', color: Colors.light.gray1 },
