@@ -34,6 +34,7 @@ export function isAppError(error: unknown): error is AppError {
 
 type ErrorDetails = {
     code?: string;
+    details?: string;
     message?: string;
     name?: string;
     status?: number;
@@ -48,6 +49,7 @@ function getErrorDetails(error: unknown): ErrorDetails {
 
     return {
         code: typeof value.code === 'string' ? value.code : undefined,
+        details: typeof value.details === 'string' ? value.details : undefined,
         message: typeof value.message === 'string' ? value.message : undefined,
         name: typeof value.name === 'string' ? value.name : undefined,
         status: typeof value.status === 'number' ? value.status : undefined,
@@ -96,6 +98,7 @@ export function mapError(error: unknown): AppError {
         // Database check constraint failed, or a value isn't one of an enum's values.
         case '23514':
         case '22P02':
+        case '22007':
             return {
                 code: 'VALIDATION_FAILED',
                 message: 'Please check the information you entered.',
@@ -127,6 +130,13 @@ export function mapError(error: unknown): AppError {
             return {
                 code: 'NOT_FOUND',
                 message: 'The requested record could not be found.',
+                retryable: false,
+            };
+
+        case '55000':
+            return {
+                code: 'INVALID_STATE_TRANSITION',
+                message: 'This action is not available in the current state.',
                 retryable: false,
             };
 

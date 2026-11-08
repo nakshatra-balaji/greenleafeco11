@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the upload service (3.3), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -203,7 +203,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.5 Cleanup | M | Done (GLE-132) |
 | **3. Services** | | |
 | 3.1 Criteria service | S | Done (GLE-133) |
-| 3.2 Evidence service | M | 1.2, 1.4 |
+| 3.2 Evidence service | M | Done (GLE-134) |
 | 3.3 Upload service | L | Done (GLE-135) |
 | 3.4 Review service | M | 1.3–1.5, 2.4 |
 | **4. Screens** | | |
@@ -370,11 +370,10 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 
 **3.1 Criteria service · Done (GLE-133).** `listActiveCriteria()` returns each active criterion's name, description, rubric, and version, with app-facing evidence fields sorted by position. The query explicitly excludes retired criteria even for administrators, whose database access also permits inactive rows. Database and transport failures use the shared app error model.
 
-**3.2 Evidence service.**
-- `errors.ts` doesn't map `55000` (a closed submission) yet; map it to `INVALID_STATE_TRANSITION`.
-- `submit(id)`'s missing-answer error lists the field IDs in the error's `details`; map them to `fieldErrors`.
-- `startSubmission(criterionId)`, `getSubmission(id)`, `listMySubmissions()` with each one's status and latest finished decision.
-- `saveAnswer()` for text, date, and caption; `saveSummary()`; `submit(id)`.
+**3.2 Evidence service · Done (GLE-134).**
+- `startSubmission(criterionId)`, `getSubmission(id)`, and `listMySubmissions()` return app-facing submission, criterion, answer, status, and latest-finished-decision types rather than database rows.
+- `saveAnswer()` upserts text, date, and caption values without accepting storage paths; `saveSummary()` changes only the summary; and `submit(id)` uses the protected database function.
+- PostgreSQL `55000` maps to `INVALID_STATE_TRANSITION`. A submit rejected for missing answers maps the field IDs from the database error details into `fieldErrors` so the form can identify every required field.
 
 **3.3 Upload service · Done (GLE-135).** `src/services/evidence-file-service.ts`, with its device side in `src/services/evidence-device.ts`. Tests: `evidence-file-service.test.ts` (39) and `evidence-device.test.ts` (11).
 - `pickEvidencePhoto(source)` (library or camera) re-encodes every photo as a JPEG within 1000 × 1000 at quality 0.8, even one that already fits, which leaves out its metadata; if the saved copy is still too large, it resizes again. `pickEvidenceDocument()` takes one PDF of up to 10 MB. Both return null when the farm cancels; `discardPickedFile()` deletes a pick that isn't uploaded.
