@@ -26,6 +26,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/__tests__/`, `src/test-utils/` | App tests and the fake Supabase client they use |
 | `supabase/migrations/` | The database, built in order: tables, access rules, sign-up trigger, first-admin rule, invitations |
 | `supabase/functions/invite-user/` | Edge Function that creates invitation links. It uses the secret key, so it runs only on the server. |
+| `supabase/functions/evidence-upload/` | Edge Function for evidence files: `/prepare` issues a token for one upload to the farm's staging folder, and `/finalize` checks the file's contents and stores it in the final bucket ([api.md §7](api.md#7-evidence-upload-interface)). |
 | `supabase/seed.sql` | Test accounts ([dev-env-setup.md](dev-env-setup.md#test-accounts)) |
 | `supabase/tests/database/` | Database tests |
 
@@ -39,6 +40,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 2. Check that `.env.local` uses your computer's **current** IP address (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS). If the IP is stale, the app shows "Unable to connect" after 15 seconds.
 3. `npx expo start --clear`, then press `w` for the browser or scan the QR code with Expo Go.
 4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. To accept, open the copied link in a private window.
+5. **To upload evidence:** run `npx supabase functions serve evidence-upload` in a second terminal (or `npx supabase functions serve` for every function).
 
 **Resetting data:**
 - `npx supabase db reset` rebuilds the database with the test accounts.
@@ -78,6 +80,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
 | `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
 | `submission_farm_details` | Reviewers and administrators get only the farm's name, city, and state for submissions past the draft stage, never contact details or the street address; farms, community members, and anonymous users get nothing. |
+| `evidence_upload` | Only the owning farm passes the upload check, for an image or file field of an open submission with fewer than 5 files; a stored upload reports as stored, even after submitting. Every file stored in the final bucket must be correctly named and filed, match its field's type, and arrive while the submission is open and the field has room, and storing it sets the answer's path. The app's own writes are refused without revealing the submission's state. |
 | `review_decisions` | Reviewers and administrators read every decision; a farm reads only finished decisions on its own submissions, without the reviewer, through `farm_review_decisions`; one review in progress per submission; rejections and clarification requests need a reason; finished decisions never change; nobody writes from the app; deleting a submission deletes its decisions. |
 | `submit_and_review` | Only the owning farm submits, once every required field is answered (a file in a photo or PDF field's folder), recording the criterion version; only reviewers start reviews and record decisions, one review per submission at a time; the holder or an administrator releases one; each decision sets the submission's status; retries return the earlier result. |
 | `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
@@ -85,7 +88,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
 | `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
 
-### App tests (`src/__tests__/` and `supabase/functions/invite-user/`)
+### App tests (`src/__tests__/` and `supabase/functions/`)
 
 These use a fake Supabase client or a fake signed-in state, so they need no database.
 
@@ -95,7 +98,8 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
-| Edge Function | `handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
+| Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
+| Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 
 ### Farm dashboard UI foundation
 

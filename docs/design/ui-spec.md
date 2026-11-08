@@ -1,10 +1,20 @@
 # Green Leaf UI Spec
 
 **Status:** Mid-Level Draft
-**Last updated:** 2026-10-28
+**Last updated:** 2026-11-07
 **Source:** Figma files:
-- Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype)
-- Style guide: (https://www.figma.com/design/jAOutCAV51Q10SjvNykIWZ/Style-Guide)
+- Prototype: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=11-2&t=Yow1n0sa3SkwkVE3-1)
+- Style guide: (https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=0-1&t=0vra3ritJ4A2SijL-1), revised 2026-11-07
+
+### Revision notes (2026-11-07)
+
+- The style guide was reworked. One brand, two modes: **Playful** (Farm, Community) and **Calm** (Admin, Reviewer).
+- Typography: Manrope for all UI text. IBM Plex Mono is only for badge IDs, timestamps, and codes.
+- Colors now have hex values: Leaf, Lime, Forest, Mist, and Canvas. Ink now means primary text (`#1D1D1D`), not the brand green. Button hover and active use Forest tints, not navy and slate. Success is Leaf.
+- Shape is set by mode: Playful cards 24px with pill controls, Calm cards and controls 12px. Buttons are 56px tall. Spacing is a 4px rhythm.
+- New components, in Section 3.11 and where they fit in 3.4, 3.6, 3.7, 3.8, and 3.10: floating pill nav, segmented toggle, streak calendar, progress ring, stat pill, badge medals, status chips, bottom sheet, toast, empty state, top app bar.
+- The frames restyled so far are `community-home`, `reviewer-home`, and `admin-home`. Sections that describe other screens (auth, farm setup, farm dashboard, admin and reviewer tools) are unchanged until those screens are redone.
+- Section 9 lists contrast problems in the new palette and a conflict inside the guide about the Calm header.
 
 ---
 
@@ -14,29 +24,31 @@ This is not a final design. We are currently in the mid-fidelity prototype stage
 
 General rules:
 - Structure, content, and key states are **Decided**.
-- Colors, fonts, type sizes, spacing, grid, and core component specs come from the Green Leaf Style Guidelines. They are **Decided**, except values marked `TBD`.
-- Radii, page shells, and anything the style guide does not cover are **Provisional**.
+- Colors, fonts, type sizes, spacing, grid, shape, and core component specs come from the Green Leaf Style Guidelines (revised 2026-11-07). They are **Decided**, except values marked `TBD`.
+- Page shells for public and auth screens, state tints, input radius, and anything the style guide does not cover are **Provisional**.
 - Sample data in the prototype (names, counts, dates) is placeholder content. It is not a data requirement.
+- Screens that predate the revision may still show the previous look. See Section 9.
 
 ---
 
 ## 1. Platform and layout
 
-- **Mobile-first.** Every screen is designed at phone width. The prototype uses about 390px. The style guide's mobile grid frame is 320px. See Section 9.
-- Page padding is about 16–24px. Content sits in white cards.
+- **Mobile-first.** Every screen is designed at phone width. **Design width is 390px (Decided).**
+- Page insets are 24px. Keep 16px between related elements and 40px between topics. Content sits in white cards.
 - Detail screens use a `← Back` control. Top-level screens use the role's navigation (Section 3.8).
 
-### Three visual contexts
+### Two modes
 
-The prototype uses three slightly different page shells. This is **Provisional**. The style guide does not define them. See Section 9.
+The style guide defines one brand in two modes. The mode follows the role.
 
-| Context | Roles | Page background | Header |
-|---|---|---|---|
-| Staff | Admin, Reviewer | `#EDF2F7` (grey-blue) | Logo, "Green Leaf", role tag (`ADMIN` or `REVIEWER`) |
-| Farm | Farm owner | `#EEF5EF` (pale green) | Logo, "Green Leaf", `FARMER` tag. Detail screens use a back button, title, and farm name subtitle. |
-| Public | Community, badge verification | White (auth), `#F7FAF7` (verify) | Logo and tagline, or a "Community badge verification" subtitle |
+| Mode | Roles | Page background | Header | Shape |
+|---|---|---|---|---|
+| Playful | Farm, Community | Canvas | Mist-to-white gradient. Logo, "Green Leaf", a Lime role tag (`Farmer` or `Community`), a bell, a "Welcome back" line, and the farm or member name. | Pill controls. Cards 24px radius. |
+| Calm | Admin, Reviewer | Canvas | Flat Mist header. Logo, "Green Leaf", a Leaf role tag (`Reviewer` or `Admin`), a bell, a "Your workspace" line, and the page title. See Section 9, item 9. | Cards 12px radius. Controls 12px radius. Quiet surfaces. No streaks, medals, rings, or display numerals. |
 
-Authentication screens (landing, login, register) use a white background with a centered logo.
+- Farm detail screens use a back button, title, and farm name subtitle.
+- Controls, toggles, and navigation inherit the mode radius. Use a floating shadow only for elevated navigation and transient feedback (toasts).
+- **Auth and public screens** (landing, login, register, badge verification) are not covered by the style guide yet. They keep the previous shell until a mode is chosen: white background with a centered logo for auth, `#F7FAF7` with a "Community badge verification" subtitle for verify. See Section 9.
 
 ### Grid
 
@@ -45,13 +57,13 @@ Authentication screens (landing, login, register) use a white background with a 
 | Desktop HD | 1440 | 12 | 65px | 30px |
 | Desktop | 1024 | 12 | 50px | 30px |
 | Tablet | 768 | 6 | 88px | 30px |
-| Mobile | 320 | 2 | 130px | 30px |
+| Mobile | 390 | 2 | 165px (**Provisional**: the guide's 320px frame used 130px) | 30px |
 
 ---
 
 ## 2. Design tokens
 
-Source: Green Leaf Style Guidelines.
+Source: Green Leaf Style Guidelines (revised 2026-11-07).
 
 ### Color
 
@@ -59,17 +71,20 @@ Brand
 
 | Token | Value | Use |
 |---|---|---|
-| `color.primary` (Ink) | `TBD` (green) | Primary buttons, active tab, links, headings, selected chips |
-| `color.accent` (Accent) | `TBD` (lime) | Secondary buttons, table action buttons, banner buttons, tooltips |
+| `color.primary` (Leaf) | `#62A12F` | Primary buttons, links, active tab, earned medals, progress fill, active streak days, selected chips |
+| `color.accent` (Lime) | `#C4F548` | Secondary buttons, stat pills, milestone marks, role tags on Playful screens, table action buttons, banner buttons, tooltips. Used as a fill. Text on it is Forest. |
+| `color.forest` | `#0F2318` | Selected states (nav item, segmented toggle), splash background, success toast, text on Lime |
+| `color.mist` | `#EAF3E5` | Tinted surfaces: header gradient, Calm header, segmented toggle track, summary cards, ring track |
+| `color.canvas` | `#FAF9F4` | App background |
 
 State
 
 | Token | Value | Use |
 |---|---|---|
-| `color.info` | `#2F80ED` | "Resubmitted" pill, Image Upload pill, Evidence Review dot, Info tag |
-| `color.success` | `TBD` (guide label: `#27AE60`) | Valid and success states, Approved, "Active" |
-| `color.warning` | `#E2B93B` | Draft, Needs more info, Clarification, Expired, "Action" |
-| `color.danger` | `#EB5757` | Reject, Delete, validation errors |
+| `color.info` | `#2F80ED` | "Resubmitted" pill, Image Upload pill, Evidence Review dot, Info tag, invitations, refresh |
+| `color.success` | `#62A12F` (aliases Leaf) | Valid and success states, Approved, "Active" |
+| `color.warning` | `#E2B93B` | Draft, Needs info, Clarification, Expired, "Action" |
+| `color.danger` (Error in the guide) | `#EB5757` | Reject, Delete, validation errors, failed actions |
 
 Neutral
 
@@ -85,57 +100,64 @@ Neutral
 | `color.gray-4` | `#BDBDBD` | Borders, placeholder |
 | `color.gray-5` | `#E0E0E0` | Disabled fills, dividers, progress tracks |
 
-Button state colors: hover is dark navy, active is slate, disabled uses `gray-5`. Exact hex values for hover and active are `TBD`.
+The revised guide names three neutrals. Ink (`#1D1D1D`) is primary text and has the same value as `black-2`. Text secondary (`#4F4F4F`) is supporting text and matches `gray-2`. Border (`#E0E0E0`) is for surface edges and matches `gray-5`. Ink no longer means the brand green. The other steps in the table are carried over from the previous spec.
+
+Button state colors: Default is Leaf. Hover is `#274335` and Active is `#193326` (Forest tints). Disabled uses `gray-5`. Never use navy or slate for button states.
 
 Tints (pale fills for success, warning, danger, and info boxes) are not in the style guide. They are **Provisional**. Derive them from the state colors.
 
 ### Typography
 
-**Headings: Manrope** (Google Fonts). Line height is 1.1 × font size.
+**All UI text: Manrope** (Google Fonts).
 
-| Style | Size | Line height |
-|---|---|---|
-| Heading 1 | 56px | 61.6px |
-| Heading 2 | 48px | 52.8px |
-| Heading 3 | 40px | 44px |
-| Heading 4 | 32px | 35.2px |
-| Heading 5 | 24px | 26.4px |
-| Heading 6 | 20px | 22px |
+| Style | Weight | Size | Line height |
+|---|---|---|---|
+| Display | Light | 44px | 48px |
+| Heading 1 | Bold | 32px | 40px |
+| Heading 2 | Bold | 24px | 32px |
+| Heading 3 | Bold | 20px | 28px |
+| Body | Regular | 16px | 24px |
+| Small | Regular | 14px | 20px |
+| Caption | Regular | 12px | 16px |
+| Code | Regular | 12px | 16px |
 
-**Body: IBM Plex Mono** (Google Fonts). Line height is 1.4 × font size. Each size has a Bold and a Regular style.
-
-| Style | Size | Line height |
-|---|---|---|
-| Large | 20px | 28px |
-| Medium | 18px | 25.2px |
-| Normal | 16px | 22.5px |
-| Small | 14px | 19.6px |
+Code uses **IBM Plex Mono** (Google Fonts). It is only for badge IDs, timestamps, and codes (for example `GL-SOIL-024 · 09:41`). Everything else is Manrope. Labels and buttons use Bold.
 
 Usage:
-- **Page title:** Manrope heading. Dark on staff screens, primary green on auth screens and User Management.
-- **Section label:** small, uppercase, bold, muted (`KEY METRICS`).
-- **Field label:** IBM Plex Mono bold.
-- **Button label:** IBM Plex Mono bold. Uppercase on most buttons. Sentence case on Farm screens ("Submit evidence", "Post a volunteer opportunity"). Provisional.
-- **Helper text:** small, regular, muted.
+- **Key numbers (Playful):** Display. Balances and counts, like "40 tokens".
+- **Page title:** Manrope heading. Dark. Auth screens and User Management still use primary green until restyled.
+- **Section title:** On the home screens, a sentence-case heading ("Needs attention", "My volunteering"). Older screens use a small, uppercase, bold, muted section label (`KEY METRICS`).
+- **Field label:** Manrope bold.
+- **Button label:** Manrope bold. The style guide uses sentence case ("Submit evidence", "View my badges"). Older auth and setup screens use uppercase. See Section 9, item 7.
+- **Helper text:** Small, regular, muted.
+- **Timestamps and IDs:** the Code style.
 
-Heading sizes above 32px are for desktop. On mobile, use Heading 4 to Heading 6 for page and section titles.
+The scale is mobile-first. Display is for key numbers and large titles only.
 
 ### Spacing
 
-Scale: 8, 16, 24, 32, 40, 56, 72, 80, 96, 120px.
+A 4px rhythm. Scale: 4, 8, 12, 16, 24, 32, 40, 48px. Page insets are 24px, related elements are 16px apart, and topics are 40px apart. The larger steps from the previous spec (56 to 120px) are not in the mobile guide.
 
 ### Iconography
 
 - Two sets: outline and fill.
 - Full size 24px. Live area 20px. Safe area 2px.
+- Outline family: rounded ends, 1.8px stroke at 24px. Keep the leaf mark intact.
 - Icon-only buttons need an accessible name (Section 5).
 
 ### Shape
 
-**Provisional.** The style guide does not define radii.
-- Cards about 12px radius.
-- Buttons about 8px.
-- Pills and chips fully rounded.
+- **Playful (Decided):** full-pill controls (buttons, segmented toggles, chips, nav). Cards 24px.
+- **Calm (Decided):** cards 12px, controls 12px.
+- Controls, toggles, and navigation inherit the mode radius.
+- Use a floating shadow only for elevated navigation and transient feedback.
+- Input fields: **Provisional**. Account forms use 4px (Section 3.2).
+
+### Effects and pattern
+
+- **Header gradient (Playful):** from Mist to white. Calm uses a flat Mist header.
+- **Nav shadow:** a soft shadow under the floating bar. Value `TBD`.
+- **Pattern:** editable dots that form a square and a circle. A quiet brand signature, never behind essential UI text. Leaf and Lime on white, and Lime on Forest for the splash screen. Other placements are `TBD`.
 
 Define these as design tokens in code. Do not hard-code hex values in components.
 
@@ -148,32 +170,33 @@ Define these as design tokens in code. Do not hard-code hex values in components
 **Rules (Decided):**
 - Padding left and right: 5 × font size. Padding top and bottom: 1 × font size.
 - Full-width buttons: width is set by the device. Padding top and bottom: 1 × font size.
+- Height: 56px on mobile, with generous hit areas.
+- Shape follows the mode: pill in Playful, 12px radius in Calm.
 
 **Sizes:** Small, Normal, Medium, Large.
 
 **Variants:** Normal, Outline, Icon Text, Icon (circular).
 
 **States:** Default, Hover, Active, Disabled. Every variant has all four.
-- Default: primary green.
-- Hover: dark navy.
-- Active: slate.
+- Default: Leaf (`#62A12F`).
+- Hover: `#274335`. Active: `#193326`.
 - Disabled: `gray-5` fill, light grey label.
 
 **Colors:**
 - Primary: solid `color.primary`, white label.
-- Secondary: solid `color.accent` (lime), dark label.
+- Secondary: solid `color.accent` (lime), Forest label. Lime always takes dark text.
 
 | Use | Look | Examples |
 |---|---|---|
-| Primary | Solid green, white label, full width | `CREATE ACCOUNT`, `SEND INVITE`, `Verify`, `Submit for review` |
+| Primary | Solid green, white label, full width | `CREATE ACCOUNT`, `SEND INVITE`, `Verify`, `Submit for review`, `Verify a badge`, `Start review`, `Invite user` |
 | Primary (disabled) | Grey fill, grey label | `CREATE ACCOUNT` before form is valid |
-| Secondary | Lime fill, dark label | `Add` in tables, `Learn More` in tooltips, `Call to Action` in banners |
+| Secondary | Lime fill, Forest label | `Add` in tables, `Learn More` in tooltips, `Call to Action` in banners, `View my badges`, `Find volunteer opportunities`, `Manage criteria`, `Add a field note` |
 | Outline | White, green border and label | `EXPORT REPORT`, `+ Add Evidence Field` |
 | Icon Text | Solid green with leading `+` | `+ Button Sample` |
 | Warning (Provisional) | Solid `color.warning` | `SEND REQUEST` (clarification) |
 | Destructive (Provisional) | Solid `color.danger` (or outline) | `CONFIRM REJECTION`, `Delete`, `Delete Criterion` |
 | Cancel in modals | Outline variant, grey border | `Cancel` |
-| Text link | Green or grey, underlined for back/cancel | `← Back`, `Cancel`, `See more`, `Log in`, `Forgot password?` |
+| Text link | Green or grey, underlined for back/cancel | `← Back`, `Cancel`, `See more`, `Log in`, `Forgot password?`, `Keep editing` |
 | Small action | Small size, pale pill with icon | `Manage` on volunteer rows |
 
 Warning and Destructive are not in the style guide. They reuse its state colors and the same size, padding, and state rules.
@@ -185,7 +208,7 @@ Warning and Destructive are not in the style guide. They reuse its state colors 
 - Full 1px border on all sides. Radius is Provisional.
 
 **Structure:**
-- Label above the field, bold (IBM Plex Mono).
+- Label above the field, bold (Manrope).
 - Placeholder inside, muted.
 - Status text below the field. Optional.
 - Leading or trailing icon where relevant (person, mail, lock).
@@ -241,7 +264,7 @@ Warning and Destructive are not in the style guide. They reuse its state colors 
 
 ### 3.4 Status pills and badges
 
-Status pills use the tag styles from 3.3 and the state colors from Section 2.
+Status pills use the tag styles from 3.3 and the state colors from Section 2. Playful screens use the status chip in 3.11, which adds an icon. Keep review status (chips) distinct from criterion achievement (medals).
 
 | Where | Value | Look |
 |---|---|---|
@@ -253,8 +276,9 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2.
 | Review history | Approved | Green |
 | Review history | Clarification Requested | Yellow/amber |
 | Review history | Rejected | Red/pink |
-| Farm dashboard row | awaiting review | Neutral row with clock icon |
-| Farm dashboard row | needs more info | Amber row with warning icon |
+| Farm dashboard row | Awaiting review | Status chip (3.11): Mist, clock icon |
+| Farm dashboard row | Needs info | Status chip: pale amber, alert icon |
+| Farm dashboard row | Approved | Status chip: Mist, check icon |
 | Volunteer opportunity | Active | Green |
 | Volunteer opportunity | Full | Grey |
 | Evidence field type | Image Upload / Date / File Upload / Text | Blue / Orange / Purple / Grey |
@@ -267,7 +291,7 @@ Orange and purple are not in the style guide palette. Provisional.
 ### 3.5 Cards
 
 **Style guide card types (Decided):**
-- **Image card:** photo on top, title (Manrope, green), body text (IBM Plex Mono), optional `Link` button.
+- **Image card:** photo on top, title (Manrope, green), body text, optional `Link` button.
 - **Overlay card:** full-bleed image, title and body over a dark gradient, lime `Read More` button.
 - **Primary card:** solid green with header strip, title, and body in white.
 - **Outline primary card:** white with green border and green text.
@@ -277,20 +301,30 @@ Orange and purple are not in the style guide palette. Provisional.
 **App cards:**
 - **Metric card:** big number, small label. Variants: green value (`83%`), with a flag (`✓ Ready`, `⚠ Action`).
 - **List item card:** title, secondary text, status pill, and chevron or `•••`.
+- **Next-step row (Playful):** icon tile, title, one line of secondary text, and a chevron. See 3.11.
 - **Grouped list card:** rows split by hairline dividers with right-aligned relative time.
 - **Summary card:** key/value rows (Farm, Criterion, Badge ID, Issue date).
 - **Farm card (public):** logo, name, city, product tags, "Badges earned" with empty dashed circles.
 - **Evidence summary box:** pale green (valid) or pale amber (inactive) with an icon and one sentence.
 
-### 3.6 Badge icons
+### 3.6 Badge medals
 
-- Farm dashboard shows a row of six circular badge icons: earned (solid green with white icon) and not earned (outline). Labels: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. Names need to align with criteria names. See Section 9.
+- Each practice has a medal in three states. A medallion and ribbon make recognition feel earned, not like another status chip.
+  - **Earned:** solid Leaf medallion with a ribbon, a white icon, and a Lime check.
+  - **In progress:** Mist medallion with a partial Leaf ring and a clock badge.
+  - **Locked:** white medallion with a neutral dashed outline and a lock badge.
+- Never rely on color alone. The check, clock, and lock carry the state.
+- Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. Names need to align with criteria names. See Section 9.
+- What "in progress" means is not defined yet. See Section 9.
+- A badge's ID is shown in the Code style. The guide's example (`GL-SOIL-024`) is a sample. See Section 9.
+- The farm dashboard still shows the earlier version: a row of six circular icons, earned (solid green with white icon) and not earned (outline). It becomes a row of medals when the dashboard is restyled.
 - Use the outline and fill icon sets from Section 2.
 
 ### 3.7 Modals and confirmation screens
 
 - **Modal:** white card, dimmed backdrop, `×` at top right. The style guide modal has an icon area, title, body text, and one primary button.
   - Invite User, Invite Sent, Delete Criterion.
+- **Bottom sheet:** slides up over a dimmed page and keeps context close. Drag handle, `×`, title, one sentence, a Mist summary card of what is being sent (for example "2 field notes · 1 evidence file"), one primary button, and a text link below it. Lead with the task, then a single primary action. Used to confirm a single non-destructive decision, like sending evidence ("Ready for review?", `Send for review`, `Keep editing`). Destructive confirmations still use a modal (Section 4.2).
 - **Full-screen confirmation (not a modal):** Reviewer decisions use a full screen with a context card (Farm, Criterion), an icon and title, explanation text, a notes field, a primary action, and `Cancel`.
   - Confirm Approval: green check, optional notes, green button.
   - Request Clarification: amber `?` icon, required text, amber button.
@@ -310,9 +344,10 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 | Reviewer | Home, History, Criteria, Profile |
 | Admin | Home, Users, Criteria, Audit log, More |
 
-- Active item is green.
+- The bar floats above the content as a rounded pill with a soft shadow.
+- One destination is selected at a time. The selected item is a Forest-filled pill with a Lime icon and a white label. Other items use an Ink icon and label. The white pill floats above Canvas.
 - An item whose screen doesn't exist yet is shown disabled (§3.1).
-- Inside a home, sections can still use their own tabs. The reviewer home's Queue and History use a two-tab segmented control under a stats strip, with a green underline on the active tab.
+- Inside a home, sections can still use their own tabs. The reviewer home's Queue and History use the segmented pill toggle (3.11) under a stats strip. The selected segment is filled Forest.
 - Detail screens replace tabs with `← Back to {parent}`.
 - **Breadcrumbs (Decided):** Home icon, then levels separated by `>`. Current level is green.
 - **Pagination (Decided):** numbered squares. Current page is solid green. Others are outline.
@@ -330,12 +365,44 @@ Used in farm setup: three steps (Contact, Location, Profile). The prototype's Pr
 
 - **Progress bar (Decided):** green fill on a `gray-5` track. Label inside the bar (`50 %`) and a caption below (`5 of 10 Progress`).
 - **Circular progress (Decided):** full or half ring with a percentage and a caption.
+- **Progress ring (Playful):** a large Leaf ring on a Mist track, with the percentage at its center and a caption such as "3 of 6 criteria". Shown at 0% (ready to begin), 50% (growing steadily), and 100% (goal complete).
 - **Step progress (Decided):** line with three labeled nodes.
 - **Horizontal bar chart:** label, count, green bar on a grey track. Used for "Badges issued by criterion".
 - **Timeline/feed:** rows with text and relative time (`2h ago`).
 - **Table (Decided):** green header row with column names and sort chevrons. Body rows alternate white and light grey. A lime `Add` button sits at the end of a row. Pagination sits below.
 - **Accordion (Decided):** collapse groups as stacked rows. The open group has a green header and a grey body. Two styles: bordered and elevated.
 - **Image gallery (Decided):** row of image tiles with titles. A grey "No Image" tile is the empty state.
+
+### 3.11 Mode components
+
+**Top app bar.** Logo, "Green Leaf", a role tag (`Farmer`, `Community`, `Reviewer`, `Admin`), and a notification bell. The role stays visible in every app bar.
+- Playful: Mist-to-white gradient. Lime role tag. "Welcome back" with the farm or member name.
+- Calm: flat Mist header. Leaf role tag with white text. "Your workspace" with the page title (for example "Evidence review", "Farm overview"). The guide's component sheet also shows a dark Forest version. See Section 9, item 9.
+
+**Segmented pill toggle.** Week, Month, Year share one Mist pill track. The selected segment is filled Forest with a white label and carries the strongest contrast. Also used for in-page tabs (Queue and History).
+
+**Streak calendar.** Celebrates consistency without pressure. A month grid with the month name, a calendar icon, and a one-line summary ("6 days of growing good habits"). Day states:
+- Empty: plain circle with the date.
+- Active: solid Leaf circle with a white date.
+- Today: dark outline.
+- Milestone: Lime ring with a leaf icon.
+
+When a milestone is reached, a caption with a leaf icon appears ("Your first streak milestone. Keep going!"). What counts as a streak day is not defined. See Section 9.
+
+**Stat pill.** A small pill with a leaf icon, a bold number, and a short label ("6 day streak"). Lime fill, Forest text.
+
+**Status chip.** Plain language paired with an icon. Keep review status distinct from criterion achievement.
+- Awaiting review: Mist chip, Leaf clock icon.
+- Needs info: pale amber chip, amber alert icon.
+- Approved: Mist chip, Leaf check icon.
+
+**Next-step row.** Icon tile, title, one line of secondary text, chevron. Example: "Cover Cropping" with "Evidence received · Awaiting review". Opens that item.
+
+**Toast.** Sits at the bottom of the screen, above the nav. Icon, bold title, one line of message, and a control on the right. Auto-dismiss timing is `TBD`.
+- Success: dark Forest toast with a check and a dismiss `×`. Example: "Evidence sent" with "We'll let you know when it's reviewed."
+- Error: pale red toast with a red × icon and a retry control. Example: "Couldn't send evidence" with "Your draft is safe. Please try again."
+
+**Empty state.** A leaf icon in a circle, a short title ("Good things start small"), one or two lines pointing to the first step ("No evidence yet. Add your first field note and start your farm's story."), and one Lime button ("Add a field note").
 
 ---
 
@@ -367,17 +434,20 @@ The prototype's role-selection screen has four cards. How people join each role 
 
 Not yet specified by our team. Adopt these as general requirements:
 - Text contrast of at least 4.5:1.
-  - Check white text on `color.primary`, `color.success`, `color.warning`, and `color.danger`.
-  - Lime (`color.accent`) needs dark text. Do not use white on it.
-  - `color.warning` (`#E2B93B`) needs dark text.
+  - White on Leaf (`#62A12F`) is 3.15:1. That fails 4.5:1 for normal-size text. It affects primary buttons and Success fills. See Section 9, item 10.
+  - Leaf text on Canvas is 2.99:1, and on white 3.15:1. Links and active tab labels in Leaf fail too.
+  - White on `color.danger` (`#EB5757`) is 3.48:1. It fails too.
+  - Lime (`color.accent`) always takes Forest text (12.95:1). Do not use white on it. Do not use lime as text on white, Canvas, or Mist (1.12:1 on Mist).
+  - `color.warning` (`#E2B93B`) takes dark text (9.02:1 with Ink).
   - Check the muted `gray-3` and `gray-4` text on white. Placeholder and disabled text may fail. Disabled text is exempt. Helper text is not.
 - Touch targets at least 44×44px. This applies to the Small button size and to pagination squares.
 - Every input has a visible label and an accessible name.
-- Status never relies on color alone. Pills and dots always carry text or an icon.
+- Status never relies on color alone. Pills, dots, medals, and progress always carry text or an icon (for example "3 of 6 criteria", or a lock on a locked medal).
 - Error messages are tied to their field (`aria-describedby`) and announced to screen readers.
-- Modals trap focus, close on Escape, and return focus to the trigger.
-- Tabs expose the selected state to assistive tech.
-- Icon-only buttons (`×`, `•••`, scan icon, back arrow, circular Icon button) need accessible names.
+- Toasts are announced to screen readers and stay up long enough to read. Error toasts keep their retry control until dismissed.
+- Modals and bottom sheets trap focus, close on Escape, and return focus to the trigger.
+- Tabs and segmented toggles expose the selected state to assistive tech.
+- Icon-only buttons (`×`, `•••`, scan icon, back arrow, notification bell, circular Icon button) need accessible names.
 
 ---
 
@@ -389,7 +459,8 @@ Not yet specified by our team. Adopt these as general requirements:
 | Register (all roles) | Decided | n/a | Not designed | Decided (field validation) | Decided (welcome screen) |
 | Farm setup | Decided | n/a | Not designed | Not designed | Decided (profile preview) |
 | Farm dashboard | Decided | Partial (empty badge circles) | Not designed | Not designed | Decided |
-| Submit evidence | Decided | Not designed | Not designed | Not designed | Not designed |
+| Community, reviewer, admin homes | Decided | Not designed | Not designed | Not designed | n/a |
+| Submit evidence | Decided | Decided (empty state) | Not designed | Decided (error toast) | Decided (bottom sheet, success toast) |
 | Create opportunity | Decided (partial) | n/a | Not designed | Not designed | Not designed |
 | Reviewer queue | Decided | Not designed | Not designed | Not designed | n/a |
 | Review decisions | Decided | n/a | Not designed | Not designed | Not designed |
@@ -409,32 +480,36 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 5. If two sources disagree, stop and ask. Do not pick one.
 6. Do not add roles, statuses, or navigation items that are not listed here.
 7. Values marked `TBD` are not final. Do not guess a hex. Use the token name and add `TODO(design)`.
+8. Use the mode for the role. Playful: Farm and Community. Calm: Admin and Reviewer. Do not use streaks, medals, rings, display numerals, or the gradient header on Calm screens.
+9. Use Manrope for all UI text. Use IBM Plex Mono only for IDs, timestamps, and codes.
 
 ## 8. Fallbacks for undesigned states
 
 | State | Use |
 |---|---|
 | Loading | Plain "Loading…" text in the card area. No skeletons. |
-| Empty list | One line of muted text in the list area. No illustration. |
-| Server or network error | Same grey box with red warning icon used for login errors. Plain message. |
-| Success after an action | Return to the previous screen. Keep the change visible. |
+| Empty list | Playful screens: the empty state (3.11). Calm screens: one line of muted text in the list area. No illustration. |
+| Server or network error | A failed load, or login: the grey box with red warning icon used for login errors, with a plain message. A failed action (sending, saving): an error toast with a retry control. |
+| Success after an action | Return to the previous screen. Keep the change visible. Show a success toast. |
 | Desktop width | Center the mobile layout. Max width about 480px. |
 
 ---
 
 ## 9. Open questions
 
-1. **Brand hex values.** `color.primary`, `color.accent`, and `color.success` hex codes are `TBD`. The labels in the style guide do not match the swatches. Confirm in Figma.
-2. **Button hover and active hex.** Hover is dark navy and active is slate in the guide. Hex is `TBD`.
-3. **Mobile width.** The prototype is about 390px. The style guide's mobile frame is 320px. Confirm which is the design width and which is the minimum.
-4. **Page shells.** Staff, Farm, and Public backgrounds are not in the style guide. Keep, or move to the guide's white and grey?
-5. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
-6. **Radii and tints.** Not in the style guide. Kept as Provisional.
-7. **Badge names.** The six farm badge icon labels need to match criteria names.
-8. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
-9. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
-10. **Button label case.** The register, admin, invitation, and community welcome frames use sentence case ("Create Account"). The app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Update the frames.
-11. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
+1. **Page shells for auth and public screens.** The Staff, Farm, and Public shells are replaced by the two modes (Section 1). Auth, badge verification, and other public screens are not covered. Which mode do they use?
+2. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
+3. **Tints and input radius.** The guide uses pale fills (the error toast, the Needs info chip) without giving hex values. Input radius is not in the guide. Both stay Provisional.
+4. **Badge and criteria names.** The six medals are Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, and Community. The prototype's criteria list shows Cover Cropping, No-Till Practices, Water Conservation, Pollinator Habitat, and a draft Composting Program. They need to match.
+5. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
+6. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
+7. **Button label case.** The style guide uses sentence case. The register, admin, invitation, and community welcome frames use sentence case ("Create Account"), but the app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Pick one and update the other.
+8. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
+9. **Calm header.** The guide's text ("a flat Mist header"), its "One brand, two modes" frames, and the revamped `reviewer-home` and `admin-home` frames all use a flat Mist header. The component sheet shows a dark Forest bar for Reviewer and Admin. Pick one. The Mist frames also set the header text in Lime, which is unreadable on Mist (1.12:1). Use Forest or Ink for that text.
+10. **Contrast in the new palette.** White on Leaf is 3.15:1, which fails 4.5:1 for normal-size text. This affects primary buttons, Success fills, and the Leaf role tag. White on Error is 3.48:1. Leaf text on Canvas is 2.99:1, which affects links. Forest on Leaf passes (5.23:1). Options: use Forest text on Leaf, darken Leaf for filled controls, or make button labels large text (about 19px bold), which only needs 3:1. Decide before building.
+11. **Data for the Playful elements.** Streaks, the "in progress" medal state, Week / Month / Year ranges, and criteria progress are not defined in the business requirements, the API, or the data model. [Badge status](../data-model.md#badge_status-enum) has only `valid` and `invalid`. Decide what counts, and where the data comes from, before building these.
+12. **Badge ID sample.** The guide shows `GL-SOIL-024` in the Code style. The API uses UUID public IDs ([API §5.2](../api.md#52-public-badge-verification)). Treat the guide's ID as a sample, or define a display code.
+13. **Not shown in the revised guide.** The neutral steps `black-1`, `black-3`, `gray-1`, `gray-3`, and `gray-4`, the grid, and the fill icon set are carried over from the previous spec.
 
 ### Farm setup implementation alignment (2026-10-30)
 
@@ -515,7 +590,9 @@ empty, and not-connected states from the same hook.
 - **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
   colors; `Radii.homeStaff` and `Radii.homeCommunity`; Manrope body styles in
   `Typography`; and `HomeLayout` spacing, all in `src/constants/theme.ts`. Web
-  now loads Manrope 400 and 500 as well as 700.
+  now loads Manrope 400 and 500 as well as 700. As of 2026-11-07, `canvas`
+  (`#FAF9F4`), `mist` (`#EAF3E5`), and `forest` (`#0F2318`) are style-guide tokens
+  (Section 2). Check that the values in `src/constants/theme.ts` match.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
 

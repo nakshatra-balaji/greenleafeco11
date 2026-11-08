@@ -361,19 +361,22 @@ Request:
 }
 ```
 
-The function authenticates the caller, verifies ownership and that the submission is `draft` or `needs_clarification`, verifies that the evidence field belongs to the submission's criterion and that `file_kind` matches its type (`jpeg` for `image` fields, `pdf` for `file` fields), rejects the request if the field already holds 5 files, creates an `upload_id`, and returns a short-lived signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
+The function authenticates the caller, verifies ownership and that the submission is `draft` or `needs_clarification`, verifies that the evidence field belongs to the submission's criterion and that `file_kind` matches its type (`jpeg` for `image` fields, `pdf` for `file` fields), rejects a `size_bytes` over 10 MB and the request if the field already holds 5 files, creates an `upload_id`, and returns a signed upload token for `{profile_id}/{upload_id}` in the staging bucket.
 
 Response:
 
 ```json
 {
   "upload_id": "uuid",
-  "signed_upload_url": "short-lived URL",
-  "expires_at": "2026-10-11T12:05:00Z"
+  "path": "{profile_id}/{upload_id}",
+  "token": "signed upload token",
+  "expires_at": "2026-10-11T14:00:00Z"
 }
 ```
 
-The signed URL is sensitive and must not be logged or persisted beyond the upload attempt.
+The app uploads the file with Supabase Storage's `uploadToSignedUrl(path, token, file)` on the `evidence-staging` bucket, which builds the address from the app's own Supabase URL. (A full URL from the function would carry the address the function reaches Supabase by, which locally is an internal Docker address.) The token lasts two hours, Supabase's fixed lifetime for upload links ([dependencies.md](dependencies.md)). Like a signed URL, it's sensitive and must not be logged or persisted beyond the upload attempt.
+
+Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but the owning farm, including a missing submission; `VALIDATION_FAILED` for malformed details or a field that doesn't take files; `FILE_REJECTED` for a `file_kind` the field doesn't take or a file over 10 MB; `INVALID_STATE_TRANSITION` once the submission isn't editable; `CAPACITY_REACHED` when the field holds 5 files; `UNAVAILABLE` (retryable) otherwise.
 
 ### 7.2 Finalize upload
 
@@ -397,6 +400,17 @@ The function reauthenticates and reauthorizes the request, inspects actual file 
 - at most 5 files per field.
 
 An accepted file is moved to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket. The field folder path is associated with `evidence_submission_fields`. The staging object is deleted after success. A rejected file is deleted from staging and returns `FILE_REJECTED` without revealing storage internals.
+
+Response:
+
+```json
+{
+  "upload_id": "uuid",
+  "file_kind": "jpeg"
+}
+```
+
+Finalizing an upload that's already stored returns the same response, even after the farm has submitted, so a retry is safe. The database checks the submission's state and the 5-file cap again at the moment the file is stored, so a file that arrives after the farm submits, or after the field fills up, is refused even if the earlier checks passed. Errors: those of §7.1, plus `NOT_FOUND` for an upload that was never sent to staging. The staging file is deleted on every refusal except `UNAVAILABLE`, which can be retried.
 
 The implementation must define cleanup for abandoned staging uploads.
 

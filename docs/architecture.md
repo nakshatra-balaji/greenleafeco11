@@ -87,7 +87,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 
 1. A farm creates or edits an evidence-submission draft for an active criterion.
 2. Images are resized on-device to at most 1000 by 1000 pixels and converted to JPEG. Documents must be PDF and no larger than 10 MB.
-3. The upload service creates a signed URL in the private staging bucket under the authenticated profile's folder.
+3. The upload service asks the Edge Function for a signed upload token for the private staging bucket, under the authenticated profile's folder, and uploads the file with it.
 4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
 6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
@@ -132,7 +132,7 @@ Policies must not trust a role submitted in a request body. The effective role c
 
 ### 7.3 Sensitive data
 
-Sensitive data includes names, email addresses, volunteer history, farm contact data, exact farm location when not intentionally public, and evidence files. Data is encrypted in transit with HTTPS and uses Supabase-managed encryption at rest. Logs and error reports must not contain access tokens, passwords, signed upload URLs, private evidence contents, or unnecessary PII.
+Sensitive data includes names, email addresses, volunteer history, farm contact data, exact farm location when not intentionally public, and evidence files. Data is encrypted in transit with HTTPS and uses Supabase-managed encryption at rest. Logs and error reports must not contain access tokens, passwords, signed upload URLs or tokens, private evidence contents, or unnecessary PII.
 
 ### 7.4 Audit integrity
 

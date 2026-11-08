@@ -28,22 +28,34 @@ insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000ebf0b01', '00000000-0000-0000-0000-0000000ebfb1', 'Farm B');
 insert into public.criteria (id, name) values
   ('00000000-0000-0000-0000-00000ebc0001', 'C1'),
-  ('00000000-0000-0000-0000-00000ebc0002', 'C2');
+  ('00000000-0000-0000-0000-00000ebc0002', 'C2'),
+  ('00000000-0000-0000-0000-00000ebc0003', 'C3');
+insert into public.evidence_fields (id, criteria_id, label, field_type, position) values
+  ('00000000-0000-0000-0000-00000ebd0001', '00000000-0000-0000-0000-00000ebc0001', 'Photo', 'image', 0),
+  ('00000000-0000-0000-0000-00000ebd0002', '00000000-0000-0000-0000-00000ebc0002', 'Photo', 'image', 0),
+  ('00000000-0000-0000-0000-00000ebd0003', '00000000-0000-0000-0000-00000ebc0003', 'Photo', 'image', 0);
 
--- S1 is Farm A's draft; S2 is Farm A's, submitted; S3 is Farm B's, submitted.
-insert into public.evidence_submissions (id, farm_id, criteria_id, status, submitted_at, criteria_version) values
-  ('00000000-0000-0000-0000-00000eb50001', '00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebc0001', 'draft', null, null),
-  ('00000000-0000-0000-0000-00000eb50002', '00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebc0002', 'submitted', now(), 1),
-  ('00000000-0000-0000-0000-00000eb50003', '00000000-0000-0000-0000-00000ebf0b01', '00000000-0000-0000-0000-00000ebc0001', 'submitted', now(), 1);
-
--- Files, as the upload function would store them, plus one whose farm folder
--- doesn't match its submission's farm, and a staging upload by Farm A.
+-- S1 is Farm A's draft; S2 is Farm A's, submitted; S3 is Farm B's,
+-- submitted; S4 starts as Farm A's draft and is then moved to Farm B, so its
+-- file is filed under the wrong farm. Files can be stored only while a
+-- submission is open (evidence_upload), so each is stored first, as the
+-- upload function would, and the submission closed afterwards.
+insert into public.evidence_submissions (id, farm_id, criteria_id) values
+  ('00000000-0000-0000-0000-00000eb50001', '00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebc0001'),
+  ('00000000-0000-0000-0000-00000eb50002', '00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebc0002'),
+  ('00000000-0000-0000-0000-00000eb50003', '00000000-0000-0000-0000-00000ebf0b01', '00000000-0000-0000-0000-00000ebc0001'),
+  ('00000000-0000-0000-0000-00000eb50004', '00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebc0003');
 insert into storage.objects (bucket_id, name) values
-  ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/f1/draft.jpg'),
-  ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/f1/submitted.jpg'),
-  ('evidence', '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/f1/farm-b.pdf'),
-  ('evidence', '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50002/f1/mismatched.jpg'),
+  ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba01.jpg'),
+  ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/00000000-0000-0000-0000-00000ebd0002/00000000-0000-0000-0000-0000000eba02.jpg'),
+  ('evidence', '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba03.jpg'),
+  ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50004/00000000-0000-0000-0000-00000ebd0003/00000000-0000-0000-0000-0000000eba04.jpg'),
   ('evidence-staging', '00000000-0000-0000-0000-0000000ebfa1/00000000-0000-0000-0000-000000000001');
+update public.evidence_submissions set status = 'submitted', submitted_at = now(), criteria_version = 1
+where id in ('00000000-0000-0000-0000-00000eb50002', '00000000-0000-0000-0000-00000eb50003');
+update public.evidence_submissions
+set farm_id = '00000000-0000-0000-0000-00000ebf0b01', status = 'submitted', submitted_at = now(), criteria_version = 1
+where id = '00000000-0000-0000-0000-00000eb50004';
 
 set local role authenticated;
 
@@ -52,8 +64,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebfa1", "role": "authenticated"}', true);
 select set_eq(
   $$select name from storage.objects where bucket_id = 'evidence'$$,
-  array['00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/f1/draft.jpg',
-        '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/f1/submitted.jpg'],
+  array['00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba01.jpg',
+        '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/00000000-0000-0000-0000-00000ebd0002/00000000-0000-0000-0000-0000000eba02.jpg'],
   'a farm reads its own evidence files, drafts included, and no one else''s');
 select is(
   (select count(*)::int from storage.objects where bucket_id = 'evidence-staging'),
@@ -72,7 +84,7 @@ select throws_ok(
   '42501', null, 'a farm uploads only directly under its staging folder');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name)
-    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/f1/direct.jpg')$$,
+    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba05.jpg')$$,
   '42501', null, 'a farm cannot upload to the final bucket, even its own folder');
 update storage.objects set name = name || '.moved' where bucket_id = 'evidence';
 reset role;
@@ -81,12 +93,12 @@ select is(
   0, 'a farm cannot change its evidence files');
 set local role authenticated;
 
--- Farm B reads only its own, not the file filed under its folder for Farm
--- A's submission.
+-- Farm B reads only its own, not the file of its submission S4 that's filed
+-- under Farm A's folder.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebfb1", "role": "authenticated"}', true);
 select set_eq(
   $$select name from storage.objects where bucket_id = 'evidence'$$,
-  array['00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/f1/farm-b.pdf'],
+  array['00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba03.jpg'],
   'a file is readable only if its submission belongs to the farm in its path');
 
 -- Reviewers and administrators read files of submissions past the draft
@@ -94,9 +106,9 @@ select set_eq(
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebe01", "role": "authenticated"}', true);
 select set_eq(
   $$select name from storage.objects where bucket_id = 'evidence'$$,
-  array['00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/f1/submitted.jpg',
-        '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/f1/farm-b.pdf'],
-  'a reviewer reads files of submitted submissions, not drafts');
+  array['00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/00000000-0000-0000-0000-00000ebd0002/00000000-0000-0000-0000-0000000eba02.jpg',
+        '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba03.jpg'],
+  'a reviewer reads files of submitted submissions, not drafts or files filed under the wrong farm');
 select is(
   (select count(*)::int from storage.objects where bucket_id = 'evidence-staging'),
   0, 'a reviewer cannot read staging');
@@ -106,7 +118,7 @@ select throws_ok(
   '42501', null, 'a reviewer cannot upload to staging');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name)
-    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/f1/reviewer.jpg')$$,
+    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba06.jpg')$$,
   '42501', null, 'a reviewer cannot upload to the final bucket');
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebad1", "role": "authenticated"}', true);
@@ -115,7 +127,7 @@ select is(
   2, 'an administrator reads the same files as a reviewer');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name)
-    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/f1/admin.jpg')$$,
+    values ('evidence', '00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50001/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba07.jpg')$$,
   '42501', null, 'an administrator cannot upload to the final bucket');
 
 -- Community members and anonymous users get nothing.
