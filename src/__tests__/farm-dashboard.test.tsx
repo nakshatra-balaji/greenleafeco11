@@ -21,7 +21,7 @@ jest.mock('@/services/product-service', () => ({
 
 it('opens the farm forms and shows honest empty states', async () => {
   await renderRouter({ home: HomeScreen, 'create-opportunity': CreateOpportunityScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
-  expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
+  expect(await screen.findByText('Maple Farm')).toBeOnTheScreen();
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
@@ -54,11 +54,15 @@ it('opens Farm settings with sign-out, and keeps sign-out off Home', async () =>
   // The settings form itself is tested in farm-settings.test.tsx.
   await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
   expect(screen.getByRole('header', { name: 'Farm settings' })).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Farm settings', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
+  expect(screen.getByRole('tab', { name: 'Home', selected: false })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
-  expect(screen.getByText('Welcome, Maple Farm')).toBeOnTheScreen();
+  expect(screen.getByText('Maple Farm')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Home', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
+  expect(screen.getByRole('tab', { name: 'Farm settings', selected: false })).toBeOnTheScreen();
 });
 
 it('separates sample badge progress from the farm’s records', async () => {
@@ -81,6 +85,7 @@ it('opens the matching valid badge from an earned sample badge', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
   await fireEvent.press(screen.getByRole('button', { name: 'View valid badge for Soil Health' }));
   expect(screen.getByRole('header', { name: 'Valid' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Back to badges' })).toBeOnTheScreen();
   expect(screen.getByText('Soil Health')).toBeOnTheScreen();
   expect(screen.getByText('Design preview · sample badge, not a verification result')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Verify another badge' }));
@@ -184,4 +189,16 @@ it.each([
     expect(screen.getByText('◷ Pending review')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   }
+});
+
+
+it('updates opportunity preview options and opens Settings from its navigation', async () => {
+  await renderRouter({ 'create-opportunity': CreateOpportunityScreen, home: HomeScreen }, { initialUrl: '/create-opportunity' });
+  await fireEvent.press(screen.getByRole('switch', { name: 'Repeat weekly' }));
+  expect(screen.getByRole('switch', { name: 'Repeat weekly', checked: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Wheelchair accessible' }));
+  expect(screen.getByRole('checkbox', { name: 'Wheelchair accessible', checked: true })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Farm settings' }));
+  expect(await screen.findByRole('tab', { name: 'Farm settings', selected: true })).toBeOnTheScreen();
 });

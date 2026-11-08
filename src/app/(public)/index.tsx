@@ -9,7 +9,7 @@ import {
   UsersIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { Sizes, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoleCardProps = {
@@ -49,12 +49,10 @@ function RoleCard({ label, description, icon, onPress, disabled = false }: RoleC
           {icon}
         </View>
         <View style={styles.cardText}>
-          <ThemedText style={[styles.cardLabel, { color: theme.gray1 }]}>{label}</ThemedText>
-          <ThemedText style={[styles.cardDescription, { color: theme.gray2 }]}>{description}</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: theme.forest }]}>{label}</ThemedText>
+
         </View>
-        <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <ThemedText style={{ fontSize: 28, color: theme.primary }}>›</ThemedText>
-        </View>
+
       </View>
     </Pressable>
   );
@@ -65,7 +63,7 @@ export default function RoleSelectionScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
           <View style={styles.topSpacer} />
@@ -84,23 +82,15 @@ export default function RoleSelectionScreen() {
               </View>
               <ThemedText
                 accessibilityRole="header"
-                style={[styles.title, { color: theme.black }]}
+                style={[styles.title, { color: theme.forest }]}
               >
                 Green Leaf
               </ThemedText>
             </View>
           </View>
+          <ThemedText style={[styles.tagline, { color: theme.gray2 }]}>Grow trust. Earn recognition.</ThemedText>
           <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
-          <ThemedText accessibilityRole="header" style={[styles.joinHeading, { color: theme.gray1 }]}>
-            How would you like to join?
-          </ThemedText>
           <View style={styles.cards}>
-              <RoleCard
-                label="I'm a Farm"
-                description="Set up your farm and share your sustainable practices."
-                icon={<HousePlugIcon />}
-                onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
-              />
               <RoleCard
                 label="I'm a Community Member"
                 description="Discover farms and get involved in your community."
@@ -109,8 +99,13 @@ export default function RoleSelectionScreen() {
                   router.push({ pathname: '/register', params: { role: 'community_member' } })
                 }
               />
+              <RoleCard
+                label="I'm a Farm"
+                description="Set up your farm and share your sustainable practices."
+                icon={<HousePlugIcon />}
+                onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
+              />
           </View>
-          <View style={styles.flexSpacer} />
           <View style={[styles.footer, { borderTopColor: theme.borderSubtle }]}>
             <ThemedText style={[styles.footerPrompt, { color: theme.gray3 }]}>
               Already have an account?
@@ -119,6 +114,7 @@ export default function RoleSelectionScreen() {
               accessibilityRole="link"
               accessibilityLabel="Log in"
               hitSlop={Spacing.two}
+              style={{ minHeight: 48, justifyContent: 'center' }}
               onPress={() => router.push('/login')}
             >
               <ThemedText style={[styles.footerLink, { color: theme.primary }]}> Log in</ThemedText>
@@ -140,14 +136,14 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     width: '100%',
     maxWidth: Sizes.maxAuthWidth,
     alignItems: 'center',
-    gap: Spacing.four,
+    gap: 24,
   },
   topSpacer: {
-    height: Spacing.three,
+    height: 18,
   },
   hero: {
     width: '100%',
@@ -162,14 +158,19 @@ const styles = StyleSheet.create({
   logo: {
     width: Sizes.logoHero,
     height: Sizes.logoHero,
-    borderWidth: 1,
-    borderRadius: Radii.logoHero,
+    borderWidth: 0,
+    borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
     ...Typography.heading5,
     textAlign: 'center',
+  },
+  tagline: {
+    ...Typography.homeBody,
+    textAlign: 'center',
+    marginTop: -8,
   },
   divider: {
     width: '100%',
@@ -180,39 +181,38 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   joinHeading: {
-    ...Typography.bodyNormalBold,
+    ...Typography.homeTitle,
     textAlign: 'center',
   },
   card: {
     width: '100%',
     padding: Spacing.stack,
     borderWidth: 1,
-    borderRadius: Radii.card,
+    borderRadius: 24,
   },
   cardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
+    alignItems: 'flex-start',
+    gap: 16,
   },
   cardText: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
     gap: Spacing.one,
   },
   cardDescription: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   iconBox: {
     flexShrink: 0,
     width: Sizes.roleIconBox,
     height: Sizes.roleIconBox,
-    borderWidth: 1,
-    borderRadius: Radii.card,
+    borderWidth: 0,
+    borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardLabel: {
-    ...Typography.bodyNormalBold,
+    ...Typography.homeTitle,
   },
   flexSpacer: {
     flex: 1,
@@ -222,13 +222,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
+    alignItems: 'center',
     paddingVertical: Spacing.three,
     borderTopWidth: 1,
   },
   footerPrompt: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   footerLink: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmall,
   },
 });

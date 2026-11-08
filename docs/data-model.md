@@ -482,3 +482,9 @@ Files are accepted only while the submission is `draft` or `needs_clarification`
 
 
 
+
+Farm account names (2026-11-08): the account holder and farm contact are the
+same person. Database triggers synchronize profiles.name and farms.contact_person
+in the same transaction when either changes. Missing contact values fall back
+to the profile name. Existing nonblank farm contact names take precedence during
+migration; signup metadata is historical and is not the current display name.

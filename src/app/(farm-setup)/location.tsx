@@ -39,18 +39,18 @@ export default function FarmLocationScreen() {
 
   return (
     <FarmSetupPage step={2} title="Farm Location" subtitle="Where is your farm located?" busy={busy} disabled={!valid} error={error} onBack={() => router.replace('/contact?edit=1')} onNext={next}>
-      <TextField label="Street Address" placeholder="e.g. 1420 Meadowbrook Road" value={fields.street} onChangeText={(street) => setFields({ ...fields, street })} editable={!busy} autoCapitalize="words" />
-      <TextField label="City" placeholder="e.g. Salinas" value={fields.city} onChangeText={(city) => setFields({ ...fields, city })} editable={!busy} autoCapitalize="words" />
+      <TextField rounded label="Street Address" placeholder="e.g. 1420 Meadowbrook Road" value={fields.street} onChangeText={(street) => setFields({ ...fields, street })} editable={!busy} autoCapitalize="words" />
+      <TextField rounded label="City" placeholder="e.g. Salinas" value={fields.city} onChangeText={(city) => setFields({ ...fields, city })} editable={!busy} autoCapitalize="words" />
       <View style={{ gap: 8 }}>
-        <ThemedText style={{ ...Typography.bodySmallBold, color: theme.gray2 }}>State / Region</ThemedText>
-        <Pressable accessibilityRole="button" accessibilityLabel="State / Region" accessibilityState={{ expanded: choosing, disabled: busy }} disabled={busy} onPress={() => setChoosing((open) => !open)} style={{ padding: 16, borderWidth: 1, borderColor: fields.state ? theme.primary : theme.gray4, borderRadius: 6, backgroundColor: theme.inputBackground }}>
-          <ThemedText style={{ ...Typography.bodySmall, color: fields.state ? theme.gray1 : theme.gray3 }}>{fields.state || 'Select State'} {choosing ? '⌃' : '⌄'}</ThemedText>
+        <ThemedText style={{ ...Typography.homeSmallBold, color: theme.gray2 }}>State / Region</ThemedText>
+        <Pressable accessibilityRole="button" accessibilityLabel="State / Region" accessibilityState={{ expanded: choosing, disabled: busy }} disabled={busy} onPress={() => setChoosing((open) => !open)} style={{ padding: 16, borderWidth: 1, borderColor: fields.state ? theme.primary : theme.gray4, borderRadius: 100, minHeight: 56, justifyContent: 'center', backgroundColor: theme.mist }}>
+          <ThemedText style={{ ...Typography.homeSmall, color: fields.state ? theme.gray1 : theme.gray3 }}>{fields.state || 'Select State'} {choosing ? '⌃' : '⌄'}</ThemedText>
         </Pressable>
         {choosing ? (
           <ScrollView
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
-            style={{ maxHeight: 240, borderWidth: 1, borderColor: theme.gray4, borderRadius: 6, backgroundColor: theme.white }}
+            style={{ maxHeight: 240, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 16, backgroundColor: theme.white }}
           >
             {US_STATES.map((state) => (
               <Pressable
@@ -60,13 +60,13 @@ export default function FarmLocationScreen() {
                 onPress={() => { setFields({ ...fields, state }); setChoosing(false); }}
                 style={{ padding: 14, backgroundColor: fields.state === state ? theme.primaryTint : theme.white }}
               >
-                <ThemedText style={{ ...Typography.bodySmall, color: theme.gray1 }}>{state}</ThemedText>
+                <ThemedText style={{ ...Typography.homeSmall, color: theme.gray1 }}>{state}</ThemedText>
               </Pressable>
             ))}
           </ScrollView>
         ) : null}
       </View>
-      <TextField label="ZIP / Postal Code" placeholder="e.g. 93901" value={fields.zip} onChangeText={(zip) => setFields({ ...fields, zip })} editable={!busy} keyboardType="numbers-and-punctuation" helperText={fields.zip && !isZipCode(fields.zip) ? 'Enter a 5-digit ZIP or ZIP+4 code.' : undefined} />
+      <TextField rounded label="ZIP / Postal Code" placeholder="e.g. 93901" value={fields.zip} onChangeText={(zip) => setFields({ ...fields, zip })} editable={!busy} keyboardType="numbers-and-punctuation" helperText={fields.zip && !isZipCode(fields.zip) ? 'Enter a 5-digit ZIP or ZIP+4 code.' : undefined} />
 
     </FarmSetupPage>
   );

@@ -1,3 +1,5 @@
+import { FarmNavigation } from '@/components/farm-navigation';
+import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Colors } from '@/constants/theme';
 import { CriteriaSelection, type CriteriaSelectionState } from '@/components/criteria-selection';
 import { useState } from 'react';
@@ -27,7 +29,19 @@ export default function SubmitEvidenceScreen() {
   const status = evidencePreviewStatuses.includes(preview as EvidenceStatus) ? preview as EvidenceStatus : null;
   const [selected, setSelected] = useState<EvidenceCriterionPreview | null>(null);
   const criterion = selected ?? (status ? badge?.criteria[0] ?? evidenceCriterionPreview : null);
-  if (!criterion) return <FarmPage title={badge?.name ?? "Criteria"} onBack={backToDashboard}>
+  if (!criterion) return <FarmPage title={badge?.name ?? "Criteria"} onBack={backToDashboard}
+    header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
+      <FarmSetupHeader compact />
+      <View style={{ paddingHorizontal: 12, gap: 4 }}>
+        <View style={[ui.row, { justifyContent: 'space-between' }]}>
+          <Text style={ui.muted}>Select Criterion</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={backToDashboard} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>← Back</Text></Pressable>
+        </View>
+        <Text accessibilityRole="header" style={ui.heading}>{badge?.name ?? 'Criteria'}</Text>
+      </View>
+    </View>}
+    navigation={<EvidenceNavigation />}
+  >
     <CriteriaSelection description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
     <Text style={ui.muted}>All criteria are required. Sample criteria • Not the live program requirements.</Text>
   </FarmPage>;
@@ -65,7 +79,7 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
   function fileControls(field: EvidenceCriterionPreview['fields'][number]) {
     const selected = files[field.id] ?? [];
     return <View style={styles.field}>
-      {field.type === 'image' && selected.length > 0 && <View accessibilityLabel="Sample photo placeholder" style={styles.photo}><PracticeIcon name="soil" size={64} /><Text style={ui.muted}>Sample photo preview</Text></View>}
+      {field.type === 'image' && selected.length > 0 && <View accessibilityLabel="Sample photo placeholder" style={styles.photo}><PracticeIcon name="soil" size={40} /><Text style={ui.muted}>Sample photo preview</Text></View>}
       {selected.length === 0 && (step === 'review' || step === 'details' ? <Text style={ui.muted}>Not attached</Text> : <View style={styles.fileRow}><Text style={[ui.muted, ui.grow]}>No {field.type === 'image' ? 'photo' : 'file'} selected</Text><Pressable accessibilityRole="button" accessibilityLabel={field.type === 'image' ? 'Browse photo' : 'Browse PDF'} accessibilityState={{ disabled: true }} disabled style={styles.browse}><Text style={styles.browseText}>Browse</Text></Pressable></View>)}
       {selected.map(name => <View key={name} style={styles.field}>
         <View style={styles.fileRow}><PracticeIcon name="check" /><Text style={[ui.green, ui.grow]}>{name} • Sample file</Text></View>
@@ -87,6 +101,14 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
     </View>);
   }
   return <FarmPage key={title ?? 'sent'} title={title} onBack={back}
+    header={step !== 'details' ? <View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
+      <FarmSetupHeader compact />
+      <View style={{ paddingHorizontal: 12, gap: 4 }}>
+        <Text style={ui.muted}>{step === 'form' ? 'Add evidence' : step === 'review' ? 'Review evidence' : 'Your submissions'}</Text>
+        <Text accessibilityRole="header" style={ui.heading}>{criterion.name}</Text>
+        {step !== 'sent' && <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={back} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>← Back</Text></Pressable>}
+      </View>
+    </View> : undefined}
     footer={step !== 'details' || status === 'rejected' ? <View style={styles.footer}>
       {step === 'form' && <Button label="Continue" onPress={() => { setRemove(null); setStep('review'); }} />}
       {step === 'review' && <>
@@ -94,7 +116,10 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
         <Button label={status === 'needs_clarification' ? 'Resubmit for review' : 'Submit'} disabled />
         <Button label="Preview sample submission" disabled={!complete} onPress={() => { const timestamp = new Date().toLocaleString(); setStatus('submitted'); setSubmittedAt(timestamp); setStep('sent'); onPreviewSubmit?.({ values, files, submittedAt: timestamp }); }} />
       </>}
-      {step === 'sent' && <Link label="Back to badge" onPress={canChoose ? onChoose : backToBadges} />}
+      {step === 'sent' && <>
+        <Button accent label="Back to badge" onPress={canChoose ? onChoose : backToBadges} />
+        <Link label="Go to home" onPress={() => router.replace({ pathname: '/home', params: { tab: 'Home' } })} />
+      </>}
       {step === 'details' && status === 'rejected' && <Link label="Preview a new submission" onPress={() => { setStatus('draft'); setStep('form'); setValues({}); setFiles({}); }} />}
     </View> : undefined}
     navigation={step === 'sent' || step === 'details' ? <EvidenceNavigation /> : undefined}>
@@ -110,13 +135,7 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
   </FarmPage>;
 }
 function EvidenceNavigation() {
-  const router = useRouter();
-  return <View style={ui.navigation}>
-    {(['Home', 'Badges', 'Settings'] as const).map(label => <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: label === 'Badges' }} style={ui.tab} onPress={() => router.replace({ pathname: '/home', params: { tab: label === 'Settings' ? 'Farm settings' : label } })}>
-      <PracticeIcon name={label === 'Home' ? 'home' : label === 'Badges' ? 'badge' : 'settings'} color={label === 'Badges' ? Colors.light.primary : Colors.light.gray3} />
-      <Text style={label === 'Badges' ? ui.green : ui.muted}>{label}</Text>
-    </Pressable>)}
-  </View>;
+  return <FarmNavigation selected="Badges" />;
 }
 function Link({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}><Text style={styles.linkText}>{label}</Text></Pressable>;
@@ -127,24 +146,24 @@ function Notice({ text }: { text: string }) {
 const styles = StyleSheet.create({
   preview: { ...ui.muted, fontSize: 11 },
   step: { ...ui.green, fontWeight: '400', fontSize: 14 },
-  description: { ...ui.muted, fontSize: 17, lineHeight: 26 },
+  description: { ...ui.muted, fontSize: 15, lineHeight: 23 },
   field: { gap: 12 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { ...ui.body, color: Colors.light.gray2, fontSize: 17 },
-  input: { borderRadius: 5, padding: 20 },
-  statement: { minHeight: 180, textAlignVertical: 'top', lineHeight: 25 },
+  label: { ...ui.body, color: Colors.light.gray2, fontSize: 15 },
+  input: { borderRadius: 24, padding: 16, backgroundColor: Colors.light.white },
+  statement: { minHeight: 140, textAlignVertical: 'top', lineHeight: 23 },
   readOnly: { borderWidth: 0, padding: 0, minHeight: 0 },
   browse: { backgroundColor: Colors.light.primary, paddingHorizontal: 20, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
   browseText: { ...ui.buttonText, fontSize: 14 },
-  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.light.gray4, borderRadius: 5, padding: 12 },
-  photo: { minHeight: 220, backgroundColor: Colors.light.mist, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: Colors.light.mist, padding: 16, borderRadius: 10 },
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 16, padding: 8 },
+  photo: { minHeight: 160, backgroundColor: Colors.light.mist, borderRadius: 24, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: Colors.light.mist, padding: 16, borderRadius: 24 },
   info: { fontSize: 23, color: Colors.light.primary },
   footer: { gap: 8 },
   link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  linkText: { ...ui.green, fontSize: 17 },
-  success: { alignItems: 'center', gap: 24, paddingVertical: 24 },
-  successIcon: { width: 92, height: 92, borderRadius: 46, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
+  linkText: { ...ui.green, fontSize: 15 },
+  success: { alignItems: 'center', gap: 16, paddingVertical: 20 },
+  successIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   status: { ...ui.body, backgroundColor: Colors.light.mist, padding: 12, borderRadius: 18 },
 });

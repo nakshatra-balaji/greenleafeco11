@@ -10,7 +10,7 @@ import {
   type Farm,
   type FarmSettingsInput,
 } from '@/services/farm-service';
-import { farmNameError, optionalEmailError, optionalPhoneError } from '@/utils/account-validation';
+import { farmNameError, nameError, optionalEmailError, optionalPhoneError } from '@/utils/account-validation';
 
 function formFrom(farm: Farm | null): FarmSettingsInput {
   return {
@@ -45,6 +45,7 @@ export function FarmSettings() {
 
   const errors: Partial<Record<keyof FarmSettingsInput, string>> = {
     farmName: farmNameError(form.farmName),
+    contactPerson: nameError(form.contactPerson),
     contactPhone: optionalPhoneError(form.contactPhone),
     contactEmail: optionalEmailError(form.contactEmail),
     street: required(form.street, 'Street address is required'),
@@ -101,7 +102,7 @@ export function FarmSettings() {
           <Text style={form.state ? ui.body : ui.muted}>{form.state || 'Select a state'}</Text><Text style={ui.muted}>⌄</Text>
         </Pressable>
         {choosingState && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" style={styles.options}>
-          {US_STATES.map((state) => <Pressable key={state} accessibilityRole="radio" accessibilityState={{ checked: form.state === state }} onPress={() => { change('state', state); setChoosingState(false); }} style={styles.option}><Text style={form.state === state ? ui.green : ui.body}>{state}</Text></Pressable>)}
+          {US_STATES.map((state) => <Pressable key={state} accessibilityRole="radio" disabled={busy} accessibilityState={{ checked: form.state === state, disabled: busy }} onPress={() => { change('state', state); setChoosingState(false); }} style={styles.option}><Text style={form.state === state ? ui.green : ui.body}>{state}</Text></Pressable>)}
         </ScrollView>}
         {!!errors.state && <Text style={ui.error}>{errors.state}</Text>}
       </View>
@@ -113,6 +114,7 @@ export function FarmSettings() {
       <Text style={ui.muted}>{form.description.length} / {MAX_FARM_DESCRIPTION_LENGTH} characters · Optional</Text>
     </Card>
     <Card>
+      <Text accessibilityRole="header" style={ui.heading}>Visibility</Text>
       <Preference label="Public farm profile" description="Let the community discover your farm." value={farm?.listed_status ?? false} />
       <Text style={ui.muted}>Public listing is managed by an administrator.</Text>
     </Card>

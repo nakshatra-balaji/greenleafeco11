@@ -635,3 +635,94 @@ read-only administrator-controlled listing, product management, criterion
 selection, optional evidence documents and captions, and local sample-file
 removal. Notification preferences, land units, recurring opportunities, and QR
 scanning remain deferred; this presentation change adds no service or schema.
+
+
+### Farm registration wireframes (2026-11-08)
+
+The supplied farm registration and account-created frames use Canvas behind the
+existing centered brand header, rectangular validated fields, consent section,
+and green rectangular actions. Keep the Full Name field (project-owner decision,
+2026-11-08), in addition to email, password, and confirmation. Validation and
+account creation continue to follow [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+The current consent wording and disclosure destination remain defined in
+[consent disclosures](consent-disclosures.md); the frames' pilot-program wording
+does not replace that definition. The account-created screen continues to the
+Contact step. Crop tracking in its next-steps preview remains planned.
+
+
+### Farm setup wireframes (2026-11-08)
+
+Apply a consistent Canvas shell, rounded Mist brand header with Farmer tag,
+Manrope body text, Mist pill fields, Leaf pill actions, and white rounded public
+profile preview across setup. The current step stays numbered; completed steps
+show checks. Keep safe-area insets, scrollable forms, and keyboard avoidance.
+
+The project owner confirmed the existing three-step Contact → Location → Profile
+flow for these frames. Products remain on the dashboard and the map pin remains
+deferred; four-step indicators, product selection, and map states in the supplied
+images do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+Optional contact fields remain optional. Profile preview shows saved farm data,
+without invented products or earned badges.
+
+
+### Farmer Home and Settings refresh (2026-11-08)
+
+Home and Settings use Canvas, the shared Mist farmer header, Manrope text,
+white rounded cards, and pill controls. The volunteer action uses Lime.
+The floating bottom navigation highlights the selected tab with Forest fill
+and Lime icon/text, including direct navigation to a tab.
+
+Settings retains the editable fields in [API §6.1](../api.md#61-onboarding).
+Land units and notification preferences remain deferred because they are not
+persisted. Public listing remains administrator-controlled. Dashboard sample
+records remain explicitly labeled previews.
+
+Farmer dashboard density adjustment (2026-11-08): use 24px page titles,
+20px section headings, 16px card padding and section gaps, 44px category medals,
+20px dashboard icons, and 48px minimum fields/actions. Keep active-tab highlights
+and system text scaling. The dashboard brand header uses its compact variant.
+
+Opportunity creation refresh (2026-11-08): compact farmer header, section cards,
+accessibility chips, weekly-repeat preview toggle, community preview, and farmer
+navigation. Capacity remains explicit. Publishing and saved drafts remain disabled
+until their backend workflows exist; form choices and previews are temporary.
+
+Badges refresh (2026-11-08): farmer name under “Your badges”, Lime progress
+summary, white rounded earned rows with Leaf borders, Mist pending-practice icons,
+neutral pending-card borders, and a “Lookup existing badges” action. Badges remains
+highlighted in navigation. Sample progress stays opt-in and explicitly labeled.
+
+Criterion selection refresh (2026-11-08): selected badge name under “Select
+Criterion”, rounded white criterion cards, Mist requirement rows with Required
+and Optional labels, pill submission actions, and highlighted Badges navigation.
+Criteria follow the selected badge rather than mixing the screenshot's sample
+categories. Existing submitted/approved states and preview labeling are retained.
+
+Evidence sequence refresh (2026-11-08): Add evidence → Review → Confirmation
+→ read-only Submission details retains criterion-specific fields and answers.
+Use the compact farmer header, rounded inputs/cards, Mist notices, and Leaf
+actions. Confirmation offers a Lime Back to badge action and Go to home.
+Badges remains selected on confirmation/details. This remains a clearly labeled
+local sample flow; actual browsing, upload, and submission are not connected.
+
+Badge lookup refresh (2026-11-08): consistent compact lookup/status header,
+rounded entry and public-detail cards, Leaf/Lime valid treatment, amber expired
+treatment, and red not-found input state. Farmer entry retains a Farmer header
+and returns to Badges. Public entry remains role-neutral. Verification and QR
+scanning remain unavailable; explicitly labeled sample states do not verify IDs.
+
+
+### Farmer UI consistency review (2026-11-08)
+
+Farmer Home, Badges, opportunity creation, criterion selection, and evidence
+confirmation/details share one navigation component and selected-tab treatment.
+Product actions use the farmer button component. Shared multiline inputs use
+24px corners; card headings can wrap. Evidence footer actions scroll with their
+form so short viewports and the keyboard do not crowd out content. Shared fields
+expose invalid/disabled states and announce errors. Saving products locks form
+controls, and setup sign-out failures are shown in the existing error banner.
+Web controls retain a visible Forest keyboard-focus outline. Muted dashboard
+body text uses the darker secondary neutral for readability.
+
+These changes do not connect preview-only workflows, change consent or public
+listing rules, or add production badge, volunteering, or evidence UI integration.

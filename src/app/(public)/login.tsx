@@ -10,9 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BrandHeader } from '@/components/brand-header';
-import { Button } from '@/components/button';
-import { ErrorBanner } from '@/components/error-banner';
+import { AlertTriangleIcon, SproutHeroIcon } from '@/components/icons';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Sizes, Spacing, Typography } from '@/constants/theme';
@@ -57,7 +55,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -65,25 +63,30 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
         >
           <View style={styles.content}>
-            <BrandHeader />
+            <View style={styles.brand}>
+              <View style={[styles.logo, { backgroundColor: theme.white }]}><SproutHeroIcon /></View>
+              <ThemedText style={[Typography.homeTitle, { color: theme.forest }]}>Green Leaf</ThemedText>
+            </View>
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               style={styles.back}
             >
-              <ThemedText style={[styles.backLabel, { color: theme.gray3 }]}>← Back</ThemedText>
+              <ThemedText style={[styles.backLabel, { color: theme.gray2 }]}>← Back</ThemedText>
             </Pressable>
             <ThemedText
               accessibilityRole="header"
-              style={[styles.title, { color: theme.primary }]}
+              style={[styles.title, { color: theme.forest }]}
             >
               Login
             </ThemedText>
             <View style={styles.fields}>
               <TextField
+                rounded
                 autoComplete="email"
                 editable={!loading}
                 error={errorMessage !== null}
@@ -96,6 +99,7 @@ export default function LoginScreen() {
                 value={email}
               />
               <TextField
+                rounded
                 autoComplete="password"
                 editable={!loading}
                 error={errorMessage !== null}
@@ -110,11 +114,16 @@ export default function LoginScreen() {
               />
             </View>
             {loading ? (
-              <ThemedText style={[styles.loading, { color: theme.gray3 }]}>
+              <ThemedText style={[styles.loading, { color: theme.gray2 }]}>
                 Loading…
               </ThemedText>
             ) : null}
-            {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+            {errorMessage ? (
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { backgroundColor: theme.danger }]}>
+                <AlertTriangleIcon color={theme.white} />
+                <ThemedText style={[Typography.homeSmall, { color: theme.white, flex: 1 }]}>{errorMessage}</ThemedText>
+              </View>
+            ) : null}
             <View style={styles.forgotRow}>
               <ThemedText
                 accessibilityRole="link"
@@ -124,15 +133,18 @@ export default function LoginScreen() {
               </ThemedText>
             </View>
             <View style={styles.actions}>
-              <Button disabled={loading} label="LOG IN" onPress={handleSignIn} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Log In" accessibilityState={{ disabled: loading }} disabled={loading} onPress={handleSignIn} style={[styles.loginButton, { backgroundColor: theme.primary, opacity: loading ? 0.6 : 1 }]}>
+                <ThemedText style={[Typography.homeButton, { color: theme.white }]}>Log In</ThemedText>
+              </Pressable>
               <View style={styles.signUpRow}>
-                <ThemedText style={[styles.signUpPrompt, { color: theme.gray3 }]}>
+                <ThemedText style={[styles.signUpPrompt, { color: theme.gray2 }]}>
                   New to Green Leaf?
                 </ThemedText>
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel="Sign up"
                   hitSlop={Spacing.two}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
                   onPress={() => router.replace('/')}
                 >
                   <ThemedText style={[styles.signUpLink, { color: theme.primary }]}>
@@ -149,6 +161,10 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+  logo: { width: 36, height: 36, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
+  loginButton: { width: '100%', minHeight: 56, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
+  error: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 100, padding: 16 },
   safeArea: {
     flex: 1,
   },
@@ -163,33 +179,33 @@ const styles = StyleSheet.create({
   content: {
     width: '100%',
     maxWidth: Sizes.maxAuthWidth,
-    gap: Spacing.stack,
+    gap: 24,
   },
   back: {
     alignSelf: 'flex-start',
     paddingVertical: Spacing.two,
-    minHeight: 34,
+    minHeight: 48,
     justifyContent: 'center',
   },
   backLabel: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmall,
   },
   title: {
-    ...Typography.heading3,
+    ...Typography.heading4,
   },
   fields: {
     width: '100%',
-    gap: Spacing.three,
+    gap: 18,
   },
   loading: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   forgotRow: {
     width: '100%',
     alignItems: 'flex-end',
   },
   forgot: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmall,
   },
   actions: {
     width: '100%',
@@ -199,14 +215,15 @@ const styles = StyleSheet.create({
   },
   signUpRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
   },
   signUpPrompt: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   signUpLink: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmall,
   },
 });

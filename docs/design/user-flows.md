@@ -22,7 +22,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **User:** Farm owner.
 1. Open the app. Land on **Landing**.
 2. Tap `I'm a Farm`. Go to **Register**.
-3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field was added after the prototype, because every account needs a name; the prototype needs updating.)
+3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field is retained by project-owner decision, 2026-11-08, alongside the updated farm registration wireframes because every account needs a name.)
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
@@ -269,3 +269,8 @@ Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria ·
 
 Verify a badge ─► Valid / Expired   [placement in app: not designed]
 ```
+
+Farm name identity decision (2026-11-08): account holder and Contact Person
+are one name. Setup and Settings require the contact name and saving it updates
+the profile atomically; existing contact names take precedence during migration.
+Phone and contact email remain optional.

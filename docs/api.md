@@ -535,3 +535,9 @@ Automated tests must verify successful behavior and denial behavior. At minimum:
 - only administrators can add corrections, a correction cannot bring a balance below zero, and a retried correction applies only once;
 - invalid files, forged paths, incorrect field/criterion relationships, and oversize files are rejected and cleaned up; and
 - every protected change produces the expected immutable audit record.
+
+Farm account names (2026-11-08): the account holder and farm contact are the
+same person. Database triggers synchronize profiles.name and farms.contact_person
+in the same transaction when either changes. Missing contact values fall back
+to the profile name. Existing nonblank farm contact names take precedence during
+migration; signup metadata is historical and is not the current display name.

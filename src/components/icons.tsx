@@ -378,8 +378,8 @@ export function UserKeyIcon() {
   return <SvgXml xml={userKeyXml} />;
 }
 
-export function AlertTriangleIcon() {
-  return <SvgXml xml={alertTriangleXml} />;
+export function AlertTriangleIcon({ color }: { color?: string } = {}) {
+  return <SvgXml xml={color ? alertTriangleXml.replaceAll('#EB5757', color) : alertTriangleXml} />;
 }
 
 export function SproutHeroIcon() {

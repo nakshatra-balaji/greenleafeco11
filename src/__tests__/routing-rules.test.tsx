@@ -165,7 +165,7 @@ describe('authentication routing rules', () => {
 
     // The farm dashboard shows the account line; the other homes greet by name.
     expect(
-      await view.findByText(profile.role === 'farm' ? `Signed in as ${profile.name} (farm)` : profile.name)
+      await view.findByText(profile.role === 'farm' ? `Account holder: ${profile.name}` : profile.name)
     ).toBeOnTheScreen();
     expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });

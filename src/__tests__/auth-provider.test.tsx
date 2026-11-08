@@ -252,3 +252,22 @@ describe('AuthProvider', () => {
     }
   });
 });
+
+
+it('ignores a previous account profile request that finishes after switching accounts', async () => {
+  const services = createServices();
+  services.getSession.mockResolvedValue(session);
+  let finishOld!: (value: typeof profile) => void;
+  services.getCurrentProfile.mockReturnValueOnce(new Promise(resolve => { finishOld = resolve; }));
+  await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+  await waitFor(() => expect(services.getCurrentProfile).toHaveBeenCalledTimes(1));
+  const nextSession = { ...session, user: { ...user, id: 'next-user' } };
+  services.getSession.mockResolvedValue(nextSession);
+  services.getCurrentProfile.mockResolvedValue({ ...profile, id: 'next-user', name: 'Maya' });
+  services.getMyFarm.mockResolvedValue({ ...farm, profile_id: 'next-user', id: 'next-farm' });
+  await act(async () => { services.onAuthChange.mock.calls[0][0]('SIGNED_IN', nextSession); });
+  await waitFor(() => expect(screen.getByTestId('profile')).toHaveTextContent('Maya'));
+  await act(async () => { finishOld(profile); });
+  expect(screen.getByTestId('profile')).toHaveTextContent('Maya');
+  expect(screen.getByTestId('farm')).toHaveTextContent('next-farm');
+});

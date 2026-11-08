@@ -62,6 +62,7 @@ export function CriteriaSelection({ state, onSelect, onRetry, onBack, descriptio
     <Text style={ui.muted}>{description ?? 'Choose a criterion to submit evidence for.'}</Text>
     {available.map(item => <View key={item.id} style={styles.card}>
       <View style={styles.criterionRow}>
+        <View style={styles.practiceIcon}><PracticeIcon name="soil" size={24} color={Colors.light.primary} /></View>
         <View style={ui.grow}>
           <Text accessibilityRole="header" style={styles.name}>{item.name}</Text>
 
@@ -91,23 +92,24 @@ function SelectionButton({ label, accessibilityLabel, onPress }: { label: string
 }
 
 const styles = StyleSheet.create({
+  practiceIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
   list: { gap: 12 },
-  card: { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 14, padding: 16, gap: 8 },
+  card: { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 24, backgroundColor: Colors.light.white, padding: 16, gap: 12 },
   submittedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   criterionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { fontFamily: Fonts.sans, fontSize: 21, fontWeight: '700', color: Colors.light.gray1 },
-  requirements: { gap: 12, paddingVertical: 12 },
-  requirement: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
-  fieldLabel: { fontFamily: Fonts.mono, fontSize: 12, lineHeight: 18, color: Colors.light.gray2 },
+  name: { fontFamily: Fonts.sans, fontSize: 18, fontWeight: '700', color: Colors.light.forest },
+  requirements: { backgroundColor: Colors.light.mist, borderRadius: 12, overflow: 'hidden' },
+  requirement: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: Colors.light.gray5 },
+  fieldLabel: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 18, color: Colors.light.gray2 },
   required: { color: Colors.light.primary },
   optional: { color: Colors.light.gray3 },
-  button: { minHeight: 48, borderRadius: 8, backgroundColor: Colors.light.primary, padding: 12, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontFamily: Fonts.mono, fontSize: 14, fontWeight: '700', color: Colors.light.white, textAlign: 'center' },
+  button: { minHeight: 48, borderRadius: 100, backgroundColor: Colors.light.primary, padding: 12, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '700', color: Colors.light.white, textAlign: 'center' },
   stateSpace: { paddingTop: 80 },
   stateCard: { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 14, padding: 20, gap: 24 },
   stateIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.light.mist, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   errorIcon: { fontSize: 36, color: Colors.light.primary },
-  emptyTitle: { fontFamily: Fonts.sans, fontSize: 24, fontWeight: '700', color: Colors.light.gray1, textAlign: 'center' },
+  emptyTitle: { fontFamily: Fonts.sans, fontSize: 24, fontWeight: '700', color: Colors.light.forest, textAlign: 'center' },
   stateMessage: { ...ui.body, color: Colors.light.gray2, textAlign: 'center' },
   skeleton: { height: 14, borderRadius: 5, backgroundColor: Colors.light.formInputBackground },
   skeletonTitle: { height: 24, width: '55%', marginBottom: 12, backgroundColor: Colors.light.mist },

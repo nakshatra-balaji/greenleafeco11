@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BrandHeader } from '@/components/brand-header';
+import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
 import { SetupSteps } from '@/components/setup-steps';
@@ -23,6 +23,7 @@ import { isAppError, mapError } from '@/services/errors';
 import { createFarm, updateContact } from '@/services/farm-service';
 import {
   farmNameError,
+  nameError,
   optionalEmailError,
   optionalPhoneError,
 } from '@/utils/account-validation';
@@ -49,6 +50,7 @@ export default function FarmContactScreen() {
 
   const fieldErrors: Partial<Record<ContactField, string>> = {
     farmName: farmNameError(fields.farmName),
+    contactPerson: nameError(fields.contactPerson),
     contactPhone: optionalPhoneError(fields.contactPhone),
     contactEmail: optionalEmailError(fields.contactEmail),
   };
@@ -72,6 +74,7 @@ export default function FarmContactScreen() {
 
   function fieldProps(field: ContactField, label: string, placeholder: string) {
     return {
+      rounded: true,
       editable: !loading,
       label,
       onBlur: () => setTouched((current) => ({ ...current, [field]: true })),
@@ -117,17 +120,17 @@ export default function FarmContactScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           <View style={styles.content}>
-            <BrandHeader />
+            <FarmSetupHeader />
             <SetupSteps current={1} currentComplete={allComplete} />
             <View style={styles.intro}>
-              <ThemedText accessibilityRole="header" style={[styles.title, { color: theme.gray1 }]}>
+              <ThemedText accessibilityRole="header" style={[styles.title, { color: theme.forest }]}>
                 Farm Contact
               </ThemedText>
               <ThemedText style={[styles.subtitle, { color: theme.gray3 }]}>
@@ -160,7 +163,7 @@ export default function FarmContactScreen() {
             </View>
             {allComplete ? (
               <View style={[styles.complete, { backgroundColor: theme.accent }]}>
-                <ThemedText style={[styles.completeText, { color: theme.gray1 }]}>
+                <ThemedText style={[styles.completeText, { color: theme.forest }]}>
                   ✓ All fields complete — ready to continue!
                 </ThemedText>
               </View>
@@ -173,12 +176,15 @@ export default function FarmContactScreen() {
               {/* Provisional sign-out (auth-implementation-plan.md 4.6): step 1 has no Back, so this is the way out. */}
               <Pressable
                 accessibilityRole="link"
+                style={{ minHeight: 48, justifyContent: 'center' }}
                 hitSlop={Spacing.two}
-                onPress={() => void auth.signOut()}
+                disabled={loading}
+                accessibilityState={{ disabled: loading }}
+                onPress={async () => { try { await auth.signOut(); } catch { setErrorMessage('Unable to sign out. Please try again.'); } }}
               >
                 <ThemedText style={[styles.link, { color: theme.primary }]}>Sign out</ThemedText>
               </Pressable>
-              <Button
+              <Button rounded
                 disabled={!formValid || loading}
                 fullWidth={false}
                 label="Next Step →"
@@ -216,7 +222,7 @@ const styles = StyleSheet.create({
     ...Typography.heading5,
   },
   subtitle: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   fields: {
     gap: Spacing.three,
@@ -224,19 +230,21 @@ const styles = StyleSheet.create({
   complete: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: Radii.callout,
+    borderRadius: Radii.round,
   },
   completeText: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmallBold,
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: Spacing.three,
     paddingBottom: Spacing.two,
   },
   link: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmallBold,
   },
 });
