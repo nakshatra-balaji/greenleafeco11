@@ -411,6 +411,23 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 - The reviewer home from GLE-114 already has the stats strip, "Next in queue", and the Queue and History tabs, fed by sample data from `useReviewerHomeData()` in `src/hooks/use-role-home-data.ts`. Replace that hook's body with the review service (3.4), keeping its loading, error, and empty states.
 - Add what the home doesn't have yet: `Awaiting Review` or `Resubmitted` pills on queue cards, "In review by {name}" when held (`TODO(design)`), filters by criterion and sort order, and opening a card (4.6). The queue item type gains `resubmitted` and the holder's name.
 - The admin home's evidence counts (pending, and waiting 5+ days) could then come from submissions too. The rest of the admin home still needs its own services, so it stays on sample data in this plan.
+- GLE-140 progress (frontend only, like GLE-138): the queue follows the Figma
+  `reviewer-home`, `-empty`, `-filtered-empty`, and `-error` frames. The queue
+  item type gains the farm's city and state, `resubmitted`, and `heldBy` (the
+  holder's name, and whether it's the signed-in reviewer); it has no contact
+  details or street address. `ReviewQueueCard` renders awaiting review,
+  resubmitted, held by another reviewer (disabled, with a lock), held by you
+  ("In review by you", Continue), and loading. The Criterion and Sort chips
+  filter and sort client-side, with a count line, the filtered-empty state, and
+  Clear filters. The header stays fixed, the toggle and filter row stick while
+  scrolling, and Retry calls the hook's `refetch`. `useReviewerHomeData()` still
+  returns labeled sample data from the frame; it adds no service, Edge Function,
+  migration, or dependency. Not designed and marked `TODO(design)`: the criterion
+  and sort sheets, loading (plain "Loading…" per ui-spec §8), the held-by-you
+  card, and what a reviewer sees on opening a held card. Still to do: replace
+  the hook's body with the review service (3.4), and pass `onOpenSubmission` and
+  `onStartReview` once 4.6 exists; until then queue cards and Start review are
+  disabled.
 
 **4.6 Review submission** (`evidence-review-detail`)
 - The farm's name, city, and state; the criterion and its rubric; each answer, with `View` for files (signed links).

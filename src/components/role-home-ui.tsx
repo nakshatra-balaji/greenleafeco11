@@ -27,61 +27,103 @@ export interface HomeNavItem {
   selected?: boolean;
 }
 
+/**
+ * `fixedHeader` keeps the app bar above the scrolling content. `sticky` splits
+ * the content into what scrolls away (`above`), a region that sticks under the
+ * header once it reaches the top (`header`), and the rest (`children`).
+ */
 export function HomeShell({
   variant,
   name,
   nav,
   children,
+  fixedHeader = false,
+  sticky,
 }: {
   variant: HomeVariant;
   name: string;
   nav: HomeNavItem[];
   children: ReactNode;
+  fixedHeader?: boolean;
+  sticky?: { above?: ReactNode; header: ReactNode };
 }) {
   const theme = useTheme();
-  const radius = radiusFor(variant);
+  const header = <HomeHeader variant={variant} name={name} />;
+
+  // ScrollView's stickyHeaderIndices count its direct children, so the
+  // sections are an array rather than a fragment.
+  const sections = sticky
+    ? [
+        <View key="above" style={[styles.column, styles.section, styles.sectionFirst]}>
+          {sticky.above}
+        </View>,
+        <View key="sticky" style={[styles.column, styles.section, styles.stickySection, { backgroundColor: theme.canvas }]}>
+          {sticky.header}
+        </View>,
+        <View key="rest" style={[styles.column, styles.section, styles.sectionLast]}>
+          {children}
+        </View>,
+      ]
+    : [
+        <View key="content" style={styles.column}>
+          <View style={styles.content}>{children}</View>
+        </View>,
+      ];
+  const scrollChildren = fixedHeader ? sections : [<View key="header" style={styles.column}>{header}</View>, ...sections];
+  const stickyIndex = sticky ? scrollChildren.findIndex((child) => child.key === 'sticky') : -1;
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.column}>
-          <View style={[styles.header, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
-            {variant === 'community' && (
-              // Figma "Mode-aware Mist gradient": mist fading to white.
-              <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-                <Defs>
-                  <LinearGradient id="homeHeaderGradient" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={theme.mist} />
-                    <Stop offset="1" stopColor={theme.white} />
-                  </LinearGradient>
-                </Defs>
-                <Rect width="100%" height="100%" rx={radius.card} fill="url(#homeHeaderGradient)" />
-              </Svg>
-            )}
-            <View style={styles.brand}>
-              <View style={[styles.leafMark, { backgroundColor: theme.white, borderRadius: radius.control }]}>
-                <HomePlantIcon />
-              </View>
-              <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
-                Green Leaf
-              </Text>
-            </View>
-            <View style={styles.identity}>
-              <View style={styles.grow}>
-                <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Welcome back,</Text>
-                <Text style={[Typography.homeTitle, { color: theme.forest }]}>{name}</Text>
-              </View>
-              {/* TODO(design): notifications aren't designed or built. */}
-              <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
-                <BellIcon />
-              </Pressable>
-            </View>
-          </View>
-          <View style={styles.content}>{children}</View>
-        </View>
+      {fixedHeader && <View style={[styles.column, styles.fixedHeader]}>{header}</View>}
+      <ScrollView
+        // ScrollView wraps a sticky child in its own view, so sections stretch
+        // and center themselves rather than relying on alignItems.
+        contentContainerStyle={sticky ? styles.stickyScroll : styles.scroll}
+        stickyHeaderIndices={stickyIndex >= 0 ? [stickyIndex] : undefined}
+      >
+        {scrollChildren}
       </ScrollView>
       <HomeNav variant={variant} items={nav} />
     </SafeAreaView>
+  );
+}
+
+function HomeHeader({ variant, name }: { variant: HomeVariant; name: string }) {
+  const theme = useTheme();
+  const radius = radiusFor(variant);
+  return (
+    <View style={[styles.header, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
+      {variant === 'community' && (
+        // Figma "Mode-aware Mist gradient": mist fading to white.
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="homeHeaderGradient" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.mist} />
+              <Stop offset="1" stopColor={theme.white} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" rx={radius.card} fill="url(#homeHeaderGradient)" />
+        </Svg>
+      )}
+      <View style={styles.brand}>
+        <View style={[styles.leafMark, { backgroundColor: theme.white, borderRadius: radius.control }]}>
+          <HomePlantIcon />
+        </View>
+        <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
+          Green Leaf
+        </Text>
+      </View>
+      <View style={styles.identity}>
+        <View style={styles.grow}>
+          <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Welcome back,</Text>
+          <Text style={[Typography.homeTitle, { color: theme.forest }]}>{name}</Text>
+        </View>
+        {/* TODO(design): notifications aren't designed or built. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
+          <BellIcon />
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -202,13 +244,14 @@ export function HomeActionButton({
 }: {
   variant: HomeVariant;
   label: string;
-  tone?: 'primary' | 'secondary';
+  /** `primaryDarkLabel`: Leaf fill with a Forest label, as in the reviewer queue frames (ui-spec §9, item 10). */
+  tone?: 'primary' | 'primaryDarkLabel' | 'secondary';
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
   const disabled = !onPress;
-  const background = disabled ? theme.gray5 : tone === 'primary' ? theme.primary : theme.accent;
+  const background = disabled ? theme.gray5 : tone === 'secondary' ? theme.accent : theme.primary;
   const color = disabled ? theme.gray3 : tone === 'primary' ? theme.white : theme.forest;
   return (
     <Pressable
@@ -324,6 +367,13 @@ const styles = StyleSheet.create({
     paddingVertical: HomeLayout.contentPaddingY,
     gap: HomeLayout.sectionGap,
   },
+  fixedHeader: { alignSelf: 'center' },
+  stickyScroll: { flexGrow: 1 },
+  section: { alignSelf: 'center', paddingHorizontal: MobileLayout.pagePadding, gap: HomeLayout.sectionGap },
+  sectionFirst: { paddingTop: HomeLayout.contentPaddingY },
+  // The sticky region pads itself so cards scrolling beneath it don't show through the gap.
+  stickySection: { paddingVertical: HomeLayout.queueGap, gap: HomeLayout.queueGap },
+  sectionLast: { paddingBottom: HomeLayout.contentPaddingY },
   navArea: { alignItems: 'center', paddingHorizontal: HomeLayout.navInset },
   nav: {
     flexDirection: 'row',

@@ -1,14 +1,26 @@
-// Reviewer home (Figma reviewer-home). Presentation only; data comes from
-// reviewer-home.tsx through use-role-home-data.ts.
+// Reviewer home and queue (Figma reviewer-home, reviewer-home-empty,
+// reviewer-home-filtered-empty, reviewer-home-error; plan step 4.5).
+// Presentation only; data comes from reviewer-home.tsx through use-role-home-data.ts.
 
-import { useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NavCriteriaAwardIcon, NavHistoryIcon, NavHomeIcon, NavProfileIcon } from '@/components/icons';
+import {
+  FilterChevronDownIcon,
+  FilterClearIcon,
+  NavCriteriaAwardIcon,
+  NavHistoryIcon,
+  NavHomeIcon,
+  NavProfileIcon,
+  QueueEmptyLeafIcon,
+  QueueOfflineIcon,
+  QueueSearchIcon,
+} from '@/components/icons';
+import { ReviewQueueCard, ReviewQueueCardLoading } from '@/components/review-queue-card';
+import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import {
   HomeActionButton,
   HomeCard,
-  HomeDataState,
   HomeListRow,
   HomeMutedText,
   HomeSectionTitle,
@@ -16,10 +28,20 @@ import {
   HomeSignOut,
   HomeTextLink,
 } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { HomeData, ReviewerHomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatLongDate, formatShortDate } from '@/utils/home-format';
+import {
+  applyQueueFilters,
+  DEFAULT_QUEUE_FILTERS,
+  nextInQueue,
+  QUEUE_SORT_LABELS,
+  queueCountLabel,
+  queueCriterionOptions,
+  type QueueFilters,
+  type QueueSort,
+} from '@/utils/review-queue';
 
 const nav = [
   { label: 'Home', icon: <NavHomeIcon />, selected: true },
@@ -35,51 +57,192 @@ const outcomeLabels = {
 } as const;
 
 type Tab = 'Queue' | 'History';
+const ALL_CRITERIA = 'all';
 
 export interface ReviewerHomeViewProps {
   name: string;
   state: HomeData<ReviewerHomeData>;
+  /** Loads the home again after an error. */
+  onRetry?: () => void;
   /** Undefined until evidence-review-detail exists. */
   onStartReview?: (submissionId: string) => void;
+  /** Opens a queue card; undefined until evidence-review-detail (plan 4.6) exists. */
+  onOpenSubmission?: (submissionId: string) => void;
   /** Undefined until the read-only criteria screen exists. */
   onViewRubrics?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function ReviewerHomeView({ name, state, onStartReview, onViewRubrics, signOut }: ReviewerHomeViewProps) {
-  return (
-    <HomeShell variant="staff" name={name} nav={nav}>
-      <HomeDataState
-        variant="staff"
-        state={state}
-        unavailableMessage="Your review queue will appear here once evidence review is connected."
-      >
-        {(data) => <ReviewerContent data={data} onStartReview={onStartReview} onViewRubrics={onViewRubrics} />}
-      </HomeDataState>
-      {state.status !== 'ready' && <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />}
+export function ReviewerHomeView({
+  name,
+  state,
+  onRetry,
+  onStartReview,
+  onOpenSubmission,
+  onViewRubrics,
+  signOut,
+}: ReviewerHomeViewProps) {
+  const [tab, setTab] = useState<Tab>('Queue');
+  const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
+  const [sheet, setSheet] = useState<'criterion' | 'sort' | null>(null);
+
+  const data = state.status === 'ready' ? state.data : null;
+  const queue = useMemo(() => data?.queue ?? [], [data]);
+  const criteria = useMemo(() => queueCriterionOptions(queue), [queue]);
+  const shown = useMemo(() => applyQueueFilters(queue, filters), [queue, filters]);
+  const next = useMemo(() => nextInQueue(queue), [queue]);
+  // The chosen criterion's name is kept with the filter, so the chip still
+  // names it if a reload leaves no submissions for that criterion.
+  const [criterionName, setCriterionName] = useState<string | null>(null);
+  const filtered = filters.criterionId !== null;
+  const activeCriterion = filtered ? { name: criterionName ?? 'Criterion' } : undefined;
+  const clearFilters = () => {
+    setFilters(DEFAULT_QUEUE_FILTERS);
+    setCriterionName(null);
+  };
+
+  const footer = (
+    <>
+      <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />
       <HomeSignOut {...signOut} />
+    </>
+  );
+
+  if (state.status === 'unavailable') {
+    return (
+      <HomeShell variant="staff" name={name} nav={nav} fixedHeader>
+        <HomeCard variant="staff" style={styles.cardPadding}>
+          <HomeMutedText>Your review queue will appear here once evidence review is connected.</HomeMutedText>
+        </HomeCard>
+        {footer}
+      </HomeShell>
+    );
+  }
+
+  // The empty and error frames show the toggle and filters without the stats or
+  // "Next in queue"; loading follows the error layout (ui-spec §8).
+  const showSummary = !!data && queue.length > 0;
+  const controlsEnabled = !!data && queue.length > 0;
+  const countLine =
+    state.status === 'error'
+      ? 'Queue unavailable'
+      : state.status === 'loading'
+        ? null
+        : queueCountLabel(queue.length, shown.length, filtered);
+
+  const above = (
+    <>
+      {state.status === 'ready' && state.sample && <SampleLabel />}
+      {showSummary && data && <Summary data={data} next={next} onStartReview={onStartReview} />}
+    </>
+  );
+
+  const stickyHeader = (
+    <>
+      <ReviewTabs tab={tab} onChange={setTab} />
+      {tab === 'Queue' && (
+        <>
+          <View style={styles.filterRow}>
+            <FilterChip
+              label={activeCriterion?.name ?? 'Criterion'}
+              active={filtered}
+              accessibilityLabel={activeCriterion ? `Criterion filter: ${activeCriterion.name}. Clear filter` : 'Filter by criterion'}
+              disabled={!controlsEnabled}
+              // TODO(design): the active chip shows ×, so tapping it clears the filter.
+              onPress={filtered ? clearFilters : () => setSheet('criterion')}
+            />
+            <FilterChip
+              label={`Sort · ${QUEUE_SORT_LABELS[filters.sort]}`}
+              accessibilityLabel={`Sort: ${QUEUE_SORT_LABELS[filters.sort]}`}
+              disabled={!controlsEnabled}
+              onPress={() => setSheet('sort')}
+            />
+          </View>
+          {countLine && <CountLine>{countLine}</CountLine>}
+        </>
+      )}
+    </>
+  );
+
+  let body;
+  if (state.status === 'loading') {
+    body = <ReviewQueueCardLoading />;
+  } else if (state.status === 'error') {
+    body = <QueueError onRetry={onRetry} />;
+  } else if (tab === 'History') {
+    body = <History history={data?.history ?? []} />;
+  } else if (queue.length === 0) {
+    body = <QueueEmpty />;
+  } else if (shown.length === 0) {
+    body = <QueueFilteredEmpty onClear={clearFilters} />;
+  } else {
+    body = (
+      <View style={styles.list}>
+        {shown.map((item) => (
+          <ReviewQueueCard key={item.id} item={item} onOpen={onOpenSubmission} />
+        ))}
+      </View>
+    );
+  }
+
+  return (
+    <HomeShell variant="staff" name={name} nav={nav} fixedHeader sticky={{ above, header: stickyHeader }}>
+      {body}
+      {footer}
+      <ReviewQueueSheet
+        visible={sheet === 'criterion'}
+        title="Filter by criterion"
+        description="Show submissions for one criterion."
+        options={[{ value: ALL_CRITERIA, label: 'All criteria' }, ...criteria.map((option) => ({ value: option.id, label: option.name }))]}
+        selected={filters.criterionId ?? ALL_CRITERIA}
+        onSelect={(value) => {
+          const chosen = criteria.find((option) => option.id === value);
+          setFilters((current) => ({ ...current, criterionId: chosen ? chosen.id : null }));
+          setCriterionName(chosen?.name ?? null);
+          setSheet(null);
+        }}
+        onClose={() => setSheet(null)}
+      />
+      <ReviewQueueSheet<QueueSort>
+        visible={sheet === 'sort'}
+        title="Sort queue"
+        description="Order submissions by the date they were submitted."
+        options={(['oldest', 'newest'] as const).map((value) => ({ value, label: QUEUE_SORT_LABELS[value] }))}
+        selected={filters.sort}
+        onSelect={(sort) => {
+          setFilters((current) => ({ ...current, sort }));
+          setSheet(null);
+        }}
+        onClose={() => setSheet(null)}
+      />
     </HomeShell>
   );
 }
 
-function ReviewerContent({
+function SampleLabel() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground }]}>
+      <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Sample data · not connected to Green Leaf records yet</Text>
+    </View>
+  );
+}
+
+function Summary({
   data,
+  next,
   onStartReview,
-  onViewRubrics,
 }: {
   data: ReviewerHomeData;
+  next: ReviewerHomeData['queue'][number] | undefined;
   onStartReview?: (id: string) => void;
-  onViewRubrics?: () => void;
 }) {
   const theme = useTheme();
-  const [tab, setTab] = useState<Tab>('Queue');
-  const [next, ...rest] = data.queue;
   const stats = [
     { label: 'pending', value: data.stats.pending },
     { label: 'awaiting farm', value: data.stats.awaitingFarm },
     { label: 'reviewed this week', value: data.stats.reviewedThisWeek },
   ];
-
   return (
     <>
       <HomeCard variant="staff" style={styles.stats}>
@@ -105,6 +268,7 @@ function ReviewerContent({
             </View>
             <HomeActionButton
               variant="staff"
+              tone="primaryDarkLabel"
               label="Start review"
               onPress={onStartReview && (() => onStartReview(next.id))}
             />
@@ -113,58 +277,150 @@ function ReviewerContent({
           <HomeMutedText>No submissions are waiting for review.</HomeMutedText>
         )}
       </View>
-
-      <View style={styles.section}>
-        <View accessibilityRole="tablist" accessibilityLabel="Review lists" style={[styles.tabs, { backgroundColor: theme.mist, borderColor: theme.borderSubtle }]}>
-          {(['Queue', 'History'] as const).map((label) => (
-            <Pressable
-              key={label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === label }}
-              onPress={() => setTab(label)}
-              style={[styles.tab, { backgroundColor: tab === label ? theme.forest : theme.mist }]}
-            >
-              <Text style={[Typography.homeSmallBold, tab !== label && styles.medium, { color: tab === label ? theme.white : theme.forest }]}>
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {tab === 'Queue' &&
-          (rest.length === 0 ? (
-            <HomeMutedText>Nothing else in the queue.</HomeMutedText>
-          ) : (
-            rest.map((item) => (
-              <HomeListRow
-                key={item.id}
-                variant="staff"
-                tall
-                title={item.farmName}
-                subtitle={`${item.criterionName} · ${formatShortDate(item.submittedAt)}`}
-              />
-            ))
-          ))}
-        {tab === 'History' &&
-          (data.history.length === 0 ? (
-            <HomeMutedText>You haven&apos;t reviewed any submissions yet.</HomeMutedText>
-          ) : (
-            data.history.map((item) => (
-              <HomeListRow
-                key={item.id}
-                variant="staff"
-                tall
-                title={item.farmName}
-                subtitle={`${item.criterionName} · ${outcomeLabels[item.outcome]} · ${formatShortDate(item.decidedAt)}`}
-              />
-            ))
-          ))}
-        <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />
-      </View>
     </>
   );
 }
 
+function ReviewTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel="Review lists"
+      style={[styles.tabs, { backgroundColor: theme.mist, borderColor: theme.borderSubtle }]}
+    >
+      {(['Queue', 'History'] as const).map((label) => (
+        <Pressable
+          key={label}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === label }}
+          onPress={() => onChange(label)}
+          style={[styles.tab, { backgroundColor: tab === label ? theme.forest : theme.mist }]}
+        >
+          <Text style={[Typography.homeSmallBold, tab !== label && styles.medium, { color: tab === label ? theme.white : theme.forest }]}>
+            {label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function FilterChip({
+  label,
+  accessibilityLabel,
+  active = false,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  active?: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      // The chip is 36px tall in the frames; the hit area reaches the 44px minimum (ui-spec §5).
+      hitSlop={HomeLayout.textGap}
+      style={[
+        styles.chip,
+        active
+          ? { backgroundColor: theme.forest }
+          : { backgroundColor: theme.white, borderColor: theme.borderSubtle, borderWidth: Sizes.hairline },
+        disabled && styles.disabled,
+      ]}
+    >
+      <Text style={[Typography.homeSmall, { color: active ? theme.white : theme.forest }]}>{label}</Text>
+      <View style={styles.chipIcon}>{active ? <FilterClearIcon /> : <FilterChevronDownIcon />}</View>
+    </Pressable>
+  );
+}
+
+function CountLine({ children }: { children: string }) {
+  const theme = useTheme();
+  return (
+    <Text accessibilityLiveRegion="polite" style={[Typography.homeCaption, { color: theme.gray2 }]}>
+      {children}
+    </Text>
+  );
+}
+
+function History({ history }: { history: ReviewerHomeData['history'] }) {
+  if (history.length === 0) return <HomeMutedText>You haven&apos;t reviewed any submissions yet.</HomeMutedText>;
+  return (
+    <View style={styles.list}>
+      {history.map((item) => (
+        <HomeListRow
+          key={item.id}
+          variant="staff"
+          tall
+          title={item.farmName}
+          subtitle={`${item.criterionName} · ${outcomeLabels[item.outcome]} · ${formatShortDate(item.decidedAt)}`}
+        />
+      ))}
+    </View>
+  );
+}
+
+function StateMessage({ icon, iconTone, title, message }: { icon: ReactNode; iconTone: 'mist' | 'canvas'; title: string; message: string }) {
+  const theme = useTheme();
+  return (
+    <>
+      <View style={[styles.emblem, { backgroundColor: iconTone === 'mist' ? theme.mist : theme.canvas }]}>
+        <View style={styles.emblemIcon}>{icon}</View>
+      </View>
+      <Text accessibilityRole="header" style={[Typography.homeTitle, styles.centered, { color: theme.forest }]}>
+        {title}
+      </Text>
+      <Text style={[Typography.homeBody, styles.centered, { color: theme.gray2 }]}>{message}</Text>
+    </>
+  );
+}
+
+function QueueEmpty() {
+  return (
+    <HomeCard variant="staff" style={styles.empty}>
+      <StateMessage icon={<QueueEmptyLeafIcon />} iconTone="mist" title="All caught up" message="No submissions waiting. Check back soon." />
+    </HomeCard>
+  );
+}
+
+function QueueFilteredEmpty({ onClear }: { onClear: () => void }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.stateBlock}>
+      <StateMessage icon={<QueueSearchIcon />} iconTone="mist" title="No matches" message="No submissions match your current filter." />
+      <Pressable accessibilityRole="button" onPress={onClear} style={styles.textButton}>
+        <Text style={[Typography.homeSmall, { color: theme.forest }]}>Clear filters</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function QueueError({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <View accessibilityRole="alert" style={styles.stateBlock}>
+      <StateMessage icon={<QueueOfflineIcon />} iconTone="canvas" title="Couldn't load queue" message="Check your connection and try again." />
+      <HomeActionButton variant="staff" tone="primaryDarkLabel" label="Retry" onPress={onRetry} style={styles.retry} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  cardPadding: { padding: HomeLayout.cardPadding },
+  sampleLabel: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: HomeLayout.cardPadding,
+    paddingVertical: HomeLayout.textGap,
+    borderRadius: Radii.homeStaff,
+  },
   stats: { flexDirection: 'row', alignItems: 'center' },
   statGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: HomeLayout.rowPadding },
@@ -174,6 +430,36 @@ const styles = StyleSheet.create({
   next: { padding: HomeLayout.rowPadding, gap: HomeLayout.rowPadding },
   nextDetails: { gap: HomeLayout.textGap },
   tabs: { flexDirection: 'row', borderRadius: Radii.homeStaff, borderBottomWidth: Sizes.hairline },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: HomeLayout.cardPadding, borderRadius: Radii.homeStaff },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: HomeLayout.cardPadding,
+    borderRadius: Radii.homeStaff,
+  },
   medium: { fontWeight: '500' },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: HomeLayout.itemGap },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: HomeLayout.itemGap,
+    paddingHorizontal: HomeLayout.chipPaddingX,
+    paddingVertical: HomeLayout.chipPaddingY,
+    borderRadius: Radii.homeStaff,
+  },
+  chipIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
+  disabled: { opacity: 0.5 },
+  list: { gap: HomeLayout.queueGap },
+  empty: { alignItems: 'center', padding: HomeLayout.emptyPadding, gap: HomeLayout.emptyGap },
+  stateBlock: { alignItems: 'center', gap: HomeLayout.emptyGap },
+  emblem: {
+    width: Sizes.queueEmblem,
+    height: Sizes.queueEmblem,
+    borderRadius: Radii.homeStaff,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emblemIcon: { width: Sizes.queueEmblemIcon, height: Sizes.queueEmblemIcon, alignItems: 'center', justifyContent: 'center' },
+  textButton: { minHeight: MobileLayout.minTouchTarget, minWidth: MobileLayout.minTouchTarget, justifyContent: 'center', alignItems: 'center' },
+  retry: { alignSelf: 'stretch' },
 });

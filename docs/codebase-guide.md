@@ -160,6 +160,23 @@ the services exist; replace each hook's body with the real service call. The
 `src/constants/role-home.ts`. Details and open items are in
 [ui-spec.md](design/ui-spec.md).
 
+**Reviewer queue (GLE-140).** `useReviewerHomeData()` returns `{ state, refetch }`;
+`refetch` backs the queue's Retry. Each queue entry is a `ReviewQueueItem`: the
+farm's name, city, and state only (never contact details or the street address),
+the criterion, when it was submitted, `resubmitted`, and `heldBy` (the reviewer
+holding an in-progress review, with `self` for the signed-in reviewer). The pieces:
+
+| File | What it does |
+|---|---|
+| `src/components/review-queue-card.tsx` | `ReviewQueueCard` (awaiting review, resubmitted, held by another reviewer, held by you), `ReviewQueueCardLoading`, and `QueueStatusChip`. A card held by another reviewer is disabled; every card is disabled until `onOpen` is passed. |
+| `src/components/review-queue-sheet.tsx` | `ReviewQueueSheet`, a bottom sheet for picking one option (criterion filter, sort). |
+| `src/utils/review-queue.ts` | Client-side filtering and sorting (`applyQueueFilters`), the criterion options, "Next in queue" (`nextInQueue`), and the count line. |
+| `src/components/role-home-ui.tsx` | `HomeShell` gained `fixedHeader` (the app bar stays put) and `sticky` (a region that sticks under it while scrolling), used only by the reviewer home. |
+
+Filtering and sorting work on whatever the hook returns, so connecting the review
+service (evidence plan step 3.4) only changes the hook. Tests are in
+`src/__tests__/reviewer-queue.test.tsx`.
+
 
 The Home tab’s **Explore badges** action opens the Badges tab. Each practice
 card opens **Evidence for [practice name]** directly through

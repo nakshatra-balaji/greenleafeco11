@@ -22,6 +22,7 @@ const palette = {
   warningBorder: '#F4D297',
   warningText: '#CA7816', // Supplied expired-badge reference
   danger: '#EB5757',
+  info: '#2F80ED', // ui-spec §2 color.info: the "Resubmitted" chip outline and icon
   dangerTint: '#FEF2F2', // TODO(design): error tints are provisional in ui-spec
   inputBackground: '#F9FAFB',
   borderSubtle: '#E0E0E0',
@@ -62,6 +63,7 @@ export const Colors = {
     warningBorder: palette.warningBorder,
     warningText: palette.warningText,
     danger: palette.danger,
+    info: palette.info,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
@@ -97,6 +99,7 @@ export const Colors = {
     warningBorder: palette.warningBorder,
     warningText: palette.warningText,
     danger: palette.danger,
+    info: palette.info,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
@@ -199,6 +202,15 @@ export const Sizes = {
   homeChevron: 20,
   homeSmallChevron: 16,
   homeStatusIcon: 20,
+  // Reviewer queue (Figma reviewer-home).
+  queueChipIcon: 16,
+  filterChipIcon: 12,
+  queueEmblem: 80,
+  queueEmblemIcon: 48,
+  sheetHandleWidth: 36,
+  sheetHandleHeight: 4,
+  radioOuter: 20,
+  radioInner: 10,
   hairline: 1,
 } as const;
 
@@ -222,6 +234,15 @@ export const HomeLayout = {
   navShadowRadius: 20,
   ledgerEntryGap: Spacing.half,
   textGap: Spacing.one,
+  // Reviewer queue (Figma reviewer-home): cards, chips, and their sheets.
+  queueGap: 12,
+  queueCardPadding: Spacing.three,
+  queueCardGap: Spacing.two,
+  chipPaddingX: 12,
+  chipPaddingY: Spacing.two,
+  emptyPadding: Spacing.four,
+  emptyGap: Spacing.three,
+  sheetPadding: Spacing.four,
 } as const;
 
 export const Typography = {

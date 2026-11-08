@@ -5,15 +5,18 @@ import { useSignOut } from '@/hooks/use-sign-out';
 
 export function ReviewerHome() {
   const { profile } = useAuth();
-  const state = useReviewerHomeData();
+  const { state, refetch } = useReviewerHomeData();
   const { signingOut, error, signOut } = useSignOut();
 
   return (
     <ReviewerHomeView
       name={profile?.name ?? ''}
       state={state}
-      // TODO: evidence-review-detail and the read-only criteria screen aren't built yet.
+      onRetry={refetch}
+      // TODO: evidence-review-detail (plan 4.6) and the read-only criteria screen
+      // aren't built yet, so Start review, queue cards, and rubrics stay disabled.
       onStartReview={undefined}
+      onOpenSubmission={undefined}
       onViewRubrics={undefined}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}
     />
