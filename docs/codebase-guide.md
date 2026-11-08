@@ -130,8 +130,9 @@ has a clock icon; needs more info uses the specified amber fill with dark text a
 a warning icon. With an open callback, each entire row is a button with its
 criterion/status label and press feedback; without it, rows remain static.
 Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
-The dashboard passes the unavailable data state; Submit evidence opens the
-GLE-138 criterion-selection preview. Live submission rows await service integration.
+The dashboard passes the unavailable data state. Its **Badge Evidence Status**
+section offers **Explore badges**, which opens the Badges tab; practice cards
+then open their matching sample evidence forms directly. Live submission rows await service integration.
 
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
@@ -155,3 +156,10 @@ the services exist; replace each hook's body with the real service call. The
 `src/constants/role-home.ts`. Details and open items are in
 [ui-spec.md](design/ui-spec.md).
 
+
+The Home tab’s **Explore badges** action opens the Badges tab. Each practice
+card opens **Evidence for [practice name]** directly through
+`/submit-evidence?practice={practice-id}`. The six practice forms are labeled
+frontend examples; they do not establish official badge-to-criterion assignments.
+The standalone `/submit-evidence` route still offers the four sample criteria.
+Saved submissions, uploads, and submit/resubmit remain unconnected.

@@ -6,7 +6,7 @@
 
 GLE-138 is **frontend only** (project-owner decision, 2026-11-07).
 Steps 4.1–4.4 have presentation components and screen previews. The temporary
-dashboard sample controls were removed after review; Submit evidence opens a sample criterion choice; the form
+dashboard sample controls were removed after review; Submit evidence opens **Select criterion**, listing all four local sample criteria; selecting one opens **Evidence for [criterion name]** with its own fields and a back-to-selection action; the form
 covers all four evidence field types, captions, date validation, sample file
 counts/removal, clarification, and read-only submitted/approved/rejected states.
 A rejected example can start a fresh form preview. Undesigned layouts retain
@@ -215,12 +215,12 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 
 Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or copy. Mark anything undesigned `TODO(design)` and use the §8 fallbacks. The Figma frames are in the prototype's `[REVIEWER] evidence review` and `farm dashboard` sections.
 
-**4.1 Dashboard evidence section.** The dashboard's Evidence status section already has `＋ Submit evidence` and an empty-state card (PR #16). Replace the empty state with a row per submission (ui-spec §3.4): `{criterion} — awaiting review` (clock icon), `— needs more info` (amber), drafts, and approved and rejected rows (not designed). Tapping a row opens it. `＋ Submit evidence` opens 4.2's criterion list instead of the preview.
+**4.1 Dashboard evidence section.** The dashboard’s **Badge Evidence Status** section has **Explore badges**, opening the Badges tab, and an empty-state card. Replace the empty state with a row per submission (ui-spec §3.4): `{criterion} — awaiting review` (clock icon), `— needs more info` (amber), drafts, and approved and rejected rows (not designed). Tapping a row opens it. **Explore badges** opens the Badges tab; its practice cards open the matching sample evidence form directly.
 - GLE-137 progress: `FarmEvidence` now renders all five submission states and loading,
   empty, unavailable, and retryable error states, with callbacks for opening a
   submission and choosing a criterion. The dashboard uses its unavailable state
-  until 3.2 is connected. Submit evidence opens GLE-138’s labeled criterion
-  preview; live submission data and detail navigation remain unimplemented.
+  until 3.2 is connected. Explore badges opens the Badges tab, whose practice
+  cards open the matching labeled evidence-form preview; live submission data and detail navigation remain unimplemented.
   Frontend status treatments are complete: awaiting review has a clock icon,
   clarification uses the specified amber with dark text and a warning icon,
   and the entire row opens through its callback, with press feedback and an
@@ -229,7 +229,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   outside this frontend scope.
 
 **4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Not designed (`TODO(design)`).
-- The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Until badge types link criteria to practices, they open the full list rather than one practice's criteria (see Open items).
+- The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Practice cards now open their matching **Evidence for [practice]** form directly via a `practice` route parameter. These are frontend examples only, not official badge-to-criterion assignments.
 
 **4.3 Submit evidence** (`submit-evidence`)
 - Connect the existing preview from PR #16 (`src/app/(app)/(farm)/submit-evidence.tsx`), which already lays out a criterion's title, description, and a "Required evidence" card with a photo, a date, and a text field. It takes a submission instead of the hard-coded Cover Cropping preview, and drops the "Form preview" and "not available yet" notes.
@@ -282,7 +282,7 @@ Then `npm run verify` and CI pass. Update this plan's status.
   - Design choosing a criterion, the file and photo pickers, and the farm's views of a clarification request and a rejection.
   - Place the decision buttons on Review Submission, and design an "In review by" state on queue cards.
   - Design approved and rejected rows on the farm dashboard.
-- **Client and team:** which criteria belong to which practice. The Badges tab shows six practices (Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community) that look like the badge types, but `badge_type` is still a placeholder enum. Until it's defined, seeded criteria have no badge type and the practice cards open the full criterion list.
+- **Client and team:** which criteria belong to which practice. The Badges tab shows six practices (Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community) that look like the badge types, but `badge_type` is still a placeholder enum. Seeded criteria have no badge type. Practice cards use local sample forms until official assignments are defined.
 - **Team, before the badge plan:**
   - user-flows Flow 11 and ui-spec §4.1 say approval "triggers badge issuance and token credit to the farm". Badge issuance is a separate plan, and a token credit to the farm contradicts the token model (tokens are credited to volunteers).
   - `badges.evidence_submission_id` and `badges.farm_id` block deletion, which conflicts with deleting a farm's submissions. Settle when badges are built.
@@ -294,3 +294,5 @@ Then `npm run verify` and CI pass. Update this plan's status.
   - **Updated to match the decisions:** api.md §9 said only drafts are editable, and the codebase guide said evidence states were unresolved.
   - **Adopted from the team's work:** reviewer history shows the reviewer's own decisions, and the plan connects the existing dashboard section, Submit evidence preview, Badges tab, and reviewer home rather than building new screens.
 - Upload is the riskiest part (two Edge Functions, storage rules, and three new packages). Consider building and testing 2.1–2.3 with a throwaway screen before the real ones.
+
+Frontend navigation update: badge practice cards skip selection and open their own sample evidence forms. Home’s Explore badges action opens the Badges tab. The standalone criterion picker remains available at `/submit-evidence` without a practice parameter. Live submissions, uploads, and badge assignments remain unconnected.

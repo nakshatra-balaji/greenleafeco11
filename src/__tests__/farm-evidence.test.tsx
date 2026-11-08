@@ -13,7 +13,7 @@ jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: null }) }));
 it('keeps unavailable services distinct from an empty submission list', async () => {
   const { rerender } = await render(<FarmEvidence />);
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: '＋ Submit evidence' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Explore badges' })).toBeDisabled();
   await rerender(<FarmEvidence state={{ status: 'ready', submissions: [] }} />);
   expect(screen.getByText('No evidence submissions yet.')).toBeOnTheScreen();
   expect(screen.queryByText('No evidence status to display')).toBeNull();
@@ -21,18 +21,18 @@ it('keeps unavailable services distinct from an empty submission list', async ()
 
 it('shows all agreed statuses and opens the selected submission by id', async () => {
   const open = jest.fn();
-  const submit = jest.fn();
+  const explore = jest.fn();
   const statuses: EvidenceStatus[] = ['draft', 'submitted', 'needs_clarification', 'approved', 'rejected'];
   await render(<FarmEvidence state={{ status: 'ready', submissions: statuses.map((status, i) => ({
     id: `submission-${i}`, criterionName: 'Cover Cropping', status,
-  })) }} onOpenSubmission={open} onSubmit={submit} />);
+  })) }} onOpenSubmission={open} onExploreBadges={explore} />);
   for (const label of ['Draft', 'Awaiting review', 'Needs more info', 'Approved', 'Rejected']) {
     expect(screen.getByRole('button', { name: `Cover Cropping — ${label}` })).toBeOnTheScreen();
   }
   await fireEvent.press(screen.getByRole('button', { name: 'Cover Cropping — Needs more info' }));
   expect(open).toHaveBeenCalledWith('submission-2');
-  await fireEvent.press(screen.getByRole('button', { name: '＋ Submit evidence' }));
-  expect(submit).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
+  expect(explore).toHaveBeenCalledTimes(1);
 });
 
 it('shows loading and a recoverable error without claiming the list is empty', async () => {

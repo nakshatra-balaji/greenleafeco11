@@ -4,17 +4,30 @@ import { PracticeIcon } from '@/components/practice-icon';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Card, FarmPage, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
-import { evidenceCriterionPreview as criterion, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
+import { badgeEvidencePreviews, evidenceCriterionPreview, evidenceCriteriaPreviews, type EvidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
 
 export default function SubmitEvidenceScreen() {
-  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const { preview, practice } = useLocalSearchParams<{ preview?: string; practice?: string }>();
+  const badgeCriterion = badgeEvidencePreviews.find(item => item.id === practice);
   const status = evidencePreviewStatuses.includes(preview as EvidenceStatus) ? preview as EvidenceStatus : null;
-  return <EvidencePreview key={status ?? 'choose'} initialStatus={status} />;
+  const [selected, setSelected] = useState<EvidenceCriterionPreview | null>(null);
+  const criterion = badgeCriterion ?? selected ?? (status ? evidenceCriterionPreview : null);
+  if (!criterion) return <FarmPage title="Select criterion">
+    <Text style={ui.muted}>Screen preview • All sample criteria are listed. Badge-to-criterion links are not defined yet.</Text>
+    <Text style={ui.heading}>Choose a criterion</Text>
+    <Text style={ui.muted}>These are examples, not the live program requirements.</Text>
+    {evidenceCriteriaPreviews.map(item => <Card key={item.id} title={item.name}>
+      <Text style={ui.body}>{item.description}</Text>
+      <Text style={ui.muted}>{item.fields.map(field => `${field.label} (${field.required ? 'required' : 'optional'})`).join(' • ')}</Text>
+      <Button label={`Preview ${item.name} form`} onPress={() => setSelected(item)} />
+    </Card>)}
+  </FarmPage>;
+  return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={status ?? 'draft'} onChoose={() => setSelected(null)} canChoose={!status && !badgeCriterion} />;
 }
 
-// TODO(design): choosing criteria, clarification/rejection, and file controls.
+// TODO(design): criterion selection, clarification/rejection, and file controls.
 // All state is local: these examples never call a backend or create records.
-function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | null }) {
+function EvidencePreview({ initialStatus, criterion, onChoose, canChoose }: { initialStatus: EvidenceStatus; criterion: EvidenceCriterionPreview; onChoose: () => void; canChoose: boolean }) {
   const [status, setStatus] = useState(initialStatus);
   const [values, setValues] = useState<Record<string, string>>(initialStatus && initialStatus !== 'draft' ? { date: '2026-10-15', statement: 'We planted rye cover crops in the north field.' } : {});
   const [captions, setCaptions] = useState<Record<string, string>>({});
@@ -34,20 +47,14 @@ function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | nu
   function newDraft() {
     setStatus('draft'); setValues({}); setCaptions({}); setFiles({}); setRemove(null);
   }
-  return <FarmPage title="Submit evidence">
+  return <FarmPage title={`Evidence for ${criterion.name}`}>
     <Text style={ui.muted}>Screen preview • Sample criterion and evidence. Changes stay on this page and are cleared when you leave.</Text>
-    {!status ? <>
-      <Text style={ui.heading}>Choose a criterion</Text>
-      <Text style={ui.muted}>Active criteria will appear here when the criteria service is connected.</Text>
-      <Card title={criterion.name}>
-        <Text style={ui.body}>{criterion.description}</Text>
-        <Button label="Preview Cover Cropping form" onPress={newDraft} />
-      </Card>
-    </> : <>
-      <View style={ui.row}><View style={[ui.iconTile, { width: 56, height: 56 }]}><PracticeIcon name="cover" size={32} /></View><View style={ui.grow}><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View></View>
+    {canChoose && <Button label="Back to criterion selection" onPress={onChoose} />}
+    <>
+      <View style={ui.row}><View style={[ui.iconTile, { width: 56, height: 56 }]}><PracticeIcon name="leaf" size={32} /></View><View style={ui.grow}><Text style={ui.title}>{criterion.name}</Text><Text style={ui.muted}>{evidenceStatusLabels[status]} • Sample submission</Text></View></View>
       {status === 'draft' && <Text style={ui.muted}>First submission • Not yet reviewed</Text>}
       {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
-      {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of the cover crop practice.</Text></Card>}
+      {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of this practice.</Text></Card>}
       <Text style={ui.body}>{criterion.description}</Text>
       <Card title="Required evidence">
         {criterion.fields.map(field => {
@@ -70,7 +77,7 @@ function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | nu
                 </>}
               </View>)}
               {editable && <>
-                <Button label={field.type === 'image' ? 'Upload soil sample photo' : 'Browse PDF'} disabled />
+                <Button label={field.type === 'image' ? `Upload ${field.label.toLowerCase()}` : 'Browse PDF'} disabled />
                 <Button label={`Add sample ${field.type === 'image' ? 'photo' : 'PDF'}`} disabled={selected.length >= 5} onPress={() => addSample(field.id, field.type === 'image' ? 'jpg' : 'pdf')} />
               </>}
               <Text style={ui.muted}>{selected.length} of 5 files • {field.type === 'image' ? 'JPEG up to 1000×1000' : 'PDF up to 10 MB'}</Text>
@@ -85,6 +92,6 @@ function EvidencePreview({ initialStatus }: { initialStatus: EvidenceStatus | nu
         <Button label={status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'} disabled />
       </>}
       {status === 'rejected' && <Button label="Preview a new submission" onPress={newDraft} />}
-    </>}
+    </>
   </FarmPage>;
 }

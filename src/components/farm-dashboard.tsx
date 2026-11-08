@@ -41,7 +41,7 @@ export function FarmDashboard() {
         <FarmEvidence state={sample ? { status: 'ready', submissions: [
           { id: 'submitted', criterionName: 'Cover Cropping', status: 'submitted' },
           { id: 'needs_clarification', criterionName: 'No-Till Practices', status: 'needs_clarification' },
-        ] } : { status: 'unavailable' }} onSubmit={() => router.push('/submit-evidence')} onOpenSubmission={sample ? id => router.push({ pathname: '/submit-evidence', params: { preview: id } }) : undefined} />
+        ] } : { status: 'unavailable' }} onExploreBadges={() => setTab('Badges')} onOpenSubmission={sample ? id => router.push({ pathname: '/submit-evidence', params: { preview: id } }) : undefined} />
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
         <Button label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
         {sample ? <View style={{ gap: 12 }}>{[

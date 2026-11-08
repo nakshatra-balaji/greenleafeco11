@@ -23,11 +23,15 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(await screen.findByText('Welcome, Maple Farm')).toBeOnTheScreen();
   expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: '＋ Submit evidence' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
+  expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
+  expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Soil Health' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Upload soil sample photo' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Browse PDF' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
+  expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   await fireEvent.press(await screen.findByRole('button', { name: '＋ Post a volunteer opportunity' }));
   expect(await screen.findByRole('button', { name: 'Post opportunity' })).toBeDisabled();
 });
@@ -63,16 +67,14 @@ it('separates sample badge progress from the farm’s records', async () => {
   expect(screen.getByText('Sample badge progress · not your farm’s records.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Close sample' }));
   expect(screen.queryByText('3 of 6 badges earned')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Water Care' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Water Care' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
 });
 
 it('returns from a badge evidence preview to the Badges tab', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Soil Health' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Preview Cover Cropping form' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview evidence for Soil Health' }));
   expect(await screen.findByRole('button', { name: 'Submit for review' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
@@ -96,4 +98,14 @@ it('keeps dashboard examples opt-in and opens the matching evidence state', asyn
   expect(await screen.findByText('Clarification requested')).toBeOnTheScreen();
   expect(screen.getByLabelText('Farmer practice statement')).toHaveProp('editable', true);
   expect(screen.getByRole('button', { name: 'Resubmit for review' })).toBeDisabled();
+});
+
+it.each(['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'])('opens the matching evidence form directly from %s', async practice => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: `Preview evidence for ${practice}` }));
+  expect(await screen.findByRole('header', { name: `Evidence for ${practice}` })).toBeOnTheScreen();
+  expect(screen.queryByText('Choose a criterion')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Back to criterion selection' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
 });

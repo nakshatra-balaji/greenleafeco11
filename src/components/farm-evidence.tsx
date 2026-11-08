@@ -19,16 +19,16 @@ const labels: Record<EvidenceStatus, string> = {
 };
 
 /** GLE-137 presentation boundary. Services and navigation supply state/callbacks. */
-export function FarmEvidence({ state = { status: 'unavailable' }, onSubmit, onOpenSubmission, onRetry }: {
+export function FarmEvidence({ state = { status: 'unavailable' }, onExploreBadges, onOpenSubmission, onRetry }: {
   state?: EvidenceSectionState;
-  onSubmit?: () => void;
+  onExploreBadges?: () => void;
   onOpenSubmission?: (id: string) => void;
   onRetry?: () => void;
 }) {
   const theme = useTheme();
   return <>
-    <Text accessibilityRole="header" style={ui.heading}>Evidence status</Text>
-    <Button label="＋ Submit evidence" disabled={!onSubmit} onPress={onSubmit} />
+    <Text accessibilityRole="header" style={ui.heading}>Badge Evidence Status</Text>
+    <Button label="Explore badges" disabled={!onExploreBadges} onPress={onExploreBadges} />
     {/* TODO(design): loading, empty, draft and final outcome rows use §8 fallbacks. */}
     {state.status === 'unavailable' && <Card>
       <Text style={ui.body}>No evidence status to display</Text>

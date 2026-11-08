@@ -57,3 +57,22 @@ it.each(['submitted', 'approved', 'rejected'])('shows %s evidence read-only', as
 it.each([['2026-02-30', false], ['2026-11-07', true], ['2028-02-29', true], ['2026-2-1', false]])('validates calendar date %s', (date, valid) => {
   expect(validEvidenceDate(date as string)).toBe(valid);
 });
+
+it('lists every sample criterion before opening its own fields', async () => {
+  await render();
+  expect(await screen.findByRole('header', { name: 'Select criterion' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull();
+  for (const name of ['Cover Cropping', 'Soil Testing', 'Water Care', 'Habitat for Wildlife']) {
+    expect(screen.getByRole('button', { name: `Preview ${name} form` })).toBeOnTheScreen();
+  }
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview Soil Testing form' }));
+  expect(screen.getByRole('header', { name: 'Evidence for Soil Testing' })).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('What the results showed'), 'Healthy soil');
+  expect(screen.queryByLabelText('Cover crop planting date')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to criterion selection' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview Water Care form' }));
+  expect(screen.getByLabelText('How you conserve water')).toHaveDisplayValue('');
+  expect(screen.queryByLabelText('Test date')).toBeNull();
+  expect(screen.getByRole('header', { name: 'Evidence for Water Care' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
+});
