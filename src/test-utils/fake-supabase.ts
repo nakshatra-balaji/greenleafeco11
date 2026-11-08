@@ -52,11 +52,23 @@ export function createFakeSupabaseClient() {
     invoke: jest.fn(),
   };
 
+  // One fake bucket stands in for all of them; check which bucket was asked
+  // for with storage.from.
+  const bucket = {
+    uploadToSignedUrl: jest.fn(),
+    createSignedUrls: jest.fn(),
+  };
+
+  const storage = {
+    from: jest.fn(() => bucket),
+  };
+
   const from = jest.fn(() => query);
   const client = {
     auth,
     rpc,
     functions,
+    storage,
     from,
   } as unknown as SupabaseClient<Database>;
 
@@ -66,6 +78,8 @@ export function createFakeSupabaseClient() {
     query,
     rpc,
     functions,
+    storage,
+    bucket,
     from,
     subscription,
   };

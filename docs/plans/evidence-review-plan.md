@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the upload service (3.3), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -204,7 +204,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | **3. Services** | | |
 | 3.1 Criteria service | S | Done (GLE-133) |
 | 3.2 Evidence service | M | 1.2, 1.4 |
-| 3.3 Upload service | L | 2.2–2.4 |
+| 3.3 Upload service | L | Done (GLE-135) |
 | 3.4 Review service | M | 1.3–1.5, 2.4 |
 | **4. Screens** | | |
 | 4.1 Dashboard evidence section | S | 3.2 |
@@ -376,7 +376,16 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 - `startSubmission(criterionId)`, `getSubmission(id)`, `listMySubmissions()` with each one's status and latest finished decision.
 - `saveAnswer()` for text, date, and caption; `saveSummary()`; `submit(id)`.
 
-**3.3 Upload service.**
+**3.3 Upload service · Done (GLE-135).** `src/services/evidence-file-service.ts`, with its device side in `src/services/evidence-device.ts`. Tests: `evidence-file-service.test.ts` (39) and `evidence-device.test.ts` (11).
+- `pickEvidencePhoto(source)` (library or camera) re-encodes every photo as a JPEG within 1000 × 1000 at quality 0.8, even one that already fits, which leaves out its metadata; if the saved copy is still too large, it resizes again. `pickEvidenceDocument()` takes one PDF of up to 10 MB. Both return null when the farm cancels; `discardPickedFile()` deletes a pick that isn't uploaded.
+- `uploadEvidenceFile(target, file)` calls prepare, `uploadToSignedUrl`, and finalize, then deletes the picked copy. On a failure the copy is kept for another try. Requests that are safe to repeat (prepare, the staging upload, finalize, and remove) are retried twice after `UNAVAILABLE`, waiting 0.5 s and then 1.5 s; a staging upload that finds its file already sent counts as done. A `NOT_FOUND` from finalize starts once more from prepare. The server's own errors, such as `FILE_REJECTED` or `CAPACITY_REACHED`, are passed on with their messages.
+- `listEvidenceFiles(submissionId)` returns each file's field, upload ID, kind, size (or null), and a link with its expiry time; `removeEvidenceFile()` calls `evidence-upload/remove`.
+- New packages: `expo-image-picker`, `expo-document-picker`, and `expo-image-manipulator`, as planned, and `expo-file-system`, already installed with Expo, now listed because the service deletes temporary copies with it.
+- The function-error reading from `invitation-service` moved to `mapFunctionError` in `errors.ts`, so both services share it.
+- Assumed, as small reversible details: a denied camera is `FORBIDDEN` with a message about device settings; a photo that can't be re-encoded is `FILE_REJECTED`; quality 0.8.
+- Checked by hand on 2026-11-08: the service, compiled for Node (Jest's Expo setup replaces `fetch`), against the local stack with a temporary farm and criterion, deleted afterwards. 17 checks passed: a photo and a PDF uploaded with nothing left in staging; both listed with sizes and opened through their links; the server's refusals of a 1200 × 900 photo, a PNG named `.jpg`, and a PDF for a photo field passed on; removing, and removing again; refusals to remove or upload after submitting; a signed-out caller refused. The pickers and re-encoding run only on a device or in a browser, so they're covered by tests with the modules mocked and still need checking by hand in Expo Go.
+
+The plan for this step:
 - Picks a photo or PDF, resizes and re-encodes photos to a 1000×1000 JPEG on the device (which also strips location data), and calls prepare, the upload, and finalize.
   - Upload with `supabase.storage.from('evidence-staging').uploadToSignedUrl(path, token, file)`, using prepare's `path` and `token` (GLE-130). The function's errors are already in the app error shape (`code`, `message`, `retryable`).
   - Retry finalize on `UNAVAILABLE`; it's safe to repeat. On `NOT_FOUND`, upload again from prepare. Staging uploads are deleted after 24 hours (GLE-132), so a draft can't rely on an unfinalized upload.

@@ -25,7 +25,7 @@ evidence submissions with their answers, review decisions with the submit and
 review functions, farm details for reviewers, and the evidence storage buckets
 with their upload, viewing, and removal checks and hourly cleanup, with pgTAP tests. The `invite-user`,
 `evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
-and routing are under `src/services` and `src/hooks`. Other parts of the schema, such as the audit log,
+and routing are under `src/services` and `src/hooks`, along with the criteria and evidence file services. Other parts of the schema, such as the audit log,
 are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 

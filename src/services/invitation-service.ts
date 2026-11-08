@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { AppError } from '@/services/errors';
-import { mapError } from '@/services/errors';
+import { isAppError, mapError, mapFunctionError } from '@/services/errors';
 
 export type InvitationRole = 'reviewer' | 'admin';
 
@@ -27,50 +27,6 @@ const invalidInvitationError: AppError = {
   retryable: false,
 };
 
-function isAppError(value: unknown): value is AppError {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  const error = value as Partial<AppError>;
-  return (
-    typeof error.code === 'string' &&
-    typeof error.message === 'string' &&
-    typeof error.retryable === 'boolean'
-  );
-}
-
-async function mapFunctionError(error: unknown): Promise<AppError> {
-  if (typeof error === 'object' && error !== null && 'context' in error) {
-    const context = error.context;
-
-    if (
-      typeof context === 'object' &&
-      context !== null &&
-      'json' in context &&
-      typeof context.json === 'function'
-    ) {
-      try {
-        const body = await context.json();
-        const candidate =
-          typeof body === 'object' && body !== null && 'error' in body ? body.error : body;
-
-        if (isAppError(candidate)) {
-          return candidate;
-        }
-      } catch {
-        // Fall through to the shared safe error mapping.
-      }
-    }
-  }
-
-  return {
-    code: 'UNAVAILABLE',
-    message: 'Invitations are temporarily unavailable. Please try again.',
-    retryable: true,
-  };
-}
-
 export function createInvitationService(client: InvitationServiceClient) {
   async function sendInvitation(input: SendInvitationInput): Promise<string> {
     let result;
@@ -82,7 +38,10 @@ export function createInvitationService(client: InvitationServiceClient) {
     }
 
     if (result.error) {
-      throw await mapFunctionError(result.error);
+      throw await mapFunctionError(
+        result.error,
+        'Invitations are temporarily unavailable. Please try again.'
+      );
     }
 
     if (

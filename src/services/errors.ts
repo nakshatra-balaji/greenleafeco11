@@ -171,3 +171,39 @@ export function mapError(error: unknown): AppError {
         retryable: false,
     };
 }
+
+// An Edge Function's error. The function's own response carries a safe
+// application error ({ error: { code, message, retryable } }), which is kept;
+// anything else, such as a network failure, is reported as unavailable with
+// the given message.
+export async function mapFunctionError(
+    error: unknown,
+    unavailableMessage: string
+): Promise<AppError> {
+    if (typeof error === 'object' && error !== null && 'context' in error) {
+        const context = error.context;
+
+        if (
+            typeof context === 'object' &&
+            context !== null &&
+            'json' in context &&
+            typeof context.json === 'function'
+        ) {
+            try {
+                const body = await context.json();
+                const candidate =
+                    typeof body === 'object' && body !== null && 'error' in body
+                        ? body.error
+                        : body;
+
+                if (isAppError(candidate)) {
+                    return candidate;
+                }
+            } catch {
+                // Fall through to the safe default.
+            }
+        }
+    }
+
+    return { code: 'UNAVAILABLE', message: unavailableMessage, retryable: true };
+}

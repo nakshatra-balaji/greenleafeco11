@@ -17,7 +17,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
-| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, and invitations, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)) |
+| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, products, invitations, criteria, and evidence files, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side (pickers, re-encoding photos, temporary copies) |
 | `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
 | `src/constants/` | Theme (colors, type, spacing), the consent text and version, and the US states list used for farm addresses |
 | `src/utils/` | Form validation |
@@ -98,6 +98,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Area | Files | Checks |
 |---|---|---|
 | Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors |
+| Services | `evidence-file-service`, `evidence-device` | Photos re-encoded as JPEGs within 1000 × 1000 and PDFs within 10 MB; prepare, the staging upload, and finalize in order; retries only where safe; the server's errors passed on; temporary copies deleted; files listed with five-minute links; the pickers' options |
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
