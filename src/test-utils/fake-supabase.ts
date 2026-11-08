@@ -9,6 +9,9 @@ export function createFakeSupabaseClient() {
     update: jest.fn(),
     delete: jest.fn(),
     eq: jest.fn(),
+    neq: jest.fn(),
+    in: jest.fn(),
+    gte: jest.fn(),
     order: jest.fn(),
     limit: jest.fn(),
     single: jest.fn(),
@@ -22,6 +25,9 @@ export function createFakeSupabaseClient() {
   query.update.mockReturnValue(query);
   query.delete.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.neq.mockReturnValue(query);
+  query.in.mockReturnValue(query);
+  query.gte.mockReturnValue(query);
   query.order.mockReturnValue(query);
   query.limit.mockReturnValue(query);
 

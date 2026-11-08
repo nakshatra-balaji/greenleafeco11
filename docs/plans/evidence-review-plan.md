@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), the review service (3.4), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -205,7 +205,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 3.1 Criteria service | S | Done (GLE-133) |
 | 3.2 Evidence service | M | Done (GLE-134) |
 | 3.3 Upload service | L | Done (GLE-135) |
-| 3.4 Review service | M | 1.3–1.5, 2.4 |
+| 3.4 Review service | M | Done (GLE-136) |
 | **4. Screens** | | |
 | 4.1 Dashboard evidence section | S | 3.2 |
 | 4.2 Choosing a criterion | S | 3.1 |
@@ -394,11 +394,12 @@ The plan for this step:
 - Deletes temporary copies on the device after uploading.
 - New packages, installed with `npx expo install`: `expo-image-picker`, `expo-document-picker`, and `expo-image-manipulator`.
 
-**3.4 Review service.**
+**3.4 Review service · Done (GLE-136).** `src/services/review-service.ts`, tested by `review-service.test.ts`.
 - `listQueue()`: submitted submissions, oldest first, with criterion, farm name and city, when submitted, whether resubmitted, and who holds an in-progress review.
 - `getStats()` for the reviewer home's strip: **pending** (submissions in `submitted`), **awaiting farm** (in `needs_clarification`), and **reviewed this week** (the reviewer's own decisions finished in the last 7 days).
 - `getSubmissionForReview(id)`, `startReview()`, `releaseReview()`, `recordDecision()`.
 - `listMyHistory()`: the reviewer's own finished decisions, newest first, as the reviewer home already expects.
+- Review-holder metadata exposes the holder's profile ID and whether it is the signed-in reviewer. It deliberately does not expose another reviewer's name: profile RLS permits users to read only their own profile, while the decision row already makes its reviewer ID available to authorized reviewers and administrators.
 
 ### 4. Screens
 
