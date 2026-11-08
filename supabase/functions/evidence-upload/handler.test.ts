@@ -1,8 +1,10 @@
 import {
   finalizeUpload,
   prepareUpload,
+  removeFile,
   UPLOAD_LINK_LIFETIME_MS,
   type EvidenceUploadDependencies,
+  type RemovalTarget,
   type UploadTarget,
 } from './handler';
 
@@ -30,6 +32,12 @@ function photoField(overrides: Partial<UploadTarget> = {}): UploadTarget {
   return { folder: FOLDER, fileKind: 'jpeg', stored: false, ...overrides };
 }
 
+const FILE_PATH = `${FOLDER}${UPLOAD_ID}.jpg`;
+
+function storedFile(overrides: Partial<RemovalTarget> = {}): RemovalTarget {
+  return { filePath: FILE_PATH, present: true, ...overrides };
+}
+
 function createDependencies(): jest.Mocked<EvidenceUploadDependencies> {
   return {
     getCaller: jest.fn().mockResolvedValue({ id: FARM_ID }),
@@ -38,6 +46,8 @@ function createDependencies(): jest.Mocked<EvidenceUploadDependencies> {
     readStagingFile: jest.fn().mockResolvedValue(jpeg(800, 600)),
     storeEvidenceFile: jest.fn().mockResolvedValue(undefined),
     deleteStagingFile: jest.fn().mockResolvedValue(undefined),
+    checkRemoval: jest.fn().mockResolvedValue(storedFile()),
+    deleteEvidenceFile: jest.fn().mockResolvedValue(undefined),
     newUploadId: jest.fn().mockReturnValue(UPLOAD_ID),
     now: jest.fn().mockReturnValue(NOW),
   };
@@ -391,5 +401,153 @@ describe('evidence-upload finalize', () => {
     await expect(finalizeUpload(finalizeInput, 'Bearer token', dependencies)).resolves.toMatchObject({
       status: 200,
     });
+  });
+});
+
+describe('evidence-upload remove', () => {
+  const removeInput = finalizeInput;
+
+  it("deletes the farm's file from the final bucket", async () => {
+    const dependencies = createDependencies();
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toEqual({
+      status: 200,
+      body: { upload_id: UPLOAD_ID },
+    });
+    expect(dependencies.checkRemoval).toHaveBeenCalledWith({
+      submissionId: SUBMISSION_ID,
+      fieldId: FIELD_ID,
+      uploadId: UPLOAD_ID,
+    });
+    expect(dependencies.deleteEvidenceFile).toHaveBeenCalledWith(FILE_PATH);
+  });
+
+  it('treats a file that is already gone as removed, so a retry is safe', async () => {
+    const dependencies = createDependencies();
+    dependencies.checkRemoval.mockResolvedValue(storedFile({ present: false }));
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toEqual({
+      status: 200,
+      body: { upload_id: UPLOAD_ID },
+    });
+    expect(dependencies.deleteEvidenceFile).not.toHaveBeenCalled();
+  });
+
+  it('uses lowercase IDs, as storage paths do', async () => {
+    const dependencies = createDependencies();
+
+    await removeFile(
+      { ...removeInput, upload_id: UPLOAD_ID.toUpperCase() },
+      'Bearer token',
+      dependencies
+    );
+
+    expect(dependencies.checkRemoval).toHaveBeenCalledWith({
+      submissionId: SUBMISSION_ID,
+      fieldId: FIELD_ID,
+      uploadId: UPLOAD_ID,
+    });
+  });
+
+  it.each([
+    ['no authorization', null, async () => ({ id: FARM_ID })],
+    ['an invalid session', 'Bearer token', async () => null],
+    ['a failed session check', 'Bearer token', async () => Promise.reject(new Error('Auth down'))],
+  ])('requires a signed-in caller (%s)', async (_description, authorization, getCaller) => {
+    const dependencies = createDependencies();
+    dependencies.getCaller.mockImplementation(getCaller);
+
+    await expect(removeFile(removeInput, authorization, dependencies)).resolves.toMatchObject({
+      status: 401,
+      body: { error: { code: 'AUTH_REQUIRED' } },
+    });
+    expect(dependencies.checkRemoval).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...removeInput, upload_id: 'not-a-uuid' },
+    { ...removeInput, evidence_submission_id: undefined },
+    { ...removeInput, evidence_field_id: 42 },
+    null,
+  ])('rejects invalid file details', async (input) => {
+    const dependencies = createDependencies();
+
+    await expect(removeFile(input, 'Bearer token', dependencies)).resolves.toMatchObject({
+      status: 400,
+      body: { error: { code: 'VALIDATION_FAILED' } },
+    });
+    expect(dependencies.checkRemoval).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['42501', 403, 'FORBIDDEN', "You can't remove files from this submission."],
+    ['22023', 400, 'VALIDATION_FAILED', "This answer doesn't take files."],
+    [
+      '55000',
+      409,
+      'INVALID_STATE_TRANSITION',
+      'Files can be removed only while the submission is a draft or needs more information.',
+    ],
+  ])("maps the database's %s to %i %s without internal details", async (code, status, appCode, message) => {
+    const dependencies = createDependencies();
+    dependencies.checkRemoval.mockRejectedValue(databaseError(code));
+
+    const result = await removeFile(removeInput, 'Bearer token', dependencies);
+
+    expect(result).toEqual({ status, body: { error: { code: appCode, message, retryable: false } } });
+    expect(dependencies.deleteEvidenceFile).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed check as retryable', async () => {
+    const dependencies = createDependencies();
+    dependencies.checkRemoval.mockRejectedValue(new Error('Network down'));
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toEqual({
+      status: 503,
+      body: {
+        error: {
+          code: 'UNAVAILABLE',
+          message: "Files can't be removed right now. Please try again.",
+          retryable: true,
+        },
+      },
+    });
+  });
+
+  it('refuses when the database turned the removal away because the farm submitted in the meantime', async () => {
+    const dependencies = createDependencies();
+    dependencies.deleteEvidenceFile.mockRejectedValue(new Error('Storage refused the delete'));
+    dependencies.checkRemoval
+      .mockResolvedValueOnce(storedFile())
+      .mockRejectedValueOnce(databaseError('55000'));
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toMatchObject({
+      status: 409,
+      body: { error: { code: 'INVALID_STATE_TRANSITION' } },
+    });
+  });
+
+  it('succeeds when a simultaneous retry removed the file first', async () => {
+    const dependencies = createDependencies();
+    dependencies.deleteEvidenceFile.mockRejectedValue(new Error('Storage down'));
+    dependencies.checkRemoval
+      .mockResolvedValueOnce(storedFile())
+      .mockResolvedValueOnce(storedFile({ present: false }));
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toEqual({
+      status: 200,
+      body: { upload_id: UPLOAD_ID },
+    });
+  });
+
+  it('reports a failed delete as retryable when the file is still there', async () => {
+    const dependencies = createDependencies();
+    dependencies.deleteEvidenceFile.mockRejectedValue(new Error('Storage down'));
+
+    await expect(removeFile(removeInput, 'Bearer token', dependencies)).resolves.toMatchObject({
+      status: 503,
+      body: { error: { code: 'UNAVAILABLE', retryable: true } },
+    });
+    expect(dependencies.checkRemoval).toHaveBeenCalledTimes(2);
   });
 });

@@ -469,7 +469,7 @@ Evidence files pass through two stages in Supabase Storage: a temporary staging 
 4. The accepted file is stored in the final bucket as `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}`. The farm comes from the submission's `farm_id`, which is the foreign key chain: submission → farm → profile.
 5. The field's folder path, `{farm_id}/{evidence_submission_id}/{evidence_field_id}/`, is saved to `evidence_submission_fields.path`, and the staging file is deleted.
 
-Files are accepted only while the submission is `draft` or `needs_clarification`, and only for `image` fields (JPEG) or `file` fields (PDF). A field holds at most 5 files; the farm can remove one of its own files while the submission is editable.
+Files are accepted only while the submission is `draft` or `needs_clarification`, and only for `image` fields (JPEG) or `file` fields (PDF). A field holds at most 5 files; the farm can remove one of its own files while the submission is editable ([api.md §7.4](api.md#74-remove-a-file)). Once it's submitted, the database refuses removing or moving its files, whoever asks.
 
 ### Access and limits
 - Both buckets are private. Users can write only to their own folder in staging, and nothing in staging is readable by users.

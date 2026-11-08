@@ -26,7 +26,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/__tests__/`, `src/test-utils/` | App tests and the fake Supabase client they use |
 | `supabase/migrations/` | The database, built in order: tables, access rules, sign-up trigger, first-admin rule, invitations |
 | `supabase/functions/invite-user/` | Edge Function that creates invitation links. It uses the secret key, so it runs only on the server. |
-| `supabase/functions/evidence-upload/` | Edge Function for evidence files: `/prepare` issues a token for one upload to the farm's staging folder, and `/finalize` checks the file's contents and stores it in the final bucket ([api.md §7](api.md#7-evidence-upload-interface)). |
+| `supabase/functions/evidence-upload/` | Edge Function for evidence files: `/prepare` issues a token for one upload to the farm's staging folder, `/finalize` checks the file's contents and stores it in the final bucket, and `/remove` deletes one of the farm's files ([api.md §7](api.md#7-evidence-upload-interface)). |
 | `supabase/seed.sql` | Test accounts ([dev-env-setup.md](dev-env-setup.md#test-accounts)) |
 | `supabase/tests/database/` | Database tests |
 
@@ -81,6 +81,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
 | `submission_farm_details` | Reviewers and administrators get only the farm's name, city, and state for submissions past the draft stage, never contact details or the street address; farms, community members, and anonymous users get nothing. |
 | `evidence_upload` | Only the owning farm passes the upload check, for an image or file field of an open submission with fewer than 5 files; a stored upload reports as stored, even after submitting. Every file stored in the final bucket must be correctly named and filed, match its field's type, and arrive while the submission is open and the field has room, and storing it sets the answer's path. The app's own writes are refused without revealing the submission's state. |
+| `evidence_files` | `evidence_files` lists a submission's files only to those who can read it: the farm at any state, reviewers and administrators past draft. Only the owning farm passes the removal check, and only while the submission is open; a file that's already gone reports as not present, even after submitting. Once submitted, no file can be deleted or moved out, whoever asks, but a deleted farm's files can be; removing a required field's last file makes it unanswered. The app can't delete files itself. |
 | `review_decisions` | Reviewers and administrators read every decision; a farm reads only finished decisions on its own submissions, without the reviewer, through `farm_review_decisions`; one review in progress per submission; rejections and clarification requests need a reason; finished decisions never change; nobody writes from the app; deleting a submission deletes its decisions. |
 | `submit_and_review` | Only the owning farm submits, once every required field is answered (a file in a photo or PDF field's folder), recording the criterion version; only reviewers start reviews and record decisions, one review per submission at a time; the holder or an administrator releases one; each decision sets the submission's status; retries return the earlier result. |
 | `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
@@ -99,7 +100,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
-| Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
+| Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 
 ### Farm dashboard UI foundation
 

@@ -1,9 +1,11 @@
-// Evidence uploads (api.md §7.1 and §7.2). Preparing checks the request and
-// issues a token for one upload to the farm's staging folder; finalizing
-// checks the uploaded file's contents and stores it in the final bucket.
-// The database refuses a file that breaks the rules at the moment it's
-// stored (the evidence_upload migration), so these checks give the farm a
-// clear answer early, and the database has the last word.
+// Evidence uploads (api.md §7.1, §7.2, and §7.4). Preparing checks the
+// request and issues a token for one upload to the farm's staging folder;
+// finalizing checks the uploaded file's contents and stores it in the final
+// bucket; removing deletes one of the farm's files from it. The database
+// refuses a file that breaks the rules at the moment it's stored, and a
+// removal once the submission is under review (the evidence_upload and
+// evidence_files migrations), so these checks give the farm a clear answer
+// early, and the database has the last word.
 import {
   inspectEvidenceFile,
   MAX_FILE_BYTES,
@@ -24,6 +26,13 @@ export interface UploadTarget {
   stored: boolean;
 }
 
+export interface RemovalTarget {
+  // The file's path in the final bucket.
+  filePath: string;
+  // Whether the file is there. A retried removal finds it gone.
+  present: boolean;
+}
+
 export interface EvidenceUploadDependencies {
   getCaller(authorization: string): Promise<{ id: string } | null>;
   // check_evidence_upload, run as the caller. Throws the database error.
@@ -41,6 +50,13 @@ export interface EvidenceUploadDependencies {
     kind: EvidenceFileKind
   ): Promise<void>;
   deleteStagingFile(stagingPath: string): Promise<void>;
+  // check_evidence_removal, run as the caller. Throws the database error.
+  checkRemoval(input: {
+    submissionId: string;
+    fieldId: string;
+    uploadId: string;
+  }): Promise<RemovalTarget>;
+  deleteEvidenceFile(path: string): Promise<void>;
   newUploadId(): string;
   now(): Date;
 }
@@ -72,8 +88,16 @@ function failure(
 const authRequired = () => failure(401, 'AUTH_REQUIRED', 'Please sign in to continue.');
 const invalidRequest = () =>
   failure(400, 'VALIDATION_FAILED', 'Please check the upload details.');
-const unavailable = () =>
-  failure(503, 'UNAVAILABLE', 'Uploads are temporarily unavailable. Please try again.', true);
+// Adding a file (prepare and finalize) or removing one.
+type FileAction = 'add' | 'remove';
+
+const unavailableMessages: Record<FileAction, string> = {
+  add: 'Uploads are temporarily unavailable. Please try again.',
+  remove: "Files can't be removed right now. Please try again.",
+};
+
+const unavailable = (action: FileAction = 'add') =>
+  failure(503, 'UNAVAILABLE', unavailableMessages[action], true);
 
 const rejectionMessages: Record<FileRejection | `wrong_kind_${EvidenceFileKind}`, string> = {
   unsupported: 'Only JPEG photos and PDF documents can be uploaded.',
@@ -95,19 +119,28 @@ function errorCode(error: unknown): string | undefined {
   return typeof error.code === 'string' ? error.code : undefined;
 }
 
-// check_evidence_upload's errors. A missing submission and another farm's
-// look the same, so the response doesn't reveal which records exist.
-function mapCheckError(error: unknown): EvidenceUploadResult {
+// The errors of check_evidence_upload and check_evidence_removal. A missing
+// submission and another farm's look the same, so the response doesn't
+// reveal which records exist.
+function mapCheckError(error: unknown, action: FileAction = 'add'): EvidenceUploadResult {
+  const verb = action === 'add' ? 'added' : 'removed';
+
   switch (errorCode(error)) {
     case '42501':
-      return failure(403, 'FORBIDDEN', "You can't add files to this submission.");
+      return failure(
+        403,
+        'FORBIDDEN',
+        action === 'add'
+          ? "You can't add files to this submission."
+          : "You can't remove files from this submission."
+      );
     case '22023':
       return failure(400, 'VALIDATION_FAILED', "This answer doesn't take files.");
     case '55000':
       return failure(
         409,
         'INVALID_STATE_TRANSITION',
-        'Files can be added only while the submission is a draft or needs more information.'
+        `Files can be ${verb} only while the submission is a draft or needs more information.`
       );
     case '54000':
       return failure(
@@ -116,7 +149,7 @@ function mapCheckError(error: unknown): EvidenceUploadResult {
         "You've already added 5 files here. Remove one to add another."
       );
     default:
-      return unavailable();
+      return unavailable(action);
   }
 }
 
@@ -317,4 +350,60 @@ export async function finalizeUpload(
   }
 
   return accept(target.fileKind);
+}
+
+export async function removeFile(
+  input: unknown,
+  authorization: string | null,
+  dependencies: EvidenceUploadDependencies
+): Promise<EvidenceUploadResult> {
+  const caller = await authenticate(authorization, dependencies);
+
+  if (!caller) {
+    return authRequired();
+  }
+
+  const value = readObject(input);
+  const uploadId = readUuid(value?.upload_id);
+  const submissionId = readUuid(value?.evidence_submission_id);
+  const fieldId = readUuid(value?.evidence_field_id);
+
+  if (!uploadId || !submissionId || !fieldId) {
+    return invalidRequest();
+  }
+
+  // The same answer whether this request removed the file or an earlier one
+  // did, so a retry is safe.
+  const removed: EvidenceUploadResult = { status: 200, body: { upload_id: uploadId } };
+  const request = { submissionId, fieldId, uploadId };
+  let target: RemovalTarget;
+
+  try {
+    target = await dependencies.checkRemoval(request);
+  } catch (error) {
+    return mapCheckError(error, 'remove');
+  }
+
+  if (!target.present) {
+    return removed;
+  }
+
+  try {
+    await dependencies.deleteEvidenceFile(target.filePath);
+  } catch {
+    // The database refuses the removal if the farm submitted since the
+    // check, and a simultaneous retry may have removed the file already.
+    // Check again to tell which.
+    let recheck: RemovalTarget;
+
+    try {
+      recheck = await dependencies.checkRemoval(request);
+    } catch (error) {
+      return mapCheckError(error, 'remove');
+    }
+
+    return recheck.present ? unavailable('remove') : removed;
+  }
+
+  return removed;
 }

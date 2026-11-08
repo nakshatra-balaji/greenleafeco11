@@ -238,6 +238,11 @@ isOneToOne: false
             "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"check_evidence_removal":
+{ Args: { "p_field_id": string,"p_submission_id": string,"p_upload_id": string }; Returns: {
+              "file_path": string,"present": boolean
+            }[]
+                           },
 "check_evidence_upload":
 { Args: { "p_field_id": string,"p_submission_id": string,"p_upload_id"?: string }; Returns: {
               "file_kind": string,"folder": string,"stored": boolean
@@ -270,6 +275,11 @@ isOneToOne: false
       } },
 "complete_invitation":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"evidence_files":
+{ Args: { "p_submission_id": string }; Returns: {
+              "created_at": string,"evidence_field_id": string,"file_kind": string,"file_path": string,"size_bytes": number,"upload_id": string
+            }[]
                            },
 "farm_review_decisions":
 { Args: { "p_submission_id": string }; Returns: {

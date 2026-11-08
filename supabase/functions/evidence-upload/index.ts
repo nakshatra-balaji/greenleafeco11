@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   finalizeUpload,
   prepareUpload,
+  removeFile,
   type EvidenceUploadDependencies,
   type EvidenceUploadResult,
 } from './handler.ts';
@@ -41,6 +42,7 @@ function isNotFound(error: unknown): boolean {
 const actions = {
   prepare: prepareUpload,
   finalize: finalizeUpload,
+  remove: removeFile,
 } as const;
 
 Deno.serve(async (request) => {
@@ -48,10 +50,11 @@ Deno.serve(async (request) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Called as /evidence-upload/prepare or /evidence-upload/finalize.
+  // Called as /evidence-upload/prepare, /evidence-upload/finalize, or
+  // /evidence-upload/remove.
   const action = new URL(request.url).pathname.split('/').pop();
 
-  if (action !== 'prepare' && action !== 'finalize') {
+  if (action !== 'prepare' && action !== 'finalize' && action !== 'remove') {
     return errorResponse(404, 'NOT_FOUND', 'Unknown evidence upload action.');
   }
 
@@ -67,7 +70,7 @@ Deno.serve(async (request) => {
     return errorResponse(
       503,
       'UNAVAILABLE',
-      'Uploads are temporarily unavailable. Please try again.',
+      'Evidence files are temporarily unavailable. Please try again.',
       true
     );
   }
@@ -79,7 +82,7 @@ Deno.serve(async (request) => {
     auth: { persistSession: false },
   });
   // Staging can't be read with the caller's session, and only the server
-  // writes the final bucket.
+  // writes to or deletes from the final bucket.
   const serverClient = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false },
   });
@@ -153,6 +156,31 @@ Deno.serve(async (request) => {
 
     async deleteStagingFile(stagingPath) {
       const { error } = await serverClient.storage.from(STAGING_BUCKET).remove([stagingPath]);
+
+      if (error) {
+        throw error;
+      }
+    },
+
+    async checkRemoval({ submissionId, fieldId, uploadId }) {
+      const { data, error } = await userClient
+        .rpc('check_evidence_removal', {
+          p_submission_id: submissionId,
+          p_field_id: fieldId,
+          p_upload_id: uploadId,
+        })
+        .single();
+
+      if (error || !data) {
+        throw error ?? new Error('The removal check returned nothing.');
+      }
+
+      const row = data as { file_path: string; present: boolean };
+      return { filePath: row.file_path, present: row.present };
+    },
+
+    async deleteEvidenceFile(path) {
+      const { error } = await serverClient.storage.from(EVIDENCE_BUCKET).remove([path]);
 
       if (error) {
         throw error;

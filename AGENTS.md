@@ -23,7 +23,7 @@ linting, app tests, and database tests. The database has migrations for profiles
 consents, farms, invitations, products, criteria with their evidence fields,
 evidence submissions with their answers, review decisions with the submit and
 review functions, farm details for reviewers, and the evidence storage buckets
-and upload checks, with pgTAP tests. The `invite-user` and `evidence-upload` Edge
+with their upload, viewing, and removal checks, with pgTAP tests. The `invite-user` and `evidence-upload` Edge
 Functions are under `supabase/functions`, and the sign-up and sign-in services
 and routing are under `src/services` and `src/hooks`. Other parts of the schema, such as the audit log,
 are not yet implemented. Inspect the actual repository before assuming that

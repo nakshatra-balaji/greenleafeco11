@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -199,7 +199,7 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 2.1 Buckets and storage access rules | M | Done (GLE-129) |
 | 2.2 Prepare upload (Edge Function) | M | Done (GLE-130) |
 | 2.3 Finalize upload (Edge Function) | L | Done (GLE-130) |
-| 2.4 Viewing and removing files | M | 2.1 |
+| 2.4 Viewing and removing files | M | Done (GLE-131) |
 | 2.5 Cleanup | M | 2.3 |
 | **3. Services** | | |
 | 3.1 Criteria service | S | Done (GLE-133) |
@@ -326,7 +326,20 @@ Edge Function logic is tested with Jest like `invite-user`; buckets and storage 
 - A rejected file is deleted from staging and returns `FILE_REJECTED`.
 - Tests: valid and invalid files of each kind, a renamed file with the wrong contents, oversize files, the cap, a locked submission, another farm's submission.
 
-**2.4 Viewing and removing files**
+**2.4 Viewing and removing files · Done (GLE-131).** The migration `20261108040646_evidence_files.sql` and a `/remove` route in `evidence-upload`. Tests: `evidence_files.test.sql` (32 checks) and 16 more Jest tests in `handler.test.ts`.
+- **The app signs viewing links itself** with the user's own session (decided 2026-11-08; api.md §7.3 updated): `evidence_files(p_submission_id)` lists the files the caller can read, then `createSignedUrls(paths, 300)` on the `evidence` bucket. Storage checks the 2.1 read rule on every link request. The five minutes is the app's choice, since Storage doesn't cap a link's lifetime, but a longer link reaches only a file its requester can already download. An Edge Function signing them was the alternative; it would have needed the same path-and-token workaround as uploads.
+- `evidence_files` runs as the caller, so the access rules on the answers and the final bucket decide what comes back. It doesn't join `evidence_fields`, whose rules hide retired criteria from farms. Its generated type marks `size_bytes` as non-null, but it can be null.
+- **Removing:** `check_evidence_removal(p_submission_id, p_field_id, p_upload_id)` runs as the farm and returns the file's path and whether it's there. A file that's gone reports `present = false` without the state check, so a retried removal succeeds after submitting. `/remove` then deletes it through Storage with the server's key and returns `{upload_id}` (assumed, as a small reversible detail; api.md §7.4).
+- **A trigger, `evidence_files_protect`, refuses deleting or moving a file out of a submission that's under review or decided** (`55000`), whoever asks, locking the submission as `submit_evidence` does. It lets through files whose submission no longer exists (a deleted farm's, for 2.5) and files not named as evidence files. Storage deletes a file's database row in a transaction before its stored copy, so a refused removal leaves both.
+- Checked by hand on 2026-11-08 against the local stack (`supabase functions serve`, real Storage), with two temporary farms, a temporary reviewer and administrator, and a temporary criterion, all deleted afterwards. 26 checks passed:
+  - the farm lists its files and opens each through signed links; a one-second link stops working once expired;
+  - another farm, a reviewer on a draft, and a signed-out caller list nothing and can't sign a link, even knowing the path; after submitting, the reviewer and administrator list and open the files;
+  - a removal deletes the stored copy too; a retry succeeds; another farm, a reviewer, a signed-out caller, and malformed details are refused; the farm's own Storage delete removes nothing;
+  - a removal racing a submit of the field's only required photo: the submit landed first and the removal was refused; after submitting, removing is refused and the file stays;
+  - after deleting the farms, their submitted files could be deleted.
+- Also checked with two database sessions: a removal in progress makes a submit wait and then refuse the missing photo; a submit in progress makes a removal wait and then be refused, keeping the file.
+
+The plan for this step:
 - Viewing (api.md §7.3): signed links that expire after a few minutes, for the farm's own files and for reviewers and administrators on non-draft submissions.
 - Removing: a farm removes one of its own files while the submission is editable. Lock the submission as `check_evidence_answer()` does (1.4), so a removal can't slip in after a submit's checks.
   - A delete trigger on `storage.objects` like `evidence_files_accept` (GLE-130) can do this for every writer. It must still let deletes through for a deleted farm's files (2.5), whose submission no longer exists.
@@ -336,6 +349,7 @@ Edge Function logic is tested with Jest like `invite-user`; buckets and storage 
 - Abandoned staging uploads are deleted after a set time, for example 24 hours (api.md §7.2 requires this).
   - Finalize leaves a staging file behind when it fails in a way a retry might fix, or when deleting the staging copy fails after storing the file. Prepared uploads that were never finalized also stay.
 - Deleting a farm deletes its folder in the final bucket. The database can't delete storage files on its own, so this needs a server-side step; choose the approach here.
+  - Delete the farm's rows before its files: `evidence_files_protect` (GLE-131) refuses deleting a submitted submission's files while the submission exists, and lets them through once it's gone.
 - Record any Supabase Storage limits that apply in [dependencies.md](../dependencies.md).
 
 ### 3. Services
@@ -355,6 +369,8 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
   - Upload with `supabase.storage.from('evidence-staging').uploadToSignedUrl(path, token, file)`, using prepare's `path` and `token` (GLE-130). The function's errors are already in the app error shape (`code`, `message`, `retryable`).
   - Retry finalize on `UNAVAILABLE`; it's safe to repeat. On `NOT_FOUND`, upload again from prepare.
 - `removeFile()` and `getFileLinks()` for viewing.
+  - `removeFile()` calls `evidence-upload/remove` (api.md §7.4); retry on `UNAVAILABLE`.
+  - `getFileLinks()` lists with `evidence_files` and signs with `createSignedUrls(paths, 300)` on `evidence` (api.md §7.3). Treat `size_bytes` as possibly null.
 - Deletes temporary copies on the device after uploading.
 - New packages, installed with `npx expo install`: `expo-image-picker`, `expo-document-picker`, and `expo-image-manipulator`.
 

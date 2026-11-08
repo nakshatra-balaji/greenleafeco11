@@ -102,7 +102,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
 | `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft and edits its summary while `draft` or `needs_clarification` | Submit for farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
-| `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2) |
+| `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
 | `review_decisions` | Public approval reason only through badge projection, if approved | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
 | `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
 | `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
@@ -414,11 +414,56 @@ Finalizing an upload that's already stored returns the same response, even after
 
 The implementation must define cleanup for abandoned staging uploads.
 
-**Removing a file:** while the submission is `draft` or `needs_clarification`, the owning farm can remove one of its files from a field through a server-side operation, which deletes the object from the final bucket.
+Removing a file is in §7.4.
 
 ### 7.3 Download evidence
 
-Authorized farms, reviewers, and administrators request short-lived signed download URLs through a protected server-side interface. A farm may access only its own evidence; a reviewer may access submitted evidence to review it; an administrator may access evidence for program management. The final bucket remains private. Authorization is checked against the related submission on every URL request; knowing an object path is not sufficient.
+Files are viewed through short-lived signed links that the app requests from Supabase Storage with the user's own session. The final bucket stays private, and Storage checks its read rule against the file's submission on every link request: a farm may open only its own evidence, and reviewers and administrators the evidence of submissions past draft (§4). Knowing a file's path is not sufficient.
+
+**RPC:** `evidence_files(p_submission_id)` lists the files of a submission that the caller can read, by field and then oldest first:
+
+```json
+[
+  {
+    "evidence_field_id": "uuid",
+    "upload_id": "uuid",
+    "file_kind": "jpeg",
+    "file_path": "{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.jpg",
+    "size_bytes": 245678,
+    "created_at": "2026-10-11T14:00:00Z"
+  }
+]
+```
+
+It runs with the caller's own access, so a caller who can't read the submission gets no rows rather than an error. `file_path` is for requesting a link, not for showing to people (§2.2). `size_bytes` can be null, although the generated type says otherwise.
+
+The app then calls Storage's `createSignedUrls(paths, 300)` on the `evidence` bucket, so each link lasts five minutes ([security.md](security.md)). The app sets that lifetime: Storage doesn't cap it, but a longer link would only reach a file its requester can already download. Like upload tokens, signed links must not be logged or persisted.
+
+### 7.4 Remove a file
+
+**Proposed Edge Function:** `evidence-upload/remove`
+
+Request:
+
+```json
+{
+  "upload_id": "uuid",
+  "evidence_submission_id": "uuid",
+  "evidence_field_id": "uuid"
+}
+```
+
+While the submission is `draft` or `needs_clarification`, the owning farm can remove one of its files from a field. The function checks the caller and the submission as the farm, takes the file's path from the submission's records rather than the request, and deletes the file from the final bucket through Storage with the server's key. Removing a required field's last file makes the field unanswered again (§6.2).
+
+Response:
+
+```json
+{
+  "upload_id": "uuid"
+}
+```
+
+Removing a file that's already gone returns the same response, even after the farm has submitted, so a retry is safe. The database checks the submission's state again at the moment the file is deleted, locking the submission as submitting does, so a removal during a submit either finishes first, and the submit sees the field without the file, or is refused. Once submitted, nobody can remove or move a file, whoever asks; a deleted farm's files can still be cleared. Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but the owning farm, including a missing submission; `VALIDATION_FAILED` for malformed details or a field that doesn't take files; `INVALID_STATE_TRANSITION` once the submission isn't editable; `UNAVAILABLE` (retryable) otherwise.
 
 ## 8. Authorization matrix
 
