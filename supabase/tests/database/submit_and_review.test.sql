@@ -96,8 +96,8 @@ select is(
 update public.evidence_submission_fields set text_value = 'Rye and vetch'
 where evidence_field_id = '00000000-0000-0000-0000-00000e8d0013';
 
--- A photo field needs a file in its folder, not just a folder. The upload
--- function (step 2.3) will set the path and store the files.
+-- A photo field needs a file in its folder, not just a folder. Storing a
+-- file sets the path too (evidence_upload); here the path comes first.
 update public.evidence_submission_fields
 set path = '00000000-0000-0000-0000-00000e8f0a01/00000000-0000-0000-0000-00000e850001/00000000-0000-0000-0000-00000e8d0011/'
 where evidence_field_id = '00000000-0000-0000-0000-00000e8d0011';
@@ -106,13 +106,13 @@ select is(
   '00000000-0000-0000-0000-00000e8d0011',
   'a photo field with no files in its folder is not answered');
 insert into storage.objects (bucket_id, name) values
-  ('evidence', '00000000-0000-0000-0000-00000e8f0a01/00000000-0000-0000-0000-00000e850002/00000000-0000-0000-0000-00000e8d0011/a.jpg');
+  ('evidence', '00000000-0000-0000-0000-00000e8f0a01/00000000-0000-0000-0000-00000e850001/00000000-0000-0000-0000-00000e8d0014/00000000-0000-0000-0000-0000000e8a01.pdf');
 select is(
   pg_temp.error_detail($$select public.submit_evidence('00000000-0000-0000-0000-00000e850001')$$),
   '00000000-0000-0000-0000-00000e8d0011',
-  'a file in another folder does not count');
+  'a file in another field''s folder does not count');
 insert into storage.objects (bucket_id, name) values
-  ('evidence', '00000000-0000-0000-0000-00000e8f0a01/00000000-0000-0000-0000-00000e850001/00000000-0000-0000-0000-00000e8d0011/b.jpg');
+  ('evidence', '00000000-0000-0000-0000-00000e8f0a01/00000000-0000-0000-0000-00000e850001/00000000-0000-0000-0000-00000e8d0011/00000000-0000-0000-0000-0000000e8a02.jpg');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e8fa1", "role": "authenticated"}', true);

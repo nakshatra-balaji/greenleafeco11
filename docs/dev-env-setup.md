@@ -234,8 +234,9 @@ All schema changes go through migration files in Git, never through a dashboard.
 | `npm run verify` | All four, in order |
 
 Edge Function logic is covered by Jest alongside the app tests. To run the
-`invite-user` function locally for a manual request, start Supabase and then run
-`npx supabase functions serve invite-user` in a second terminal. The local
+`invite-user` or `evidence-upload` function locally for a manual request, start
+Supabase and then run `npx supabase functions serve invite-user` (or
+`evidence-upload`; with no name, every function) in a second terminal. The local
 Supabase URL and keys are supplied to the function automatically; never put a
 secret key in the app's `.env.local` file.
 

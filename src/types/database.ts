@@ -238,6 +238,11 @@ isOneToOne: false
             "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"check_evidence_upload":
+{ Args: { "p_field_id": string,"p_submission_id": string,"p_upload_id"?: string }; Returns: {
+              "file_kind": string,"folder": string,"stored": boolean
+            }[]
+                           },
 "complete_farm_setup":
 { Args: { "p_description"?: string }; Returns: {
               "address_city": string | null,

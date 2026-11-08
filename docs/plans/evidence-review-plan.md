@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), the criteria service (3.1), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## GLE-138 implementation scope
 
@@ -60,8 +60,8 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 1.6 Seed data | S | Done (GLE-128) |
 | **2. Storage and uploads** | | |
 | 2.1 Buckets and storage access rules | M | Done (GLE-129) |
-| 2.2 Prepare upload (Edge Function) | M | 2.1 |
-| 2.3 Finalize upload (Edge Function) | L | 2.2 |
+| 2.2 Prepare upload (Edge Function) | M | Done (GLE-130) |
+| 2.3 Finalize upload (Edge Function) | L | Done (GLE-130) |
 | 2.4 Viewing and removing files | M | 2.1 |
 | 2.5 Cleanup | M | 2.3 |
 | **3. Services** | | |
@@ -167,23 +167,37 @@ Edge Function logic is tested with Jest like `invite-user`; buckets and storage 
 - Final: no client writes. A farm reads its own farm's folder; reviewers and administrators read files of submissions that aren't drafts.
 - Both buckets' sizes and allowed types are set in the migration (above), not in `supabase/config.toml`, so local, CI, and hosted match.
 
-**2.2 Prepare upload.** `evidence-upload/prepare` (api.md §7.1): checks the caller, the submission's state, the field's criterion and type, and the 5-file cap, then returns a signed upload URL for staging. The URL is never logged.
+**2.2 and 2.3 · Done (GLE-130).** One Edge Function, `supabase/functions/evidence-upload/`, with `/prepare` and `/finalize` routes, and the migration `20261108015917_evidence_upload.sql`. Tests: `evidence_upload.test.sql` (35 checks), `handler.test.ts` and `file-check.test.ts` (64 Jest tests), and updated files in `evidence_storage.test.sql` and `submit_and_review.test.sql`, whose test files are now named and filed the way the trigger requires.
+- `check_evidence_upload(p_submission_id, p_field_id, p_upload_id)` runs as the farm. It checks ownership, the field, the state, and the cap, and returns the field's folder, the kind of file it takes, and whether the upload is already stored. A stored upload skips the state and cap checks, so a retried finalize succeeds even after submitting.
+- **A trigger on `storage.objects`, `evidence_files_accept`, checks every file stored in the final bucket**, whoever stores it: the name and folder, the submission's farm, a field of its criterion, the extension matching the field, an open submission, and at most 5 files. It locks the submission as `submit_evidence` does, and sets the answer's `path` in the same transaction. The move happens outside our transaction, so this is what keeps requests from crossing; the post-move re-check the plan first suggested would have deleted a file a submit had already counted. Storage deletes its copy of a file the trigger refuses. Requests from the app skip the trigger's checks, leaving them to the bucket's access rules, so its errors can't reveal another farm's submission state. Supabase allows triggers on `storage.objects`; its 2025 restrictions cover `storage.buckets` and `storage.migrations`.
+- **Prepare returns `path` and `token` instead of a full URL** (decided 2026-11-08; api.md §7.1 updated). Locally the function reaches Supabase at `http://kong:8000`, which the app can't use, and the app's `uploadToSignedUrl` takes a path and token. The token lasts two hours, Supabase's fixed lifetime; security.md said an hour and now says two (decided 2026-11-08).
+- File contents are checked without new packages: JPEGs by walking their segments to the frame header for the size, and PDFs by their `%PDF-` header and an `%%EOF` near the end.
+- Assumed, as small reversible details: a full field is `CAPACITY_REACHED` (409), a wrong file kind or an oversize file `FILE_REJECTED` (422), and a missing upload `NOT_FOUND`. Finalize returns `upload_id` and `file_kind` (api.md §7.2 had no response).
+- Checked by hand on 2026-11-08 against the local stack (`supabase functions serve`, real Storage), with two temporary farm accounts and a temporary criterion, all deleted afterwards. 30 checks passed:
+  - the app's `uploadToSignedUrl` with the returned path and token, finalize, the stored path and answer, a retry, and the farm downloading its file;
+  - a PNG renamed `.jpg`, a 1200×900 JPEG, a PDF sent for a photo field, an 11 MB file, a token used for another path, an upload never sent, another farm, and a signed-out caller;
+  - two finalizes at once for a field's fifth place (one accepted, one `CAPACITY_REACHED`, five files), and a finalize racing a submit.
+- The trigger was also checked with two database sessions: a file being stored makes a submit wait and is counted by it; a submit in progress makes a file wait and be refused; two files for the fifth place leave five.
+
+**2.2 Prepare upload.** `evidence-upload/prepare` (api.md §7.1): checks the caller, the submission's state, the field's criterion and type, and the 5-file cap, then returns a signed upload token for staging. The token is never logged.
 
 **2.3 Finalize upload.** `evidence-upload/finalize` (api.md §7.2):
 - Checks the file's actual contents, not its name or declared type: JPEG within 1000×1000, or PDF within 10 MB, matching the field's type.
 - Re-checks the 5-file cap and the submission's state.
 - Moves the file to `{farm_id}/{submission_id}/{field_id}/{upload_id}.{ext}`, sets the answer's `path`, and deletes the staging file.
-- The move happens outside the database transaction, so the farm could submit between the move and setting `path`. Check the submission's state again after the move, and delete the file if it's no longer editable.
+- The move happens outside the database transaction, so the farm could submit between the move and setting `path`. (Done instead with the trigger above, which checks the state and sets `path` as the file is stored.)
 - A rejected file is deleted from staging and returns `FILE_REJECTED`.
 - Tests: valid and invalid files of each kind, a renamed file with the wrong contents, oversize files, the cap, a locked submission, another farm's submission.
 
 **2.4 Viewing and removing files**
 - Viewing (api.md §7.3): signed links that expire after a few minutes, for the farm's own files and for reviewers and administrators on non-draft submissions.
 - Removing: a farm removes one of its own files while the submission is editable. Lock the submission as `check_evidence_answer()` does (1.4), so a removal can't slip in after a submit's checks.
+  - A delete trigger on `storage.objects` like `evidence_files_accept` (GLE-130) can do this for every writer. It must still let deletes through for a deleted farm's files (2.5), whose submission no longer exists.
 - Tests: each role's access, expired-link behavior where testable, removal blocked once submitted.
 
 **2.5 Cleanup**
 - Abandoned staging uploads are deleted after a set time, for example 24 hours (api.md §7.2 requires this).
+  - Finalize leaves a staging file behind when it fails in a way a retry might fix, or when deleting the staging copy fails after storing the file. Prepared uploads that were never finalized also stay.
 - Deleting a farm deletes its folder in the final bucket. The database can't delete storage files on its own, so this needs a server-side step; choose the approach here.
 - Record any Supabase Storage limits that apply in [dependencies.md](../dependencies.md).
 
@@ -201,6 +215,8 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 
 **3.3 Upload service.**
 - Picks a photo or PDF, resizes and re-encodes photos to a 1000×1000 JPEG on the device (which also strips location data), and calls prepare, the upload, and finalize.
+  - Upload with `supabase.storage.from('evidence-staging').uploadToSignedUrl(path, token, file)`, using prepare's `path` and `token` (GLE-130). The function's errors are already in the app error shape (`code`, `message`, `retryable`).
+  - Retry finalize on `UNAVAILABLE`; it's safe to repeat. On `NOT_FOUND`, upload again from prepare.
 - `removeFile()` and `getFileLinks()` for viewing.
 - Deletes temporary copies on the device after uploading.
 - New packages, installed with `npx expo install`: `expo-image-picker`, `expo-document-picker`, and `expo-image-manipulator`.

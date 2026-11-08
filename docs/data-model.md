@@ -461,8 +461,8 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 Evidence files pass through two stages in Supabase Storage: a temporary staging bucket, then a final bucket. Documents must be PDFs, and images are stored as JPEG. The app converts images to JPEG on device with `expo-image-manipulator` before upload. The server checks that each file is a PDF or JPEG, but it doesn't convert anything.
 
 ### Stage 1: upload to staging
-1. The app asks an Edge Function for an upload. The function generates an `upload_id` (UUID) and returns a signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
-2. `profile_id` comes from the user's session, so the path doesn't need the submission. The app uploads the file to that URL.
+1. The app asks an Edge Function for an upload. The function generates an `upload_id` (UUID) and returns a signed upload token for `{profile_id}/{upload_id}` in the staging bucket ([api.md §7.1](api.md#71-prepare-upload)).
+2. `profile_id` comes from the user's session, so the path doesn't need the submission. The app uploads the file to that path with the token.
 
 ### Stage 2: process and store
 3. The Edge Function validates the file and rejects anything that isn't a PDF or JPEG. Rejected files are deleted from staging.
