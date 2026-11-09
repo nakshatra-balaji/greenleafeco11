@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { sampleAdminHome, sampleCommunityHome, sampleReviewerHome } from '@/constants/role-home-samples';
@@ -28,10 +28,30 @@ export interface CommunityHomeData {
   signups: { id: string; title: string; date: string; status: SignupStatus }[];
 }
 
+/**
+ * One submitted submission in the reviewer queue (plan step 3.4 `listQueue()`).
+ * Reviewers see only a farm's name, city, and state (submission_farm_details);
+ * never add contact details or the street address here.
+ */
+export interface ReviewQueueItem {
+  id: string;
+  farmName: string;
+  farmCity: string;
+  /** Two-letter US state code. */
+  farmState: string;
+  criterionId: string;
+  criterionName: string;
+  submittedAt: string;
+  /** Sent again after a clarification request. */
+  resubmitted: boolean;
+  /** The reviewer holding an in-progress review, or null when nobody does. */
+  heldBy: { self: boolean; name: string } | null;
+}
+
 export interface ReviewerHomeData {
   stats: { pending: number; awaitingFarm: number; reviewedThisWeek: number };
-  /** Pending submissions, oldest first; the first is "Next in queue". */
-  queue: { id: string; farmName: string; criterionName: string; submittedAt: string }[];
+  /** Submitted submissions, oldest first. */
+  queue: ReviewQueueItem[];
   /** Only this reviewer's own decisions, newest first. */
   history: {
     id: string;
@@ -55,9 +75,7 @@ export interface AdminHomeData {
 }
 
 function useSampleOrUnavailable<T>(sample: () => T): HomeData<T> {
-  const [data] = useState<HomeData<T>>(() =>
-    SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: sample(), sample: true } : { status: 'unavailable' },
-  );
+  const [data] = useState<HomeData<T>>(() => sampleOrUnavailable(sample));
   return data;
 }
 
@@ -66,10 +84,22 @@ export function useCommunityHomeData(): HomeData<CommunityHomeData> {
   return useSampleOrUnavailable(sampleCommunityHome);
 }
 
-// TODO: evidence submissions and review decisions don't exist yet, and
-// "awaiting farm" needs the evidence-submission states agreed (AGENTS.md).
-export function useReviewerHomeData(): HomeData<ReviewerHomeData> {
-  return useSampleOrUnavailable(sampleReviewerHome);
+function sampleOrUnavailable<T>(sample: () => T): HomeData<T> {
+  return SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: sample(), sample: true } : { status: 'unavailable' };
+}
+
+export interface ReviewerHomeResult {
+  state: HomeData<ReviewerHomeData>;
+  /** Loads the home again, for Retry after an error. */
+  refetch: () => void;
+}
+
+// TODO: replace the body with the review service (plan step 3.4: listQueue(),
+// getStats(), listMyHistory()), keeping these states. GLE-140 is frontend only.
+export function useReviewerHomeData(): ReviewerHomeResult {
+  const [state, setState] = useState<HomeData<ReviewerHomeData>>(() => sampleOrUnavailable(sampleReviewerHome));
+  const refetch = useCallback(() => setState(sampleOrUnavailable(sampleReviewerHome)), []);
+  return { state, refetch };
 }
 
 // TODO: needs an administrator-only aggregate interface; the audit log and

@@ -510,6 +510,44 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 11. **Data for the Playful elements.** Streaks, the "in progress" medal state, Week / Month / Year ranges, and criteria progress are not defined in the business requirements, the API, or the data model. [Badge status](../data-model.md#badge_status-enum) has only `valid` and `invalid`. Decide what counts, and where the data comes from, before building these.
 12. **Badge ID sample.** The guide shows `GL-SOIL-024` in the Code style. The API uses UUID public IDs ([API §5.2](../api.md#52-public-badge-verification)). Treat the guide's ID as a sample, or define a display code.
 13. **Not shown in the revised guide.** The neutral steps `black-1`, `black-3`, `gray-1`, `gray-3`, and `gray-4`, the grid, and the fill icon set are carried over from the previous spec.
+14. **Reviewer queue (GLE-140).** Not in the `reviewer-home` frames, so built from §3.7 and §8 and marked `TODO(design)`:
+    - The criterion filter and sort sheets. They apply a choice when it's tapped, with no primary button.
+    - The loading state. It uses plain "Loading…" text, as §8 has no skeletons.
+    - A card for a review the signed-in reviewer holds ("In review by you", Continue).
+    - What a reviewer sees on opening a submission another reviewer holds. The card is not selectable for now.
+    - How a reviewer changes an active criterion filter. The active chip shows ×, so tapping it clears the filter.
+15. **Reviewer queue frames disagree with each other or with the spec.**
+    - The empty and filtered-empty frames show no stats strip or "Next in queue". The app hides them only when the queue is empty; with a filter on, they stay.
+    - The count line reads "6 in queue", "0 waiting", or "0 matches". The wording for a filter with results ("2 matches") is assumed.
+    - The frame shows 5 pending beside 6 queue cards.
+    - The Retry button is 52px tall; §3.1 says 56px.
+    - "View criteria rubrics" is Forest text in the frame and a Leaf link in the app (Leaf fails contrast, §5).
+    - The error frame's emblem uses Canvas on a Canvas page, so the tile is invisible.
+    - Start review and Retry use a Forest label on Leaf (5.23:1), as the frames do, instead of the white label in §3.1 (item 10). Other primary buttons still use white. The button has no pressed color yet; if it gets the Forest-tint hover and active fills from §2, its label must turn white there (Forest on them is about 1.5:1).
+16. **Review submission and decision screens: not designed (GLE-141).** Built with `TODO(design)` and the §8 fallbacks:
+    - Start review and Release review. Not in the frames; shown as disabled grey outline buttons above the decision buttons, with one line of status text.
+    - Earlier decisions on a submission (`evidence-review-history`). A plain read-only list of outcome, date, and reason; "No earlier decisions on this submission." when empty.
+    - The farm's city and state. The plan shows them; the detail frame shows only the farm name.
+    - Captions on answers, PDF rows (they reuse the photo row's icon), and unanswered optional fields ("Not answered").
+    - Loading, error, and not-found on Review submission, and what the decision screens show when the submission can't load.
+    - The blank-notes error under Reject and Request clarification ("Write a reason before confirming.", "Write your request before sending.").
+    - Opening a submission another reviewer holds. Decisions are disabled with "In review by {name}. Only they can record a decision."
+    - The success toast after a decision, and its copy. The frames end at the confirm screen; the app returns to the queue with a sample toast.
+    - Where the earlier decisions and Start review sit relative to the decision buttons (user-flows Flow 11 gaps).
+17. **Review submission and decision frames disagree with the plan or this spec.**
+    - The notes placeholder says "(visible in audit trail)". The audit log is out of scope (evidence plan), so the app leaves it out.
+    - Reject's explanation ends "They may resubmit with updated evidence." A rejection is final and the farm starts a new submission (evidence plan, Decisions), so the app leaves that sentence out.
+    - §4.2 says destructive actions confirm in a modal; §3.7 and the frames use a full screen for Reject. The app follows §3.7.
+    - Section labels are uppercase (`APPROVAL RUBRIC`, `CRITERION:`, `DECISION NOTES`); the app uses sentence case (§2 Typography).
+    - Buttons and notes fields are pills (999px) and cards 24px, and the rubric and evidence boxes 8px; Calm mode is 12px (§2 Shape). The app uses 12px.
+    - Title Case in the frames ("Review Submission", "Request Clarification", "Back to Queue", "Send Request"); the app uses sentence case.
+    - The disabled confirm button is `gray-4` with a `gray-5` label (about 1.4:1); §3.1 says `gray-5` fill and a light grey label. The app uses its existing `gray-5` fill and `gray-3` label.
+    - The header's caption line is blank and there's no role tag or bell; §3.11 gives Calm headers "Your workspace" and a role tag.
+    - The summary card has a drop shadow; §2 keeps shadows for navigation and transient feedback. The app leaves it out.
+    - The submitted date is Manrope in the frame; the app uses the Code style for dates (§2 Typography), as the queue cards do.
+    - The reject and clarify title icons sit on pale red (`#FEE2E2`) and pale amber (`#FEF3C7`), and the notes fields on `#FFF5F5` and `#FFFBF0`. These aren't tokens; the app uses `dangerTint` and `warningTint` (Provisional tints, item 3).
+    - Text sizes between the scale's steps (26px and 22px titles, 15px, 13px, 11px) map to the nearest styles (Heading 2, Body, Small, Caption).
+    - Contrast (§5, item 10): white on Leaf on Approve and Confirm approval (3.15:1); white on Error on Confirm rejection (3.48:1); Leaf text for "Back to …" and the criterion name (about 3:1); `(Required)` in Error red on Canvas (about 3.3:1).
 
 ### Farm setup implementation alignment (2026-10-30)
 

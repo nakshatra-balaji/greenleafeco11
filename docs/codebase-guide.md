@@ -169,6 +169,43 @@ the services exist; replace each hook's body with the real service call. The
 `src/constants/role-home.ts`. Details and open items are in
 [ui-spec.md](design/ui-spec.md).
 
+**Reviewer queue (GLE-140).** `useReviewerHomeData()` returns `{ state, refetch }`;
+`refetch` backs the queue's Retry. Each queue entry is a `ReviewQueueItem`: the
+farm's name, city, and state only (never contact details or the street address),
+the criterion, when it was submitted, `resubmitted`, and `heldBy` (the reviewer
+holding an in-progress review, with `self` for the signed-in reviewer). The pieces:
+
+| File | What it does |
+|---|---|
+| `src/components/review-queue-card.tsx` | `ReviewQueueCard` (awaiting review, resubmitted, held by another reviewer, held by you), `ReviewQueueCardLoading`, and `QueueStatusChip`. A card held by another reviewer is disabled; every card is disabled until `onOpen` is passed. |
+| `src/components/review-queue-sheet.tsx` | `ReviewQueueSheet`, a bottom sheet for picking one option (criterion filter, sort). |
+| `src/utils/review-queue.ts` | Client-side filtering and sorting (`applyQueueFilters`), the criterion options, "Next in queue" (`nextInQueue`), and the count line. |
+| `src/components/role-home-ui.tsx` | `HomeShell` gained `fixedHeader` (the app bar stays put) and `sticky` (a region that sticks under it while scrolling), used only by the reviewer home. |
+
+Filtering and sorting work on whatever the hook returns, so connecting the review
+service (evidence plan step 3.4) only changes the hook. Tests are in
+`src/__tests__/reviewer-queue.test.tsx`.
+
+**Review submission and decisions (GLE-141).** Reviewer-only screens live in the
+`(reviewer)` route group, guarded by `useRouteAccess().reviewer`. The submission
+travels in the route as `id`; nothing is held in global state.
+
+| File | What it does |
+|---|---|
+| `src/app/(app)/(reviewer)/review-submission.tsx` | Route `/review-submission?id=`. Loads the submission with `useReviewSubmission(id)` and opens a decision. `preview=loading` or `preview=error` shows those states. |
+| `src/app/(app)/(reviewer)/review-decision.tsx` | Route `/review-decision?id=&mode=approve\|reject\|clarify`. Cancel goes back; Confirm returns to `/home` with a sample result (`reviewResult`, `reviewFarm`). |
+| `src/components/review-submission-view.tsx` | Review submission: summary card, rubric, answers by type, earlier decisions, Start or Release review (disabled), and the three decision buttons. Loading, error, not-found, and unavailable states. |
+| `src/components/review-decision-view.tsx` | The confirm screen in its three modes: context card, notes field, confirm, and Cancel. Notes stay in local state. |
+| `src/components/review-page-ui.tsx` | Shared pieces: `ReviewPage` (fixed Calm header with a page title, no nav), the back link, page title, section label, outline and text buttons, and the context card. |
+| `src/hooks/use-review-submission.ts` | `useReviewSubmission(id)` and the `ReviewSubmissionDetail` type, shaped like the review service's `getSubmissionForReview()`. Returns labeled sample data for now. |
+| `src/constants/review-samples.ts` | Sample details for each submission in the reviewer home's sample queue. |
+| `src/utils/review-decision.ts` | The three decision modes, their copy, and `canConfirmDecision()` (reject and clarify need non-blank notes). |
+
+`HomeShell` gained a `toast` slot (above the nav), used for the decision's sample
+result; `HomeHeader` takes a `pageTitle`; `HomeActionButton` gained `danger` and
+`warning` tones; and the sample-data label is now the shared `HomeSampleLabel`.
+Tests are in `src/__tests__/review-submission.test.tsx`.
+
 
 The Home tab’s **Explore badges** action opens the Badges tab. Each practice
 card opens **Evidence for [practice name]** directly through

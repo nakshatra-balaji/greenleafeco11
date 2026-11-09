@@ -463,13 +463,58 @@ The plan for this step:
 - Add what the home doesn't have yet: `Awaiting Review` or `Resubmitted` pills on queue cards, "In review by {name}" when held (`TODO(design)`), filters by criterion and sort order, and opening a card (4.6). The queue item type gains `resubmitted` and the holder's name.
 - The admin home's evidence counts (pending, and waiting 5+ days) could then come from submissions too. The rest of the admin home still needs its own services, so it stays on sample data in this plan.
 - "In review by {name}": add the database function that returns the holding reviewer's name (Decisions, 2026-11-09), and have `listQueue()` and `getSubmissionForReview()` include it.
+- GLE-140 progress (frontend only, like GLE-138): the queue follows the Figma
+  `reviewer-home`, `-empty`, `-filtered-empty`, and `-error` frames. The queue
+  item type gains the farm's city and state, `resubmitted`, and `heldBy` (the
+  holder's name, and whether it's the signed-in reviewer); it has no contact
+  details or street address. `ReviewQueueCard` renders awaiting review,
+  resubmitted, held by another reviewer (disabled, with a lock), held by you
+  ("In review by you", Continue), and loading. The Criterion and Sort chips
+  filter and sort client-side, with a count line, the filtered-empty state, and
+  Clear filters. The header stays fixed, the toggle and filter row stick while
+  scrolling, and Retry calls the hook's `refetch`. `useReviewerHomeData()` still
+  returns labeled sample data from the frame; it adds no service, Edge Function,
+  migration, or dependency. Not designed and marked `TODO(design)`: the criterion
+  and sort sheets, loading (plain "Loading…" per ui-spec §8), the held-by-you
+  card, and what a reviewer sees on opening a held card. Still to do: replace
+  the hook's body with the review service (3.4). Since GLE-141, queue cards and
+  Start review open Review submission (4.6).
 
 **4.6 Review submission** (`evidence-review-detail`)
 - The farm's name, city, and state; the criterion and its rubric; each answer, with `View` for files (signed links).
 - Starting a review, releasing it, and the three decision actions. Where the decision buttons sit isn't designed (user-flows Flow 11 gaps).
 - Earlier decisions on the submission (`evidence-review-history`).
+- GLE-141 progress (frontend only, like GLE-138; branch
+  `GLE-140-141-review-and-decision-screens`): **Review submission** follows the
+  Figma `evidence-review-detail` frame at `/review-submission?id={submission}`,
+  in a new reviewer-only `(reviewer)` route group. Queue cards (awaiting,
+  resubmitted, held by you) and "Next in queue" Start review open it; a card
+  another reviewer holds stays disabled. It shows the farm's name, city, and
+  state only, the status chip (Awaiting review or Resubmitted), the criterion
+  and rubric, and each answer by type: photo and PDF rows with a disabled
+  `View`, captions, dates, and full text. Earlier decisions are a plain
+  read-only list, and Start review and Release review are disabled outline
+  buttons (both `TODO(design)`). Loading, error with Retry, and not-found use
+  the ui-spec §8 fallbacks. `useReviewSubmission(id)` returns labeled sample
+  data built on the queue sample (`src/constants/review-samples.ts`), shaped
+  like the review service's `getSubmissionForReview()`; it adds no service,
+  Edge Function, migration, or dependency. Still to do: connect
+  `getSubmissionForReview()`, `startReview()`, and `releaseReview()` (3.4), and
+  signed file links for `View` (2.4, 3.3).
 
 **4.7 Decision screens** (`evidence-review-approve-confirm`, `-reject-confirm`, `-clarify-confirm`, `-reject-default`, `-clarify-filled`): full screens with a context card, notes (optional for approval, required otherwise), the confirm button, and `Cancel`. Confirming returns to the queue.
+- GLE-141 progress (frontend only): one `ReviewDecisionView` with three modes at
+  `/review-decision?id={submission}&mode=approve|reject|clarify`, following the
+  approve, reject, and clarify frames. Approve's notes are optional; Reject and
+  Request clarification stay disabled until the notes have non-blank text, and
+  a blank field shows an error once left. `Cancel` and "Back to review" return
+  without saving. Confirming records nothing: it returns to the queue, which
+  shows a labeled sample toast ("Sample only. Nothing was recorded for
+  {farm}."). Left out of the frames' copy: "(visible in audit trail)" (the audit
+  log is out of scope) and Reject's "They may resubmit with updated evidence"
+  (a rejection is final). Still to do: connect `recordDecision()` (3.4), show
+  its failure as an error toast with retry (ui-spec §8), and remove the
+  submission from the queue after a real decision.
 
 **4.8 Review history.** The reviewer home's History tab (GLE-114), with the reviewer's own decisions: outcome pill, criterion, short note, and review date, with filters. Empty state per §8.
 
