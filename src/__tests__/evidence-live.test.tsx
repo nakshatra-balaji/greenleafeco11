@@ -140,13 +140,11 @@ describe('dashboard evidence rows', () => {
     expect(await screen.findByRole('button', { name: 'Cover Cropping — Draft' })).toBeOnTheScreen();
   });
 
-  it('opens the program criteria from + Submit evidence', async () => {
-    const router = renderRouter(routes, { initialUrl: '/home' });
-    await router;
-    await press('＋ Submit evidence');
+  it('shows Explore badges without a separate Submit evidence button', async () => {
+    await renderRouter(routes, { initialUrl: '/home' });
 
-    expect(await screen.findByRole('header', { name: 'Program criteria' })).toBeOnTheScreen();
-    expect(router.getSearchParams()).toEqual({});
+    expect(screen.getByRole('button', { name: 'Explore badges' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '＋ Submit evidence' })).toBeNull();
   });
 });
 

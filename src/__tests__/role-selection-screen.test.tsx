@@ -36,7 +36,7 @@ describe('RoleSelectionScreen', () => {
     adminExists(true);
     await renderRoleSelection();
 
-    expect(await screen.findByRole('button', { name: "I'm a Farm" })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: "I'm a Farmer" })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: "I'm a Community Member" })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: "I'm an Administrator" })).not.toBeOnTheScreen();
   });
@@ -45,7 +45,7 @@ describe('RoleSelectionScreen', () => {
     adminExists(value);
     await renderRoleSelection();
 
-    expect(await screen.findByRole('button', { name: "I'm a Farm" })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: "I'm a Farmer" })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: "I'm an Administrator" })).not.toBeOnTheScreen();
   });
 
@@ -68,7 +68,7 @@ describe('RoleSelectionScreen', () => {
   });
 
   it.each([
-    ["I'm a Farm", 'farm'],
+    ["I'm a Farmer", 'farm'],
     ["I'm a Community Member", 'community_member'],
   ])('opens registration from the %s card', async (label, role) => {
     adminExists(true);

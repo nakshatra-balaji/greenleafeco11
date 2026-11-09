@@ -167,7 +167,7 @@ describe('authentication routing rules', () => {
     expect(
       await view.findByText(profile.role === 'farm' ? `Account holder: ${profile.name}` : profile.name)
     ).toBeOnTheScreen();
-    expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
+    expect(view.queryByRole('button', { name: "I'm a Farmer" })).not.toBeOnTheScreen();
   });
 
   it.each([

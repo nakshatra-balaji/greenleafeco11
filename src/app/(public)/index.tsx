@@ -100,7 +100,7 @@ export default function RoleSelectionScreen() {
                 }
               />
               <RoleCard
-                label="I'm a Farm"
+                label="I'm a Farmer"
                 description="Set up your farm and share your sustainable practices."
                 icon={<HousePlugIcon />}
                 onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}

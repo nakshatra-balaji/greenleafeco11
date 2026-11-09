@@ -82,6 +82,5 @@ function DashboardEvidence({ onExploreBadges }: { onExploreBadges: () => void })
     ? { status: 'ready', submissions: state.data.map(item => ({ id: item.id, criterionName: item.criterionName, status: item.status })) }
     : state;
   return <FarmEvidence state={section} onRetry={reload} onExploreBadges={onExploreBadges}
-    onSubmitEvidence={() => router.push('/submit-evidence')}
     onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { submission: id } })} />;
 }
