@@ -211,6 +211,13 @@ export const Sizes = {
   sheetHandleHeight: 4,
   radioOuter: 20,
   radioInner: 10,
+  // Review Submission and the decision screens (Figma evidence-review-*).
+  reviewTitleIcon: 36,
+  reviewBackIcon: 16,
+  reviewFileIcon: 20,
+  reviewContextLabel: 80,
+  reviewNotesHeight: 140,
+  reviewOutlineBorder: 2,
   hairline: 1,
 } as const;
 
@@ -243,6 +250,13 @@ export const HomeLayout = {
   emptyPadding: Spacing.four,
   emptyGap: Spacing.three,
   sheetPadding: Spacing.four,
+  // Review Submission and the decision screens (Figma evidence-review-*).
+  reviewGap: 20,
+  reviewPaddingBottom: 48,
+  reviewBoxPadding: 12,
+  reviewFieldGap: 6,
+  reviewBackGap: 6,
+  reviewActionGap: 10,
 } as const;
 
 export const Typography = {

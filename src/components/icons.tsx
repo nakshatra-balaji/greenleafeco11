@@ -648,3 +648,65 @@ const queueOfflineXml = `<svg preserveAspectRatio="none" overflow="visible" styl
 export function QueueOfflineIcon() {
   return <SvgXml xml={queueOfflineXml} />;
 }
+
+// GLE-141: icons from the [REVIEWER] evidence review frames (evidence-review-detail and the confirm screens).
+
+const reviewBackChevronXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="chevron-left">
+<path id="Vector" d="M7.5 9L4.5 6L7.5 3" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>
+`;
+
+export function ReviewBackChevronIcon() {
+  return <SvgXml xml={reviewBackChevronXml} />;
+}
+
+const reviewFileImageXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="file-image">
+<path id="Vector" d="M11.6665 1.666H5.0005C4.55852 1.666 4.13464 1.84161 3.82211 2.1542C3.50958 2.46678 3.334 2.89074 3.334 3.3328V16.6672C3.334 17.1093 3.50958 17.5332 3.82211 17.8458C4.13464 18.1584 4.55852 18.334 5.0005 18.334H14.9995C15.4415 18.334 15.8654 18.1584 16.1779 17.8458C16.4904 17.5332 16.666 17.1093 16.666 16.6672V14.1668M11.6665 1.666C11.9303 1.66558 12.1915 1.71734 12.4352 1.81832C12.6789 1.9193 12.9002 2.0675 13.0864 2.25438L16.0761 5.24462C16.2634 5.43089 16.412 5.65244 16.5133 5.89647C16.6145 6.14051 16.6664 6.40219 16.666 6.6664M11.6665 1.666V5.833C11.6665 6.05403 11.7543 6.26601 11.9106 6.4223C12.0668 6.57859 12.2788 6.6664 12.4997 6.6664L16.666 6.6664M16.666 14.1668V6.6664M16.666 14.1668L15.5861 13.0867C15.2095 12.7101 14.6988 12.4986 14.1662 12.4986C13.6337 12.4986 13.123 12.7101 12.7464 13.0867L7.50025 18.3338M10 10C10 10.9205 9.25388 11.6668 8.3335 11.6668C7.41312 11.6668 6.667 10.9205 6.667 10C6.667 9.07945 7.41312 8.3332 8.3335 8.3332C9.25388 8.3332 10 9.07945 10 10Z" stroke-width="2" stroke-linecap="round" stroke="#4F4F4F"/>
+</g>
+</svg>
+`;
+
+export function ReviewFileImageIcon() {
+  return <SvgXml xml={reviewFileImageXml} />;
+}
+
+const reviewApproveCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="check-icon">
+<path id="Vector" d="M16.666 5L7.50025 14.166L3.334 9.99964" stroke-width="2" stroke-linecap="round" stroke="#62A12F"/>
+</g>
+</svg>
+`;
+
+export function ReviewApproveIcon() {
+  return <SvgXml xml={reviewApproveCheckXml} />;
+}
+
+const reviewRejectXXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="x">
+<path id="Vector" d="M13.5 4.5L9 9M9 9L4.5 13.5M9 9L4.5 4.5M9 9L13.5 13.5" stroke-width="2" stroke-linecap="round" stroke="#EB5757"/>
+</g>
+</svg>
+`;
+
+export function ReviewRejectIcon() {
+  return <SvgXml xml={reviewRejectXXml} />;
+}
+
+const reviewClarifyHelpXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="help-circle" clip-path="url(#clip0_0_24)">
+<path id="Vector" d="M6.81721 6.74951C6.99355 6.24823 7.34161 5.82552 7.79975 5.55627C8.25789 5.28702 8.79654 5.18859 9.32029 5.27843C9.84404 5.36827 10.3191 5.64057 10.6613 6.0471C11.0035 6.45364 11.1908 6.96817 11.1901 7.49957C11.1901 8.99969 8.93988 9.74975 8.93988 9.74975M9 12.7503H9.0075M16.5006 9C16.5006 13.1425 13.1425 16.5006 9 16.5006C4.85753 16.5006 1.4994 13.1425 1.4994 9C1.4994 4.85753 4.85753 1.4994 9 1.4994C13.1425 1.4994 16.5006 4.85753 16.5006 9Z" stroke-width="2" stroke-linecap="round" stroke="#E2B93B"/>
+</g>
+<defs>
+<clipPath id="clip0_0_24">
+<rect width="18" height="18" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+`;
+
+export function ReviewClarifyIcon() {
+  return <SvgXml xml={reviewClarifyHelpXml} />;
+}

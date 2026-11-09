@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   FilterChevronDownIcon,
   FilterClearIcon,
+  ReviewApproveIcon,
   NavCriteriaAwardIcon,
   NavHistoryIcon,
   NavHomeIcon,
@@ -23,6 +24,7 @@ import {
   HomeCard,
   HomeListRow,
   HomeMutedText,
+  HomeSampleLabel,
   HomeSectionTitle,
   HomeShell,
   HomeSignOut,
@@ -32,6 +34,7 @@ import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/
 import type { HomeData, ReviewerHomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatLongDate, formatShortDate } from '@/utils/home-format';
+import { REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
 import {
   applyQueueFilters,
   DEFAULT_QUEUE_FILTERS,
@@ -64,13 +67,16 @@ export interface ReviewerHomeViewProps {
   state: HomeData<ReviewerHomeData>;
   /** Loads the home again after an error. */
   onRetry?: () => void;
-  /** Undefined until evidence-review-detail exists. */
+  /** Opens "Next in queue" in Review Submission (plan 4.6). */
   onStartReview?: (submissionId: string) => void;
-  /** Opens a queue card; undefined until evidence-review-detail (plan 4.6) exists. */
+  /** Opens a queue card in Review Submission (plan 4.6). */
   onOpenSubmission?: (submissionId: string) => void;
   /** Undefined until the read-only criteria screen exists. */
   onViewRubrics?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  /** The sample result of a decision screen (GLE-141); nothing was recorded. */
+  result?: { mode: ReviewDecisionMode; farm: string } | null;
+  onDismissResult?: () => void;
 }
 
 export function ReviewerHomeView({
@@ -81,6 +87,8 @@ export function ReviewerHomeView({
   onOpenSubmission,
   onViewRubrics,
   signOut,
+  result,
+  onDismissResult,
 }: ReviewerHomeViewProps) {
   const [tab, setTab] = useState<Tab>('Queue');
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
@@ -132,7 +140,7 @@ export function ReviewerHomeView({
 
   const above = (
     <>
-      {state.status === 'ready' && state.sample && <SampleLabel />}
+      {state.status === 'ready' && state.sample && <HomeSampleLabel />}
       {showSummary && data && <Summary data={data} next={next} onStartReview={onStartReview} />}
     </>
   );
@@ -186,7 +194,14 @@ export function ReviewerHomeView({
   }
 
   return (
-    <HomeShell variant="staff" name={name} nav={nav} fixedHeader sticky={{ above, header: stickyHeader }}>
+    <HomeShell
+      variant="staff"
+      name={name}
+      nav={nav}
+      fixedHeader
+      sticky={{ above, header: stickyHeader }}
+      toast={result ? <ResultToast result={result} onDismiss={onDismissResult} /> : undefined}
+    >
       {body}
       {footer}
       <ReviewQueueSheet
@@ -219,11 +234,28 @@ export function ReviewerHomeView({
   );
 }
 
-function SampleLabel() {
+/**
+ * The success toast (ui-spec §3.11, §8 "Success after an action"), saying the
+ * decision was only a sample. TODO(design): the copy and dismiss timing aren't designed.
+ */
+function ResultToast({ result, onDismiss }: { result: { mode: ReviewDecisionMode; farm: string }; onDismiss?: () => void }) {
   const theme = useTheme();
   return (
-    <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground }]}>
-      <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Sample data · not connected to Green Leaf records yet</Text>
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: theme.forest }]}>
+      <View style={styles.toastIcon}>
+        <ReviewApproveIcon />
+      </View>
+      <View style={styles.toastText}>
+        <Text style={[Typography.homeSmallBold, { color: theme.white }]}>{REVIEW_DECISIONS[result.mode].resultTitle}</Text>
+        <Text style={[Typography.homeCaption, { color: theme.white }]}>Sample only. Nothing was recorded for {result.farm}.</Text>
+      </View>
+      {onDismiss && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onDismiss} style={styles.toastDismiss}>
+          <View style={styles.chipIcon}>
+            <FilterClearIcon />
+          </View>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -415,12 +447,6 @@ function QueueError({ onRetry }: { onRetry?: () => void }) {
 
 const styles = StyleSheet.create({
   cardPadding: { padding: HomeLayout.cardPadding },
-  sampleLabel: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: HomeLayout.cardPadding,
-    paddingVertical: HomeLayout.textGap,
-    borderRadius: Radii.homeStaff,
-  },
   stats: { flexDirection: 'row', alignItems: 'center' },
   statGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: HomeLayout.rowPadding },
@@ -462,4 +488,15 @@ const styles = StyleSheet.create({
   emblemIcon: { width: Sizes.queueEmblemIcon, height: Sizes.queueEmblemIcon, alignItems: 'center', justifyContent: 'center' },
   textButton: { minHeight: MobileLayout.minTouchTarget, minWidth: MobileLayout.minTouchTarget, justifyContent: 'center', alignItems: 'center' },
   retry: { alignSelf: 'stretch' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: HomeLayout.queueGap,
+    paddingLeft: HomeLayout.rowPadding,
+    paddingVertical: HomeLayout.reviewBoxPadding,
+    borderRadius: Radii.homeStaff,
+  },
+  toastIcon: { width: Sizes.reviewFileIcon, height: Sizes.reviewFileIcon },
+  toastText: { flex: 1, minWidth: 0, gap: HomeLayout.textGap },
+  toastDismiss: { width: MobileLayout.minTouchTarget, height: MobileLayout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
 });

@@ -44,5 +44,6 @@ export function useRouteAccess() {
     appGroup: communityWelcome || app,
     admin: app && role === 'admin',
     farm: app && role === 'farm',
+    reviewer: app && role === 'reviewer',
   };
 }
