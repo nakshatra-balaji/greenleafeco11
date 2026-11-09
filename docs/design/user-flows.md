@@ -81,30 +81,30 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 ### Flow 6: Submit evidence for a criterion
 **User:** Farm owner. **Goal:** earn a badge.
 1. On **Farm dashboard**, tap `+ Submit evidence`.
-2. Pick a criterion (assumed, selection screen Not designed).
-3. **Submit evidence:** read the criterion description. Fill every required field: photo, date, practice statement.
-4. Tap `Submit for review`.
-5. Dashboard shows `{Criterion} — awaiting review`.
+2. Pick a criterion from **Program criteria**, which lists every active criterion until criteria are assigned to badges (decided 2026-11-09). A criterion with a draft or a clarification request is left out; it opens from its dashboard row.
+3. **Submit evidence:** read the criterion description. Fill every required field: photo, date, practice statement. Add photos with `Take photo` or `Choose photo`, and PDFs with `Choose PDF`, up to 5 per field. Answers save as you go, so a draft can be finished later.
+4. Tap `Continue`, check the evidence, and tap `Submit for review`.
+5. See "Submission received". Dashboard shows `{Criterion} — awaiting review`.
 
-**Rule shown:** all fields are required. The screen shows "First submission • Not yet reviewed" for a first-time submit.
-**Gaps:** criterion picker, upload picker, validation, submit success.
+**Rule shown:** required fields must be answered; others are optional. The screen shows "First submission • Not yet reviewed" for a first-time submit.
+**Gaps:** the criterion list's entry and the upload pickers are built with fallbacks (`TODO(design)`).
 
 ### Flow 7: Respond to a clarification request
 **User:** Farm owner.
 1. Dashboard shows an amber row: `{Criterion} — needs more info`.
 2. Tap the row.
-3. See the reviewer's clarification request (**Not designed**).
+3. See the reviewer's clarification request above the editable evidence (**Not designed**; built with a fallback card).
 4. Update the evidence and resubmit.
 5. Reviewer sees the submission with a `Resubmitted` pill.
 
-**Gaps:** nearly all of this flow. Only the amber dashboard row and the reviewer-side `Resubmitted` pill exist.
+**Gaps:** the farm's view of the request is a fallback card. The amber dashboard row and the reviewer-side `Resubmitted` pill are designed.
 
 ### Flow 8: Respond to a rejection
 **User:** Farm owner.
-1. The reviewer rejects with a reason. The farm owner can see the reason.
-2. Farm may resubmit with updated evidence.
+1. The reviewer rejects with a reason. The farm owner opens the rejected row and sees the reason.
+2. A rejection is final (team decision, 2026-11-04). Tap `Start a new submission` to begin a new draft for the same criterion.
 
-**Gaps:** the farm-side rejection view and the resubmit entry point are Not designed.
+**Gaps:** the farm-side rejection view and the new-submission entry point are Not designed; both are built with fallbacks.
 
 ### Flow 9: Post a volunteer opportunity
 **User:** Farm owner.

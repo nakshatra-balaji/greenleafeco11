@@ -36,6 +36,7 @@ describe('mapError', () => {
     ['23514', 'new row for relation "products" violates check constraint "products_token_value_check"'],
     ['22P02', 'invalid input value for enum product_category: "gadgets"'],
     ['22007', 'invalid input syntax for type date: "not-a-date"'],
+    ['22008', 'date/time field value out of range: "2026-02-30"'],
   ])('maps PostgreSQL %s (bad value) to a validation error without internal details', (code, message) => {
     const result = mapError({ code, message });
 

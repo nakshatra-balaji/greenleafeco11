@@ -103,6 +103,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
+| Screens | `evidence-live` | The farm's evidence rows, Program criteria, and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 | Edge Function | `evidence-cleanup/handler.test.ts` | Only the service role key runs cleanup; batches until none are left or the run's limit; each bucket is cleaned even if the other fails; failures report counts so far and are retryable |
@@ -140,9 +141,11 @@ has a clock icon; needs more info uses the specified amber fill with dark text a
 a warning icon. With an open callback, each entire row is a button with its
 criterion/status label and press feedback; without it, rows remain static.
 Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
-The dashboard passes the unavailable data state. Its **Badge Evidence Status**
-section offers **Explore badges**, which opens the Badges tab; practice cards
-then open their matching sample evidence forms directly. Live submission rows await service integration.
+On Home, the section shows the farm's real submissions from `listMySubmissions()`
+(`DashboardEvidence` in `farm-dashboard.tsx`, through `src/hooks/use-farm-evidence.ts`),
+and a row opens its submission. **+ Submit evidence** opens the real criteria;
+**Explore badges** opens the Badges tab, whose practice cards still open sample
+forms.
 
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
@@ -171,5 +174,17 @@ The Home tab’s **Explore badges** action opens the Badges tab. Each practice
 card opens **Evidence for [practice name]** directly through
 `/submit-evidence?practice={practice-id}`. The six practice forms are labeled
 frontend examples; they do not establish official badge-to-criterion assignments.
-The standalone `/submit-evidence` route still offers the four sample criteria.
-Saved submissions, uploads, and submit/resubmit remain unconnected.
+`/submit-evidence` (`src/app/(app)/(farm)/submit-evidence.tsx`) picks the screen
+from its parameters (GLE-147):
+- no parameters: **Program criteria**, every active criterion
+  (`evidence-criteria-screen.tsx`);
+- `?submission={id}`: one of the farm's submissions, editable while a draft or
+  needing clarification, otherwise read-only (`evidence-form-screen.tsx`).
+  Answers save as the farm goes; photos and PDFs upload through
+  `evidence-file-service`;
+- `?practice=`, `?preview=`, or `?selectionState=`: the labeled GLE-138 and
+  GLE-139 samples, unchanged.
+
+To try it locally, the database needs criteria: `npx supabase db reset` loads the
+seed's placeholder ones (and removes other local data). Run
+`npx supabase functions serve` for uploads.

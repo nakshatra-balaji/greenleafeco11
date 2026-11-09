@@ -1,7 +1,7 @@
 import { FarmNavigation } from '@/components/farm-navigation';
 import { Colors } from '@/constants/theme';
 import { useState } from 'react';
-import { FarmEvidence } from '@/components/farm-evidence';
+import { FarmEvidence, type EvidenceSectionState } from '@/components/farm-evidence';
 import { FarmBadges } from '@/components/farm-badges';
 import { FarmProducts } from '@/components/farm-products';
 import { PracticeIcon } from '@/components/practice-icon';
@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useAuth } from '@/hooks/use-auth';
+import { useMySubmissions } from '@/hooks/use-farm-evidence';
 
 export function FarmDashboard() {
   const router = useRouter();
@@ -45,10 +46,12 @@ export function FarmDashboard() {
         </ScrollView>
         <Pressable accessibilityRole="button" onPress={() => setSample(!sample)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>{sample ? 'Close dashboard sample' : 'Preview sample dashboard'}</Text></Pressable>
         {sample && <Text style={ui.muted}>Sample dashboard · not your farm’s records.</Text>}
-        <FarmEvidence state={sample ? { status: 'ready', submissions: [
-          { id: 'submitted', criterionName: 'Cover Cropping', status: 'submitted' },
-          { id: 'needs_clarification', criterionName: 'No-Till Practices', status: 'needs_clarification' },
-        ] } : { status: 'unavailable' }} onExploreBadges={() => setTab('Badges')} onOpenSubmission={sample ? id => router.push({ pathname: '/submit-evidence', params: { preview: id } }) : undefined} />
+        {sample
+          ? <FarmEvidence state={{ status: 'ready', submissions: [
+            { id: 'submitted', criterionName: 'Cover Cropping', status: 'submitted' },
+            { id: 'needs_clarification', criterionName: 'No-Till Practices', status: 'needs_clarification' },
+          ] }} onExploreBadges={() => setTab('Badges')} onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { preview: id } })} />
+          : <DashboardEvidence onExploreBadges={() => setTab('Badges')} />}
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
         <Button accent label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
         {sample ? <View style={{ gap: 12 }}>{[
@@ -69,4 +72,16 @@ export function FarmDashboard() {
     </KeyboardAvoidingView>
     <FarmNavigation selected={tab} onSelect={setTab} />
   </SafeAreaView>;
+}
+
+/** The farm's real evidence submissions (plan step 4.1). */
+function DashboardEvidence({ onExploreBadges }: { onExploreBadges: () => void }) {
+  const router = useRouter();
+  const { state, reload } = useMySubmissions();
+  const section: EvidenceSectionState = state.status === 'ready'
+    ? { status: 'ready', submissions: state.data.map(item => ({ id: item.id, criterionName: item.criterionName, status: item.status })) }
+    : state;
+  return <FarmEvidence state={section} onRetry={reload} onExploreBadges={onExploreBadges}
+    onSubmitEvidence={() => router.push('/submit-evidence')}
+    onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { submission: id } })} />;
 }

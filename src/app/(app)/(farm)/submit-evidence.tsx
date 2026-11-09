@@ -2,6 +2,8 @@ import { FarmNavigation } from '@/components/farm-navigation';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Colors } from '@/constants/theme';
 import { CriteriaSelection, type CriteriaSelectionState } from '@/components/criteria-selection';
+import { EvidenceCriteriaScreen } from '@/components/evidence-criteria-screen';
+import { EvidenceFormScreen } from '@/components/evidence-form-screen';
 import { useState } from 'react';
 import { PracticeIcon } from '@/components/practice-icon';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,7 +13,21 @@ import { badgeSubmissionPreviews, badgeCriteriaPreviews, evidenceCriterionPrevie
 
 type SampleEvidence = { values: Record<string, string>; files: Record<string, string[]>; submittedAt: string };
 
+/**
+ * `?submission={id}` is one of the farm's real submissions, and no parameters
+ * is the list of real program criteria (GLE-147). The Badges tab's practices
+ * (`?practice=`), status previews (`?preview=`), and picker states
+ * (`?selectionState=`) stay labeled samples until criteria are assigned to
+ * badges and the screens are designed.
+ */
 export default function SubmitEvidenceScreen() {
+  const { submission, preview, practice, selectionState } = useLocalSearchParams<{ submission?: string; preview?: string; practice?: string; selectionState?: string }>();
+  if (submission) return <EvidenceFormScreen id={submission} />;
+  if (practice || preview || selectionState) return <SampleEvidenceScreen />;
+  return <EvidenceCriteriaScreen />;
+}
+
+function SampleEvidenceScreen() {
   const router = useRouter();
   const { preview, practice, selectionState, sampleProgress } = useLocalSearchParams<{ preview?: string; practice?: string; selectionState?: string; sampleProgress?: string }>();
   const badge = badgeCriteriaPreviews.find(item => item.id === practice);

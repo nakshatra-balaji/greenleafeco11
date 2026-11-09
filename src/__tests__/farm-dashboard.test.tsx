@@ -19,10 +19,16 @@ jest.mock('@/services/product-service', () => ({
   listMyProducts: jest.fn(() => Promise.resolve([])),
 }));
 
+// The live evidence rows and screens are tested in evidence-live.test.tsx.
+jest.mock('@/services/evidence-service', () => ({
+  ...jest.requireActual('@/services/evidence-service'),
+  listMySubmissions: jest.fn(() => Promise.resolve([])),
+}));
+
 it('opens the farm forms and shows honest empty states', async () => {
   await renderRouter({ home: HomeScreen, 'create-opportunity': CreateOpportunityScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   expect(await screen.findByText('Maple Farm')).toBeOnTheScreen();
-  expect(screen.getByText('No evidence status to display')).toBeOnTheScreen();
+  expect(await screen.findByText('No evidence submissions yet.')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
@@ -133,7 +139,7 @@ it('opens criterion selection from Badges and returns to the same tab', async ()
 });
 
 it('falls back to Badges when the picker is opened without navigation history', async () => {
-  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence' });
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence?practice=soil-health' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
 });

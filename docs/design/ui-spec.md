@@ -726,3 +726,15 @@ body text uses the darker secondary neutral for readability.
 
 These changes do not connect preview-only workflows, change consent or public
 listing rules, or add production badge, volunteering, or evidence UI integration.
+
+
+### Live farm evidence screens (GLE-147, 2026-11-09)
+
+The farm's evidence screens now use real data ([evidence plan](../plans/evidence-review-plan.md) 4.1–4.4). They keep the GLE-138 and GLE-139 layouts. Undesigned parts use existing farm components and are marked `TODO(design)`:
+
+- **Home:** `+ Submit evidence` (a Lime button, from user-flows Flow 6) above Explore badges opens **Program criteria**, every active criterion in the GLE-139 cards. Real criteria aren't assigned to badges yet, so the Badges tab's practices stay labeled samples.
+- **Photo and PDF fields:** `Take photo` and `Choose photo`, or `Choose PDF`, as pill buttons; "Uploading…" text rather than the style guide's progress bar; an optional caption field; and file rows with a thumbnail or icon, size, `View`, and `Remove`. Removal confirms inline rather than with the §4.2 modal.
+- **Opening a file:** its five-minute link opens in the browser or the device's viewer; there's no in-app viewer.
+- **Clarification and rejection:** a card with the reviewer's request above the editable form, or the rejection reason with `Start a new submission`.
+- **Saving:** "Saving…" text while answers save; save, upload, and submit errors show under their field, with an error banner at the top.
+

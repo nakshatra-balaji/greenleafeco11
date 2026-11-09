@@ -4,7 +4,10 @@ import { Text } from 'react-native';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
 import { badgeCriteriaPreviews, validEvidenceDate } from '@/constants/evidence-preview';
 
-const render = (url = '/submit-evidence') => renderRouter({ 'submit-evidence': SubmitEvidenceScreen, home: () => <Text>Dashboard</Text> }, { initialUrl: url });
+// The sample previews make no requests; the live screens are tested in evidence-live.test.tsx.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+const render = (url = '/submit-evidence?practice=soil-health') => renderRouter({ 'submit-evidence': SubmitEvidenceScreen, home: () => <Text>Dashboard</Text> }, { initialUrl: url });
 const press = async (name: string) => { await fireEvent.press(screen.getByRole('button', { name })); };
 
 it('keeps answers through the two-step review flow and previews a submission without awarding badges', async () => {

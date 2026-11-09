@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), the review service (3.4), and the frontend previews described below are complete. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), the review service (3.4), and the frontend previews described below are complete. The farm's screens (4.1–4.4) are connected to the services, with placeholders where designs are missing (GLE-147). Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -179,6 +179,8 @@ Team decisions from 2026-11-04. The rules behind them are in [data-model.md](../
 - **What reviewers see of a farm:** its name, city, and state, through the submission. Never contact details or the street address.
 - **Deleting a farm** deletes its submissions, answers, decisions, and evidence files.
 - **Files** follow the two-stage upload in [data-model.md](../data-model.md#file-storage): resized to 1000×1000 JPEG on the device, uploaded to a private staging bucket, checked by an Edge Function, and moved to a private final bucket. Files are viewed only through short-lived signed links.
+- **Real criteria in one list** (project-owner decision, 2026-11-09). Criteria aren't assigned to badges yet (`badge_type` is a placeholder), so the farm reaches every active criterion from the dashboard's `+ Submit evidence` (user-flows Flow 6). The Badges tab's practice cards stay labeled samples until the client assigns criteria to badges.
+- **Who holds a review** (project-owner decision, 2026-11-09). Queue cards show "In review by {name}". Profiles stay readable only by their owner, so a database function will return the holding reviewer's name to reviewers and administrators ([api.md](../api.md) §6.3). It's added with the reviewer screens (4.5).
 
 **Out of scope:** badge issuance and anything badge-related; managing criteria in the app (Flows 16–17); the audit log; email or push notifications to farms and reviewers.
 
@@ -207,10 +209,10 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 3.3 Upload service | L | Done (GLE-135) |
 | 3.4 Review service | M | Done (GLE-136) |
 | **4. Screens** | | |
-| 4.1 Dashboard evidence section | S | 3.2 |
-| 4.2 Choosing a criterion | S | 3.1 |
-| 4.3 Submit evidence | L | 3.1–3.3, 4.2 |
-| 4.4 Clarification and rejection, for the farm | M | 4.3 |
+| 4.1 Dashboard evidence section | S | Connected (GLE-147) |
+| 4.2 Choosing a criterion | S | Connected (GLE-147) |
+| 4.3 Submit evidence | L | Connected (GLE-147) |
+| 4.4 Clarification and rejection, for the farm | M | Connected (GLE-147) |
 | 4.5 Reviewer home and queue | M | 3.4 |
 | 4.6 Review submission | L | 3.3, 3.4, 4.5 |
 | 4.7 Decision screens | M | 4.6 |
@@ -374,6 +376,7 @@ Each step is a typed module in `src/services/` with Jest tests using the fake Su
 - `startSubmission(criterionId)`, `getSubmission(id)`, and `listMySubmissions()` return app-facing submission, criterion, answer, status, and latest-finished-decision types rather than database rows.
 - `saveAnswer()` upserts text, date, and caption values without accepting storage paths; `saveSummary()` changes only the summary; and `submit(id)` uses the protected database function.
 - PostgreSQL `55000` maps to `INVALID_STATE_TRANSITION`. A submit rejected for missing answers maps the field IDs from the database error details into `fieldErrors` so the form can identify every required field.
+- Checked against the local stack on 2026-11-09 (GLE-147), with the criteria, upload, and review services, each user signed in as the app would be, and a temporary farm, two reviewers, and a criterion, deleted afterwards. 31 checks: starting a draft and a refused second one; text, date, and caption answers; a submit naming the missing photo; uploading and listing it; submitting; answers locked after submitting; the reviewer's queue, stats, and detail with the farm's name, city, and state; one reviewer's lock refused to another; releasing; a clarification needing a reason; the farm reading the request, editing, and resubmitting; the queue marking it resubmitted; approval; the reviewer's history and weekly count; and a new draft after approval. One fix: an impossible date such as 2026-02-30 (`22008`) now maps to `VALIDATION_FAILED`, like a badly written one (`22007`).
 
 **3.3 Upload service · Done (GLE-135).** `src/services/evidence-file-service.ts`, with its device side in `src/services/evidence-device.ts`. Tests: `evidence-file-service.test.ts` (39) and `evidence-device.test.ts` (11).
 - `pickEvidencePhoto(source)` (library or camera) re-encodes every photo as a JPEG within 1000 × 1000 at quality 0.8, even one that already fits, which leaves out its metadata; if the saved copy is still too large, it resizes again. `pickEvidenceDocument()` takes one PDF of up to 10 MB. Both return null when the farm cancels; `discardPickedFile()` deletes a pick that isn't uploaded.
@@ -417,8 +420,10 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   accessible label. Draft, approved, and rejected rows use the documented plain
   fallback pending final designs (`TODO(design)`). Backend integration remains
   outside this frontend scope.
+- GLE-147: the dashboard's rows come from `listMySubmissions()`, newest first, loading again whenever Home comes into view, with the loading, error and retry, and empty states. A row opens its submission. The sample dashboard toggle still shows its labeled sample rows.
 
-**4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Frontend complete (GLE-139), using the project owner’s supplied wireframes; live integration remains unconnected.
+**4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Frontend complete (GLE-139), using the project owner’s supplied wireframes.
+- GLE-147: `/submit-evidence` with no parameters is **Program criteria**, every active criterion through `listActiveCriteria()` and the farm's submissions through `listMySubmissions()`, in the GLE-139 cards. It's opened from the dashboard's `+ Submit evidence` (`TODO(design)`: not in the current Home frames). Choosing one starts a draft (`startSubmission()`) and opens its form; a submitted or approved criterion opens its latest submission. If a draft can't be started, for example because one was started elsewhere, the error shows and the list refreshes.
 - The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Practice cards now open their matching **Evidence for [practice]** form directly via a `practice` route parameter. These are frontend examples only, not official badge-to-criterion assignments.
 - Frontend-only implementation (project-owner decision, 2026-11-07):
   `CriteriaSelection` accepts loading, error/retry, and ready states. It lists
@@ -433,6 +438,14 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
   eligibility and all display states without backend calls.
 
 **4.3 Submit evidence** (`submit-evidence`)
+- GLE-147: `/submit-evidence?submission={id}` loads the submission and its files (`getSubmission()`, `listEvidenceFiles()`). In the GLE-138 layout: Add evidence, then Review evidence, then Submit for review, then Submission received.
+  - Text and date answers save when the farm leaves the field, and before Continue, Submit, or Back; saves run one at a time. An impossible date shows an error and isn't sent. A save failure shows on its field and keeps the farm on the form.
+  - Photo fields have **Take photo** and **Choose photo**, and PDF fields **Choose PDF**, through the upload service (3.3), up to 5 files each, with an optional caption per field. Files are listed with a thumbnail or icon and size, **View** (the five-minute link, refreshed first if it's about to expire, opened in the browser or the device's viewer), and **Remove** with an inline confirmation. A refused file's message (`FILE_REJECTED`, `CAPACITY_REACHED`, a denied camera) shows on the field, and the picked copy is discarded. All of these are `TODO(design)`.
+  - Submit for review stays disabled until every required field is answered and every date is valid. If the server still finds a field missing, the form reopens with that field marked.
+  - Submitted and approved submissions show read-only Submission details, with the reviewer's approval notes if any.
+  - Not done: the summary (`saveSummary()`) has no field on the designed form, and the style guide's upload progress bar isn't used ("Uploading…" text instead).
+
+The plan for this step:
 - Connect the existing preview from PR #16 (`src/app/(app)/(farm)/submit-evidence.tsx`), which already lays out a criterion's title, description, and a "Required evidence" card with a photo, a date, and a text field. It takes a submission instead of the hard-coded Cover Cropping preview, and drops the "Form preview" and "not available yet" notes.
 - The criterion's description, then each field in order by type: photo or PDF pickers with the files added so far (up to 5), a date field, or a text area, each with its label, help text, and caption.
 - Answers save as the farm goes, so the draft survives leaving the screen.
@@ -443,11 +456,13 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 - **Needs clarification:** the reviewer's request above the editable form, then resubmit.
 - **Rejected:** the reason, read-only, and a way to start a new submission for the criterion.
 - Not designed (`TODO(design)`).
+- GLE-147: both are in the Submit evidence form, from the latest finished decision. A clarification shows the request in a card above the editable form, and the button reads **Resubmit for review**. A rejection shows the reason read-only with **Start a new submission**, which starts a draft for the same criterion and opens it.
 
 **4.5 Reviewer home and queue** (`reviewer-home`)
 - The reviewer home from GLE-114 already has the stats strip, "Next in queue", and the Queue and History tabs, fed by sample data from `useReviewerHomeData()` in `src/hooks/use-role-home-data.ts`. Replace that hook's body with the review service (3.4), keeping its loading, error, and empty states.
 - Add what the home doesn't have yet: `Awaiting Review` or `Resubmitted` pills on queue cards, "In review by {name}" when held (`TODO(design)`), filters by criterion and sort order, and opening a card (4.6). The queue item type gains `resubmitted` and the holder's name.
 - The admin home's evidence counts (pending, and waiting 5+ days) could then come from submissions too. The rest of the admin home still needs its own services, so it stays on sample data in this plan.
+- "In review by {name}": add the database function that returns the holding reviewer's name (Decisions, 2026-11-09), and have `listQueue()` and `getSubmissionForReview()` include it.
 
 **4.6 Review submission** (`evidence-review-detail`)
 - The farm's name, city, and state; the criterion and its rubric; each answer, with `View` for files (signed links).
