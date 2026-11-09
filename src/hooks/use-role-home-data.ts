@@ -1,7 +1,15 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { sampleAdminHome, sampleCommunityHome, sampleReviewerHome } from '@/constants/role-home-samples';
+import { sampleAdminHome, sampleCommunityHome } from '@/constants/role-home-samples';
+import { isAppError, mapError } from '@/services/errors';
+import {
+  getStats,
+  listMyHistory,
+  listQueue,
+  type ReviewQueueItem as QueueEntry,
+} from '@/services/review-service';
 
 /**
  * Data for the community, reviewer, and administrator homes. Screens render
@@ -37,7 +45,7 @@ export interface ReviewQueueItem {
   id: string;
   farmName: string;
   farmCity: string;
-  /** Two-letter US state code. */
+  /** As the farm entered it, such as California. */
   farmState: string;
   criterionId: string;
   criterionName: string;
@@ -94,11 +102,63 @@ export interface ReviewerHomeResult {
   refetch: () => void;
 }
 
-// TODO: replace the body with the review service (plan step 3.4: listQueue(),
-// getStats(), listMyHistory()), keeping these states. GLE-140 is frontend only.
+function toQueueItem(entry: QueueEntry): ReviewQueueItem {
+  const active = entry.activeReview;
+  return {
+    id: entry.id,
+    farmName: entry.farm.name,
+    farmCity: entry.farm.city ?? '',
+    farmState: entry.farm.state ?? '',
+    criterionId: entry.criterionId,
+    criterionName: entry.criterionName,
+    submittedAt: entry.submittedAt,
+    resubmitted: entry.resubmitted,
+    heldBy: active ? { self: active.heldByCurrentReviewer, name: active.reviewerName ?? 'another reviewer' } : null,
+  };
+}
+
+async function loadReviewerHome(): Promise<ReviewerHomeData> {
+  const [queue, stats, history] = await Promise.all([listQueue(), getStats(), listMyHistory()]);
+  return {
+    stats,
+    queue: queue.map(toQueueItem),
+    history: history.map((entry) => ({
+      id: entry.id,
+      farmName: entry.farm.name,
+      criterionName: entry.criterionName,
+      outcome: entry.outcome,
+      decidedAt: entry.decidedAt,
+    })),
+  };
+}
+
+/**
+ * The reviewer home from the review service (plan steps 3.4 and 4.5). It loads
+ * whenever the home comes into view, so it's current after a decision.
+ */
 export function useReviewerHomeData(): ReviewerHomeResult {
-  const [state, setState] = useState<HomeData<ReviewerHomeData>>(() => sampleOrUnavailable(sampleReviewerHome));
-  const refetch = useCallback(() => setState(sampleOrUnavailable(sampleReviewerHome)), []);
+  const [state, setState] = useState<HomeData<ReviewerHomeData>>({ status: 'loading' });
+
+  // Keeps showing what's loaded while it refreshes; a newer load replaces an
+  // older one that finishes later.
+  const run = useCallback(() => {
+    let current = true;
+    loadReviewerHome().then(
+      (data) => { if (current) setState({ status: 'ready', data, sample: false }); },
+      (error: unknown) => {
+        if (current) setState({ status: 'error', message: (isAppError(error) ? error : mapError(error)).message });
+      },
+    );
+    return () => { current = false; };
+  }, []);
+
+  useFocusEffect(run);
+
+  const refetch = useCallback(() => {
+    setState({ status: 'loading' });
+    run();
+  }, [run]);
+
   return { state, refetch };
 }
 

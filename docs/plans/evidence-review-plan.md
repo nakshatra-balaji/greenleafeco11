@@ -1,6 +1,6 @@
 # Implementation Plan: Evidence Submission and Review
 
-**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), the review service (3.4), and the frontend previews described below are complete. The farm's screens (4.1–4.4) are connected to the services, with placeholders where designs are missing (GLE-147). Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
+**Status:** In progress. Database steps 1.1–1.6, storage access rules (2.1), the upload Edge Function (2.2 and 2.3), viewing and removing files (2.4), cleanup (2.5), the criteria service (3.1), the evidence service (3.2), the upload service (3.3), the review service (3.4), and the frontend previews described below are complete. The farm's screens (4.1–4.4, GLE-147) and the reviewer's screens (4.5–4.8, `reviewer-screens`) are connected to the services, with placeholders where designs are missing. Branch: `submit-and-review`, based on `main`. The specs were compared with the team's screens and docs on 2026-11-04 (see Notes).
 
 ## Submitted criteria in Keep growing (2026-11-08)
 
@@ -180,7 +180,7 @@ Team decisions from 2026-11-04. The rules behind them are in [data-model.md](../
 - **Deleting a farm** deletes its submissions, answers, decisions, and evidence files.
 - **Files** follow the two-stage upload in [data-model.md](../data-model.md#file-storage): resized to 1000×1000 JPEG on the device, uploaded to a private staging bucket, checked by an Edge Function, and moved to a private final bucket. Files are viewed only through short-lived signed links.
 - **Real criteria in one list** (project-owner decision, 2026-11-09). Criteria aren't assigned to badges yet (`badge_type` is a placeholder), so the farm reaches every active criterion from the dashboard's `+ Submit evidence` (user-flows Flow 6). The Badges tab's practice cards stay labeled samples until the client assigns criteria to badges.
-- **Who holds a review** (project-owner decision, 2026-11-09). Queue cards show "In review by {name}". Profiles stay readable only by their owner, so a database function will return the holding reviewer's name to reviewers and administrators ([api.md](../api.md) §6.3). It's added with the reviewer screens (4.5).
+- **Who holds a review** (project-owner decision, 2026-11-09). Queue cards show "In review by {name}". Profiles stay readable only by their owner, so `review_holders()` returns the holding reviewer's name to reviewers and administrators ([api.md](../api.md) §6.3; migration `20261109160803_review_holders.sql`, `review_holders.test.sql`, 9 checks).
 
 **Out of scope:** badge issuance and anything badge-related; managing criteria in the app (Flows 16–17); the audit log; email or push notifications to farms and reviewers.
 
@@ -213,10 +213,10 @@ Sizes: **S** about half a day, **M** one to two days, **L** two to three days. E
 | 4.2 Choosing a criterion | S | Connected (GLE-147) |
 | 4.3 Submit evidence | L | Connected (GLE-147) |
 | 4.4 Clarification and rejection, for the farm | M | Connected (GLE-147) |
-| 4.5 Reviewer home and queue | M | 3.4 |
-| 4.6 Review submission | L | 3.3, 3.4, 4.5 |
-| 4.7 Decision screens | M | 4.6 |
-| 4.8 Review history | S | 4.5 |
+| 4.5 Reviewer home and queue | M | Connected (`reviewer-screens`) |
+| 4.6 Review submission | L | Connected (`reviewer-screens`) |
+| 4.7 Decision screens | M | Connected (`reviewer-screens`) |
+| 4.8 Review history | S | Partly: a plain list (`reviewer-screens`) |
 | **5. Docs and final check** | S | Everything |
 
 ## Steps
@@ -462,7 +462,8 @@ The plan for this step:
 - The reviewer home from GLE-114 already has the stats strip, "Next in queue", and the Queue and History tabs, fed by sample data from `useReviewerHomeData()` in `src/hooks/use-role-home-data.ts`. Replace that hook's body with the review service (3.4), keeping its loading, error, and empty states.
 - Add what the home doesn't have yet: `Awaiting Review` or `Resubmitted` pills on queue cards, "In review by {name}" when held (`TODO(design)`), filters by criterion and sort order, and opening a card (4.6). The queue item type gains `resubmitted` and the holder's name.
 - The admin home's evidence counts (pending, and waiting 5+ days) could then come from submissions too. The rest of the admin home still needs its own services, so it stays on sample data in this plan.
-- "In review by {name}": add the database function that returns the holding reviewer's name (Decisions, 2026-11-09), and have `listQueue()` and `getSubmissionForReview()` include it.
+- "In review by {name}": `listQueue()` and `getSubmissionForReview()` now include the holder's name (`reviewerName`) from `review_holders()`, asked for only when a review is in progress (Decisions, 2026-11-09).
+- Connected (`reviewer-screens`, 2026-11-09): `useReviewerHomeData()` loads `listQueue()`, `getStats()`, and `listMyHistory()` whenever the home comes into view, so a decision drops off the queue on return. A holder whose name can't be read shows as "another reviewer". The farm's state shows as entered, such as California. The sample home data is no longer used for reviewers.
 - GLE-140 progress (frontend only, like GLE-138): the queue follows the Figma
   `reviewer-home`, `-empty`, `-filtered-empty`, and `-error` frames. The queue
   item type gains the farm's city and state, `resubmitted`, and `heldBy` (the
@@ -476,9 +477,8 @@ The plan for this step:
   returns labeled sample data from the frame; it adds no service, Edge Function,
   migration, or dependency. Not designed and marked `TODO(design)`: the criterion
   and sort sheets, loading (plain "Loading…" per ui-spec §8), the held-by-you
-  card, and what a reviewer sees on opening a held card. Still to do: replace
-  the hook's body with the review service (3.4). Since GLE-141, queue cards and
-  Start review open Review submission (4.6).
+  card, and what a reviewer sees on opening a held card. Since GLE-141, queue
+  cards and Start review open Review submission (4.6).
 
 **4.6 Review submission** (`evidence-review-detail`)
 - The farm's name, city, and state; the criterion and its rubric; each answer, with `View` for files (signed links).
@@ -498,9 +498,8 @@ The plan for this step:
   the ui-spec §8 fallbacks. `useReviewSubmission(id)` returns labeled sample
   data built on the queue sample (`src/constants/review-samples.ts`), shaped
   like the review service's `getSubmissionForReview()`; it adds no service,
-  Edge Function, migration, or dependency. Still to do: connect
-  `getSubmissionForReview()`, `startReview()`, and `releaseReview()` (3.4), and
-  signed file links for `View` (2.4, 3.3).
+  Edge Function, migration, or dependency.
+- Connected (`reviewer-screens`, 2026-11-09): `useReviewSubmission(id)` loads `getSubmissionForReview()` and `listEvidenceFiles()`. Every field is listed; files are named "Photo 1", "PDF 1", and so on in upload order. A submission that isn't `submitted` (already decided, or back with the farm) or can't be found shows the not-found state. Start review and Release review call the service and reload; a refusal, such as another reviewer starting first, shows its message and then who holds it. `View` opens the file's five-minute link, fetched again if it's about to expire (`TODO(design)`: no in-app viewer).
 
 **4.7 Decision screens** (`evidence-review-approve-confirm`, `-reject-confirm`, `-clarify-confirm`, `-reject-default`, `-clarify-filled`): full screens with a context card, notes (optional for approval, required otherwise), the confirm button, and `Cancel`. Confirming returns to the queue.
 - GLE-141 progress (frontend only): one `ReviewDecisionView` with three modes at
@@ -512,11 +511,11 @@ The plan for this step:
   shows a labeled sample toast ("Sample only. Nothing was recorded for
   {farm}."). Left out of the frames' copy: "(visible in audit trail)" (the audit
   log is out of scope) and Reject's "They may resubmit with updated evidence"
-  (a rejection is final). Still to do: connect `recordDecision()` (3.4), show
-  its failure as an error toast with retry (ui-spec §8), and remove the
-  submission from the queue after a real decision.
+  (a rejection is final).
+- Connected (`reviewer-screens`, 2026-11-09): confirming starts the review if the reviewer doesn't hold it yet (starting one they hold returns it), then calls `recordDecision()` with the trimmed notes, or none, and returns to the queue. The toast reads "{Approval recorded | Rejection recorded | Clarification requested}" and "{farm} will see it on their dashboard." (`TODO(design)`). A failure shows its message in an error box above the buttons (`TODO(design)`, rather than the §8 error toast), and the reviewer can try again.
 
 **4.8 Review history.** The reviewer home's History tab (GLE-114), with the reviewer's own decisions: outcome pill, criterion, short note, and review date, with filters. Empty state per §8.
+- `reviewer-screens`: the tab lists the reviewer's real decisions from `listMyHistory()`, newest first, as a plain row of farm, criterion, outcome, and date. Still to do: the outcome pill, the short note, and filters.
 
 ### 5. Docs and final check
 

@@ -23,7 +23,7 @@ export interface ReviewDecisionCopy {
   confirm: string;
   /** Shown under the notes field when a required note is left blank. TODO(design): not in the frames. */
   blankError: string;
-  /** The sample result on the reviewer home. TODO(design): the toast copy isn't designed. */
+  /** The result toast on the reviewer home. TODO(design): the toast copy isn't designed. */
   resultTitle: string;
 }
 
@@ -38,7 +38,7 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
     placeholder: 'Add any notes about your decision...',
     confirm: 'Confirm approval',
     blankError: '',
-    resultTitle: 'Approval previewed',
+    resultTitle: 'Approval recorded',
   },
   reject: {
     outcome: 'rejected',
@@ -52,7 +52,7 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
     placeholder: 'Explain why this evidence does not meet the approval rubric...',
     confirm: 'Confirm rejection',
     blankError: 'Write a reason before confirming.',
-    resultTitle: 'Rejection previewed',
+    resultTitle: 'Rejection recorded',
   },
   clarify: {
     outcome: 'requires_clarification',
@@ -63,7 +63,7 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
     placeholder: 'Describe what additional information or detail is needed...',
     confirm: 'Send request',
     blankError: 'Write your request before sending.',
-    resultTitle: 'Clarification request previewed',
+    resultTitle: 'Clarification requested',
   },
 };
 

@@ -776,3 +776,13 @@ The farm's evidence screens now use real data ([evidence plan](../plans/evidence
 - **Clarification and rejection:** a card with the reviewer's request above the editable form, or the rejection reason with `Start a new submission`.
 - **Saving:** "Saving…" text while answers save; save, upload, and submit errors show under their field, with an error banner at the top.
 
+
+### Live reviewer screens (2026-11-09)
+
+The reviewer queue, Review submission, decision screens, and History tab use real data ([evidence plan](../plans/evidence-review-plan.md) 4.5–4.8), in the GLE-140 and GLE-141 layouts. Undesigned parts stay `TODO(design)`:
+
+- **Queue:** "In review by {name}" names the reviewer holding a review; a name that can't be read shows as "another reviewer". The farm's state shows as entered (California, not CA).
+- **Review submission:** files are named "Photo 1", "PDF 1", and so on, and `View` opens the file's five-minute link in the browser or the device's viewer. Failures to start or release a review, or to open a file, show in the login-style error box above Start review.
+- **Decisions:** choosing a decision without starting the review starts it. The result toast reads "Approval recorded", "Rejection recorded", or "Clarification requested", with "{farm} will see it on their dashboard." A failed decision shows in an error box above the buttons rather than the §8 error toast.
+- **History:** a plain list of farm, criterion, outcome, and date; the outcome pill, note, and filters aren't built.
+

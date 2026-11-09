@@ -340,6 +340,11 @@ isOneToOne: false
 "request_evidence_cleanup":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"review_holders":
+{ Args: { "p_submission_ids": (string)[] }; Returns: {
+              "evidence_submission_id": string,"reviewer_id": string,"reviewer_name": string
+            }[]
+                           },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,

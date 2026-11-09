@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ErrorBanner } from '@/components/error-banner';
 import { ReviewApproveIcon, ReviewClarifyIcon, ReviewRejectIcon } from '@/components/icons';
 import {
   ReviewBackLink,
@@ -27,9 +28,11 @@ export interface ReviewDecisionViewProps {
   onCancel: () => void;
   /** Confirm. Called only with valid notes (trimmed); undefined disables it. */
   onConfirm?: (notes: string) => void;
+  /** Why recording the decision failed. */
+  error?: string;
 }
 
-export function ReviewDecisionView({ mode, state, onCancel, onConfirm }: ReviewDecisionViewProps) {
+export function ReviewDecisionView({ mode, state, onCancel, onConfirm, error }: ReviewDecisionViewProps) {
   const copy = REVIEW_DECISIONS[mode];
   return (
     <ReviewPage pageTitle={copy.title}>
@@ -44,6 +47,7 @@ export function ReviewDecisionView({ mode, state, onCancel, onConfirm }: ReviewD
           heldByOther={!!state.data.heldBy && !state.data.heldBy.self}
           onCancel={onCancel}
           onConfirm={onConfirm}
+          error={error}
         />
       ) : (
         <>
@@ -69,13 +73,14 @@ function DecisionForm({
   heldByOther,
   onCancel,
   onConfirm,
+  error,
 }: {
   mode: ReviewDecisionMode;
   farm: string;
   criterion: string;
   sample: boolean;
   heldByOther: boolean;
-} & Pick<ReviewDecisionViewProps, 'onCancel' | 'onConfirm'>) {
+} & Pick<ReviewDecisionViewProps, 'onCancel' | 'onConfirm' | 'error'>) {
   const theme = useTheme();
   const copy = REVIEW_DECISIONS[mode];
   const [notes, setNotes] = useState('');
@@ -144,6 +149,8 @@ function DecisionForm({
       <View style={styles.actions}>
         {sample && <HomeSampleLabel>Sample only · confirming doesn&apos;t record a decision</HomeSampleLabel>}
         {heldByOther && <HomeMutedText>Another reviewer holds this submission, so you can&apos;t record a decision.</HomeMutedText>}
+        {/* TODO(design): a failed decision isn't designed; the login-style error box (ui-spec §8). */}
+        {error ? <ErrorBanner message={error} /> : null}
         {/* White on Leaf (approve) and on Error (reject) fail 4.5:1 (ui-spec §5); kept as in the frames. */}
         <HomeActionButton
           variant="staff"

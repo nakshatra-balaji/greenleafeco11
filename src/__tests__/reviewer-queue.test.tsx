@@ -1,13 +1,22 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
 import { ReviewQueueCard, ReviewQueueCardLoading } from '@/components/review-queue-card';
 import { ReviewerHomeView } from '@/components/reviewer-home-view';
 import { sampleReviewerHome } from '@/constants/role-home-samples';
 import { type HomeData, type ReviewerHomeData, type ReviewQueueItem, useReviewerHomeData } from '@/hooks/use-role-home-data';
+import type { ReviewQueueItem as QueueEntry } from '@/services/review-service';
+import { getStats, listMyHistory, listQueue } from '@/services/review-service';
 import { applyQueueFilters, nextInQueue, queueCountLabel, queueCriterionOptions } from '@/utils/review-queue';
 
-// GLE-140: the reviewer queue (plan step 4.5). Everything here is presentation
-// over the hook's sample data; nothing calls Supabase.
+// The reviewer queue (plan step 4.5): the views over sample props, and the
+// hook over a mocked review service.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/services/review-service', () => ({ listQueue: jest.fn(), getStats: jest.fn(), listMyHistory: jest.fn() }));
+// The hook loads when its screen comes into view; here, when it mounts.
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
 
 const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
 
@@ -208,27 +217,48 @@ describe('reviewer queue screen', () => {
 });
 
 describe('useReviewerHomeData', () => {
-  it('returns labeled sample data with only the farm name, city, and state', async () => {
-    const { result } = await renderHook(() => useReviewerHomeData());
+  const entry: QueueEntry = {
+    id: 'submission-1', criterionId: 'criterion-cover', criterionName: 'Cover Cropping',
+    farm: { name: 'Sun Valley Farm', city: 'Fresno', state: 'California' },
+    submittedAt: '2026-10-08T16:00:00Z', resubmitted: true,
+    activeReview: { id: 'r', reviewerId: 'other', reviewerName: 'Sam Second', heldByCurrentReviewer: false, startedAt: '2026-10-09T10:00:00Z' },
+  };
 
-    expect(result.current.state).toMatchObject({ status: 'ready', sample: true });
-    if (result.current.state.status !== 'ready') throw new Error('expected sample data');
-    for (const entry of result.current.state.data.queue) {
-      expect(Object.keys(entry).sort()).toEqual(
+  beforeEach(() => {
+    jest.mocked(listQueue).mockResolvedValue([entry, { ...entry, id: 'submission-2', activeReview: null, farm: { name: 'Blue Oak Ranch', city: null, state: null } }]);
+    jest.mocked(getStats).mockResolvedValue({ pending: 2, awaitingFarm: 1, reviewedThisWeek: 4 });
+    jest.mocked(listMyHistory).mockResolvedValue([{
+      id: 'd1', submissionId: 'submission-9', criterionId: 'criterion-cover', criterionName: 'Cover Cropping',
+      farm: { name: 'Cedar Grove Farm', city: 'Ames', state: 'Iowa' }, outcome: 'approved', reason: null, decidedAt: '2026-10-07T10:00:00Z',
+    }]);
+  });
+
+  it('loads the queue, stats, and history with only the farm name, city, and state', async () => {
+    const { result } = await renderHook(() => useReviewerHomeData());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    if (result.current.state.status !== 'ready') throw new Error('expected data');
+
+    expect(result.current.state.sample).toBe(false);
+    expect(result.current.state.data.stats).toEqual({ pending: 2, awaitingFarm: 1, reviewedThisWeek: 4 });
+    for (const item of result.current.state.data.queue) {
+      expect(Object.keys(item).sort()).toEqual(
         ['criterionId', 'criterionName', 'farmCity', 'farmName', 'farmState', 'heldBy', 'id', 'resubmitted', 'submittedAt'].sort(),
       );
     }
-    expect(result.current.state.data.queue.some((entry) => entry.resubmitted)).toBe(true);
-    expect(result.current.state.data.queue.some((entry) => entry.heldBy && !entry.heldBy.self)).toBe(true);
+    expect(result.current.state.data.queue[0]).toMatchObject({ farmCity: 'Fresno', farmState: 'California', resubmitted: true, heldBy: { self: false, name: 'Sam Second' } });
+    expect(result.current.state.data.queue[1]).toMatchObject({ farmCity: '', farmState: '', heldBy: null });
+    expect(result.current.state.data.history).toEqual([
+      { id: 'd1', farmName: 'Cedar Grove Farm', criterionName: 'Cover Cropping', outcome: 'approved', decidedAt: '2026-10-07T10:00:00Z' },
+    ]);
   });
 
-  it('loads again on refetch', async () => {
+  it('shows a load failure and loads again on refetch', async () => {
+    jest.mocked(listQueue).mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect.', retryable: true });
     const { result } = await renderHook(() => useReviewerHomeData());
-    const first = result.current.state;
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'error', message: 'Unable to connect.' }));
 
     await act(() => result.current.refetch());
 
-    expect(result.current.state).not.toBe(first);
-    expect(result.current.state).toEqual(first);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
   });
 });

@@ -46,6 +46,16 @@ const farmDetailsRow = {
   address_state: 'Iowa',
 };
 
+// Answers submission_farm_details with the farm and review_holders with the
+// given holders.
+function answerRpc(fake: ReturnType<typeof createFakeSupabaseClient>, holders: { reviewer_id: string; reviewer_name: string }[] = []) {
+  fake.rpc.mockImplementation((name: string) => Promise.resolve(
+    name === 'review_holders'
+      ? { data: holders.map((holder) => ({ evidence_submission_id: 'submission-id', ...holder })), error: null }
+      : { data: [farmDetailsRow], error: null }
+  ));
+}
+
 function signedInFake() {
   const fake = createFakeSupabaseClient();
   fake.auth.getUser.mockResolvedValue({
@@ -71,7 +81,7 @@ describe('reviewService', () => {
         ],
         error: null,
       });
-      fake.rpc.mockResolvedValue({ data: [farmDetailsRow], error: null });
+      answerRpc(fake, [{ reviewer_id: 'reviewer-id', reviewer_name: 'Riley Reviewer' }]);
 
       await expect(createReviewService(fake.client).listQueue()).resolves.toEqual([
         {
@@ -84,6 +94,7 @@ describe('reviewService', () => {
           activeReview: {
             id: 'active-review-id',
             reviewerId: 'reviewer-id',
+            reviewerName: 'Riley Reviewer',
             heldByCurrentReviewer: true,
             startedAt: '2026-11-02T10:00:00Z',
           },
@@ -94,9 +105,34 @@ describe('reviewService', () => {
       expect(fake.rpc).toHaveBeenCalledWith('submission_farm_details', {
         p_submission_ids: ['submission-id'],
       });
+      expect(fake.rpc).toHaveBeenCalledWith('review_holders', {
+        p_submission_ids: ['submission-id'],
+      });
     });
 
-    it('identifies a review held by another reviewer without exposing their profile', async () => {
+    it('asks for no holder names when nobody is reviewing', async () => {
+      const fake = signedInFake();
+      fake.query.order.mockResolvedValue({
+        data: [
+          {
+            id: 'submission-id',
+            criteria_id: 'criterion-id',
+            submitted_at: '2026-11-01T10:00:00Z',
+            criterion: { name: 'Cover Cropping' },
+            decisions: [clarificationDecisionRow],
+          },
+        ],
+        error: null,
+      });
+      answerRpc(fake);
+
+      const [item] = await createReviewService(fake.client).listQueue();
+
+      expect(item.activeReview).toBeNull();
+      expect(fake.rpc).not.toHaveBeenCalledWith('review_holders', expect.anything());
+    });
+
+    it("names the reviewer holding a review through review_holders, without reading their profile", async () => {
       const fake = signedInFake();
       fake.query.order.mockResolvedValue({
         data: [
@@ -110,14 +146,16 @@ describe('reviewService', () => {
         ],
         error: null,
       });
-      fake.rpc.mockResolvedValue({ data: [farmDetailsRow], error: null });
+      answerRpc(fake, [{ reviewer_id: 'other-reviewer-id', reviewer_name: 'Sam Second' }]);
 
       const [item] = await createReviewService(fake.client).listQueue();
 
       expect(item.activeReview).toMatchObject({
         reviewerId: 'other-reviewer-id',
+        reviewerName: 'Sam Second',
         heldByCurrentReviewer: false,
       });
+      expect(fake.from).not.toHaveBeenCalledWith('profiles');
       expect(item.resubmitted).toBe(false);
     });
 
@@ -202,7 +240,7 @@ describe('reviewService', () => {
         },
         error: null,
       });
-      fake.rpc.mockResolvedValue({ data: [farmDetailsRow], error: null });
+      answerRpc(fake, [{ reviewer_id: 'reviewer-id', reviewer_name: 'Riley Reviewer' }]);
 
       const result = await createReviewService(fake.client).getSubmissionForReview(
         'submission-id'
@@ -224,6 +262,7 @@ describe('reviewService', () => {
         'active-review-id',
       ]);
       expect(result.activeReview?.heldByCurrentReviewer).toBe(true);
+      expect(result.activeReview?.reviewerName).toBe('Riley Reviewer');
     });
 
     it('reports a draft or inaccessible submission as not found', async () => {

@@ -56,6 +56,15 @@ export const MAX_EVIDENCE_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_SIDE = 1000;
 // Links to evidence files last five minutes (security.md).
 export const VIEW_LINK_SECONDS = 5 * 60;
+// A link this close to expiring is fetched again before it's opened.
+export const LINK_REFRESH_MARGIN_MS = 15_000;
+
+// Whether a file's link is missing or about to expire, so it should be listed
+// again (listEvidenceFiles) before opening.
+export function needsFreshLink(file: Pick<EvidenceFile, 'url' | 'urlExpiresAt'>, now: number = Date.now()): boolean {
+  return !file.url || Date.parse(file.urlExpiresAt) - now < LINK_REFRESH_MARGIN_MS;
+}
+
 // Waits between attempts at a request that failed for a reason that might
 // pass, such as a dropped connection.
 export const RETRY_DELAYS_MS = [500, 1500];

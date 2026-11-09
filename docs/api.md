@@ -236,7 +236,7 @@ Evidence review is a reviewer responsibility (team decision, 2026-11-04). Admini
 - The submission must be `submitted` and have no review in progress.
 - Creates an `in_progress` decision for the caller, which locks the submission to them. If two reviewers start at once, one succeeds and the other gets `CONFLICT`. Starting a review the caller already holds returns it unchanged.
 
-Who holds a review (decided 2026-11-09): reviewers and administrators see the holding reviewer's name, so queue cards can show "In review by {name}". Profiles stay readable only by their owner; a server-side function will return just the holder's name for submissions the caller can see. It's added with the reviewer screens ([evidence plan](plans/evidence-review-plan.md) 4.5).
+Who holds a review (decided 2026-11-09): reviewers and administrators see the holding reviewer's name, so queue cards can show "In review by {name}". Profiles stay readable only by their owner, so `review_holders(p_submission_ids)` returns, for each given submission with a review in progress, only the holder's id and name. Anyone else gets no rows.
 
 **Proposed RPC:** `release_review(p_submission_id)`
 

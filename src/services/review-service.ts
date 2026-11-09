@@ -31,6 +31,8 @@ export interface ReviewDecision {
 export interface ActiveReview {
   id: string;
   reviewerId: string;
+  /** The holder's name, for "In review by {name}"; null if it couldn't be read. */
+  reviewerName: string | null;
   heldByCurrentReviewer: boolean;
   startedAt: string;
 }
@@ -130,6 +132,12 @@ type FarmDetailsRow = {
   farm_name: string;
   address_city: string | null;
   address_state: string | null;
+};
+
+type HolderRow = {
+  evidence_submission_id: string;
+  reviewer_id: string;
+  reviewer_name: string;
 };
 
 type QueueRow = Pick<SubmissionRow, 'id' | 'criteria_id' | 'submitted_at'> & {
@@ -241,16 +249,22 @@ function toDecision(row: DecisionRow): ReviewDecision {
   };
 }
 
+function activeDecision(decisions: DecisionRow[]): DecisionRow | undefined {
+  return decisions.find((decision) => decision.decision === 'in_progress');
+}
+
 function toActiveReview(
   decisions: DecisionRow[],
-  currentReviewerId: string
+  currentReviewerId: string,
+  holderNames: Map<string, string>
 ): ActiveReview | null {
-  const active = decisions.find((decision) => decision.decision === 'in_progress');
+  const active = activeDecision(decisions);
   if (!active) return null;
 
   return {
     id: active.id,
     reviewerId: active.reviewer_id,
+    reviewerName: holderNames.get(active.reviewer_id) ?? null,
     heldByCurrentReviewer: active.reviewer_id === currentReviewerId,
     startedAt: active.created_at,
   };
@@ -301,6 +315,23 @@ export function createReviewService(
     return new Map(rows.map((row) => [row.evidence_submission_id, toFarm(row)]));
   }
 
+  // The names of the reviewers holding reviews on these submissions, by
+  // reviewer id (review_holders; profiles are readable only by their owner).
+  async function holderNames(submissionIds: string[]): Promise<Map<string, string>> {
+    if (submissionIds.length === 0) return new Map();
+
+    let result;
+    try {
+      result = await client.rpc('review_holders', { p_submission_ids: submissionIds });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as HolderRow[];
+    return new Map(rows.map((row) => [row.reviewer_id, row.reviewer_name]));
+  }
+
   async function listQueue(): Promise<ReviewQueueItem[]> {
     const reviewerId = await currentReviewerId();
     let result;
@@ -317,7 +348,10 @@ export function createReviewService(
 
     if (result.error) throw mapError(result.error);
     const rows = (result.data ?? []) as unknown as QueueRow[];
-    const farms = await farmDetails(rows.map((row) => row.id));
+    const [farms, holders] = await Promise.all([
+      farmDetails(rows.map((row) => row.id)),
+      holderNames(rows.filter((row) => activeDecision(row.decisions)).map((row) => row.id)),
+    ]);
 
     return rows.map((row) => {
       const farm = farms.get(row.id);
@@ -333,7 +367,7 @@ export function createReviewService(
         resubmitted: row.decisions.some(
           (decision) => decision.decision === 'requires_clarification'
         ),
-        activeReview: toActiveReview(row.decisions, reviewerId),
+        activeReview: toActiveReview(row.decisions, reviewerId, holders),
       };
     });
   }
@@ -393,7 +427,10 @@ export function createReviewService(
     const row = result.data as unknown as DetailRow;
     if (!row.criterion) throw missingSubmissionError;
 
-    const farms = await farmDetails([id]);
+    const [farms, holders] = await Promise.all([
+      farmDetails([id]),
+      holderNames(activeDecision(row.decisions) ? [id] : []),
+    ]);
     const farm = farms.get(id);
     if (!farm) throw missingFarmDetailsError;
 
@@ -407,7 +444,7 @@ export function createReviewService(
           new Date(left.submittedAt ?? left.createdAt).getTime() -
           new Date(right.submittedAt ?? right.createdAt).getTime()
       ),
-      activeReview: toActiveReview(row.decisions, reviewerId),
+      activeReview: toActiveReview(row.decisions, reviewerId, holders),
     };
   }
 

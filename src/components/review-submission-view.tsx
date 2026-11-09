@@ -45,11 +45,13 @@ export interface ReviewSubmissionViewProps {
   /** Undefined while the review service isn't connected (plan 3.4). */
   onStartReview?: () => void;
   onReleaseReview?: () => void;
-  /** Undefined while signed evidence links aren't connected (plan 2.4, 3.3). */
+  /** Opens a file through its signed link (plan 2.4, 3.3). */
   onViewFile?: (fileId: string) => void;
+  /** Why starting or releasing the review, or opening a file, failed. */
+  actionError?: string;
 }
 
-export function ReviewSubmissionView({ state, onBack, onRetry, onDecide, onStartReview, onReleaseReview, onViewFile }: ReviewSubmissionViewProps) {
+export function ReviewSubmissionView({ state, onBack, onRetry, onDecide, onStartReview, onReleaseReview, onViewFile, actionError }: ReviewSubmissionViewProps) {
   let body;
   switch (state.status) {
     case 'loading':
@@ -95,6 +97,7 @@ export function ReviewSubmissionView({ state, onBack, onRetry, onDecide, onStart
           onStartReview={onStartReview}
           onReleaseReview={onReleaseReview}
           onViewFile={onViewFile}
+          actionError={actionError}
         />
       );
   }
@@ -114,10 +117,11 @@ function Ready({
   onStartReview,
   onReleaseReview,
   onViewFile,
+  actionError,
 }: {
   detail: ReviewSubmissionDetail;
   sample: boolean;
-} & Pick<ReviewSubmissionViewProps, 'onDecide' | 'onStartReview' | 'onReleaseReview' | 'onViewFile'>) {
+} & Pick<ReviewSubmissionViewProps, 'onDecide' | 'onStartReview' | 'onReleaseReview' | 'onViewFile' | 'actionError'>) {
   const theme = useTheme();
   const heldByOther = !!detail.heldBy && !detail.heldBy.self;
   const fields = [...detail.criterion.fields].sort((a, b) => a.position - b.position);
@@ -146,6 +150,8 @@ function Ready({
 
       <EarlierDecisions decisions={detail.decisions} />
 
+      {/* TODO(design): failures here aren't designed; the login-style error box (ui-spec §8). */}
+      {actionError ? <ErrorBanner message={actionError} /> : null}
       <ReviewLock detail={detail} onStartReview={onStartReview} onReleaseReview={onReleaseReview} />
 
       <View style={styles.actions}>
@@ -272,7 +278,7 @@ function EarlierDecisions({ decisions }: { decisions: ReviewEarlierDecision[] })
 
 /**
  * Starting and releasing a review (plan Decisions, Reviews). TODO(design): not in
- * the frames, and disabled until the review service is connected (plan 3.4).
+ * the frames. Choosing a decision also starts the review if needed.
  */
 function ReviewLock({
   detail,

@@ -80,6 +80,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
 | `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
 | `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
+| `review_holders` | Reviewers and administrators get only the id and name of the reviewer holding a review in progress, and nothing for unreviewed or decided submissions; the reviewer still can't read that profile directly; farms, community members, and signed-out callers get nothing |
 | `submission_farm_details` | Reviewers and administrators get only the farm's name, city, and state for submissions past the draft stage, never contact details or the street address; farms, community members, and anonymous users get nothing. |
 | `evidence_upload` | Only the owning farm passes the upload check, for an image or file field of an open submission with fewer than 5 files; a stored upload reports as stored, even after submitting. Every file stored in the final bucket must be correctly named and filed, match its field's type, and arrive while the submission is open and the field has room, and storing it sets the answer's path. The app's own writes are refused without revealing the submission's state. |
 | `evidence_files` | `evidence_files` lists a submission's files only to those who can read it: the farm at any state, reviewers and administrators past draft. Only the owning farm passes the removal check, and only while the submission is open; a file that's already gone reports as not present, even after submitting. Once submitted, no file can be deleted or moved out, whoever asks, but a deleted farm's files can be; removing a required field's last file makes it unanswered. The app can't delete files itself. |
@@ -103,6 +104,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
+| Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
 | Screens | `evidence-live` | The farm's evidence rows, Program criteria, and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
@@ -163,8 +165,9 @@ appears only in this tab.
 `src/app/(app)/home.tsx` picks the home for the signed-in role. Each home is a
 container (`community-home.tsx`, `reviewer-home.tsx`, `admin-home.tsx`) that
 reads the profile and `use-role-home-data.ts`, plus a `*-view.tsx` that only
-renders props. The data hooks return sample data in development builds until
-the services exist; replace each hook's body with the real service call. The
+renders props. The reviewer home's hook reads the review service; the
+community and admin hooks return sample data in development builds until their
+services exist; replace each hook's body with the real service call. The
 "waiting 5+ days" threshold is `EVIDENCE_WAITING_DAYS` in
 `src/constants/role-home.ts`. Details and open items are in
 [ui-spec.md](design/ui-spec.md).

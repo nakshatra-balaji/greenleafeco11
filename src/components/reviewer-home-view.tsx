@@ -235,8 +235,8 @@ export function ReviewerHomeView({
 }
 
 /**
- * The success toast (ui-spec §3.11, §8 "Success after an action"), saying the
- * decision was only a sample. TODO(design): the copy and dismiss timing aren't designed.
+ * The success toast after a decision (ui-spec §3.11, §8 "Success after an
+ * action"). TODO(design): the copy and dismiss timing aren't designed.
  */
 function ResultToast({ result, onDismiss }: { result: { mode: ReviewDecisionMode; farm: string }; onDismiss?: () => void }) {
   const theme = useTheme();
@@ -247,7 +247,7 @@ function ResultToast({ result, onDismiss }: { result: { mode: ReviewDecisionMode
       </View>
       <View style={styles.toastText}>
         <Text style={[Typography.homeSmallBold, { color: theme.white }]}>{REVIEW_DECISIONS[result.mode].resultTitle}</Text>
-        <Text style={[Typography.homeCaption, { color: theme.white }]}>Sample only. Nothing was recorded for {result.farm}.</Text>
+        <Text style={[Typography.homeCaption, { color: theme.white }]}>{result.farm} will see it on their dashboard.</Text>
       </View>
       {onDismiss && (
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onDismiss} style={styles.toastDismiss}>

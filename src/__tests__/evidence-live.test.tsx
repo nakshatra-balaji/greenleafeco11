@@ -38,6 +38,7 @@ jest.mock('@/services/evidence-service', () => ({
   submit: jest.fn(),
 }));
 jest.mock('@/services/evidence-file-service', () => ({
+  needsFreshLink: jest.requireActual('@/services/evidence-file-service').needsFreshLink,
   discardPickedFile: jest.fn(() => Promise.resolve()),
   listEvidenceFiles: jest.fn(),
   pickEvidenceDocument: jest.fn(),

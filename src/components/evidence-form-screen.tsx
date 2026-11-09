@@ -14,6 +14,7 @@ import type { EvidenceField } from '@/services/criteria-service';
 import {
   discardPickedFile,
   listEvidenceFiles,
+  needsFreshLink,
   pickEvidenceDocument,
   pickEvidencePhoto,
   removeEvidenceFile,
@@ -31,16 +32,9 @@ import {
 } from '@/services/evidence-service';
 
 const MAX_FILES_PER_FIELD = 5;
-// A link this close to expiring is refreshed before opening.
-const LINK_MARGIN_MS = 15_000;
 
 type Step = 'form' | 'review' | 'sent';
 type AnswerKind = 'value' | 'caption';
-
-// Whether a file's link is missing or about to expire.
-function needsFreshLink(file: EvidenceFile): boolean {
-  return !file.url || Date.parse(file.urlExpiresAt) - Date.now() < LINK_MARGIN_MS;
-}
 
 function isFileField(field: EvidenceField) {
   return field.fieldType === 'image' || field.fieldType === 'file';
