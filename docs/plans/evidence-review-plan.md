@@ -179,7 +179,8 @@ Team decisions from 2026-11-04. The rules behind them are in [data-model.md](../
 - **What reviewers see of a farm:** its name, city, and state, through the submission. Never contact details or the street address.
 - **Deleting a farm** deletes its submissions, answers, decisions, and evidence files.
 - **Files** follow the two-stage upload in [data-model.md](../data-model.md#file-storage): resized to 1000×1000 JPEG on the device, uploaded to a private staging bucket, checked by an Edge Function, and moved to a private final bucket. Files are viewed only through short-lived signed links.
-- **Real criteria in one list** (project-owner decision, 2026-11-09). Criteria aren't assigned to badges yet (`badge_type` is a placeholder), so the farm reaches every active criterion from the dashboard's `+ Submit evidence` (user-flows Flow 6). The Badges tab's practice cards stay labeled samples until the client assigns criteria to badges.
+- **Real criteria in one list** (project-owner decision, 2026-11-09). Criteria aren't assigned to badges yet (`badge_type` is a placeholder), so the farm reaches every active criterion from one list (user-flows Flow 6): first the dashboard's `+ Submit evidence`, and since 2026-11-11 the Badges tab's `All program criteria`, after the button was removed in `4f1197e`. The Badges tab's practice cards stay labeled samples until criteria are assigned to badges ([badges plan](badges-and-discovery-plan.md)).
+- **Only approved farms submit evidence** (project-owner decision, 2026-11-11). Starting a draft and submitting both require the farm to be approved. That changes this plan's rules, so it's built in the [badges plan](badges-and-discovery-plan.md), step 1.4.
 - **Who holds a review** (project-owner decision, 2026-11-09). Queue cards show "In review by {name}". Profiles stay readable only by their owner, so `review_holders()` returns the holding reviewer's name to reviewers and administrators ([api.md](../api.md) §6.3; migration `20261109160803_review_holders.sql`, `review_holders.test.sql`, 9 checks).
 
 **Out of scope:** badge issuance and anything badge-related; managing criteria in the app (Flows 16–17); the audit log; email or push notifications to farms and reviewers.
@@ -423,7 +424,7 @@ Follow [ui-spec.md](../design/ui-spec.md) §7: don't invent screens, fields, or 
 - GLE-147: the dashboard's rows come from `listMySubmissions()`, newest first, loading again whenever Home comes into view, with the loading, error and retry, and empty states. A row opens its submission. The sample dashboard toggle still shows its labeled sample rows.
 
 **4.2 Choosing a criterion.** A list of active criteria, without those the farm already has an open submission for. Frontend complete (GLE-139), using the project owner’s supplied wireframes.
-- GLE-147: `/submit-evidence` with no parameters is **Program criteria**, every active criterion through `listActiveCriteria()` and the farm's submissions through `listMySubmissions()`, in the GLE-139 cards. It's opened from the dashboard's `+ Submit evidence` (`TODO(design)`: not in the current Home frames). Choosing one starts a draft (`startSubmission()`) and opens its form; a submitted or approved criterion opens its latest submission. If a draft can't be started, for example because one was started elsewhere, the error shows and the list refreshes.
+- GLE-147: `/submit-evidence` with no parameters is **Program criteria**, every active criterion through `listActiveCriteria()` and the farm's submissions through `listMySubmissions()`, in the GLE-139 cards. It's opened from the Badges tab's `All program criteria` (`TODO(design)`), which replaced the dashboard's `+ Submit evidence` on 2026-11-11; that button was removed in `4f1197e` because it isn't in the Home frames. Choosing one starts a draft (`startSubmission()`) and opens its form; a submitted or approved criterion opens its latest submission. If a draft can't be started, for example because one was started elsewhere, the error shows and the list refreshes.
 - The Badges tab's practice cards (`Submit evidence for {practice}`, PR #18) also lead here. Practice cards now open their matching **Evidence for [practice]** form directly via a `practice` route parameter. These are frontend examples only, not official badge-to-criterion assignments.
 - Frontend-only implementation (project-owner decision, 2026-11-07):
   `CriteriaSelection` accepts loading, error/retry, and ready states. It lists
@@ -519,8 +520,8 @@ The plan for this step:
 
 ### 5. Docs and final check
 
-**Spec updates,** in the same branch:
-- user-flows Flows 6–8 and 11–12 for the states, the lock, and resubmission; Flow 11's "Approve triggers badge issuance and token credit to the farm" (see Open items).
+**Spec updates,** in the same branch. Done 2026-11-11:
+- user-flows Flows 6–8 and 11–12 for the states, the lock, and resubmission. Flow 11's badge rule was updated on 2026-11-11 (see Open items).
 - ui-spec §3.4 pills (In review), §4.1 Review decisions, and §6 state coverage.
 - [dependencies.md](../dependencies.md): Supabase Storage and Edge Functions limits for evidence.
 - [codebase-guide.md](../codebase-guide.md): the evidence screens and services, replacing the "preview" description of Submit evidence.
@@ -542,10 +543,13 @@ Then `npm run verify` and CI pass. Update this plan's status.
   - Design the file and photo pickers and the farm's views of a clarification request and a rejection. Criterion selection wireframes were supplied for GLE-139.
   - Place the decision buttons on Review Submission, and design an "In review by" state on queue cards.
   - Design approved and rejected rows on the farm dashboard.
-- **Client and team:** which criteria belong to which practice. The Badges tab shows six practices (Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community) that look like the badge types, but `badge_type` is still a placeholder enum. Seeded criteria have no badge type. Practice cards use local sample forms until official assignments are defined.
-- **Team, before the badge plan:**
-  - user-flows Flow 11 and ui-spec §4.1 say approval "triggers badge issuance and token credit to the farm". Badge issuance is a separate plan, and a token credit to the farm contradicts the token model (tokens are credited to volunteers).
-  - `badges.evidence_submission_id` and `badges.farm_id` block deletion, which conflicts with deleting a farm's submissions. Settle when badges are built.
+- **Which criteria belong to which practice:** decided 2026-11-11.
+  - The six practices are the badge types, and each criterion belongs to exactly one ([badges plan](badges-and-discovery-plan.md)).
+  - The client still supplies the real criteria and their assignments.
+  - Until the badges plan connects the Badges tab, practice cards use local sample forms.
+- **Before the badge plan:** resolved 2026-11-11 in the [badges plan](badges-and-discovery-plan.md).
+  - Approval issues a badge only when it completes a badge type, and farms get no tokens (user-flows Flow 11, ui-spec §4.1).
+  - A farm's badges are deleted with the farm.
 
 ## Notes
 
@@ -555,4 +559,4 @@ Then `npm run verify` and CI pass. Update this plan's status.
   - **Adopted from the team's work:** reviewer history shows the reviewer's own decisions, and the plan connects the existing dashboard section, Submit evidence preview, Badges tab, and reviewer home rather than building new screens.
 - Upload is the riskiest part (two Edge Functions, storage rules, and three new packages). Consider building and testing 2.1–2.3 with a throwaway screen before the real ones.
 
-Frontend navigation update: badge practice cards skip selection and open their own sample evidence forms. Home’s Explore badges action opens the Badges tab. The standalone criterion picker remains available at `/submit-evidence` without a practice parameter. Live submissions, uploads, and badge assignments remain unconnected.
+Frontend navigation update: badge practice cards skip selection and open their own sample evidence forms. Home’s Explore badges action opens the Badges tab. The standalone criterion picker remains available at `/submit-evidence` without a practice parameter. Since GLE-147 and `reviewer-screens` (2026-11-09), live submissions, uploads, and reviews are connected; badge assignments come with the [badges plan](badges-and-discovery-plan.md).

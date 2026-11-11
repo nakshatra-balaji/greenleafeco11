@@ -90,7 +90,8 @@ planned components or commands exist.
   with a server-only `invitations` record ([data model](docs/data-model.md), API §6.10
   and §6.11). Evidence-submission states and review decisions are resolved too (team
   decisions, 2026-11-04; see the [data model](docs/data-model.md#evidence_submissions) and
-  API §6.2 and §6.3).
+  API §6.2 and §6.3). So are badges, badge types, and farm listing and browsing
+  (decisions, 2026-11-11; see the [badges plan](docs/plans/badges-and-discovery-plan.md)).
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions
   and state any meaningful assumption.

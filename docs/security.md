@@ -35,14 +35,15 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 | Entity | Community member | Farm | Reviewer | Admin |
 |---|---|---|---|---|
-| Farm | Read listed, public columns only | Read and update own | Read listed, public columns only | Read all; update approval status |
-| Evidence Submission | — | Create; read own; update own while draft or needs clarification; no withdrawal | Read all except drafts; status changes only through a decision | Read all except drafts |
+| Farm | Browse approved, listed farms' public fields | Read and update own; turn its own listing on or off while approved | Name, city, and state through submissions only | Read all; update approval status |
+| Evidence Submission | — | Create and submit once approved; read own; update own while draft or needs clarification; no withdrawal | Read all except drafts; status changes only through a decision | Read all except drafts |
 | Review Decision | — | Read finished decisions on own submissions | Start, release, and finish own reviews; read all | Read all; release a stuck review |
+| Badge | Verify any badge by its ID; see valid badges of listed farms | Read own; earned automatically when every criterion of a badge type is approved | — (their approvals issue badges) | Read all; revoke |
 | Volunteer Signup | Create and read own; withdraw own | Read signups for own opportunities; verify them | — | Read all |
 | Token Transaction | Read own | — | — | Read all |
 | Audit Log | — | — | — | Read all |
 
-Reviewers see farms through the public projection ([api.md](api.md) §5.1), which lists only approved, listed farms. For submissions they can see, reviewers also get the submitting farm's name, city, and state through the submission, never its contact details or street address (team decision, 2026-11-04).
+Farm browsing ([api.md](api.md) §5.1) is for signed-in community members only, for now, and lists only approved, listed farms (decided 2026-11-11). An administrator approves a farm after checking that it actually exists. Until then, the farm can't start or submit evidence, post volunteer opportunities, or list itself. Once approved, a farm turns its own listing on or off. Anyone, signed in or out, can verify a badge by its public ID ([api.md](api.md) §5.2). For submissions they can see, reviewers get the submitting farm's name, city, and state through the submission, never its contact details or street address (team decision, 2026-11-04).
 
 RLS will be enabled on every table. 
 
@@ -64,8 +65,8 @@ Green Leaf manages user files provided as evidence for farm verification. A numb
 ## Data integrity constraints
 A number of data integrity concerns arise given the design of the database, such as with the audit log and token ledger, farms holding badges, users signing up for volunteer opportunities, and with evidence reviews.
 - Append only logs: the audit log and token ledger only accept new rows, and records that history depends on  change status instead of being deleted.
-- Uniqueness: a farm can hold only one valid badge per criterion and one open submission per criterion, a volunteer can sign up for an opportunity only once, and each completed signup can be credited only once.
-- Evidence integrity: a submission can only answer fields belonging to its own criterion, every required field must be answered before it leaves draft, and its files and answers can't change once it's under review. Each submission records the criterion version it was made against. Deleting files behind a badge revokes it.
+- Uniqueness: a farm can hold only one valid badge per badge type at a time and one open submission per criterion, a volunteer can sign up for an opportunity only once, and each completed signup can be credited only once.
+- Evidence integrity: a submission can only answer fields belonging to its own criterion, every required field must be answered before it leaves draft, and its files and answers can't change once it's under review. Each submission records the criterion version it was made against. A badge records the approved submissions it was issued from. Deleting a farm deletes its badges, which then verify as not found (decided 2026-11-11).
 - Tokens: an opportunity's token amount locks once anyone signs up, and the amount credited always comes from those locked terms, never from the request. Tokens are issued per farm, so token amounts are calculated per profile and farm upon request when needed from the ledger, never stored directly. Tokens from one farm can't be exchanged for another farm's products. Exchanges are recorded by the offering farm, only through a controlled function, as negative ledger entries whose amount comes from the server-side product record and quantity. Mistakes are fixed only by administrators, through correction rows that reference the row they fix. An exchange or correction that would bring a balance below zero is rejected, and a retried exchange or correction applies only once. 
 
 ## Keys and secrets

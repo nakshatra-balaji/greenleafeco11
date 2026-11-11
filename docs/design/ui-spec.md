@@ -273,6 +273,7 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2. Pl
 | Criterion | Draft | Amber |
 | Submission (reviewer queue) | Awaiting Review | Grey |
 | Submission | Resubmitted | Blue |
+| Submission (reviewer queue) | In review by {name} | Not designed. Built as a disabled card with a lock, or "In review by you" with Continue (Section 9, item 14) |
 | Review history | Approved | Green |
 | Review history | Clarification Requested | Yellow/amber |
 | Review history | Rejected | Red/pink |
@@ -314,9 +315,9 @@ Orange and purple are not in the style guide palette. Provisional.
   - **In progress:** Mist medallion with a partial Leaf ring and a clock badge.
   - **Locked:** white medallion with a neutral dashed outline and a lock badge.
 - Never rely on color alone. The check, clock, and lock carry the state.
-- Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. Names need to align with criteria names. See Section 9.
-- What "in progress" means is not defined yet. See Section 9.
-- A badge's ID is shown in the Code style. The guide's example (`GL-SOIL-024`) is a sample. See Section 9.
+- Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. These are the badge types, and each criterion belongs to one of them (decided 2026-11-11; [data model](../data-model.md#badge_types)).
+- No screen uses the three-state medal yet, so "in progress" isn't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
+- A badge's ID is shown in the Code style. IDs are UUIDs (decided 2026-11-11); the guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 - The farm dashboard still shows the earlier version: a row of six circular icons, earned (solid green with white icon) and not earned (outline). It becomes a row of medals when the dashboard is restyled.
 - Use the outline and fill icon sets from Section 2.
 
@@ -409,9 +410,9 @@ When a milestone is reached, a caption with a leaf icon appears ("Your first str
 ## 4. Patterns
 
 ### 4.1 Review decisions
-- **Approve:** triggers badge issuance and token credit to the farm. Notes optional. Notes are visible in the audit trail.
+- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes optional. Notes are visible in the audit trail.
 - **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
-- **Reject:** reason required. Visible to the farm owner. The farm may resubmit.
+- **Reject:** reason required. Visible to the farm owner. A rejection is final; the farm can start a new submission for the criterion (team decision, 2026-11-04).
 
 ### 4.2 Destructive actions
 - Always confirm in a modal.
@@ -462,8 +463,9 @@ Not yet specified by our team. Adopt these as general requirements:
 | Community, reviewer, admin homes | Decided | Not designed | Not designed | Not designed | n/a |
 | Submit evidence | Decided | Decided (empty state) | Not designed | Decided (error toast) | Decided (bottom sheet, success toast) |
 | Create opportunity | Decided (partial) | n/a | Not designed | Not designed | Not designed |
-| Reviewer queue | Decided | Not designed | Not designed | Not designed | n/a |
-| Review decisions | Decided | n/a | Not designed | Not designed | Not designed |
+| Reviewer queue | Decided | Decided (`reviewer-home-empty`, `-filtered-empty`) | Not designed (plain "Loading…", Section 9, item 14) | Decided (`reviewer-home-error`) | n/a |
+| Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
+| Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
 | Admin: Users, Criteria, Audit, Reports | Decided | Partial | Not designed | Not designed | Decided |
 
@@ -500,15 +502,18 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 1. **Page shells for auth and public screens.** The Staff, Farm, and Public shells are replaced by the two modes (Section 1). Auth, badge verification, and other public screens are not covered. Which mode do they use?
 2. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
 3. **Tints and input radius.** The guide uses pale fills (the error toast, the Needs info chip) without giving hex values. Input radius is not in the guide. Both stay Provisional.
-4. **Badge and criteria names.** The six medals are Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, and Community. The prototype's criteria list shows Cover Cropping, No-Till Practices, Water Conservation, Pollinator Habitat, and a draft Composting Program. They need to match.
+4. **Badge and criteria names.** Resolved 2026-11-11: the six medals are the badge types, and criteria belong to them, so the criteria names no longer need to match ([badges plan](../plans/badges-and-discovery-plan.md)). The prototype's criteria list (Cover Cropping, No-Till Practices, Water Conservation, Pollinator Habitat, and a draft Composting Program) is sample content.
 5. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
 6. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
 7. **Button label case.** The style guide uses sentence case. The register, admin, invitation, and community welcome frames use sentence case ("Create Account"), but the app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Pick one and update the other.
 8. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
 9. **Calm header.** The guide's text ("a flat Mist header"), its "One brand, two modes" frames, and the revamped `reviewer-home` and `admin-home` frames all use a flat Mist header. The component sheet shows a dark Forest bar for Reviewer and Admin. Pick one. The Mist frames also set the header text in Lime, which is unreadable on Mist (1.12:1). Use Forest or Ink for that text.
 10. **Contrast in the new palette.** White on Leaf is 3.15:1, which fails 4.5:1 for normal-size text. This affects primary buttons, Success fills, and the Leaf role tag. White on Error is 3.48:1. Leaf text on Canvas is 2.99:1, which affects links. Forest on Leaf passes (5.23:1). Options: use Forest text on Leaf, darken Leaf for filled controls, or make button labels large text (about 19px bold), which only needs 3:1. Decide before building.
-11. **Data for the Playful elements.** Streaks, the "in progress" medal state, Week / Month / Year ranges, and criteria progress are not defined in the business requirements, the API, or the data model. [Badge status](../data-model.md#badge_status-enum) has only `valid` and `invalid`. Decide what counts, and where the data comes from, before building these.
-12. **Badge ID sample.** The guide shows `GL-SOIL-024` in the Code style. The API uses UUID public IDs ([API §5.2](../api.md#52-public-badge-verification)). Treat the guide's ID as a sample, or define a display code.
+11. **Data for the Playful elements.** Streaks and the Week / Month / Year ranges are not defined in the business requirements, the API, or the data model. Decide what counts, and where the data comes from, before building these. Partly resolved 2026-11-11 ([badges plan](../plans/badges-and-discovery-plan.md)):
+    - Criteria progress counts approved criteria.
+    - Badges expire, so the Expired result has data behind it ([badges](../data-model.md#badges)).
+    - The "in progress" medal state is skipped until a screen uses the medal.
+12. **Badge ID sample.** Resolved 2026-11-11: IDs stay UUIDs ([API §5.2](../api.md#52-public-badge-verification)). The guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 13. **Not shown in the revised guide.** The neutral steps `black-1`, `black-3`, `gray-1`, `gray-3`, and `gray-4`, the grid, and the fill icon set are carried over from the previous spec.
 14. **Reviewer queue (GLE-140).** Not in the `reviewer-home` frames, so built from §3.7 and §8 and marked `TODO(design)`:
     - The criterion filter and sort sheets. They apply a choice when it's tapped, with no primary button.
@@ -770,7 +775,7 @@ listing rules, or add production badge, volunteering, or evidence UI integration
 
 The farm's evidence screens now use real data ([evidence plan](../plans/evidence-review-plan.md) 4.1–4.4). They keep the GLE-138 and GLE-139 layouts. Undesigned parts use existing farm components and are marked `TODO(design)`:
 
-- **Home:** `+ Submit evidence` (a Lime button, from user-flows Flow 6) above Explore badges opens **Program criteria**, every active criterion in the GLE-139 cards. Real criteria aren't assigned to badges yet, so the Badges tab's practices stay labeled samples.
+- **Badges tab:** `All program criteria` (a Lime button below the practice cards) opens **Program criteria**, every active criterion in the GLE-139 cards. It replaces Home's `+ Submit evidence`, which was removed on 2026-11-09 because it isn't in the Home frames. Real criteria aren't assigned to badges yet, so the practice cards stay labeled samples.
 - **Photo and PDF fields:** `Take photo` and `Choose photo`, or `Choose PDF`, as pill buttons; "Uploading…" text rather than the style guide's progress bar; an optional caption field; and file rows with a thumbnail or icon, size, `View`, and `Remove`. Removal confirms inline rather than with the §4.2 modal.
 - **Opening a file:** its five-minute link opens in the browser or the device's viewer; there's no in-app viewer.
 - **Clarification and rejection:** a card with the reviewer's request above the editable form, or the rejection reason with `Start a new submission`.

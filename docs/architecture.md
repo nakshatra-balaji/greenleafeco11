@@ -28,13 +28,13 @@ Green Leaf has four user roles:
 
 | Role | Primary capabilities |
 |---|---|
-| Community member | Discover public farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
-| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, verify volunteer completion, and record members' token exchanges for its products. |
+| Community member | Browse listed farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
+| Farm | Maintain its farm profile and products; once an administrator approves it, submit evidence, publish volunteer opportunities, and list itself for browsing; view review outcomes and badges; verify volunteer completion; and record members' token exchanges for its products. |
 | Reviewer | Inspect submitted evidence, record evidence-review decisions (approve, reject, or request clarification), and view past decisions. |
-| Administrator | Manage program criteria, users, and account approvals; invite reviewers and administrators; issue and revoke badges; correct token transactions; and monitor program activity. |
+| Administrator | Manage badge types, program criteria, users, and farm approvals; invite reviewers and administrators; revoke badges; correct token transactions; and monitor program activity. |
 
 
-Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role; administrators may change other users' roles.
+Unauthenticated users may access only badge verification. Farm browsing is for signed-in community members only, for now ([`api.md`](./api.md) §5.1). Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role; administrators may change other users' roles.
 
 ## 4. Technology stack
 
@@ -91,7 +91,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted. Every hour, a database job (`pg_cron` and `pg_net`) calls the `evidence-cleanup` Edge Function, which deletes staging uploads more than 24 hours old and final-bucket files whose submission no longer exists, such as a deleted farm's. Only Storage's API deletes a file's stored copy, so the database lists the files and the function deletes them.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
 6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
-7. An approval and any resulting badge issuance occur in one transaction. The database prevents duplicate active badges for the same approved achievement.
+7. When an approval completes every active criterion of a badge type for the farm, the badge is issued in the same transaction, valid for the type's duration (12 months for now). The database prevents a farm from holding two valid badges of the same type at once ([`api.md`](./api.md) §6.3).
 8. The audit system records the protected data changes.
 
 ### 6.3 Public badge verification
@@ -151,7 +151,7 @@ The database, rather than the client, must enforce:
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
 - append-only token and audit records; and
-- badge uniqueness according to the approved badge-award rule.
+- at most one valid badge per farm and badge type at a time.
 
 Multi-table operations use database functions and transactions. Client retries must be safe: functions should either be naturally idempotent or accept/deduce a stable record identifier and return the existing result when the requested transition has already completed.
 

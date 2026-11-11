@@ -47,12 +47,13 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
+| public_id | uuid | no | gen_random_uuid() | Unique. Identifies the farm in farm browsing; the only farm ID shown outside the database |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
 | description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
-| listed_status | boolean | no | false | |
-| approval_status | boolean | no | false | |
+| listed_status | boolean | no | false | Whether the farm appears in farm browsing ([api.md](api.md) §5.1). The farm turns it on or off itself, but only while `approval_status` is true. Off by default (decided 2026-11-11) |
+| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, by SQL until the admin screens exist. Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
 | contact_phone | text | yes | | |
 | contact_email | text | yes | | |
 | contact_person | text | yes | | |
@@ -63,7 +64,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 
@@ -88,7 +89,7 @@ One criterion of a badge type. Evidence fields that make up its rubric point her
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| badge_type | badge_type | yes | | The badge type this criterion belongs to. Null until badge types are defined |
+| badge_type_id | uuid | no | | FK → badge_types.id, on delete restrict. Indexed. The one badge type this criterion counts toward (decided 2026-11-11). Replaces the placeholder `badge_type` enum column |
 | name | text | no | | |
 | description | text | yes | | Shown to farms when they submit evidence |
 | rubric | text | yes | | The approval rubric reviewers read when reviewing a submission |
@@ -124,6 +125,8 @@ One evidence submission from a farm for one criterion. A farm builds a submissio
 - **needs_clarification:** a reviewer asked for more information. The submission reopens for the farm to edit and resubmit, which returns it to `submitted`.
 - **approved** and **rejected:** final. After a rejection the farm starts a new submission.
 
+Only an approved farm ([farms](#farms) `approval_status`) can start a submission or submit one (decided 2026-11-11).
+
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
@@ -131,7 +134,7 @@ One evidence submission from a farm for one criterion. A farm builds a submissio
 | criteria_id | uuid | no | | FK → criteria.id, on delete restrict. Indexed |
 | status | evidence_submission_status | no | 'draft' | Changes only through the submit and review functions |
 | criteria_version | integer | yes | | The criterion's `version` when last submitted. Null while a draft |
-| summary | text | yes | | A public-safe summary of the evidence, for badge verification later |
+| summary | text | yes | | A public-safe summary of the evidence. Not shown anywhere yet: badge verification leaves out an approval summary for now (decided 2026-11-11) |
 | submitted_at | timestamptz | yes | | When last submitted (or resubmitted). Null while a draft |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
@@ -174,24 +177,65 @@ One review decision on one evidence submission: one per review round, so a submi
 
 **Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
 
-### badges
-One badge earned by one farm. `public_id` is the identifier shown publicly; it links to the farm's evidence submissions and approval reasons.
+### badge_types
+One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them; administrators will manage them in the app later. A table rather than an enum, so adding one doesn't need a migration.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| public_id | uuid | no | gen_random_uuid() | Unique. Public identifier; the only ID exposed outside the database |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
-| evidence_submission_id | uuid | yes | | FK → evidence_submissions.id, on delete restrict. Indexed. Null until the badge is granted |
-| badge_type | badge_type | no | | |
-| status | badge_status | no | 'valid' | |
-| granted_at | timestamptz | no | now() | Set when the badge is granted. Serves as the creation time |
-| revoked_at | timestamptz | yes | | Null unless revoked |
+| name | text | no | | Shown on medals, farm cards, and verification. Unique |
+| description | text | yes | | Shown on the badge's page |
+| icon | text | no | | One of the app's practice icons: `soil`, `cover`, `leaf`, `water`, `flower`, or `community` |
+| position | integer | no | | Order on the Badges tab. Unique |
+| duration_months | integer | no | 12 | How long a badge of this type stays valid, and how recent an approval must be to count toward one |
+| active | boolean | no | true | Inactive types can't be earned and aren't shown to farms; badges already issued stay verifiable |
+| created_at | timestamptz | no | now() | |
+| updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (public_id)
+**Constraints:** unique (name), unique (position), check (name is not blank), check (icon is one of the six), check (duration_months > 0)
+
+The six: Soil Health (`soil`), Cover Cropping (`cover`), No-Till (`leaf`), Water Care (`water`), Biodiversity (`flower`), and Community (`community`), each for 12 months.
+
+### badges
+One badge earned by one farm for one badge type (decided 2026-11-11). `public_id` is the identifier shown publicly.
+
+- **Issued automatically** in the same transaction as the review approval that completes the badge type: every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months` ([api.md](api.md) §6.3). Approvals against an earlier version of a criterion count; inactive criteria don't. A type with no active criteria can't be earned.
+- **Expiry:** `expires_at` is `granted_at` plus the type's `duration_months`. After that the badge is expired. There's no stored expired status; verification works it out from the date, so no job is needed.
+- **Renewing:** approvals older than the duration don't count, so the farm resubmits.
+  - After a badge expires, completing the type again issues a new badge with a new `public_id`, and the old one verifies as expired.
+  - Before it expires, completing the type again renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
+- **Adding a criterion** to a type doesn't affect badges already issued. They stay valid until they expire, and the new criterion counts at renewal.
+- **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but the approvals behind the revoked badge don't count toward a new one, so it resubmits.
+- **Deleting a farm** deletes its badges, which then verify as not found.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| public_id | uuid | no | gen_random_uuid() | Unique. Public identifier; the only badge ID exposed outside the database |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (a farm's badges are deleted with it). Indexed |
+| badge_type_id | uuid | no | | FK → badge_types.id, on delete restrict. Indexed |
+| status | badge_status | no | 'valid' | Changes only through revocation |
+| granted_at | timestamptz | no | now() | When the badge was issued |
+| expires_at | timestamptz | no | | `granted_at` plus the type's `duration_months`, set when issued. Moved when the badge is renewed before it expires |
+| revoked_at | timestamptz | yes | | Set when revoked |
+| revoked_reason | text | yes | | The administrator's reason. Never shown publicly |
+| created_at | timestamptz | no | now() | |
+| updated_at | timestamptz | no | now() | |
+
+**Constraints:** unique (public_id); check (expires_at is after granted_at); check (status is `revoked` exactly when revoked_at and a nonblank revoked_reason are set); at most one valid badge per farm and badge type at a time: no two `valid` badges for the same farm and type have overlapping `granted_at` to `expires_at` periods (an exclusion constraint).
+
+### badge_submissions
+Junction between a badge and the approved submissions it was issued or last renewed from: one per criterion of the badge type at that time. Verification lists their criteria.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| badge_id | uuid | no | | PK; FK → badges.id, on delete cascade |
+| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade. Indexed |
+
+**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type.
 
 ### volunteer_opportunities
-One volunteer opportunity posted by a farm. Only farms can post volunteer opportunities.
+One volunteer opportunity posted by a farm. Only approved farms can post volunteer opportunities (decided 2026-11-11).
 
 Derived: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`. Computed from `volunteer_signups` when read, not stored. Opportunities with a null capacity are never full.
 
@@ -379,12 +423,12 @@ Used by `review_decisions.decision`. `in_progress` is a review a reviewer has st
 | in_progress |
 
 ### badge_status (enum)
-Used by `badges.status`.
+Used by `badges.status`. Expired isn't a status: a valid badge is expired once its `expires_at` has passed.
 
 | Value |
 |---|
 | valid |
-| invalid |
+| revoked |
 
 ### token_transaction_kind (enum)
 Used by `token_transactions.kind`.
@@ -395,13 +439,8 @@ Used by `token_transactions.kind`.
 | exchange |
 | correction |
 
-### badge_type (enum)
-Used by `badges.badge_type` and `criteria.badge_type`. Placeholder: values to be defined.
-
-| Value |
-|---|
-
-
+### badge_type (enum, dropped)
+Badge types are a table, [badge_types](#badge_types), not an enum (decided 2026-11-11). The placeholder `badge_type` enum is dropped.
 
 ### audit_log
 **Append-only:** rows are never updated or deleted. Logs every create, update, and delete on any table, recording which user made the change. Kept to meet the business requirement to record all actions for accountability.
@@ -437,6 +476,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | consents.profile_id | profiles | N:1 | |
 | farms.profile_id | profiles | 1:1 | Unique: one farm per profile. Deleted with the profile |
 | products.farm_id | farms | N:1 | Deleted with the farm |
+| criteria.badge_type_id | badge_types | N:1 | Each criterion counts toward exactly one badge type |
 | evidence_fields.criteria_id | criteria | N:1 | |
 | evidence_submissions.farm_id | farms | N:1 | Deleted with the farm |
 | evidence_submissions.criteria_id | criteria | N:1 | |
@@ -444,9 +484,10 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | evidence_submission_fields.evidence_field_id | evidence_fields | N:1 | Junction |
 | review_decisions.evidence_submission_id | evidence_submissions | N:1 | One per review round. Deleted with the submission |
 | review_decisions.reviewer_id | profiles | N:1 | |
-| badges.farm_id | farms | N:1 | |
-| badges.evidence_submission_id | evidence_submissions | N:1, nullable | Null until the badge is granted |
-| badges.evidence_submission_id | evidence_submissions | N:1, nullable | Many badges can cite one submission. A badge is granted from one submission only |
+| badges.farm_id | farms | N:1 | Deleted with the farm |
+| badges.badge_type_id | badge_types | N:1 | |
+| badge_submissions.badge_id | badges | N:1 | Junction. Deleted with the badge |
+| badge_submissions.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission. A badge cites one approved submission per criterion of its type |
 | volunteer_opportunities.farm_id | farms | N:1 | |
 | volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | |
 | volunteer_signups.profile_id | profiles | N:1 | |

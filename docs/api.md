@@ -56,7 +56,7 @@ User-visible messages must not expose SQL, policy names, stack traces, storage p
 
 - Collection reads are paginated; screens must not fetch unbounded tables.
 - Requests use a deterministic order with a unique tiebreaker, normally a timestamp followed by `id`.
-- Public farm discovery may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
+- Farm browsing (§5.1) may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
 - Search input is trimmed, length-limited, and passed through supported query parameters rather than assembled into raw SQL.
 
 Default and maximum page sizes must be selected during implementation and tested consistently across client services.
@@ -97,15 +97,17 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | Public projection only | Own full farm; authorized administrator access | Create own farm (setup wizard) and edit its editable fields | Administrator approval/listing transitions |
-| `products` | Public projection for listed farms (with farm discovery; not built yet) | Owning farm only, for now | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
+| `farms` | No, for now (§5.1) | Own full farm; approved, listed farms' public fields through farm browsing, for community members (§5.1); authorized administrator access | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (by SQL until the admin screens exist) |
+| `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
-| `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft and edits its summary while `draft` or `needs_clarification` | Submit for farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
+| `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
 | `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
-| `review_decisions` | Public approval reason only through badge projection, if approved | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
-| `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
-| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
+| `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
+| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
+| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
+| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
+| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields, once approved | Publish, close, or cancel transition as required |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
 | `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
 | `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
@@ -114,20 +116,24 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 
 ## 5. Public read interfaces
 
-Anonymous access must use purpose-built views or stable functions rather than direct base-table access. This avoids accidental exposure if private columns are added later.
+Public and shared reads must use purpose-built views or stable functions rather than direct base-table access. This avoids accidental exposure if private columns are added later. Badge verification is open to anyone (§5.2); farm browsing is for signed-in community members only, for now (§5.1).
 
-### 5.1 Public farm discovery
+### 5.1 Farm browsing
 
-**Logical interface:** `public_farms`
+**Logical interfaces:** `list_public_farms()` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
 
-Returns only approved, listed farms. The project owner approved the following
-public fields on 2026-10-27: farm name, description, city, state, product names,
-categories and token values, and public badge information. Private farm records
-are readable only by the owner and administrators; reviewers use this public
-projection. The intended complete response is:
+Only signed-in community members can browse farms, for now. Other roles and signed-out callers get nothing. Browsing while signed out is deferred: signed-out users open to Landing (role selection), so allowing it means a signed-out home of its own with farm browsing and a launch flow that doesn't start at sign-in or sign-up.
+
+Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
+
+- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state.
+- **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
+
+The detail's response:
 
 ```json
 {
+  "public_id": "uuid",
   "farm_name": "Example Farm",
   "description": "Farm-provided public description",
   "public_location": {
@@ -138,45 +144,42 @@ projection. The intended complete response is:
     { "name": "Tomatoes", "category": "produce", "token_value": 5 }
   ],
   "badges": [
-    { "public_id": "uuid", "badge_type": "TBD", "granted_at": "2026-10-11T12:00:00Z" }
+    { "public_id": "uuid", "badge_type": "Soil Health", "granted_at": "2026-10-11T12:00:00Z", "expires_at": "2027-10-11T12:00:00Z" }
   ]
 }
 ```
 
-The public response must not expose `profile_id`, internal farm or badge IDs, private contact information, exact street address unless explicitly approved, evidence paths, or audit metadata. A stable public farm identifier or slug must be added to the data model before public farm detail links are implemented; the current model defines a public identifier only for badges.
-
-**GLE-44 implementation boundary:** The initial `public_farms` view contains
-`farm_name`, `description`, and `public_location` (city/state). Products and badges
-are not implemented yet because their enumerations and dependent schema are
-unresolved; the initial view omits these properties rather than returning invented
-empty results. The complete response above remains a follow-up requirement.
+The response must not expose `profile_id`, internal farm or badge IDs, private contact information, the street address, evidence paths, or audit metadata.
 
 ### 5.2 Public badge verification
 
 **Logical interface:** `get_public_badge(p_public_id uuid)`
 
-Returns a single badge verification result keyed only by `badges.public_id`.
+Returns a single badge verification result keyed only by `badges.public_id`. Anyone can verify a badge, signed in or out.
 
 ```json
 {
   "public_id": "uuid",
   "status": "valid",
-  "badge_type": "TBD",
+  "badge_type": "Soil Health",
   "granted_at": "2026-10-11T12:00:00Z",
+  "expires_at": "2027-10-11T12:00:00Z",
   "revoked_at": null,
   "farm": {
     "farm_name": "Example Farm",
     "public_location": { "city": "Example City", "state": "NY" }
   },
-  "criterion": {
-    "name": "Approved criterion name",
-    "version": 1
-  },
-  "approval_summary": "Public explanation, if approved for release"
+  "criteria": [
+    { "name": "Soil testing", "version": 1 }
+  ]
 }
 ```
 
-An unknown and a non-public badge should return the same external not-found behavior. Private evidence and the administrator's identity are never returned by this interface.
+- `status` is `valid`, `expired` (a valid badge whose `expires_at` has passed), or `revoked`.
+- `criteria` are those the badge was issued or last renewed for, at the versions approved ([badge_submissions](data-model.md#badge_submissions)).
+- An unknown badge and a badge whose farm was deleted return the same not-found result.
+- Private evidence, the revocation reason, and the reviewer's and administrator's identities are never returned.
+- **Approval summary, left out for now** (decided 2026-11-11). An earlier draft included a public explanation of the approval. It's left out until someone decides what it says and who writes it: the reviewer's approval notes, or the farm's submission `summary`.
 
 ### 5.3 Public volunteer opportunities
 
@@ -206,7 +209,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 **Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Profile). Products aren't part of setup; a farm manages its priced products from its dashboard ([data model](data-model.md#products)).
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
-- The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults and change only through administrator transitions.
+- The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults during setup. `approval_status` changes only through administrators. Once approved, the farm can turn `listed_status` on or off itself (decided 2026-11-11; §5.1).
 - Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
 - Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
@@ -220,7 +223,7 @@ A farm builds a submission as a draft over as many sessions as it likes: it crea
 
 **Proposed RPC:** `submit_evidence(p_submission_id)`
 
-- Access: owning farm.
+- Access: owning farm, once an administrator has approved it. Starting a draft needs approval too (decided 2026-11-11; [data model](data-model.md#farms)).
 - Validates that the submission is `draft` or `needs_clarification`, belongs to the caller's farm, references an active criterion, and answers every required field: at least one file for `image` and `file` fields, a value for `date` and `text` fields.
 - Records the criterion's current `version` in `criteria_version`.
 - Sets `submitted_at` and the status to `submitted`. A resubmission after clarification works the same way.
@@ -249,7 +252,13 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - `p_decision` is `approved`, `rejected`, or `requires_clarification`. A reason is required for `rejected` and `requires_clarification`; for `approved` it's optional notes.
 - In one transaction, finishes the decision (outcome, reason, `submitted_at`) and sets the submission's status: `approved`, `rejected`, or `needs_clarification`.
 - Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
-- Badge issuance on approval is a separate, later workflow; approval only sets the status.
+- **Badge issuance** (decided 2026-11-11):
+  - An approval that completes a badge type issues the farm's badge in the same transaction.
+  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals behind a revoked badge don't.
+  - The badge lasts `duration_months` from issue, and records the approvals it was issued from ([data model](data-model.md#badges)).
+  - If the farm already holds a valid, unexpired badge of the type, completing the type again renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
+  - The farm can hold only one valid badge of a type at a time. Simultaneous approvals issue one badge, and a retried decision issues nothing more.
+  - Approval credits no tokens.
 
 ### 6.4 Sign up for an opportunity
 
@@ -283,10 +292,10 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 **Proposed RPC:** `revoke_badge(p_badge_id, p_reason)`
 
-- Access: administrator only.
-- Validates that the badge is currently valid.
-- Sets its invalid/revoked state and timestamp; badges are not deleted.
-- Records the reason in an approved audit or domain field. The current schema must be extended if the reason is required as domain data rather than audit-only context.
+- Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
+- Validates that the badge isn't already revoked, and that a reason is given.
+- Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
+- The farm can earn the badge type again, but the approvals behind the revoked badge don't count, so it resubmits.
 
 ### 6.8 Exchange tokens for a product
 
@@ -475,15 +484,21 @@ Removing a file that's already gone returns the same response, even after the fa
 
 | Capability | Anonymous | Community member | Farm | Reviewer | Administrator |
 |---|---:|---:|---:|---:|---:|
-| Read approved public farm/badge/opportunity views | Yes | Yes | Yes | Yes | Yes |
+| Verify a badge | Yes | Yes | Yes | Yes | Yes |
+| Browse approved, listed farms (for now) | No | Yes | No | No | No |
+| Read published opportunity views | Yes | Yes | Yes | Yes | Yes |
 | Read own profile and consent | No | Own | Own | Own | Own |
 | Edit own non-role profile fields | No | Own | Own | Own | Own |
-| Edit farm listing/products | No | No | Own | No | Program-policy only |
-| Create/edit evidence draft | No | No | Own | No | Program-policy only |
+| Edit farm products | No | No | Own | No | Program-policy only |
+| Turn a farm's listing on or off | No | No | Own, while approved | No | No |
+| Approve a farm | No | No | No | No | Yes |
+| Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
+| Post a volunteer opportunity | No | No | Own, once approved | No | No |
 | Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
 | Record review decision | No | No | No | Yes | No |
-| Issue or revoke badge | No | No | No | No | Yes |
-| Manage criteria/rubric | No | No | No | No | Yes |
+| Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
+| Revoke a badge | No | No | No | No | Yes |
+| Manage badge types, criteria, and rubrics | No | No | No | No | Yes |
 | Join/withdraw from opportunity | No | Own | No | No | No |
 | Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
 | Read token ledger/balance | No | Own | No | No | Aggregate/reporting only if approved |
@@ -501,7 +516,7 @@ The exact enum vocabulary must be reconciled before migrations and client types 
 - only drafts may be edited by their authors, plus evidence submissions a reviewer has reopened for clarification;
 - submission, review, badge issuance/revocation, opportunity publication/closure, signup withdrawal, and completion are explicit transitions;
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
-- invalid or revoked badges remain verifiable as invalid rather than being deleted;
+- revoked and expired badges remain verifiable as revoked or expired rather than being deleted. The exception: deleting a farm deletes its badges, which then verify as not found (decided 2026-11-11);
 - a completed signup cannot be credited more than once;
 - an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
 - opportunity capacity is checked transactionally;
