@@ -8,3 +8,9 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* Preserve a visible keyboard focus indicator on web, including RN Pressables. */
+:where(button, input, textarea, select, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='radio'], [role='link']):focus-visible {
+  outline: 2px solid #0f2318;
+  outline-offset: 3px;
+}

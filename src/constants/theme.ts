@@ -17,7 +17,12 @@ const palette = {
   gray3: '#828282',
   gray4: '#BDBDBD',
   gray5: '#E0E0E0',
+  warning: '#E2B93B', // ui-spec §2: clarification and action-needed states
+  warningTint: '#FFF7E7', // Farmer clarification and expired-badge surfaces.
+  warningBorder: '#F4D297',
+  warningText: '#CA7816', // Supplied expired-badge reference
   danger: '#EB5757',
+  info: '#2F80ED', // ui-spec §2 color.info: the "Resubmitted" chip outline and icon
   dangerTint: '#FEF2F2', // TODO(design): error tints are provisional in ui-spec
   inputBackground: '#F9FAFB',
   borderSubtle: '#E0E0E0',
@@ -53,7 +58,12 @@ export const Colors = {
     gray3: palette.gray3,
     gray4: palette.gray4,
     gray5: palette.gray5,
+    warning: palette.warning,
+    warningTint: palette.warningTint,
+    warningBorder: palette.warningBorder,
+    warningText: palette.warningText,
     danger: palette.danger,
+    info: palette.info,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
@@ -84,7 +94,12 @@ export const Colors = {
     gray3: palette.gray3,
     gray4: palette.gray4,
     gray5: palette.gray5,
+    warning: palette.warning,
+    warningTint: palette.warningTint,
+    warningBorder: palette.warningBorder,
+    warningText: palette.warningText,
     danger: palette.danger,
+    info: palette.info,
     dangerTint: palette.dangerTint,
     inputBackground: palette.inputBackground,
     borderSubtle: palette.borderSubtle,
@@ -187,6 +202,22 @@ export const Sizes = {
   homeChevron: 20,
   homeSmallChevron: 16,
   homeStatusIcon: 20,
+  // Reviewer queue (Figma reviewer-home).
+  queueChipIcon: 16,
+  filterChipIcon: 12,
+  queueEmblem: 80,
+  queueEmblemIcon: 48,
+  sheetHandleWidth: 36,
+  sheetHandleHeight: 4,
+  radioOuter: 20,
+  radioInner: 10,
+  // Review Submission and the decision screens (Figma evidence-review-*).
+  reviewTitleIcon: 36,
+  reviewBackIcon: 16,
+  reviewFileIcon: 20,
+  reviewContextLabel: 80,
+  reviewNotesHeight: 140,
+  reviewOutlineBorder: 2,
   hairline: 1,
 } as const;
 
@@ -210,6 +241,22 @@ export const HomeLayout = {
   navShadowRadius: 20,
   ledgerEntryGap: Spacing.half,
   textGap: Spacing.one,
+  // Reviewer queue (Figma reviewer-home): cards, chips, and their sheets.
+  queueGap: 12,
+  queueCardPadding: Spacing.three,
+  queueCardGap: Spacing.two,
+  chipPaddingX: 12,
+  chipPaddingY: Spacing.two,
+  emptyPadding: Spacing.four,
+  emptyGap: Spacing.three,
+  sheetPadding: Spacing.four,
+  // Review Submission and the decision screens (Figma evidence-review-*).
+  reviewGap: 20,
+  reviewPaddingBottom: 48,
+  reviewBoxPadding: 12,
+  reviewFieldGap: 6,
+  reviewBackGap: 6,
+  reviewActionGap: 10,
 } as const;
 
 export const Typography = {

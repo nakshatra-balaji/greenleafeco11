@@ -56,7 +56,7 @@ User-visible messages must not expose SQL, policy names, stack traces, storage p
 
 - Collection reads are paginated; screens must not fetch unbounded tables.
 - Requests use a deterministic order with a unique tiebreaker, normally a timestamp followed by `id`.
-- Public farm discovery may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
+- Farm browsing (§5.1) may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
 - Search input is trimmed, length-limited, and passed through supported query parameters rather than assembled into raw SQL.
 
 Default and maximum page sizes must be selected during implementation and tested consistently across client services.
@@ -97,15 +97,17 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | Public projection only | Own full farm; authorized administrator access | Create own farm (setup wizard) and edit its editable fields | Administrator approval/listing transitions |
-| `products` | Public projection for listed farms (with farm discovery; not built yet) | Owning farm only, for now | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
-| `criteria` | Active public criteria as approved | Role-appropriate criteria and versions | No | Administrator criterion versioning |
-| `evidence_fields` | Only if the active application rubric is approved for publication | Farm for its submission flow; reviewer; administrator | No | Administrator rubric versioning |
-| `evidence_submissions` | No | Owning farm; reviewer; administrator | Draft creation and allowed draft fields only | Submit/withdraw transitions for farms; review transitions for reviewers |
-| `evidence_submission_fields` | No | Through authorized parent submission | Draft text/path association only as allowed | File finalization and submitted-record protection |
-| `review_decisions` | Public approval reason only through badge projection, if approved | Related farm; reviewer; administrator | No | Reviewer records/finalizes decision |
-| `badges` | Public projection by `public_id` | Role-appropriate records | No | Issue or revoke badge |
-| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields | Publish, close, or cancel transition as required |
+| `farms` | No, for now (§5.1) | Own full farm; approved, listed farms' public fields through farm browsing, for community members (§5.1); authorized administrator access | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (by SQL until the admin screens exist) |
+| `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
+| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
+| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
+| `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
+| `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
+| `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
+| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
+| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
+| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
+| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields, once approved | Publish, close, or cancel transition as required |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
 | `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
 | `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
@@ -114,20 +116,24 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 
 ## 5. Public read interfaces
 
-Anonymous access must use purpose-built views or stable functions rather than direct base-table access. This avoids accidental exposure if private columns are added later.
+Public and shared reads must use purpose-built views or stable functions rather than direct base-table access. This avoids accidental exposure if private columns are added later. Badge verification is open to anyone (§5.2); farm browsing is for signed-in community members only, for now (§5.1).
 
-### 5.1 Public farm discovery
+### 5.1 Farm browsing
 
-**Logical interface:** `public_farms`
+**Logical interfaces:** `list_public_farms()` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
 
-Returns only approved, listed farms. The project owner approved the following
-public fields on 2026-10-27: farm name, description, city, state, product names,
-categories and token values, and public badge information. Private farm records
-are readable only by the owner and administrators; reviewers use this public
-projection. The intended complete response is:
+Only signed-in community members can browse farms, for now. Other roles and signed-out callers get nothing. Browsing while signed out is deferred: signed-out users open to Landing (role selection), so allowing it means a signed-out home of its own with farm browsing and a launch flow that doesn't start at sign-in or sign-up.
+
+Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
+
+- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state.
+- **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
+
+The detail's response:
 
 ```json
 {
+  "public_id": "uuid",
   "farm_name": "Example Farm",
   "description": "Farm-provided public description",
   "public_location": {
@@ -138,45 +144,42 @@ projection. The intended complete response is:
     { "name": "Tomatoes", "category": "produce", "token_value": 5 }
   ],
   "badges": [
-    { "public_id": "uuid", "badge_type": "TBD", "granted_at": "2026-10-11T12:00:00Z" }
+    { "public_id": "uuid", "badge_type": "Soil Health", "granted_at": "2026-10-11T12:00:00Z", "expires_at": "2027-10-11T12:00:00Z" }
   ]
 }
 ```
 
-The public response must not expose `profile_id`, internal farm or badge IDs, private contact information, exact street address unless explicitly approved, evidence paths, or audit metadata. A stable public farm identifier or slug must be added to the data model before public farm detail links are implemented; the current model defines a public identifier only for badges.
-
-**GLE-44 implementation boundary:** The initial `public_farms` view contains
-`farm_name`, `description`, and `public_location` (city/state). Products and badges
-are not implemented yet because their enumerations and dependent schema are
-unresolved; the initial view omits these properties rather than returning invented
-empty results. The complete response above remains a follow-up requirement.
+The response must not expose `profile_id`, internal farm or badge IDs, private contact information, the street address, evidence paths, or audit metadata.
 
 ### 5.2 Public badge verification
 
 **Logical interface:** `get_public_badge(p_public_id uuid)`
 
-Returns a single badge verification result keyed only by `badges.public_id`.
+Returns a single badge verification result keyed only by `badges.public_id`. Anyone can verify a badge, signed in or out.
 
 ```json
 {
   "public_id": "uuid",
   "status": "valid",
-  "badge_type": "TBD",
+  "badge_type": "Soil Health",
   "granted_at": "2026-10-11T12:00:00Z",
+  "expires_at": "2027-10-11T12:00:00Z",
   "revoked_at": null,
   "farm": {
     "farm_name": "Example Farm",
     "public_location": { "city": "Example City", "state": "NY" }
   },
-  "criterion": {
-    "name": "Approved criterion name",
-    "version": 1
-  },
-  "approval_summary": "Public explanation, if approved for release"
+  "criteria": [
+    { "name": "Soil testing", "version": 1 }
+  ]
 }
 ```
 
-An unknown and a non-public badge should return the same external not-found behavior. Private evidence and the administrator's identity are never returned by this interface.
+- `status` is `valid`, `expired` (a valid badge whose `expires_at` has passed), or `revoked`.
+- `criteria` are those the badge was issued or last renewed for, at the versions approved ([badge_submissions](data-model.md#badge_submissions)).
+- An unknown badge and a badge whose farm was deleted return the same not-found result.
+- Private evidence, the revocation reason, and the reviewer's and administrator's identities are never returned.
+- **Approval summary, left out for now** (decided 2026-11-11). An earlier draft included a public explanation of the approval. It's left out until someone decides what it says and who writes it: the reviewer's approval notes, or the farm's submission `summary`.
 
 ### 5.3 Public volunteer opportunities
 
@@ -206,7 +209,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 **Farm creation in the setup wizard.** After sign-up, a farm account completes a setup wizard (Contact, Location, Profile). Products aren't part of setup; a farm manages its priced products from its dashboard ([data model](data-model.md#products)).
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
-- The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults and change only through administrator transitions.
+- The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults during setup. `approval_status` changes only through administrators. Once approved, the farm can turn `listed_status` on or off itself (decided 2026-11-11; §5.1).
 - Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
 - Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
@@ -216,24 +219,46 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 ### 6.2 Submit evidence
 
+A farm builds a submission as a draft over as many sessions as it likes: it creates the draft for an active criterion, then saves answers and uploads files (§7). Only one open submission (`draft`, `submitted`, or `needs_clarification`) is allowed per farm and criterion. The states are defined in the [data model](data-model.md#evidence_submissions).
+
 **Proposed RPC:** `submit_evidence(p_submission_id)`
 
-- Access: owning farm.
-- Validates that the submission is still editable, belongs to the caller's farm, references an active criterion, and contains every required text answer and accepted file.
-- Captures the approved criterion version or immutable rubric snapshot.
-- Sets the submitted timestamp and pending/reviewable state.
-- Makes the submitted evidence immutable to the farm except through an explicitly approved clarification workflow.
+- Access: owning farm, once an administrator has approved it. Starting a draft needs approval too (decided 2026-11-11; [data model](data-model.md#farms)).
+- Validates that the submission is `draft` or `needs_clarification`, belongs to the caller's farm, references an active criterion, and answers every required field: at least one file for `image` and `file` fields, a value for `date` and `text` fields.
+- Records the criterion's current `version` in `criteria_version`.
+- Sets `submitted_at` and the status to `submitted`. A resubmission after clarification works the same way.
+- The submission is then locked for the farm. A farm can't withdraw it; it reopens only if a reviewer requests clarification.
 
-### 6.3 Record a review decision
+### 6.3 Review a submission
 
-**Proposed RPC:** `record_review_decision(p_submission_ids, p_decision, p_reason)`
+Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
 
-- Access: administrator only. Evidence review is an administrator responsibility.
-- Validates that every submission is reviewable and visible to the caller.
-- Requires a reason for a final approved/rejected/clarification decision.
-- Creates the decision, links all included submissions, updates their statuses, and issues any resulting badges in one transaction.
-- A retry must not create duplicate decisions or badges.
-- The parameter remains plural only if the team approves the current data model's many-submissions-per-decision design; otherwise this contract becomes singular.
+**Proposed RPC:** `start_review(p_submission_id)`
+
+- Access: reviewers.
+- The submission must be `submitted` and have no review in progress.
+- Creates an `in_progress` decision for the caller, which locks the submission to them. If two reviewers start at once, one succeeds and the other gets `CONFLICT`. Starting a review the caller already holds returns it unchanged.
+
+Who holds a review (decided 2026-11-09): reviewers and administrators see the holding reviewer's name, so queue cards can show "In review by {name}". Profiles stay readable only by their owner, so `review_holders(p_submission_ids)` returns, for each given submission with a review in progress, only the holder's id and name. Anyone else gets no rows.
+
+**Proposed RPC:** `release_review(p_submission_id)`
+
+- Access: the reviewer holding the review, or an administrator (for a stuck review).
+- Deletes the unfinished decision, so another reviewer can start one. Finished decisions can't be released.
+
+**Proposed RPC:** `record_review_decision(p_submission_id, p_decision, p_reason)`
+
+- Access: the reviewer holding the review.
+- `p_decision` is `approved`, `rejected`, or `requires_clarification`. A reason is required for `rejected` and `requires_clarification`; for `approved` it's optional notes.
+- In one transaction, finishes the decision (outcome, reason, `submitted_at`) and sets the submission's status: `approved`, `rejected`, or `needs_clarification`.
+- Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
+- **Badge issuance** (decided 2026-11-11):
+  - An approval that completes a badge type issues the farm's badge in the same transaction.
+  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals behind a revoked badge don't.
+  - The badge lasts `duration_months` from issue, and records the approvals it was issued from ([data model](data-model.md#badges)).
+  - If the farm already holds a valid, unexpired badge of the type, completing the type again renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
+  - The farm can hold only one valid badge of a type at a time. Simultaneous approvals issue one badge, and a retried decision issues nothing more.
+  - Approval credits no tokens.
 
 ### 6.4 Sign up for an opportunity
 
@@ -267,10 +292,10 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 **Proposed RPC:** `revoke_badge(p_badge_id, p_reason)`
 
-- Access: administrator only.
-- Validates that the badge is currently valid.
-- Sets its invalid/revoked state and timestamp; badges are not deleted.
-- Records the reason in an approved audit or domain field. The current schema must be extended if the reason is required as domain data rather than audit-only context.
+- Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
+- Validates that the badge isn't already revoked, and that a reason is given.
+- Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
+- The farm can earn the badge type again, but the approvals behind the revoked badge don't count, so it resubmits.
 
 ### 6.8 Exchange tokens for a product
 
@@ -299,18 +324,20 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 Request:
 
 ```json
-{ "email": "person@example.com", "role": "reviewer", "name": "Pat Example" }
+{ "email": "person@example.com", "role": "reviewer", "name": "Pat Example", "delivery": "email" }
 ```
 
+`delivery` is `email`, the default, to have Supabase email the invitation, or `link` to have the link returned for the administrator to send themselves. It's one or the other: Supabase keeps one live link per invitee, so a new link cancels the last one (decided 2026-11-08; the link option covers addresses the project can't email yet).
+
 - Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
-- Validates the email, a role of `reviewer` or `admin`, and a non-blank name.
+- Validates the email, a role of `reviewer` or `admin`, a non-blank name, and a `delivery` of `email` or `link`.
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
   - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
   - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
-- Calls Supabase's `auth.admin.generateLink` with type `invite`, a redirect to the app's accept-invitation screen, and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks. Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and returns the link without emailing it. The sign-up trigger creates the profile with the invitation's role and name, and no consent.
-- If Supabase can't create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
-- Returns `{ "invite_link": "…" }` to the sending administrator only, who passes it on. Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `CONFLICT`, and `UNAVAILABLE`.
-- **Interim:** this is until an email provider is set up ([dependencies.md](dependencies.md)). Then the function switches to `auth.admin.inviteUserByEmail`, which creates the same link and emails it, and returns `{ "status": "sent" }` instead.
+- Calls Supabase with a redirect to the app's accept-invitation screen and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks: `auth.admin.inviteUserByEmail` for `email`, which emails the invitation link through the project's email settings ([dependencies.md](dependencies.md)), or `auth.admin.generateLink` with type `invite` for `link`, which creates the same link without emailing it. Either way, Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and the sign-up trigger creates the profile with the invitation's role and name, and no consent.
+- If Supabase doesn't send the email or create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
+- Returns `{ "status": "sent" }` for `email`; the link goes only to the invitee's inbox. For `link`, returns `{ "status": "link_created", "invite_link": "…" }` to the sending administrator only, who passes it on privately. The link signs in whoever opens it, so it must not be logged or stored.
+- Errors: `FORBIDDEN`; `VALIDATION_FAILED`, also when the project can't email that address yet (Supabase's built-in email server reaches only the project's team), with a message suggesting a link instead; `CONFLICT`, also for an address Supabase already counts as confirmed, such as an invitee who opened their link but never set a password; `RATE_LIMITED` (retryable) when Supabase's email limit is reached; and `UNAVAILABLE` (retryable).
 
 ### 6.11 Accept an invitation
 
@@ -347,19 +374,22 @@ Request:
 }
 ```
 
-The function authenticates the caller, verifies ownership and draft state, verifies that the evidence field belongs to the submission's criterion, creates an `upload_id`, and returns a short-lived signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
+The function authenticates the caller, verifies ownership and that the submission is `draft` or `needs_clarification`, verifies that the evidence field belongs to the submission's criterion and that `file_kind` matches its type (`jpeg` for `image` fields, `pdf` for `file` fields), rejects a `size_bytes` over 10 MB and the request if the field already holds 5 files, creates an `upload_id`, and returns a signed upload token for `{profile_id}/{upload_id}` in the staging bucket.
 
 Response:
 
 ```json
 {
   "upload_id": "uuid",
-  "signed_upload_url": "short-lived URL",
-  "expires_at": "2026-10-11T12:05:00Z"
+  "path": "{profile_id}/{upload_id}",
+  "token": "signed upload token",
+  "expires_at": "2026-10-11T14:00:00Z"
 }
 ```
 
-The signed URL is sensitive and must not be logged or persisted beyond the upload attempt.
+The app uploads the file with Supabase Storage's `uploadToSignedUrl(path, token, file)` on the `evidence-staging` bucket, which builds the address from the app's own Supabase URL. (A full URL from the function would carry the address the function reaches Supabase by, which locally is an internal Docker address.) The token lasts two hours, Supabase's fixed lifetime for upload links ([dependencies.md](dependencies.md)). Like a signed URL, it's sensitive and must not be logged or persisted beyond the upload attempt.
+
+Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but the owning farm, including a missing submission; `VALIDATION_FAILED` for malformed details or a field that doesn't take files; `FILE_REJECTED` for a `file_kind` the field doesn't take or a file over 10 MB; `INVALID_STATE_TRANSITION` once the submission isn't editable; `CAPACITY_REACHED` when the field holds 5 files; `UNAVAILABLE` (retryable) otherwise.
 
 ### 7.2 Finalize upload
 
@@ -378,16 +408,75 @@ Request:
 The function reauthenticates and reauthorizes the request, inspects actual file content rather than trusting the filename or client MIME type, and enforces:
 
 - JPEG images only, no larger than 1000 by 1000 pixels;
-- PDF documents only, no larger than 10 MB; and
-- the evidence field's approved file type.
+- PDF documents only, no larger than 10 MB;
+- the evidence field's type (`image` takes JPEG, `file` takes PDF); and
+- at most 5 files per field.
 
 An accepted file is moved to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket. The field folder path is associated with `evidence_submission_fields`. The staging object is deleted after success. A rejected file is deleted from staging and returns `FILE_REJECTED` without revealing storage internals.
 
-The implementation must define cleanup for abandoned staging uploads.
+Response:
+
+```json
+{
+  "upload_id": "uuid",
+  "file_kind": "jpeg"
+}
+```
+
+Finalizing an upload that's already stored returns the same response, even after the farm has submitted, so a retry is safe. The database checks the submission's state and the 5-file cap again at the moment the file is stored, so a file that arrives after the farm submits, or after the field fills up, is refused even if the earlier checks passed. Errors: those of §7.1, plus `NOT_FOUND` for an upload that was never sent to staging. The staging file is deleted on every refusal except `UNAVAILABLE`, which can be retried.
+
+Staging uploads are deleted 24 hours after they're written, finalized or not, so an upload left that long reports `NOT_FOUND` and has to be prepared again. An hourly job deletes them, along with final-bucket files whose submission no longer exists ([architecture.md §6.2](architecture.md#62-evidence-submission-and-review)).
+
+Removing a file is in §7.4.
 
 ### 7.3 Download evidence
 
-Authorized farms and administrators request short-lived signed download URLs through a protected server-side interface. A farm may access only its own evidence; an administrator may access evidence for program review and management. The final bucket remains private. Authorization is checked against the related submission on every URL request; knowing an object path is not sufficient.
+Files are viewed through short-lived signed links that the app requests from Supabase Storage with the user's own session. The final bucket stays private, and Storage checks its read rule against the file's submission on every link request: a farm may open only its own evidence, and reviewers and administrators the evidence of submissions past draft (§4). Knowing a file's path is not sufficient.
+
+**RPC:** `evidence_files(p_submission_id)` lists the files of a submission that the caller can read, by field and then oldest first:
+
+```json
+[
+  {
+    "evidence_field_id": "uuid",
+    "upload_id": "uuid",
+    "file_kind": "jpeg",
+    "file_path": "{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.jpg",
+    "size_bytes": 245678,
+    "created_at": "2026-10-11T14:00:00Z"
+  }
+]
+```
+
+It runs with the caller's own access, so a caller who can't read the submission gets no rows rather than an error. `file_path` is for requesting a link, not for showing to people (§2.2). `size_bytes` can be null, although the generated type says otherwise.
+
+The app then calls Storage's `createSignedUrls(paths, 300)` on the `evidence` bucket, so each link lasts five minutes ([security.md](security.md)). The app sets that lifetime: Storage doesn't cap it, but a longer link would only reach a file its requester can already download. Like upload tokens, signed links must not be logged or persisted.
+
+### 7.4 Remove a file
+
+**Proposed Edge Function:** `evidence-upload/remove`
+
+Request:
+
+```json
+{
+  "upload_id": "uuid",
+  "evidence_submission_id": "uuid",
+  "evidence_field_id": "uuid"
+}
+```
+
+While the submission is `draft` or `needs_clarification`, the owning farm can remove one of its files from a field. The function checks the caller and the submission as the farm, takes the file's path from the submission's records rather than the request, and deletes the file from the final bucket through Storage with the server's key. Removing a required field's last file makes the field unanswered again (§6.2).
+
+Response:
+
+```json
+{
+  "upload_id": "uuid"
+}
+```
+
+Removing a file that's already gone returns the same response, even after the farm has submitted, so a retry is safe. The database checks the submission's state again at the moment the file is deleted, locking the submission as submitting does, so a removal during a submit either finishes first, and the submit sees the field without the file, or is refused. Once submitted, nobody can remove or move a file, whoever asks; a deleted farm's files can still be cleared. Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but the owning farm, including a missing submission; `VALIDATION_FAILED` for malformed details or a field that doesn't take files; `INVALID_STATE_TRANSITION` once the submission isn't editable; `UNAVAILABLE` (retryable) otherwise.
 
 ## 8. Authorization matrix
 
@@ -395,15 +484,21 @@ Authorized farms and administrators request short-lived signed download URLs thr
 
 | Capability | Anonymous | Community member | Farm | Reviewer | Administrator |
 |---|---:|---:|---:|---:|---:|
-| Read approved public farm/badge/opportunity views | Yes | Yes | Yes | Yes | Yes |
+| Verify a badge | Yes | Yes | Yes | Yes | Yes |
+| Browse approved, listed farms (for now) | No | Yes | No | No | No |
+| Read published opportunity views | Yes | Yes | Yes | Yes | Yes |
 | Read own profile and consent | No | Own | Own | Own | Own |
 | Edit own non-role profile fields | No | Own | Own | Own | Own |
-| Edit farm listing/products | No | No | Own | No | Program-policy only |
-| Create/edit evidence draft | No | No | Own | No | Program-policy only |
+| Edit farm products | No | No | Own | No | Program-policy only |
+| Turn a farm's listing on or off | No | No | Own, while approved | No | No |
+| Approve a farm | No | No | No | No | Yes |
+| Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
+| Post a volunteer opportunity | No | No | Own, once approved | No | No |
 | Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
 | Record review decision | No | No | No | Yes | No |
-| Issue or revoke badge | No | No | No | No | Yes |
-| Manage criteria/rubric | No | No | No | No | Yes |
+| Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
+| Revoke a badge | No | No | No | No | Yes |
+| Manage badge types, criteria, and rubrics | No | No | No | No | Yes |
 | Join/withdraw from opportunity | No | Own | No | No | No |
 | Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
 | Read token ledger/balance | No | Own | No | No | Aggregate/reporting only if approved |
@@ -416,12 +511,12 @@ Authorized farms and administrators request short-lived signed download URLs thr
 
 ## 9. State transitions and invariants
 
-The exact enum vocabulary must be reconciled before migrations and client types are generated. Regardless of final names, the API must enforce these rules:
+The exact enum vocabulary must be reconciled before migrations and client types are generated. Evidence submission and review states are settled (team decisions, 2026-11-04; [data model](data-model.md#evidence_submissions), §6.2 and §6.3). Regardless of final names, the API must enforce these rules:
 
-- only drafts may be edited by their authors;
+- only drafts may be edited by their authors, plus evidence submissions a reviewer has reopened for clarification;
 - submission, review, badge issuance/revocation, opportunity publication/closure, signup withdrawal, and completion are explicit transitions;
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
-- invalid or revoked badges remain verifiable as invalid rather than being deleted;
+- revoked and expired badges remain verifiable as revoked or expired rather than being deleted. The exception: deleting a farm deletes its badges, which then verify as not found (decided 2026-11-11);
 - a completed signup cannot be credited more than once;
 - an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
 - opportunity capacity is checked transactionally;
@@ -459,3 +554,9 @@ Automated tests must verify successful behavior and denial behavior. At minimum:
 - only administrators can add corrections, a correction cannot bring a balance below zero, and a retried correction applies only once;
 - invalid files, forged paths, incorrect field/criterion relationships, and oversize files are rejected and cleaned up; and
 - every protected change produces the expected immutable audit record.
+
+Farm account names (2026-11-08): the account holder and farm contact are the
+same person. Database triggers synchronize profiles.name and farms.contact_person
+in the same transaction when either changes. Missing contact values fall back
+to the profile name. Existing nonblank farm contact names take precedence during
+migration; signup metadata is historical and is not the current display name.

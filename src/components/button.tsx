@@ -5,20 +5,27 @@ import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ButtonProps = {
+  rounded?: boolean;
   label: string;
   disabled?: boolean;
   /** Full width by default; `false` sizes to the label, like the setup steps' Next Step. */
   fullWidth?: boolean;
+  /** Solid green by default; `outline` is white with a green border and label (ui-spec Buttons). */
+  variant?: 'primary' | 'outline';
 } & Pick<PressableProps, 'onPress' | 'accessibilityLabel'>;
 
 export function Button({
+  rounded = false,
   label,
   disabled = false,
   fullWidth = true,
+  variant = 'primary',
   onPress,
   accessibilityLabel,
 }: ButtonProps) {
   const theme = useTheme();
+  const outline = variant === 'outline';
+  const labelColor = disabled ? theme.gray3 : outline ? theme.primary : theme.white;
 
   return (
     <Pressable
@@ -30,13 +37,17 @@ export function Button({
       style={[
         styles.button,
         !fullWidth && styles.compact,
-        { backgroundColor: disabled ? theme.gray5 : theme.primary },
+        rounded && { borderRadius: 100, minHeight: 56 },
+        outline
+          ? [styles.outline, { backgroundColor: theme.white, borderColor: disabled ? theme.gray4 : theme.primary }]
+          : { backgroundColor: disabled ? theme.gray5 : theme.primary },
       ]}
     >
       <ThemedText
         style={[
           styles.label,
-          { color: disabled ? theme.gray3 : theme.white },
+          rounded && Typography.homeButton,
+          { color: labelColor },
         ]}
       >
         {label}
@@ -59,6 +70,9 @@ const styles = StyleSheet.create({
     width: 'auto',
     paddingHorizontal: Spacing.four,
     borderRadius: Radii.callout,
+  },
+  outline: {
+    borderWidth: 1,
   },
   label: {
     ...Typography.bodyNormalBold,

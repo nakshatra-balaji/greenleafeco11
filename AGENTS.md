@@ -20,10 +20,14 @@ solution; this file defines how to work on it.
 The repository contains the Expo application foundation (`src/`), local Supabase
 configuration (`supabase/`), and test tooling; `npm run verify` runs type checking,
 linting, app tests, and database tests. The database has migrations for profiles,
-consents, farms, and invitations, with pgTAP tests, and the sign-up and sign-in
-services and routing are under `src/services` and `src/hooks`. Other parts of the
-schema, such as the audit log, are not yet implemented. Inspect the actual repository
-before assuming that planned components or commands exist.
+consents, farms, invitations, products, criteria with their evidence fields,
+evidence submissions with their answers, review decisions with the submit and
+review functions, farm details and review holders for reviewers, and the evidence storage buckets
+with their upload, viewing, and removal checks and hourly cleanup, with pgTAP tests. The `invite-user`,
+`evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
+and routing are under `src/services` and `src/hooks`, along with the criteria and evidence file services. Other parts of the schema, such as the audit log,
+are not yet implemented. Inspect the actual repository before assuming that
+planned components or commands exist.
 
 ## Respect development boundaries
 
@@ -84,8 +88,10 @@ before assuming that planned components or commands exist.
   and reviewers and administrators join only through administrator-issued invitations
   (see [API specification](docs/api.md) §3). Invitations use Supabase's built-in invite
   with a server-only `invitations` record ([data model](docs/data-model.md), API §6.10
-  and §6.11). Still needing alignment: evidence-submission states. Check whether the
-  documents have resolved this before implementing the affected workflows.
+  and §6.11). Evidence-submission states and review decisions are resolved too (team
+  decisions, 2026-11-04; see the [data model](docs/data-model.md#evidence_submissions) and
+  API §6.2 and §6.3). So are badges, badge types, and farm listing and browsing
+  (decisions, 2026-11-11; see the [badges plan](docs/plans/badges-and-discovery-plan.md)).
 - Continue independent work while clarification is pending. For small, reversible
   implementation details that do not change requirements, use existing conventions
   and state any meaningful assumption.

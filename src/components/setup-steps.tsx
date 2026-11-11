@@ -95,22 +95,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   node: {
+    flex: 1,
     alignItems: 'center',
     gap: Spacing.one,
   },
   circle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bold: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmallBold,
   },
   regular: {
-    ...Typography.bodySmall,
+    ...Typography.homeSmall,
   },
   track: {
     height: 4,

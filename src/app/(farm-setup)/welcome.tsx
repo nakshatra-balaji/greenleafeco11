@@ -37,7 +37,7 @@ export default function FarmWelcomeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
           <BrandHeader />
@@ -57,7 +57,7 @@ export default function FarmWelcomeScreen() {
               </View>
             </View>
             {/* TODO(design): white on the success green is below 4.5:1 contrast (ui-spec §5). */}
-            <View style={[styles.pill, { backgroundColor: theme.success }]}>
+            <View style={[styles.pill, { backgroundColor: theme.primary }]}>
               <ThemedText style={[styles.pillLabel, { color: theme.white }]}>
                 Account Created!
               </ThemedText>
@@ -122,13 +122,14 @@ const styles = StyleSheet.create({
   content: {
     width: '100%',
     maxWidth: Sizes.maxAuthWidth,
-    gap: Spacing.stack,
+    gap: 28,
   },
   body: {
     width: '100%',
     alignItems: 'center',
-    gap: Spacing.four,
-    paddingVertical: Spacing.five,
+    gap: 24,
+    paddingTop: 36,
+    paddingBottom: 24,
   },
   illustration: {
     width: Sizes.welcomeIllustration,
@@ -148,8 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
   },
   pillLabel: {
-    ...Typography.bodySmall,
-    fontFamily: undefined,
+    ...Typography.homeSmall,
     fontWeight: '500',
     lineHeight: 22.4,
   },
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
-    ...Typography.bodyNormal,
+    ...Typography.homeBody,
     textAlign: 'center',
   },
   nextSteps: {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.callout,
   },
   nextStepsTitle: {
-    ...Typography.bodySmallBold,
+    ...Typography.homeSmallBold,
   },
   nextStepList: {
     gap: Spacing.fieldGap,
@@ -185,7 +185,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   nextStepLabel: {
-    ...Typography.bodySmall,
+    flex: 1,
+    ...Typography.homeSmall,
   },
   actions: {
     width: '100%',

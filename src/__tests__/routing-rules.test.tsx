@@ -165,9 +165,9 @@ describe('authentication routing rules', () => {
 
     // The farm dashboard shows the account line; the other homes greet by name.
     expect(
-      await view.findByText(profile.role === 'farm' ? `Signed in as ${profile.name} (farm)` : profile.name)
+      await view.findByText(profile.role === 'farm' ? `Account holder: ${profile.name}` : profile.name)
     ).toBeOnTheScreen();
-    expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
+    expect(view.queryByRole('button', { name: "I'm a Farmer" })).not.toBeOnTheScreen();
   });
 
   it.each([
@@ -191,7 +191,10 @@ describe('authentication routing rules', () => {
     expect(await view.findByText('Member')).toBeOnTheScreen();
   });
 
-  it('resumes setup, not role selection, when a farm in setup launches the app', async () => {
+  it.each([
+    ['launches the app', '/'],
+    ['opens Home', '/home'],
+  ])('resumes a farm in setup at Location when it %s', async (_label, initialUrl) => {
     await expectRoute(
       authState({
         status: 'signedIn',
@@ -199,7 +202,7 @@ describe('authentication routing rules', () => {
         profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
         farm: { ...farm, setup_at: null },
       }),
-      '/',
+      initialUrl,
       '/location',
       'Farm Location'
     );
@@ -218,13 +221,6 @@ describe('authentication routing rules', () => {
     );
   });
 
-  it('resumes an incomplete farm at Location instead of allowing Home', async () => {
-    await expectRoute(authState({
-      status: 'signedIn', session,
-      profile: { id: 'farm-id', name: 'Farm', role: 'farm' },
-      farm: { ...farm, setup_at: null },
-    }), '/home', '/location', 'Farm Location');
-  });
 
   it.each(['/location', '/profile'])('blocks signed-out access to setup %s', async (path) => {
     await expectRoute(authState(), path, '/', 'Green Leaf');

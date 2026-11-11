@@ -1,14 +1,24 @@
 import { supabase } from '@/lib/supabase';
 import type { AppError } from '@/services/errors';
-import { mapError } from '@/services/errors';
+import { isAppError, mapError, mapFunctionError } from '@/services/errors';
 
 export type InvitationRole = 'reviewer' | 'admin';
+
+// Emailed by the server, or a link for the administrator to send themselves.
+// One or the other: a new link cancels the last one.
+export type InvitationDelivery = 'email' | 'link';
 
 export interface SendInvitationInput {
   email: string;
   name: string;
   role: InvitationRole;
+  delivery: InvitationDelivery;
 }
+
+export type InvitationResult =
+  | { delivery: 'email' }
+  // The link signs in whoever opens it: show it, never log or store it.
+  | { delivery: 'link'; inviteLink: string };
 
 export interface InvitationCredentials {
   accessToken: string;
@@ -27,52 +37,10 @@ const invalidInvitationError: AppError = {
   retryable: false,
 };
 
-function isAppError(value: unknown): value is AppError {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  const error = value as Partial<AppError>;
-  return (
-    typeof error.code === 'string' &&
-    typeof error.message === 'string' &&
-    typeof error.retryable === 'boolean'
-  );
-}
-
-async function mapFunctionError(error: unknown): Promise<AppError> {
-  if (typeof error === 'object' && error !== null && 'context' in error) {
-    const context = error.context;
-
-    if (
-      typeof context === 'object' &&
-      context !== null &&
-      'json' in context &&
-      typeof context.json === 'function'
-    ) {
-      try {
-        const body = await context.json();
-        const candidate =
-          typeof body === 'object' && body !== null && 'error' in body ? body.error : body;
-
-        if (isAppError(candidate)) {
-          return candidate;
-        }
-      } catch {
-        // Fall through to the shared safe error mapping.
-      }
-    }
-  }
-
-  return {
-    code: 'UNAVAILABLE',
-    message: 'Invitations are temporarily unavailable. Please try again.',
-    retryable: true,
-  };
-}
-
 export function createInvitationService(client: InvitationServiceClient) {
-  async function sendInvitation(input: SendInvitationInput): Promise<string> {
+  // Has the server email the invitation, or create its link for the
+  // administrator to pass on.
+  async function sendInvitation(input: SendInvitationInput): Promise<InvitationResult> {
     let result;
 
     try {
@@ -82,19 +50,31 @@ export function createInvitationService(client: InvitationServiceClient) {
     }
 
     if (result.error) {
-      throw await mapFunctionError(result.error);
+      throw await mapFunctionError(
+        result.error,
+        'Invitations are temporarily unavailable. Please try again.'
+      );
+    }
+
+    const data = (typeof result.data === 'object' && result.data !== null ? result.data : {}) as {
+      status?: unknown;
+      invite_link?: unknown;
+    };
+
+    if (input.delivery === 'email' && data.status === 'sent') {
+      return { delivery: 'email' };
     }
 
     if (
-      typeof result.data !== 'object' ||
-      result.data === null ||
-      !('invite_link' in result.data) ||
-      typeof result.data.invite_link !== 'string'
+      input.delivery === 'link' &&
+      data.status === 'link_created' &&
+      typeof data.invite_link === 'string' &&
+      data.invite_link.length > 0
     ) {
-      throw mapError(new Error('The invitation function returned no link.'));
+      return { delivery: 'link', inviteLink: data.invite_link };
     }
 
-    return result.data.invite_link;
+    throw mapError(new Error('The invitation function returned an unexpected response.'));
   }
 
   function readInvitationLink(redirectUrl: string): InvitationCredentials {

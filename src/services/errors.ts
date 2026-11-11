@@ -34,6 +34,7 @@ export function isAppError(error: unknown): error is AppError {
 
 type ErrorDetails = {
     code?: string;
+    details?: string;
     message?: string;
     name?: string;
     status?: number;
@@ -48,6 +49,7 @@ function getErrorDetails(error: unknown): ErrorDetails {
 
     return {
         code: typeof value.code === 'string' ? value.code : undefined,
+        details: typeof value.details === 'string' ? value.details : undefined,
         message: typeof value.message === 'string' ? value.message : undefined,
         name: typeof value.name === 'string' ? value.name : undefined,
         status: typeof value.status === 'number' ? value.status : undefined,
@@ -93,9 +95,12 @@ export function mapError(error: unknown): AppError {
         case 'weak_password':
         case 'email_address_invalid':
         case '22023':
-        // Database check constraint failed, or a value isn't one of an enum's values.
+        // Database check constraint failed, a value isn't one of an enum's values,
+        // or a date is badly written or impossible, such as 2026-02-30.
         case '23514':
         case '22P02':
+        case '22007':
+        case '22008':
             return {
                 code: 'VALIDATION_FAILED',
                 message: 'Please check the information you entered.',
@@ -127,6 +132,13 @@ export function mapError(error: unknown): AppError {
             return {
                 code: 'NOT_FOUND',
                 message: 'The requested record could not be found.',
+                retryable: false,
+            };
+
+        case '55000':
+            return {
+                code: 'INVALID_STATE_TRANSITION',
+                message: 'This action is not available in the current state.',
                 retryable: false,
             };
 
@@ -170,4 +182,40 @@ export function mapError(error: unknown): AppError {
         message: 'Something went wrong. Please try again.',
         retryable: false,
     };
+}
+
+// An Edge Function's error. The function's own response carries a safe
+// application error ({ error: { code, message, retryable } }), which is kept;
+// anything else, such as a network failure, is reported as unavailable with
+// the given message.
+export async function mapFunctionError(
+    error: unknown,
+    unavailableMessage: string
+): Promise<AppError> {
+    if (typeof error === 'object' && error !== null && 'context' in error) {
+        const context = error.context;
+
+        if (
+            typeof context === 'object' &&
+            context !== null &&
+            'json' in context &&
+            typeof context.json === 'function'
+        ) {
+            try {
+                const body = await context.json();
+                const candidate =
+                    typeof body === 'object' && body !== null && 'error' in body
+                        ? body.error
+                        : body;
+
+                if (isAppError(candidate)) {
+                    return candidate;
+                }
+            } catch {
+                // Fall through to the safe default.
+            }
+        }
+    }
+
+    return { code: 'UNAVAILABLE', message: unavailableMessage, retryable: true };
 }

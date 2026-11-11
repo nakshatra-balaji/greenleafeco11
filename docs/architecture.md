@@ -5,7 +5,7 @@
 
 ## 1. Purpose and scope
 
-Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, admins to evaluate that evidence and manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
+Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, reviewers to evaluate that evidence, admins to manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
 
 This document defines the target software architecture and the boundaries that implementation must preserve. The repository's [`data-model.md`](./data-model.md) is authoritative for database entities, columns, relationships, enumerations, and file-storage rules. [`api.md`](./api.md) defines the application-facing interfaces.
 
@@ -28,13 +28,13 @@ Green Leaf has four user roles:
 
 | Role | Primary capabilities |
 |---|---|
-| Community member | Discover public farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
-| Farm | Maintain its farm listing and products, submit evidence, view review outcomes and badges, publish volunteer opportunities, verify volunteer completion, and record members' token exchanges for its products. |
+| Community member | Browse listed farms, inspect public badge verification, join or withdraw from volunteer opportunities, and view earned tokens. |
+| Farm | Maintain its farm profile and products; once an administrator approves it, submit evidence, publish volunteer opportunities, and list itself for browsing; view review outcomes and badges; verify volunteer completion; and record members' token exchanges for its products. |
 | Reviewer | Inspect submitted evidence, record evidence-review decisions (approve, reject, or request clarification), and view past decisions. |
-| Administrator | Manage program criteria, users, and account approvals; invite reviewers and administrators; issue and revoke badges; correct token transactions; and monitor program activity. |
+| Administrator | Manage badge types, program criteria, users, and farm approvals; invite reviewers and administrators; revoke badges; correct token transactions; and monitor program activity. |
 
 
-Unauthenticated users may access only the deliberately published farm and badge-verification surfaces. Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role; administrators may change other users' roles.
+Unauthenticated users may access only badge verification. Farm browsing is for signed-in community members only, for now ([`api.md`](./api.md) §5.1). Reviewer and administrator accounts may be created only through administrator-issued invitations, except the first administrator, who is created through first-run setup. A user may not change their own role; administrators may change other users' roles.
 
 ## 4. Technology stack
 
@@ -46,7 +46,7 @@ Unauthenticated users may access only the deliberately published farm and badge-
 | Authentication | Supabase Auth | Email/password identities, sessions, signed JWTs, and administrator-issued invitations. |
 | Application data | Supabase-hosted PostgreSQL | Relational data, constraints, transactions, views, database functions, and row-level security (RLS). |
 | Evidence files | Private Supabase Storage buckets | Temporary upload staging and final evidence-file storage. |
-| Server-side file handling | Supabase Edge Function | Signed upload creation, file validation, final path assignment, and staging cleanup. |
+| Server-side file handling | Supabase Edge Function | Signed upload creation, file validation, final path assignment, file removal, and staging cleanup. |
 | Audit history | Isolated PostgreSQL schema | Append-only records of creates, updates, and deletes on protected application tables. |
 
 ## 5. Logical architecture
@@ -87,11 +87,11 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 
 1. A farm creates or edits an evidence-submission draft for an active criterion.
 2. Images are resized on-device to at most 1000 by 1000 pixels and converted to JPEG. Documents must be PDF and no larger than 10 MB.
-3. The upload service creates a signed URL in the private staging bucket under the authenticated profile's folder.
-4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted.
+3. The upload service asks the Edge Function for a signed upload token for the private staging bucket, under the authenticated profile's folder, and uploads the file with it.
+4. The Edge Function validates the uploaded object. Accepted files move to `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}` in the private final bucket; rejected files are deleted. Every hour, a database job (`pg_cron` and `pg_net`) calls the `evidence-cleanup` Edge Function, which deletes staging uploads more than 24 hours old and final-bucket files whose submission no longer exists, such as a deleted farm's. Only Storage's API deletes a file's stored copy, so the database lists the files and the function deletes them.
 5. Submission is an explicit state transition. The backend validates required answers and freezes the criterion definition or version used for review.
 6. A reviewer records an approved, rejected, clarification-required, or in-progress decision as allowed by the final state model.
-7. An approval and any resulting badge issuance occur in one transaction. The database prevents duplicate active badges for the same approved achievement.
+7. When an approval completes every active criterion of a badge type for the farm, the badge is issued in the same transaction, valid for the type's duration (12 months for now). The database prevents a farm from holding two valid badges of the same type at once ([`api.md`](./api.md) §6.3).
 8. The audit system records the protected data changes.
 
 ### 6.3 Public badge verification
@@ -124,14 +124,15 @@ Authorization must consider both role and relationship to the record:
 
 - farms may mutate only their own farm, products, submissions, opportunities, and volunteer verifications;
 - community members may mutate only their own profile, consent, and eligible signups;
-- administrators may read evidence assigned or made available for review and create review decisions, but may not alter farm-authored evidence; they also receive the additional operations required for program management; and
+- reviewers may read submitted evidence and create review decisions, but may not alter farm-authored evidence;
+- administrators may read evidence and review decisions for program management, but don't record review decisions or alter farm-authored evidence; they also receive the additional operations required for program management; and
 - public users receive only purpose-built public projections.
 
 Policies must not trust a role submitted in a request body. The effective role comes from the authenticated user's server-side profile or controlled JWT claims.
 
 ### 7.3 Sensitive data
 
-Sensitive data includes names, email addresses, volunteer history, farm contact data, exact farm location when not intentionally public, and evidence files. Data is encrypted in transit with HTTPS and uses Supabase-managed encryption at rest. Logs and error reports must not contain access tokens, passwords, signed upload URLs, private evidence contents, or unnecessary PII.
+Sensitive data includes names, email addresses, volunteer history, farm contact data, exact farm location when not intentionally public, and evidence files. Data is encrypted in transit with HTTPS and uses Supabase-managed encryption at rest. Logs and error reports must not contain access tokens, passwords, signed upload URLs or tokens, private evidence contents, or unnecessary PII.
 
 ### 7.4 Audit integrity
 
@@ -150,7 +151,7 @@ The database, rather than the client, must enforce:
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
 - append-only token and audit records; and
-- badge uniqueness according to the approved badge-award rule.
+- at most one valid badge per farm and badge type at a time.
 
 Multi-table operations use database functions and transactions. Client retries must be safe: functions should either be naturally idempotent or accept/deduce a stable record identifier and return the existing result when the requested transition has already completed.
 
@@ -162,6 +163,7 @@ At minimum, deployment includes:
 
 - versioned PostgreSQL migrations for schema, constraints, RLS policies, views, functions, and triggers;
 - versioned Edge Function source;
+- the Vault secrets that scheduled jobs use (`project_url` and `service_role_key`), added by hand in each environment and never committed;
 - deterministic seed data for local/test criteria where allowed;
 - generated TypeScript database types after schema changes; and
 - CI checks for formatting, linting, type checking, unit tests, migration validation, and authorization tests.

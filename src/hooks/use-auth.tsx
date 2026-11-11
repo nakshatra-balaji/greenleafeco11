@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Platform } from 'react-native';
@@ -14,6 +15,7 @@ import {
   adminExists as checkAdminExists,
   getSession,
   onAuthChange,
+  type AuthChangeCallback,
   signOut as endSession,
 } from '@/services/auth-service';
 import type { AppError } from '@/services/errors';
@@ -48,7 +50,7 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
 
 export interface AuthServices {
   getSession(): Promise<Session | null>;
-  onAuthChange(callback: () => void): Subscription;
+  onAuthChange(callback: AuthChangeCallback): Subscription;
   adminExists(): Promise<boolean>;
   getCurrentProfile(): Promise<CurrentProfile>;
   getMyFarm(): Promise<Farm | null>;
@@ -117,14 +119,24 @@ interface AuthProviderProps extends PropsWithChildren {
 
 export function AuthProvider({ children, services = defaultServices }: AuthProviderProps) {
   const [value, setValue] = useState(initialValue);
+  const currentAuth = useRef(value);
+  const loadVersion = useRef(0);
+
+  useEffect(() => {
+    currentAuth.current = value;
+  }, [value]);
 
   const reload = useCallback(async () => {
-    setValue((current) => ({ ...current, status: 'loading', error: null }));
+    const version = ++loadVersion.current;
+    const isCurrent = () => version === loadVersion.current;
+    setValue((current) => ({ ...current, status: 'loading', session: null, profile: null, farm: null, error: null }));
 
     try {
       const [session, administratorExists] = await withTimeout(
         Promise.all([services.getSession(), services.adminExists()])
       );
+
+      if (!isCurrent()) return;
 
       const showSignedOut = () =>
         setValue((current) => ({
@@ -152,6 +164,8 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
           throw error;
         }
 
+        if (!isCurrent()) return;
+
         // The saved session belongs to an account with no profile, for
         // example one deleted by a database reset. Sign it out, so the routing
         // rules show Landing or first-run setup instead of a dead end.
@@ -160,9 +174,10 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         } catch {
           // The session is unusable either way.
         }
-        showSignedOut();
+        if (isCurrent()) showSignedOut();
         return;
       }
+      if (!isCurrent()) return;
       const [farm, invitationIsPending] = await withTimeout(
         Promise.all([
           profile.role === 'farm' ? services.getMyFarm() : Promise.resolve(null),
@@ -170,6 +185,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         ])
       );
 
+      if (!isCurrent()) return;
       setValue((current) => ({
         ...current,
         status: 'signedIn',
@@ -181,6 +197,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         error: null,
       }));
     } catch (error) {
+      if (!isCurrent()) return;
       setValue((current) => ({
         ...current,
         status: 'loading',
@@ -196,16 +213,29 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
       return;
     }
 
+    const requests = loadVersion;
     void reload();
-    const subscription = services.onAuthChange(() => {
+    const subscription = services.onAuthChange((event, session) => {
+      // Returning to a browser tab can emit SIGNED_IN for the existing user.
+      // Preserve the mounted routes and their state for routine session updates.
+      if (
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
+        session &&
+        currentAuth.current.status === 'signedIn' &&
+        currentAuth.current.session?.user.id === session.user.id
+      ) {
+        setValue((current) => ({ ...current, session }));
+        return;
+      }
       void reload();
     });
 
-    return () => subscription.unsubscribe();
+    return () => { requests.current++; subscription.unsubscribe(); };
   }, [reload, services]);
 
   const signOut = useCallback(async () => {
     await services.signOut();
+    loadVersion.current++;
     setValue((current) => ({
       ...current,
       status: 'signedOut',
@@ -222,7 +252,11 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
     () => ({
       ...value,
       reload,
-      setFarm: (farm: Farm) => setValue((current) => ({ ...current, farm })),
+      setFarm: (farm: Farm) => setValue((current) => {
+        if (current.profile && current.profile.id !== farm.profile_id) return current;
+        return { ...current, farm, profile: current.profile && farm.contact_person
+          ? { ...current.profile, name: farm.contact_person } : current.profile };
+      }),
       signOut,
       markJustSignedUp: () =>
         setValue((current) => ({ ...current, justSignedUp: true })),

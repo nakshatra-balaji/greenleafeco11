@@ -174,11 +174,23 @@ npx supabase stop
 | Email | Role | Notes |
 |---|---|---|
 | `admin@greenleaf.test` | Admin | Can send invitations |
-| `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation |
+| `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation; made the seeded review decisions |
 | `member@greenleaf.test` | Community member | |
-| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished and three products |
+| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished, three products, and evidence submissions (below) |
 | `setupfarm@greenleaf.test` | Farm | "Sage Hollow Farm", partway through setup, so it resumes at the Location step |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
+
+**Evidence.** The seed adds four placeholder criteria, each named "(placeholder)" until the client supplies the real ones, and gives Fern Valley Farm one submission in each state:
+
+| Criterion | State | Notes |
+|---|---|---|
+| Cover cropping | Draft | Its required photo isn't uploaded yet, so it can't be submitted until you add one |
+| Soil testing | Rejected | Riley's reason asks for the test results |
+| Soil testing | Submitted | A new submission after the rejection, waiting for review |
+| Water care | Needs clarification | Riley asked how much water it saves; the farm can edit and resubmit |
+| Habitat for wildlife | Approved | Approved 3 days ago |
+
+No files are seeded.
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
@@ -222,10 +234,28 @@ All schema changes go through migration files in Git, never through a dashboard.
 | `npm run verify` | All four, in order |
 
 Edge Function logic is covered by Jest alongside the app tests. To run the
-`invite-user` function locally for a manual request, start Supabase and then run
-`npx supabase functions serve invite-user` in a second terminal. The local
+`invite-user`, `evidence-upload`, or `evidence-cleanup` function locally for a manual request, start
+Supabase and then run `npx supabase functions serve invite-user` (or
+`evidence-upload`; with no name, every function) in a second terminal. The local
 Supabase URL and keys are supplied to the function automatically; never put a
 secret key in the app's `.env.local` file.
+
+Evidence cleanup runs every hour from the database, but locally it does nothing
+until its two Vault secrets exist. To run it once by hand, serve the functions and
+send it a POST request with the service role key (`SERVICE_ROLE_KEY` in
+`npx supabase status -o env`):
+```
+curl -X POST http://127.0.0.1:54321/functions/v1/evidence-cleanup -H "Authorization: Bearer <service role key>"
+```
+On Windows PowerShell, type `curl.exe` instead of `curl`. To have the hourly job run
+locally too, add the secrets in Studio's SQL editor:
+`select vault.create_secret('http://kong:8000', 'project_url');` and
+`select vault.create_secret('<service role key>', 'service_role_key');`.
+`db reset` removes them.
+
+Emails, such as invitations, aren't delivered locally: open the mail catcher at
+http://127.0.0.1:54324 to read them. Their links point at `127.0.0.1`, so open them on
+the computer running Supabase, in the browser.
 
 App tests live in `src/__tests__/` and end in `.test.ts` or `.test.tsx`. They run with Jest using the `jest-expo` preset, and render components with React Native Testing Library. See `home-screen.test.tsx` for an example. Note that `render` is async in this version, so use `await render(...)`.
 
@@ -234,7 +264,7 @@ Database tests live in `supabase/tests/database/` and end in `.test.sql`. They'r
 - declares how many checks it runs with `select plan(n);`
 - ends with `select * from finish();`
 
-See `smoke.test.sql` for a minimal example. Tests for who can read and write each table (Row Level Security) go here as the schema is built.
+See `products_access.test.sql` for an example: it acts as different signed-in users to check who can read and write a table (Row Level Security).
 
 
 ## Installing packages

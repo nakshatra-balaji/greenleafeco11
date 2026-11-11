@@ -47,7 +47,7 @@ describe('FarmContactScreen', () => {
     expect(screen.getByRole('button', { name: 'Next Step →' })).toBeDisabled();
   });
 
-  it('needs only a farm name to continue', async () => {
+  it('requires the shared account/contact name but permits an empty contact email', async () => {
     await renderContact();
     const user = userEvent.setup();
 
@@ -55,6 +55,8 @@ describe('FarmContactScreen', () => {
     await user.clear(screen.getByLabelText('Email Address'));
     await user.type(screen.getByLabelText('Farm Name'), 'Sun Valley');
 
+    expect(screen.getByRole('button', { name: 'Next Step →' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Contact Person'), 'Maya Balaji');
     expect(screen.getByRole('button', { name: 'Next Step →' })).toBeEnabled();
     expect(screen.queryByText(/All fields complete/)).not.toBeOnTheScreen();
   });
@@ -127,4 +129,13 @@ describe('FarmContactScreen', () => {
 
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
   });
+});
+
+
+it('shows a recoverable error when setup sign-out fails', async () => {
+  jest.mocked(mockAuth.signOut).mockRejectedValueOnce(new Error('offline'));
+  await renderContact();
+  await userEvent.setup().press(await screen.findByRole('link', { name: 'Sign out' }));
+  expect(await screen.findByText('Unable to sign out. Please try again.')).toBeOnTheScreen();
+  expect(screen.getByRole('link', { name: 'Sign out' })).toBeEnabled();
 });

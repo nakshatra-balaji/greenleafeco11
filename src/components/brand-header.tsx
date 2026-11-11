@@ -40,6 +40,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
+    flexShrink: 1,
     ...Typography.heading6,
   },
 });

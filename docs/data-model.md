@@ -47,12 +47,13 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
+| public_id | uuid | no | gen_random_uuid() | Unique. Identifies the farm in farm browsing; the only farm ID shown outside the database |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (deleting the profile deletes its farm). Unique (one farm per profile). Indexed |
 | farm_name | text | no | | |
 | description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
-| listed_status | boolean | no | false | |
-| approval_status | boolean | no | false | |
+| listed_status | boolean | no | false | Whether the farm appears in farm browsing ([api.md](api.md) §5.1). The farm turns it on or off itself, but only while `approval_status` is true. Off by default (decided 2026-11-11) |
+| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, by SQL until the admin screens exist. Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
 | contact_phone | text | yes | | |
 | contact_email | text | yes | | |
 | contact_person | text | yes | | |
@@ -63,7 +64,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 
@@ -83,91 +84,158 @@ One product, offered by exactly one farm, and managed by that farm from its dash
 **Constraints:** check (token_value > 0), check (name is not blank)
 
 ### criteria
-One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`.
+One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Until administrators can manage criteria in the app, criteria are seeded.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| badge_type | badge_type | yes | | The badge type this criterion belongs to |
+| badge_type_id | uuid | no | | FK → badge_types.id, on delete restrict. Indexed. The one badge type this criterion counts toward (decided 2026-11-11). Replaces the placeholder `badge_type` enum column |
 | name | text | no | | |
-| description | text | yes | | |
-| active | boolean | no | true | |
-| version | integer | no | 1 | |
+| description | text | yes | | Shown to farms when they submit evidence |
+| rubric | text | yes | | The approval rubric reviewers read when reviewing a submission |
+| active | boolean | no | true | Only active criteria accept new submissions |
+| version | integer | no | 1 | Increases when the criterion or its fields change; recorded on each submission when it's submitted |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** check (name is not blank), check (version is at least 1)
 
 ### evidence_fields
-One evidence field, required by exactly one criterion.
+One evidence field, part of exactly one criterion. Farms answer each field when submitting evidence for that criterion.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | criteria_id | uuid | no | | FK → criteria.id, on delete restrict. Indexed |
+| label | text | no | | The field's heading on the submit screen. Not blank |
+| field_type | evidence_field_type | no | | Which kind of answer the field takes |
+| required | boolean | no | true | Only required fields must be answered before submitting |
+| position | integer | no | | Display order within the criterion |
+| help_text | text | yes | | Guidance shown under the label |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** unique (criteria_id, position), check (label is not blank), check (position is at least 0). A criterion that has fields can't be deleted; retire it by setting `active` to false.
 
 ### evidence_submissions
-One evidence submission from a farm.
+One evidence submission from a farm for one criterion. A farm builds a submission over time as a draft, then submits it for review (team decisions, 2026-11-04):
+
+- **draft:** the farm adds answers and files across as many sessions as it likes. Reviewers can't see drafts.
+- **submitted:** locked for the farm and waiting for review. A farm can't withdraw a submission once it's submitted.
+- **needs_clarification:** a reviewer asked for more information. The submission reopens for the farm to edit and resubmit, which returns it to `submitted`.
+- **approved** and **rejected:** final. After a rejection the farm starts a new submission.
+
+Only an approved farm ([farms](#farms) `approval_status`) can start a submission or submit one (decided 2026-11-11).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (a farm's submissions are deleted with it). Indexed |
 | criteria_id | uuid | no | | FK → criteria.id, on delete restrict. Indexed |
-| review_decision_id | uuid | yes | | FK → review_decisions.id, on delete restrict. Indexed. Null until reviewed |
-| status | evidence_submission_status | no | 'pending' | |
-| summary | text | yes | | |
-| submitted_at | timestamptz | yes | | Null until the submission is sent |
+| status | evidence_submission_status | no | 'draft' | Changes only through the submit and review functions |
+| criteria_version | integer | yes | | The criterion's `version` when last submitted. Null while a draft |
+| summary | text | yes | | A public-safe summary of the evidence. Not shown anywhere yet: badge verification leaves out an approval summary for now (decided 2026-11-11) |
+| submitted_at | timestamptz | yes | | When last submitted (or resubmitted). Null while a draft |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
+
+**Constraints:** at most one open submission (`draft`, `submitted`, or `needs_clarification`) per farm and criterion: a unique index on (farm_id, criteria_id) where the status is open. Check: a `draft` has no `submitted_at`, every other status has one, and `criteria_version` (at least 1) is set exactly when `submitted_at` is.
 
 ### evidence_submission_fields
-Junction between an evidence submission and an evidence field: the farm's answer to that field in that submission. One row per submission and field pair.
+Junction between an evidence submission and an evidence field: the farm's answer to that field in that submission. One row per submission and field pair. Which value columns are used depends on the field's type.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
-| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete restrict |
+| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade |
 | evidence_field_id | uuid | no | | PK; FK → evidence_fields.id, on delete restrict. Indexed |
-| path | text | yes | | Folder path in Supabase Storage holding this field's files |
-| description | text | yes | | |
+| path | text | yes | | For `image` and `file` fields: the folder in Supabase Storage holding this field's files, at most 5 files ([File storage](#file-storage)) |
+| text_value | text | yes | | For `text` fields: the written answer |
+| date_value | date | yes | | For `date` fields: the date given |
+| description | text | yes | | An optional caption for the answer |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** primary key (evidence_submission_id, evidence_field_id)
+**Constraints:** primary key (evidence_submission_id, evidence_field_id). Answers can be changed only while the submission is `draft` or `needs_clarification`, only for fields of the submission's own criterion, and only in the value column matching the field's type (`path` for `image` and `file`, `text_value` for `text`, `date_value` for `date`; `description` for any). A trigger enforces these for every writer, including server functions. An answer to an `image` or `file` field may exist without a `path`, for example a caption saved before the first upload.
 
 ### review_decisions
-One review decision on one or more evidence submissions. Each submission links to its decision through `evidence_submissions.review_decision_id`, so a decision with many submissions needs no foreign key here. Only users with the reviewer role can make review decisions.
+One review decision on one evidence submission: one per review round, so a submission that goes through clarification has several, and together they're its review history (team decision, 2026-11-04). Only users with the reviewer role make review decisions.
+
+- **Starting a review** creates an `in_progress` decision for that reviewer, which locks the submission to them. Only one unfinished decision can exist per submission.
+- **Releasing** a review deletes the unfinished decision, so another reviewer can take it. The reviewer who started it, or an administrator for a stuck review, can release it.
+- **Finishing** sets the outcome, the reason, and `submitted_at`, and updates the submission's status. Finished decisions never change.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
+| evidence_submission_id | uuid | no | | FK → evidence_submissions.id, on delete cascade. Indexed |
 | reviewer_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
 | decision | review_decision_outcome | no | 'in_progress' | |
-| reason | text | yes | | |
-| submitted_at | timestamptz | yes | | Null while review is in progress |
+| reason | text | yes | | Required for `rejected` and `requires_clarification`; optional notes for `approved` |
+| submitted_at | timestamptz | yes | | Null while the review is in progress |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** every review decision must have at least one linked evidence submission. The schema can't enforce this from the decision side, so the verify function must create the decision and link its submissions in one transaction.
+**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
 
-### badges
-One badge earned by one farm. `public_id` is the identifier shown publicly; it links to the farm's evidence submissions and approval reasons.
+### badge_types
+One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them; administrators will manage them in the app later. A table rather than an enum, so adding one doesn't need a migration.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| public_id | uuid | no | gen_random_uuid() | Unique. Public identifier; the only ID exposed outside the database |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
-| evidence_submission_id | uuid | yes | | FK → evidence_submissions.id, on delete restrict. Indexed. Null until the badge is granted |
-| badge_type | badge_type | no | | |
-| status | badge_status | no | 'valid' | |
-| granted_at | timestamptz | no | now() | Set when the badge is granted. Serves as the creation time |
-| revoked_at | timestamptz | yes | | Null unless revoked |
+| name | text | no | | Shown on medals, farm cards, and verification. Unique |
+| description | text | yes | | Shown on the badge's page |
+| icon | text | no | | One of the app's practice icons: `soil`, `cover`, `leaf`, `water`, `flower`, or `community` |
+| position | integer | no | | Order on the Badges tab. Unique |
+| duration_months | integer | no | 12 | How long a badge of this type stays valid, and how recent an approval must be to count toward one |
+| active | boolean | no | true | Inactive types can't be earned and aren't shown to farms; badges already issued stay verifiable |
+| created_at | timestamptz | no | now() | |
+| updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (public_id)
+**Constraints:** unique (name), unique (position), check (name is not blank), check (icon is one of the six), check (duration_months > 0)
+
+The six: Soil Health (`soil`), Cover Cropping (`cover`), No-Till (`leaf`), Water Care (`water`), Biodiversity (`flower`), and Community (`community`), each for 12 months.
+
+### badges
+One badge earned by one farm for one badge type (decided 2026-11-11). `public_id` is the identifier shown publicly.
+
+- **Issued automatically** in the same transaction as the review approval that completes the badge type: every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months` ([api.md](api.md) §6.3). Approvals against an earlier version of a criterion count; inactive criteria don't. A type with no active criteria can't be earned.
+- **Expiry:** `expires_at` is `granted_at` plus the type's `duration_months`. After that the badge is expired. There's no stored expired status; verification works it out from the date, so no job is needed.
+- **Renewing:** approvals older than the duration don't count, so the farm resubmits.
+  - After a badge expires, completing the type again issues a new badge with a new `public_id`, and the old one verifies as expired.
+  - Before it expires, completing the type again renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
+- **Adding a criterion** to a type doesn't affect badges already issued. They stay valid until they expire, and the new criterion counts at renewal.
+- **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but the approvals behind the revoked badge don't count toward a new one, so it resubmits.
+- **Deleting a farm** deletes its badges, which then verify as not found.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| public_id | uuid | no | gen_random_uuid() | Unique. Public identifier; the only badge ID exposed outside the database |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (a farm's badges are deleted with it). Indexed |
+| badge_type_id | uuid | no | | FK → badge_types.id, on delete restrict. Indexed |
+| status | badge_status | no | 'valid' | Changes only through revocation |
+| granted_at | timestamptz | no | now() | When the badge was issued |
+| expires_at | timestamptz | no | | `granted_at` plus the type's `duration_months`, set when issued. Moved when the badge is renewed before it expires |
+| revoked_at | timestamptz | yes | | Set when revoked |
+| revoked_reason | text | yes | | The administrator's reason. Never shown publicly |
+| created_at | timestamptz | no | now() | |
+| updated_at | timestamptz | no | now() | |
+
+**Constraints:** unique (public_id); check (expires_at is after granted_at); check (status is `revoked` exactly when revoked_at and a nonblank revoked_reason are set); at most one valid badge per farm and badge type at a time: no two `valid` badges for the same farm and type have overlapping `granted_at` to `expires_at` periods (an exclusion constraint).
+
+### badge_submissions
+Junction between a badge and the approved submissions it was issued or last renewed from: one per criterion of the badge type at that time. Verification lists their criteria.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| badge_id | uuid | no | | PK; FK → badges.id, on delete cascade |
+| evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade. Indexed |
+
+**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type.
 
 ### volunteer_opportunities
-One volunteer opportunity posted by a farm. Only farms can post volunteer opportunities.
+One volunteer opportunity posted by a farm. Only approved farms can post volunteer opportunities (decided 2026-11-11).
 
 Derived: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`. Computed from `volunteer_signups` when read, not stored. Opportunities with a null capacity are never full.
 
@@ -243,7 +311,7 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 ### invitations
 One administrator-issued invitation for a reviewer or administrator, one row per email address. It is the server-side record the role comes from ([api.md](api.md) §3 and §6.10).
 
-Invitations use Supabase's invitation links: creating one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment, matching it by the invitation's `id`, which the Edge Function passes along. The invitee then opens the link and sets a password. Until an email provider is set up ([dependencies.md](dependencies.md)), the link is shown to the sending administrator to pass on, rather than emailed by Supabase.
+Invitations use Supabase's invitation links: creating one creates the invitee's `auth.users` row straight away, and the sign-up trigger creates their profile from this row at that moment, matching it by the invitation's `id`, which the Edge Function passes along. Supabase emails the link to the invitee, or the sending administrator passes it on themselves ([api.md](api.md) §6.10), and the invitee opens it and sets a password.
 
 **Server-only:** Row Level Security is on with no policies, and app users have no privileges on the table. Only database functions and the invite Edge Function read or write it.
 
@@ -305,13 +373,25 @@ Used by `products.category`. The prototype's product categories, plus `other` fo
 | other |
 
 ### evidence_submission_status (enum)
-Used by `evidence_submissions.status`.
+Used by `evidence_submissions.status`. See [evidence_submissions](#evidence_submissions) for how a submission moves between them.
 
 | Value |
 |---|
+| draft |
+| submitted |
+| needs_clarification |
 | approved |
-| pending |
-| denied |
+| rejected |
+
+### evidence_field_type (enum)
+Used by `evidence_fields.field_type`.
+
+| Value | Answer |
+|---|---|
+| image | Up to 5 JPEG images |
+| file | Up to 5 PDF documents |
+| date | A date |
+| text | Written text |
 
 ### volunteer_opportunity_status (enum)
 Used by `volunteer_opportunities.status`.
@@ -333,7 +413,7 @@ Used by `volunteer_signups.status`.
 | incomplete |
 
 ### review_decision_outcome (enum)
-Used by `review_decisions.decision`.
+Used by `review_decisions.decision`. `in_progress` is a review a reviewer has started and not finished; the others are final.
 
 | Value |
 |---|
@@ -343,12 +423,12 @@ Used by `review_decisions.decision`.
 | in_progress |
 
 ### badge_status (enum)
-Used by `badges.status`.
+Used by `badges.status`. Expired isn't a status: a valid badge is expired once its `expires_at` has passed.
 
 | Value |
 |---|
 | valid |
-| invalid |
+| revoked |
 
 ### token_transaction_kind (enum)
 Used by `token_transactions.kind`.
@@ -359,13 +439,8 @@ Used by `token_transactions.kind`.
 | exchange |
 | correction |
 
-### badge_type (enum)
-Used by `badges.badge_type` and `criteria.badge_type`. Placeholder: values to be defined.
-
-| Value |
-|---|
-
-
+### badge_type (enum, dropped)
+Badge types are a table, [badge_types](#badge_types), not an enum (decided 2026-11-11). The placeholder `badge_type` enum is dropped.
 
 ### audit_log
 **Append-only:** rows are never updated or deleted. Logs every create, update, and delete on any table, recording which user made the change. Kept to meet the business requirement to record all actions for accountability.
@@ -401,16 +476,18 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | consents.profile_id | profiles | N:1 | |
 | farms.profile_id | profiles | 1:1 | Unique: one farm per profile. Deleted with the profile |
 | products.farm_id | farms | N:1 | Deleted with the farm |
+| criteria.badge_type_id | badge_types | N:1 | Each criterion counts toward exactly one badge type |
 | evidence_fields.criteria_id | criteria | N:1 | |
-| evidence_submissions.farm_id | farms | N:1 | |
+| evidence_submissions.farm_id | farms | N:1 | Deleted with the farm |
 | evidence_submissions.criteria_id | criteria | N:1 | |
-| evidence_submissions.review_decision_id | review_decisions | N:1, nullable | Many submissions share one decision |
-| evidence_submission_fields.evidence_submission_id | evidence_submissions | N:1 | Junction |
+| evidence_submission_fields.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission |
 | evidence_submission_fields.evidence_field_id | evidence_fields | N:1 | Junction |
+| review_decisions.evidence_submission_id | evidence_submissions | N:1 | One per review round. Deleted with the submission |
 | review_decisions.reviewer_id | profiles | N:1 | |
-| badges.farm_id | farms | N:1 | |
-| badges.evidence_submission_id | evidence_submissions | N:1, nullable | Null until the badge is granted |
-| badges.evidence_submission_id | evidence_submissions | N:1, nullable | Many badges can cite one submission. A badge is granted from one submission only |
+| badges.farm_id | farms | N:1 | Deleted with the farm |
+| badges.badge_type_id | badge_types | N:1 | |
+| badge_submissions.badge_id | badges | N:1 | Junction. Deleted with the badge |
+| badge_submissions.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission. A badge cites one approved submission per criterion of its type |
 | volunteer_opportunities.farm_id | farms | N:1 | |
 | volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | |
 | volunteer_signups.profile_id | profiles | N:1 | |
@@ -425,19 +502,30 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 Evidence files pass through two stages in Supabase Storage: a temporary staging bucket, then a final bucket. Documents must be PDFs, and images are stored as JPEG. The app converts images to JPEG on device with `expo-image-manipulator` before upload. The server checks that each file is a PDF or JPEG, but it doesn't convert anything.
 
 ### Stage 1: upload to staging
-1. The app asks an Edge Function for an upload. The function generates an `upload_id` (UUID) and returns a signed upload URL for `{profile_id}/{upload_id}` in the staging bucket.
-2. `profile_id` comes from the user's session, so the path doesn't need the submission. The app uploads the file to that URL.
+1. The app asks an Edge Function for an upload. The function generates an `upload_id` (UUID) and returns a signed upload token for `{profile_id}/{upload_id}` in the staging bucket ([api.md §7.1](api.md#71-prepare-upload)).
+2. `profile_id` comes from the user's session, so the path doesn't need the submission. The app uploads the file to that path with the token.
 
 ### Stage 2: process and store
 3. The Edge Function validates the file and rejects anything that isn't a PDF or JPEG. Rejected files are deleted from staging.
 4. The accepted file is stored in the final bucket as `{farm_id}/{evidence_submission_id}/{evidence_field_id}/{upload_id}.{ext}`. The farm comes from the submission's `farm_id`, which is the foreign key chain: submission → farm → profile.
 5. The field's folder path, `{farm_id}/{evidence_submission_id}/{evidence_field_id}/`, is saved to `evidence_submission_fields.path`, and the staging file is deleted.
 
+Files are accepted only while the submission is `draft` or `needs_clarification`, and only for `image` fields (JPEG) or `file` fields (PDF). A field holds at most 5 files; the farm can remove one of its own files while the submission is editable ([api.md §7.4](api.md#74-remove-a-file)). Once it's submitted, the database refuses removing or moving its files, whoever asks.
+
 ### Access and limits
 - Both buckets are private. Users can write only to their own folder in staging, and nothing in staging is readable by users.
 - Images are resized on device to a maximum of 1000×1000 pixels before upload. The server rejects any image larger than that.
-- Maximum PDF size is 10 MB. 
+- Maximum PDF size is 10 MB.
+- At most 5 files per evidence field.
+- Deleting a farm deletes its folder in the final bucket along with its submissions, so its evidence doesn't outlive the account ([security.md](security.md)). The submissions go at once; an hourly cleanup job then deletes any final-bucket file whose submission no longer exists.
+- Staging uploads are deleted by the same job 24 hours after they're written, finalized or not.
 - File sizes and total bucket size for the pilot must stay within the limits given by Supabase's free plan, which can be changed down the line as the client requires. 
 
 
 
+
+Farm account names (2026-11-08): the account holder and farm contact are the
+same person. Database triggers synchronize profiles.name and farms.contact_person
+in the same transaction when either changes. Missing contact values fall back
+to the profile name. Existing nonblank farm contact names take precedence during
+migration; signup metadata is historical and is not the current display name.

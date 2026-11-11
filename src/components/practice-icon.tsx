@@ -6,8 +6,9 @@ const decorativeProps = Platform.OS === 'web'
   ? { 'aria-hidden': true as const, focusable: false }
   : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
-export type PracticeIconName = 'soil' | 'cover' | 'leaf' | 'water' | 'flower' | 'community' | 'home' | 'badge' | 'settings' | 'shield' | 'check' | 'clock' | 'scan' | 'lock' | 'reset';
+export type PracticeIconName = 'soil' | 'cover' | 'leaf' | 'water' | 'flower' | 'community' | 'home' | 'badge' | 'settings' | 'shield' | 'check' | 'clock' | 'scan' | 'lock' | 'reset' | 'warning' | 'calendar';
 const paths: Record<PracticeIconName, string> = {
+  calendar: 'M4 5h16v16H4Z M8 2v6 M16 2v6 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 18h1 M12 18h1',
   soil: 'M12 21V10 M12 15C4 16 3 10 3 7c6-1 9 2 9 6 M12 10c0-6 4-8 9-7 0 5-3 8-9 7 M5 21h14',
   cover: 'M5 21 19 3 M8 17c-6-1-5-5-4-6 4 0 6 2 4 6 M12 12c-5-1-5-5-4-6 4 0 6 2 4 6 M16 7c-3-2-2-5 0-6 3 2 3 4 0 6 M10 17c1-5 5-6 7-4-1 4-4 5-7 4 M14 12c1-5 5-6 7-4-1 4-4 5-7 4',
   leaf: 'M3 21c1-8 8-6 14-14 M5 17C-1 5 14 11 20 2c5 15-3 20-15 15',
@@ -22,6 +23,7 @@ const paths: Record<PracticeIconName, string> = {
   clock: 'M12 6v7h5 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
   scan: 'M3 8V3h5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5 M9 9h6v6H9Z',
   lock: 'M8 10V6a4 4 0 0 1 8 0v4 M6 10h12v11H6Z M12 14v3',
+  warning: 'M12 3 2 21h20L12 3Z M12 9v5 M12 17h.01',
   reset: 'M4 9a9 9 0 1 1 0 7 M4 3v6h6',
 };
 export function PracticeIcon({ name, color = '#62A12F', size = 24 }: { name: PracticeIconName; color?: string; size?: number }) {

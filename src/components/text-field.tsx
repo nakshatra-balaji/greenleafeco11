@@ -34,6 +34,7 @@ export type FieldValidation = {
 };
 
 type TextFieldProps = {
+  rounded?: boolean;
   label: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -91,6 +92,7 @@ function renderIcon(
 }
 
 export function TextField({
+  rounded = false,
   label,
   value,
   onChangeText,
@@ -132,10 +134,12 @@ export function TextField({
         ? theme.successTint
         : theme.formInputBackground;
   } else {
-    const active = focused || value.length > 0;
+    const active = rounded ? focused : focused || value.length > 0;
     borderColor = isError ? theme.danger : active ? theme.primary : theme.gray4;
-    backgroundColor = theme.inputBackground;
+    backgroundColor = rounded ? theme.mist : theme.inputBackground;
   }
+
+  if (rounded && !locked) backgroundColor = theme.mist;
 
   const formLook = validation !== undefined || locked;
   const labelColor = formLook ? (isError ? theme.danger : theme.gray1) : theme.gray2;
@@ -143,14 +147,15 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <ThemedText nativeID={`${inputId}-label`} style={[styles.label, { color: labelColor }]}>
+      <ThemedText nativeID={`${inputId}-label`} style={[styles.label, rounded && Typography.homeSmall, { color: rounded ? (isError ? theme.danger : theme.forest) : labelColor }]}>
         {label}
       </ThemedText>
       <View
         style={[
           styles.inputRow,
           locked ? styles.lockedInputRow : validation ? styles.formInputRow : styles.loginInputRow,
-          { backgroundColor, borderColor },
+          rounded && { borderRadius: 100, minHeight: 56, paddingHorizontal: 16 },
+          { backgroundColor, borderColor: rounded && !isError && !isSuccess && !focused ? theme.borderSubtle : borderColor },
         ]}
       >
         {icon ? (
@@ -183,7 +188,7 @@ export function TextField({
           placeholder={placeholder}
           placeholderTextColor={theme.gray3}
           secureTextEntry={hidePassword}
-          style={[styles.input, { color: locked ? theme.gray3 : theme.gray1 }]}
+          style={[styles.input, rounded && Typography.homeBody, { color: locked ? theme.gray3 : theme.gray1 }]}
           textContentType={textContentType}
           value={value}
         />
@@ -195,11 +200,12 @@ export function TextField({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={hidePassword ? 'Show password' : 'Hide password'}
+            style={styles.toggleTarget}
             hitSlop={Spacing.two}
             onPress={() => setPasswordVisible((visible) => !visible)}
           >
-            <ThemedText style={[styles.toggle, { color: theme.primary }]}>
-              {validation ? 'Show' : 'SHOW'}
+            <ThemedText style={[styles.toggle, rounded && Typography.homeSmall, { color: theme.primary }]}>
+              {hidePassword ? 'Show' : 'Hide'}
             </ThemedText>
           </Pressable>
         ) : isSuccess ? (
@@ -235,7 +241,8 @@ const styles = StyleSheet.create({
   },
   inputRow: {
     width: '100%',
-    height: Sizes.inputHeight,
+    minHeight: Sizes.inputHeight,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.inputPadding,
@@ -263,6 +270,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
     padding: 0,
     margin: 0,
+  },
+  toggleTarget: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   toggle: {
     ...Typography.bodySmallBold,

@@ -9,6 +9,7 @@ import {
   useAuth,
 } from '@/hooks/use-auth';
 import type { Farm } from '@/services/farm-service';
+import type { AuthChangeCallback } from '@/services/auth-service';
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {},
@@ -25,6 +26,7 @@ function AuthProbe() {
   return (
     <>
       <Text testID="status">{auth.status}</Text>
+      <Text testID="token">{auth.session?.access_token ?? 'none'}</Text>
       <Text testID="profile">{auth.profile?.name ?? 'none'}</Text>
       <Text testID="farm">{auth.farm?.id ?? 'none'}</Text>
       <Text testID="admin-exists">{String(auth.administratorExists)}</Text>
@@ -55,7 +57,7 @@ function createServices(): jest.Mocked<AuthServices> {
 
   return {
     getSession: jest.fn().mockResolvedValue(null),
-    onAuthChange: jest.fn((_callback: () => void) => subscription),
+    onAuthChange: jest.fn((_callback: AuthChangeCallback) => subscription),
     adminExists: jest.fn().mockResolvedValue(true),
     getCurrentProfile: jest.fn().mockResolvedValue(profile),
     getMyFarm: jest.fn().mockResolvedValue(farm),
@@ -110,13 +112,38 @@ describe('AuthProvider', () => {
     services.getSession.mockResolvedValue(session);
     const authChangeCallback = services.onAuthChange.mock.calls[0][0];
     await act(async () => {
-      authChangeCallback();
+      authChangeCallback('SIGNED_IN', session);
     });
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
     expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
     expect(screen.getByTestId('farm')).toHaveTextContent('farm-id');
   });
+
+  it.each(['SIGNED_IN', 'TOKEN_REFRESHED'] as const)(
+    'preserves the signed-in screen during a same-user %s event',
+    async (event) => {
+      const services = createServices();
+      services.getSession.mockResolvedValue(session);
+
+      await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+
+      // A reload would enter loading and unmount the protected dashboard.
+      services.getSession.mockReturnValue(new Promise(() => {}));
+      await act(async () => {
+        services.onAuthChange.mock.calls[0][0](event, {
+          ...session,
+          access_token: 'refreshed-token',
+        });
+      });
+
+      expect(screen.getByTestId('status')).toHaveTextContent('signedIn');
+      expect(screen.getByTestId('token')).toHaveTextContent('refreshed-token');
+      expect(services.getSession).toHaveBeenCalledTimes(1);
+      expect(services.getCurrentProfile).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('replaces the farm after a save without reloading', async () => {
     const services = createServices();
@@ -224,4 +251,23 @@ describe('AuthProvider', () => {
       jest.useRealTimers();
     }
   });
+});
+
+
+it('ignores a previous account profile request that finishes after switching accounts', async () => {
+  const services = createServices();
+  services.getSession.mockResolvedValue(session);
+  let finishOld!: (value: typeof profile) => void;
+  services.getCurrentProfile.mockReturnValueOnce(new Promise(resolve => { finishOld = resolve; }));
+  await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+  await waitFor(() => expect(services.getCurrentProfile).toHaveBeenCalledTimes(1));
+  const nextSession = { ...session, user: { ...user, id: 'next-user' } };
+  services.getSession.mockResolvedValue(nextSession);
+  services.getCurrentProfile.mockResolvedValue({ ...profile, id: 'next-user', name: 'Maya' });
+  services.getMyFarm.mockResolvedValue({ ...farm, profile_id: 'next-user', id: 'next-farm' });
+  await act(async () => { services.onAuthChange.mock.calls[0][0]('SIGNED_IN', nextSession); });
+  await waitFor(() => expect(screen.getByTestId('profile')).toHaveTextContent('Maya'));
+  await act(async () => { finishOld(profile); });
+  expect(screen.getByTestId('profile')).toHaveTextContent('Maya');
+  expect(screen.getByTestId('farm')).toHaveTextContent('next-farm');
 });

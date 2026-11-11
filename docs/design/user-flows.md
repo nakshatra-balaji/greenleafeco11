@@ -22,7 +22,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 **User:** Farm owner.
 1. Open the app. Land on **Landing**.
 2. Tap `I'm a Farm`. Go to **Register**.
-3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field was added after the prototype, because every account needs a name; the prototype needs updating.)
+3. Enter name (the account holder's), email, password, confirm password. Check the consent box. (The name field is retained by project-owner decision, 2026-11-08, alongside the updated farm registration wireframes because every account needs a name.)
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
@@ -31,6 +31,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 
 **Leaving setup partway:** signing in or reopening the app returns to the next unfinished step: Contact if no farm has been saved, Location if the address is incomplete, and Profile otherwise.
 **Products:** added afterwards from the dashboard's **Your products** section, not during setup.
+**Approval (decided 2026-11-11):** after setup, the farm waits for an administrator to check that it actually exists and approve it. Until then it can't submit evidence, post volunteer opportunities, or list itself for browsing. There's no declined state. The waiting state isn't designed ([badges plan](../plans/badges-and-discovery-plan.md), step 3.4).
 **Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin is deferred by agreement.
 
 ### Flow 2: Community member sign-up
@@ -79,35 +80,35 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 ## Part 2: Farm flows
 
 ### Flow 6: Submit evidence for a criterion
-**User:** Farm owner. **Goal:** earn a badge.
-1. On **Farm dashboard**, tap `+ Submit evidence`.
-2. Pick a criterion (assumed, selection screen Not designed).
-3. **Submit evidence:** read the criterion description. Fill every required field: photo, date, practice statement.
-4. Tap `Submit for review`.
-5. Dashboard shows `{Criterion} — awaiting review`.
+**User:** Farm owner, once the farm is approved (Flow 1). **Goal:** earn a badge.
+1. On **Farm dashboard**, open the `Badges` tab and tap `All program criteria` (`TODO(design)`; the dashboard's `+ Submit evidence` was removed on 2026-11-09). Once criteria are assigned to badges, each badge's page becomes the way in ([badges plan](../plans/badges-and-discovery-plan.md) 3.2).
+2. Pick a criterion from **Program criteria**, which lists every active criterion until criteria are assigned to badges (decided 2026-11-09). A criterion with a draft or a clarification request is left out; it opens from its dashboard row.
+3. **Submit evidence:** read the criterion description. Fill every required field: photo, date, practice statement. Add photos with `Take photo` or `Choose photo`, and PDFs with `Choose PDF`, up to 5 per field. Answers save as you go, so a draft can be finished later.
+4. Tap `Continue`, check the evidence, and tap `Submit for review`.
+5. See "Submission received". Dashboard shows `{Criterion} — awaiting review`.
 
-**Rule shown:** all fields are required. The screen shows "First submission • Not yet reviewed" for a first-time submit.
-**Gaps:** criterion picker, upload picker, validation, submit success.
+**Rule shown:** required fields must be answered; others are optional. The screen shows "First submission • Not yet reviewed" for a first-time submit.
+**Gaps:** the criterion list's entry and the upload pickers are built with fallbacks (`TODO(design)`).
 
 ### Flow 7: Respond to a clarification request
 **User:** Farm owner.
 1. Dashboard shows an amber row: `{Criterion} — needs more info`.
 2. Tap the row.
-3. See the reviewer's clarification request (**Not designed**).
+3. See the reviewer's clarification request above the editable evidence (**Not designed**; built with a fallback card).
 4. Update the evidence and resubmit.
 5. Reviewer sees the submission with a `Resubmitted` pill.
 
-**Gaps:** nearly all of this flow. Only the amber dashboard row and the reviewer-side `Resubmitted` pill exist.
+**Gaps:** the farm's view of the request is a fallback card. The amber dashboard row and the reviewer-side `Resubmitted` pill are designed.
 
 ### Flow 8: Respond to a rejection
 **User:** Farm owner.
-1. The reviewer rejects with a reason. The farm owner can see the reason.
-2. Farm may resubmit with updated evidence.
+1. The reviewer rejects with a reason. The farm owner opens the rejected row and sees the reason.
+2. A rejection is final (team decision, 2026-11-04). Tap `Start a new submission` to begin a new draft for the same criterion.
 
-**Gaps:** the farm-side rejection view and the resubmit entry point are Not designed.
+**Gaps:** the farm-side rejection view and the new-submission entry point are Not designed; both are built with fallbacks.
 
 ### Flow 9: Post a volunteer opportunity
-**User:** Farm owner.
+**User:** Farm owner, once the farm is approved (Flow 1).
 1. On **Farm dashboard**, tap `+ Post a volunteer opportunity`.
 2. **Create opportunity:** fill Opportunity basics, Schedule, Safety & access.
 3. Submit (button Not designed).
@@ -131,21 +132,23 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
    - **Request clarification:** write the request (required). Tap `SEND REQUEST`.
    - **Reject:** write the reason (required). Tap `CONFIRM REJECTION`.
 5. `Cancel` returns to the review screen.
-6. After confirming, return to the queue (assumed).
+6. After confirming, return to the queue (assumed). The app does this and shows a toast, such as "Approval recorded" (`TODO(design)`).
 
 **Rules shown:**
-- Approve triggers badge issuance and token credit to the farm.
+- An approval that completes every criterion of a badge type issues the farm's badge (decided 2026-11-11; [badges plan](../plans/badges-and-discovery-plan.md)). Farms get no tokens.
 - Clarification keeps the submission open. It is not a rejection.
-- Rejection and its reason are visible to the farm. The farm may resubmit.
+- Rejection and its reason are visible to the farm. A rejection is final; the farm can start a new submission (team decision, 2026-11-04).
 - Approval notes are visible in the audit trail.
+- Only the reviewer who started the review can decide. Others see "In review by {name}" (decided 2026-11-09).
 
-**Gaps:** where the three decision buttons sit on the Review Submission screen, loading, confirmation message, failure.
+**Gaps:** where the three decision buttons sit on the Review Submission screen, loading, confirmation message, failure. The app fills these with fallbacks (`TODO(design)`; [ui-spec](ui-spec.md) Section 9, item 16).
 
 ### Flow 12: Look at past decisions
 1. On **Queue**, tap the `History` tab.
 2. Filter by criterion or sort order.
 3. Read outcome pill, criterion, short note, review date.
 
+**Built so far:** a plain list of farm, criterion, outcome, and date, newest first. The outcome pill, short note, and filters aren't built yet ([evidence plan](../plans/evidence-review-plan.md) 4.8).
 **Gaps:** history detail, empty state.
 
 ---
@@ -163,7 +166,15 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 5. Tap `Verify another badge` to start over.
 
 **Rule shown:** only public badge details appear.
-**Gaps:** ID not found, revoked badge, bad ID format, loading, where this screen lives in the app, and whether it needs login.
+**Decided (2026-11-11):**
+- Badges are per practice, so the result shows the badge's name and the criteria it was issued for, plus its expiry date.
+- The evidence summary is left out for now ([API §5.2](../api.md#52-public-badge-verification)).
+- Anyone can verify, signed in or out.
+
+**Gaps:** ID not found, revoked badge, bad ID format, loading, and where this screen lives in the app.
+
+### Browsing farms (decided 2026-11-11, not designed)
+Signed-in community members browse approved farms that have turned their listing on, from the community home's `Farms` tab. The list has farm cards with search and filters, and each card opens the farm's details ([API §5.1](../api.md#51-farm-browsing)). Nothing is designed yet, so the screens use fallbacks (`TODO(design)`). Browsing while signed out is deferred.
 
 ---
 
@@ -173,8 +184,8 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 1. Open `Users`. Tap `+ INVITE USER`.
 2. **Invite modal:** enter email. Pick Reviewer or Admin.
 3. Tap `SEND INVITE`.
-4. See "Invite Sent!". Tap `DONE`.
-   - **Interim:** until an email provider is set up, Supabase doesn't email the invitation. "Invite Sent!" instead shows the invitation link for the admin to copy and send privately. Not designed (`TODO(design)`).
+4. See "Invite Sent!", confirming the invitation was emailed. Tap `DONE`.
+   - Or tap `CREATE INVITE LINK` instead of `SEND INVITE`: "Invite Link Ready" shows the invitation link to copy and send privately, for addresses the project can't email yet. Not designed (`TODO(design)`).
 5. The user shows as Invited until they accept (row Not designed).
 
 **Rule shown:** only Reviewer and Admin roles can be invited.
@@ -231,7 +242,7 @@ This is the core product loop. Several screens support it.
 1. Admin creates and activates a **criterion** with evidence fields and a rubric (Flow 16).
 2. Farm submits **evidence** (Flow 6).
 3. Reviewer reads the rubric and decides (Flow 11).
-   - Approve → badge issued, tokens credited to the farm.
+   - Approve → once every criterion of a badge type is approved, the badge is issued. No tokens.
    - Clarify → farm updates and resubmits (Flow 7).
    - Reject → farm may resubmit (Flow 8).
 4. Admin sees every step in the **audit log** (Flow 18).
@@ -256,6 +267,7 @@ Farm dashboard (bottom bar: Home · Badges · Farm settings)
  └─ Manage opportunity [not designed]
 
 Community home (bottom bar: Home · Farms · Volunteer · Wallet)
+ ├─ Farms ─► Farm detail   [not designed]
  └─ Verify a badge
 
 Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
@@ -269,3 +281,8 @@ Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria ·
 
 Verify a badge ─► Valid / Expired   [placement in app: not designed]
 ```
+
+Farm name identity decision (2026-11-08): account holder and Contact Person
+are one name. Setup and Settings require the contact name and saving it updates
+the profile atomically; existing contact names take precedence during migration.
+Phone and contact email remain optional.

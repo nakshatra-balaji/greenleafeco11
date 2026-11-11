@@ -35,6 +35,8 @@ describe('mapError', () => {
   it.each([
     ['23514', 'new row for relation "products" violates check constraint "products_token_value_check"'],
     ['22P02', 'invalid input value for enum product_category: "gadgets"'],
+    ['22007', 'invalid input syntax for type date: "not-a-date"'],
+    ['22008', 'date/time field value out of range: "2026-02-30"'],
   ])('maps PostgreSQL %s (bad value) to a validation error without internal details', (code, message) => {
     const result = mapError({ code, message });
 
@@ -60,6 +62,14 @@ describe('mapError', () => {
 
     expect(result.message).not.toContain('profiles');
     expect(result.message).not.toContain('permission denied');
+  });
+
+  it('maps a PostgreSQL invalid-state error to an invalid state transition', () => {
+    expect(mapError({ code: '55000', message: 'internal state details' })).toEqual({
+      code: 'INVALID_STATE_TRANSITION',
+      message: 'This action is not available in the current state.',
+      retryable: false,
+    });
   });
 
   it('maps network TypeErrors to unavailable', () => {

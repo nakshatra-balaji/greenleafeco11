@@ -17,7 +17,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
-| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, and invitations, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)) |
+| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, products, invitations, criteria, evidence submissions, evidence files, and reviews, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side (pickers, re-encoding photos, temporary copies). `review-service.ts` reads the queue, detail, stats, and reviewer history and calls the protected review functions. |
 | `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
 | `src/constants/` | Theme (colors, type, spacing), the consent text and version, and the US states list used for farm addresses |
 | `src/utils/` | Form validation |
@@ -25,7 +25,9 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/types/database.ts` | Generated from the database by `npm run db:types`. Don't edit by hand. |
 | `src/__tests__/`, `src/test-utils/` | App tests and the fake Supabase client they use |
 | `supabase/migrations/` | The database, built in order: tables, access rules, sign-up trigger, first-admin rule, invitations |
-| `supabase/functions/invite-user/` | Edge Function that creates invitation links. It uses the secret key, so it runs only on the server. |
+| `supabase/functions/invite-user/` | Edge Function that has Supabase email an invitation, or creates its link for the admin to send. It uses the secret key, so it runs only on the server. |
+| `supabase/functions/evidence-upload/` | Edge Function for evidence files: `/prepare` issues a token for one upload to the farm's staging folder, `/finalize` checks the file's contents and stores it in the final bucket, and `/remove` deletes one of the farm's files ([api.md §7](api.md#7-evidence-upload-interface)). |
+| `supabase/functions/evidence-cleanup/` | Edge Function the database's hourly job calls with the service role key. It deletes staging uploads more than 24 hours old and final-bucket files whose submission no longer exists. |
 | `supabase/seed.sql` | Test accounts ([dev-env-setup.md](dev-env-setup.md#test-accounts)) |
 | `supabase/tests/database/` | Database tests |
 
@@ -38,7 +40,8 @@ How the code is organized, how to run it, and what the tests check. First-time s
 1. Start Docker Desktop, then `npx supabase start`. Studio, the database dashboard, is at http://127.0.0.1:54323.
 2. Check that `.env.local` uses your computer's **current** IP address (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS). If the IP is stale, the app shows "Unable to connect" after 15 seconds.
 3. `npx expo start --clear`, then press `w` for the browser or scan the QR code with Expo Go.
-4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. To accept, open the copied link in a private window.
+4. **To send invitations:** run `npx supabase functions serve invite-user` in a second terminal, and keep the app on port 8081. Supabase only redirects invitees to `localhost:8081/accept-invite`. Invitation emails land in the local mail catcher at http://127.0.0.1:54324, or use `CREATE INVITE LINK` to get the link; to accept, open it in a private window on the same computer.
+5. **To upload evidence:** run `npx supabase functions serve evidence-upload` in a second terminal (or `npx supabase functions serve` for every function).
 
 **Resetting data:**
 - `npx supabase db reset` rebuilds the database with the test accounts.
@@ -74,23 +77,38 @@ These run against your local database inside a transaction that is rolled back, 
 | `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
 | `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
-| `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or name, exceed the bio limit, or publish itself. |
+| `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
+| `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
+| `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
+| `review_holders` | Reviewers and administrators get only the id and name of the reviewer holding a review in progress, and nothing for unreviewed or decided submissions; the reviewer still can't read that profile directly; farms, community members, and signed-out callers get nothing |
+| `submission_farm_details` | Reviewers and administrators get only the farm's name, city, and state for submissions past the draft stage, never contact details or the street address; farms, community members, and anonymous users get nothing. |
+| `evidence_upload` | Only the owning farm passes the upload check, for an image or file field of an open submission with fewer than 5 files; a stored upload reports as stored, even after submitting. Every file stored in the final bucket must be correctly named and filed, match its field's type, and arrive while the submission is open and the field has room, and storing it sets the answer's path. The app's own writes are refused without revealing the submission's state. |
+| `evidence_files` | `evidence_files` lists a submission's files only to those who can read it: the farm at any state, reviewers and administrators past draft. Only the owning farm passes the removal check, and only while the submission is open; a file that's already gone reports as not present, even after submitting. Once submitted, no file can be deleted or moved out, whoever asks, but a deleted farm's files can be; removing a required field's last file makes it unanswered. The app can't delete files itself. |
+| `evidence_cleanup` | Cleanup is scheduled hourly; the listings find staging uploads more than 24 hours old and final-bucket files whose submission is gone or that aren't under their submission's farm, never an existing submission's, in batches of at most 500; only the server can list them; the scheduled request needs both Vault secrets and carries the server's key. |
+| `review_decisions` | Reviewers and administrators read every decision; a farm reads only finished decisions on its own submissions, without the reviewer, through `farm_review_decisions`; one review in progress per submission; rejections and clarification requests need a reason; finished decisions never change; nobody writes from the app; deleting a submission deletes its decisions. |
+| `submit_and_review` | Only the owning farm submits, once every required field is answered (a file in a photo or PDF field's folder), recording the criterion version; only reviewers start reviews and record decisions, one review per submission at a time; the holder or an administrator releases one; each decision sets the submission's status; retries return the earlier result. |
+| `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
 | `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
 | `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
-| `smoke` | The test setup works. |
 
-### App tests (`src/__tests__/` and `supabase/functions/invite-user/`)
+### App tests (`src/__tests__/` and `supabase/functions/`)
 
 These use a fake Supabase client or a fake signed-in state, so they need no database.
 
 | Area | Files | Checks |
 |---|---|---|
 | Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors |
+| Services | `criteria-service`, `evidence-service`, `review-service` | Active criteria; evidence drafts, answers, summaries, and submission; reviewer queue/detail/stats/history, review locks, required decision reasons, and protected review transitions |
+| Services | `evidence-file-service`, `evidence-device` | Photos re-encoded as JPEGs within 1000 × 1000 and PDFs within 10 MB; prepare, the staging upload, and finalize in order; retries only where safe; the server's errors passed on; temporary copies deleted; files listed with five-minute links; the pickers' options |
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
-| Edge Function | `handler.test.ts` | Who may invite, input checks, error codes, and undoing the invitation if link creation fails |
+| Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
+| Screens | `evidence-live` | The farm's evidence rows, Program criteria, and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
+| Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
+| Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
+| Edge Function | `evidence-cleanup/handler.test.ts` | Only the service role key runs cleanup; batches until none are left or the run's limit; each bucket is cleaned even if the other fails; failures report counts so far and are retryable |
 
 ### Farm dashboard UI foundation
 
@@ -105,8 +123,32 @@ are disabled pending the server workflows in [api.md](api.md). Form values are
 local to each screen and discarded when it unmounts. The cover-cropping rubric is
 explicitly a preview until active criteria can be loaded. Recurrence, safety and
 completion fields, and saved opportunity drafts require contract/model alignment
-before persistence; evidence states still require reconciliation under API §9.
+before persistence. Evidence states are settled ([api.md](api.md) §6.2 and §6.3),
+and [the evidence plan](plans/evidence-review-plan.md) connects this preview.
 No new external service or dependency is introduced.
+
+GLE-138 extends the evidence preview with a criterion-selection step and all five
+submission states. Direct preview routes use `/submit-evidence?preview={status}`.
+The temporary dashboard sample controls have been removed. The form uses
+`src/constants/evidence-preview.ts` for sample criterion/field definitions and
+status labels. It supports local text/date/caption edits, date validation, up to
+five sample files per photo/PDF field, and confirmation before removing a sample.
+Clarification is editable; submitted, approved, and rejected examples are read-only.
+A rejected example can reset to a new draft preview. Real file viewing, selection,
+upload, and submit/resubmit remain disabled. No draft is saved when leaving.
+
+The Home tab's evidence section (`farm-evidence.tsx`, GLE-137) accepts loading,
+unavailable, error/retry, empty, and populated presentation states. Awaiting review
+has a clock icon; needs more info uses the specified amber fill with dark text and
+a warning icon. With an open callback, each entire row is a button with its
+criterion/status label and press feedback; without it, rows remain static.
+Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
+On Home, the section shows the farm's real submissions from `listMySubmissions()`
+(`DashboardEvidence` in `farm-dashboard.tsx`, through `src/hooks/use-farm-evidence.ts`),
+and a row opens its submission. **Explore badges** opens the Badges tab, whose
+practice cards still open sample forms; its **All program criteria** opens the
+real criteria (`EvidenceCriteriaScreen`) until criteria are assigned to badges.
+
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
 edits, and removes the farm's products through `product-service`.
@@ -123,9 +165,66 @@ appears only in this tab.
 `src/app/(app)/home.tsx` picks the home for the signed-in role. Each home is a
 container (`community-home.tsx`, `reviewer-home.tsx`, `admin-home.tsx`) that
 reads the profile and `use-role-home-data.ts`, plus a `*-view.tsx` that only
-renders props. The data hooks return sample data in development builds until
-the services exist; replace each hook's body with the real service call. The
+renders props. The reviewer home's hook reads the review service; the
+community and admin hooks return sample data in development builds until their
+services exist; replace each hook's body with the real service call. The
 "waiting 5+ days" threshold is `EVIDENCE_WAITING_DAYS` in
 `src/constants/role-home.ts`. Details and open items are in
 [ui-spec.md](design/ui-spec.md).
 
+**Reviewer queue (GLE-140).** `useReviewerHomeData()` returns `{ state, refetch }`;
+`refetch` backs the queue's Retry. Each queue entry is a `ReviewQueueItem`: the
+farm's name, city, and state only (never contact details or the street address),
+the criterion, when it was submitted, `resubmitted`, and `heldBy` (the reviewer
+holding an in-progress review, with `self` for the signed-in reviewer). The pieces:
+
+| File | What it does |
+|---|---|
+| `src/components/review-queue-card.tsx` | `ReviewQueueCard` (awaiting review, resubmitted, held by another reviewer, held by you), `ReviewQueueCardLoading`, and `QueueStatusChip`. A card held by another reviewer is disabled; every card is disabled until `onOpen` is passed. |
+| `src/components/review-queue-sheet.tsx` | `ReviewQueueSheet`, a bottom sheet for picking one option (criterion filter, sort). |
+| `src/utils/review-queue.ts` | Client-side filtering and sorting (`applyQueueFilters`), the criterion options, "Next in queue" (`nextInQueue`), and the count line. |
+| `src/components/role-home-ui.tsx` | `HomeShell` gained `fixedHeader` (the app bar stays put) and `sticky` (a region that sticks under it while scrolling), used only by the reviewer home. |
+
+Filtering and sorting work on whatever the hook returns, so connecting the review
+service (evidence plan step 3.4) only changes the hook. Tests are in
+`src/__tests__/reviewer-queue.test.tsx`.
+
+**Review submission and decisions (GLE-141).** Reviewer-only screens live in the
+`(reviewer)` route group, guarded by `useRouteAccess().reviewer`. The submission
+travels in the route as `id`; nothing is held in global state.
+
+| File | What it does |
+|---|---|
+| `src/app/(app)/(reviewer)/review-submission.tsx` | Route `/review-submission?id=`. Loads the submission with `useReviewSubmission(id)` and opens a decision. `preview=loading` or `preview=error` shows those states. |
+| `src/app/(app)/(reviewer)/review-decision.tsx` | Route `/review-decision?id=&mode=approve\|reject\|clarify`. Cancel goes back; Confirm returns to `/home` with a sample result (`reviewResult`, `reviewFarm`). |
+| `src/components/review-submission-view.tsx` | Review submission: summary card, rubric, answers by type, earlier decisions, Start or Release review (disabled), and the three decision buttons. Loading, error, not-found, and unavailable states. |
+| `src/components/review-decision-view.tsx` | The confirm screen in its three modes: context card, notes field, confirm, and Cancel. Notes stay in local state. |
+| `src/components/review-page-ui.tsx` | Shared pieces: `ReviewPage` (fixed Calm header with a page title, no nav), the back link, page title, section label, outline and text buttons, and the context card. |
+| `src/hooks/use-review-submission.ts` | `useReviewSubmission(id)` and the `ReviewSubmissionDetail` type, shaped like the review service's `getSubmissionForReview()`. Returns labeled sample data for now. |
+| `src/constants/review-samples.ts` | Sample details for each submission in the reviewer home's sample queue. |
+| `src/utils/review-decision.ts` | The three decision modes, their copy, and `canConfirmDecision()` (reject and clarify need non-blank notes). |
+
+`HomeShell` gained a `toast` slot (above the nav), used for the decision's sample
+result; `HomeHeader` takes a `pageTitle`; `HomeActionButton` gained `danger` and
+`warning` tones; and the sample-data label is now the shared `HomeSampleLabel`.
+Tests are in `src/__tests__/review-submission.test.tsx`.
+
+
+The Home tab’s **Explore badges** action opens the Badges tab. Each practice
+card opens **Evidence for [practice name]** directly through
+`/submit-evidence?practice={practice-id}`. The six practice forms are labeled
+frontend examples; they do not establish official badge-to-criterion assignments.
+`/submit-evidence` (`src/app/(app)/(farm)/submit-evidence.tsx`) picks the screen
+from its parameters (GLE-147):
+- no parameters: **Program criteria**, every active criterion
+  (`evidence-criteria-screen.tsx`);
+- `?submission={id}`: one of the farm's submissions, editable while a draft or
+  needing clarification, otherwise read-only (`evidence-form-screen.tsx`).
+  Answers save as the farm goes; photos and PDFs upload through
+  `evidence-file-service`;
+- `?practice=`, `?preview=`, or `?selectionState=`: the labeled GLE-138 and
+  GLE-139 samples, unchanged.
+
+To try it locally, the database needs criteria: `npx supabase db reset` loads the
+seed's placeholder ones (and removes other local data). Run
+`npx supabase functions serve` for uploads.

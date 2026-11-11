@@ -37,7 +37,7 @@ type RoleConfig = {
 const ROLE_CONFIG: Record<SelfRegistrationRole, RoleConfig> = {
   farm: {
     submitLabel: 'CREATE FARM ACCOUNT',
-    // TODO(design): the farm frames have no name field yet (user-flows.md Flow 1).
+    // Keep the required account-holder name alongside the supplied farm wireframes.
     namePlaceholder: 'e.g. Maria Santos',
     emailPlaceholder: 'e.g. maria@farm.com',
   },
@@ -137,7 +137,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: role === 'farm' ? theme.canvas : theme.white }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -145,14 +145,15 @@ export default function RegisterScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
         >
-          <View style={styles.content}>
+          <View style={[styles.content, role === 'farm' && styles.farmContent]}>
             <BrandHeader />
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
               onPress={goBack}
-              style={styles.back}
+              style={[styles.back, role === 'farm' && styles.farmBack]}
             >
               <ThemedText style={[styles.backLabel, { color: theme.gray3 }]}>← Back</ThemedText>
             </Pressable>
@@ -245,6 +246,7 @@ export default function RegisterScreen() {
                   accessibilityRole="link"
                   accessibilityLabel="Log in"
                   hitSlop={Spacing.two}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
                   onPress={() => router.push('/login')}
                 >
                   <ThemedText style={[styles.loginLink, { color: theme.primary }]}>
@@ -261,6 +263,13 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
+  farmContent: {
+    gap: 24,
+  },
+  farmBack: {
+    marginTop: 8,
+    marginBottom: 8,
+  },
   safeArea: {
     flex: 1,
   },
@@ -280,7 +289,7 @@ const styles = StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
     paddingVertical: Spacing.two,
-    minHeight: 34,
+    minHeight: 48,
     justifyContent: 'center',
   },
   backLabel: {
@@ -307,6 +316,7 @@ const styles = StyleSheet.create({
   },
   loginRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,

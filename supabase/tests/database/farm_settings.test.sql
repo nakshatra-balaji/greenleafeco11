@@ -2,7 +2,8 @@
 -- bio limit and full address still hold.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+-- The nonblank farm name and admin-only listing are tested in farm_access.test.sql.
+select plan(8);
 
 insert into auth.users(id, email, raw_user_meta_data) values
 ('00000000-0000-0000-0000-0000000000f1', 'settings-farm@example.com', '{"name":"Farm", "role":"farm", "consent_version":"v1"}'),
@@ -34,8 +35,6 @@ select throws_ok($$update public.farms set description = repeat('x', 2001)$$, '2
 select lives_ok($$update public.farms set description = null, contact_phone = null$$, 'optional fields can be cleared');
 select throws_ok($$update public.farms set address_city = '  '$$, '23514', null, 'a finished farm cannot blank its city');
 select throws_ok($$update public.farms set address_zip = null$$, '23514', null, 'a finished farm cannot clear its ZIP');
-select throws_ok($$update public.farms set farm_name = ''$$, '23514', null, 'the farm name stays required');
-select throws_ok($$update public.farms set listed_status = true$$, '42501', null, 'settings cannot publish the farm');
 
 reset role;
 select * from finish();

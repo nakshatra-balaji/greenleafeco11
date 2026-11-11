@@ -44,6 +44,28 @@ Relationships:
 
 No relationship is needed to the invitee: an invitation is matched to the invitee's login by email address.
 
+## Evidence submission and review (2026-11-04)
+
+See [evidence_submissions](../data-model.md#evidence_submissions) and [review_decisions](../data-model.md#review_decisions).
+
+### Criteria
+- **New attribute:** `rubric`.
+
+### Evidence field
+- **New attributes:** `label`, `field_type` (image, file, date, or text), `required`, `position`, `help_text`. This replaces the `label`, `field_type`, `order` mismatch below.
+
+### Evidence submission
+- **New attribute:** `criteria_version`.
+- **Removed attribute:** `review_decision_id`.
+- `status` values are now draft, submitted, needs_clarification, approved, and rejected.
+
+### Evidence submission field
+- **New attributes:** `text_value`, `date_value`.
+
+### Review decision
+- **New attribute:** `evidence_submission_id`.
+- **Changed relationship: Evidence Submission to Review Decision** is now 1:M ("Receives"). A submission has a decision for each review round. Previously one decision covered many submissions.
+
 ## Other mismatches noticed
 
 These were already out of date before the token changes. This is not a full audit of the diagram.
@@ -54,5 +76,35 @@ These were already out of date before the token changes. This is not a full audi
 | Volunteer Opportunity | `start_time`, `end_time` | `start_at`, `end_at` |
 | Volunteer Signup | `signed_up_time`; no `cancelled_at` | `signed_up_at`, `cancelled_at` |
 | Criteria | `active_flag` | `active` |
-| Evidence field | `label`, `field_type`, `order` | None of these; only `id`, `criteria_id`, and timestamps |
+| Evidence field | `order` | `position` (see Evidence submission and review above) |
 | Audit Log | `table`, `record_id`, `actor`, `timestamp` | `table_name`, `profile_id`, `changed_at`; no `record_id` |
+
+## Badges and farm browsing (2026-11-11)
+
+See [badge_types](../data-model.md#badge_types), [badges](../data-model.md#badges), [badge_submissions](../data-model.md#badge_submissions), and [farms](../data-model.md#farms).
+
+### New entity: Badge Type
+Attributes: `id`, `name`, `description`, `icon`, `position`, `duration_months`, `active`, `created_at`, `updated_at`.
+
+Relationships:
+- **New: Badge Type to Criteria ("Includes")**, 1:M. Every criterion belongs to exactly one badge type.
+- **New: Badge Type to Badge**, 1:M. Every badge is of one type.
+
+### Badge
+- **New attributes:** `expires_at`, `revoked_reason`, `created_at`, `updated_at`.
+- **Removed attributes:** `badge_type` (now the relationship to Badge Type) and `evidence_submission_id` (now Badge Submission).
+- `status` values are now valid and revoked. Expired is worked out from `expires_at`.
+- The relationship to Farm deletes a farm's badges with the farm.
+
+### New entity: Badge Submission
+A junction between Badge and Evidence Submission, with no attributes of its own.
+
+Relationships:
+- **New: Badge to Badge Submission**, 1:M. A badge cites one approved submission per criterion of its type.
+- **New: Evidence Submission to Badge Submission**, 1:M, optional on the submission side.
+
+### Farm
+- **New attribute:** `public_id`.
+
+### Criteria
+- **Removed attribute:** `badge_type` (now the relationship to Badge Type).

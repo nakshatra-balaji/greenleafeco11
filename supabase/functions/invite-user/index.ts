@@ -118,6 +118,21 @@ Deno.serve(async (request) => {
       return data as InvitationRecord;
     },
 
+    // Supabase creates the account, or reuses the never-used one on a
+    // re-send, and emails the link through the project's email settings.
+    async sendInvitationEmail({ email, invitationId }) {
+      const { error } = await serverClient.auth.admin.inviteUserByEmail(email, {
+        redirectTo: acceptInvitationUrl,
+        data: { invitation_id: invitationId },
+      });
+
+      if (error) {
+        throw error;
+      }
+    },
+
+    // The same link, returned instead of emailed, for the administrator to
+    // pass on.
     async generateInviteLink({ email, invitationId }) {
       const { data, error } = await serverClient.auth.admin.generateLink({
         type: 'invite',
@@ -150,17 +165,16 @@ Deno.serve(async (request) => {
         return;
       }
 
-      const { error } = await serverClient
-        .from('invitations')
-        .update({
-          email: previousInvitation.email,
-          role: previousInvitation.role,
-          name: previousInvitation.name,
-          invited_by: previousInvitation.invited_by,
-          expires_at: previousInvitation.expires_at,
-          accepted_at: previousInvitation.accepted_at,
-        })
-        .eq('id', invitationId);
+      // A re-send also changed the never-used login's role and name, so the
+      // database restores both together.
+      const { error } = await serverClient.rpc('restore_invitation', {
+        p_invitation_id: invitationId,
+        p_role: previousInvitation.role,
+        p_name: previousInvitation.name,
+        p_invited_by: previousInvitation.invited_by,
+        p_expires_at: previousInvitation.expires_at,
+        p_accepted_at: previousInvitation.accepted_at,
+      });
 
       if (error) {
         throw error;

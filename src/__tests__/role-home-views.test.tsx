@@ -59,10 +59,11 @@ describe('reviewer home', () => {
   it('shows the stats and the oldest pending submission next', async () => {
     await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} signOut={signOut} />);
 
-    expect(screen.getByLabelText('5 pending')).toBeOnTheScreen();
+    expect(screen.getByLabelText('6 pending')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 awaiting farm')).toBeOnTheScreen();
     expect(screen.getByLabelText('8 reviewed this week')).toBeOnTheScreen();
-    expect(screen.getByText('Sun Valley Farm')).toBeOnTheScreen();
+    // "Next in queue" and the first queue card are both Sun Valley Farm.
+    expect(screen.getAllByText('Sun Valley Farm')).toHaveLength(2);
     expect(screen.getByText('Submitted Oct 8, 2026')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Start review' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'View criteria rubrics' })).toBeDisabled();
@@ -95,7 +96,9 @@ describe('reviewer home', () => {
         signOut={signOut}
       />,
     );
-    expect(screen.getByText('No submissions are waiting for review.')).toBeOnTheScreen();
+    expect(screen.getByText('All caught up')).toBeOnTheScreen();
+    expect(screen.getByText('0 waiting')).toBeOnTheScreen();
+    expect(screen.queryByText('Next in queue')).toBeNull();
     await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
     expect(screen.getByText("You haven't reviewed any submissions yet.")).toBeOnTheScreen();
   });

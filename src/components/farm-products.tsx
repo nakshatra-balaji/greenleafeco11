@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/button';
-import { Card, Field, ui } from '@/components/farm-dashboard-ui';
+import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { useAuth } from '@/hooks/use-auth';
 import type { AppError } from '@/services/errors';
 import { isAppError, mapError } from '@/services/errors';
@@ -126,16 +125,16 @@ export function FarmProducts() {
     {editing === null && status === 'ready' && <Button label="＋ Add a product" onPress={() => openForm()} />}
 
     {editing !== null && <Card title={editing === 'new' ? 'Add a product' : 'Edit product'}>
-      <Field label="Product name" value={form.name} onChangeText={(name) => setForm({ ...form, name })} placeholder="e.g. Heirloom Tomatoes" error={form.name.length > MAX_PRODUCT_NAME_LENGTH ? `Product name must be at most ${MAX_PRODUCT_NAME_LENGTH} characters` : fieldError('name')} />
+      <Field editable={!busy} label="Product name" value={form.name} onChangeText={(name) => setForm({ ...form, name })} placeholder="e.g. Heirloom Tomatoes" error={form.name.length > MAX_PRODUCT_NAME_LENGTH ? `Product name must be at most ${MAX_PRODUCT_NAME_LENGTH} characters` : fieldError('name')} />
       <View style={ui.field}>
         <Text style={ui.label}>Category</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Category: ${form.category ? categoryLabel(form.category) : 'not selected'}`} accessibilityState={{ expanded: categoryOpen }} onPress={() => setCategoryOpen(!categoryOpen)} style={[ui.input, styles.select]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Category: ${form.category ? categoryLabel(form.category) : 'not selected'}`} disabled={busy} accessibilityState={{ expanded: categoryOpen, disabled: busy }} onPress={() => setCategoryOpen(!categoryOpen)} style={[ui.input, styles.select]}>
           <Text style={form.category ? ui.body : ui.muted}>{form.category ? categoryLabel(form.category) : 'Select a category'}</Text><Text style={ui.muted}>⌄</Text>
         </Pressable>
-        {categoryOpen && <View accessibilityRole="radiogroup" style={styles.options}>{PRODUCT_CATEGORIES.map((option) => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: form.category === option.value }} onPress={() => { setForm({ ...form, category: option.value }); setCategoryOpen(false); }} style={styles.option}><Text style={form.category === option.value ? ui.green : ui.body}>{option.label}</Text></Pressable>)}</View>}
+        {categoryOpen && <View accessibilityRole="radiogroup" style={styles.options}>{PRODUCT_CATEGORIES.map((option) => <Pressable key={option.value} accessibilityRole="radio" disabled={busy} accessibilityState={{ disabled: busy, checked: form.category === option.value }} onPress={() => { setForm({ ...form, category: option.value }); setCategoryOpen(false); }} style={styles.option}><Text style={form.category === option.value ? ui.green : ui.body}>{option.label}</Text></Pressable>)}</View>}
       </View>
       {fieldError('category') && <Text style={ui.error}>{fieldError('category')}</Text>}
-      <Field label="Token value" value={form.tokenValue} onChangeText={(tokenValue) => setForm({ ...form, tokenValue })} numeric placeholder="Tokens to exchange for it" error={fieldError('tokenValue')} />
+      <Field editable={!busy} label="Token value" value={form.tokenValue} onChangeText={(tokenValue) => setForm({ ...form, tokenValue })} numeric placeholder="Tokens to exchange for it" error={fieldError('tokenValue')} />
       <Text style={ui.muted}>Members exchange tokens earned at your farm for this product.</Text>
       {error && !error.fieldErrors && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
       <Button label={busy ? 'Saving…' : editing === 'new' ? 'Add product' : 'Save product'} disabled={!canSave || busy} onPress={() => void save()} />
@@ -183,7 +182,7 @@ const styles = StyleSheet.create({
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
   product: { gap: 10 },
   divider: { borderTopWidth: 1, borderColor: '#E0E0E0', paddingTop: 16 },
-  productRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  productRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
   productName: { fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   confirm: { gap: 8 },

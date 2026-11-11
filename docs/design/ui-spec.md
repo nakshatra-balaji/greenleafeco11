@@ -273,6 +273,7 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2. Pl
 | Criterion | Draft | Amber |
 | Submission (reviewer queue) | Awaiting Review | Grey |
 | Submission | Resubmitted | Blue |
+| Submission (reviewer queue) | In review by {name} | Not designed. Built as a disabled card with a lock, or "In review by you" with Continue (Section 9, item 14) |
 | Review history | Approved | Green |
 | Review history | Clarification Requested | Yellow/amber |
 | Review history | Rejected | Red/pink |
@@ -314,9 +315,9 @@ Orange and purple are not in the style guide palette. Provisional.
   - **In progress:** Mist medallion with a partial Leaf ring and a clock badge.
   - **Locked:** white medallion with a neutral dashed outline and a lock badge.
 - Never rely on color alone. The check, clock, and lock carry the state.
-- Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. Names need to align with criteria names. See Section 9.
-- What "in progress" means is not defined yet. See Section 9.
-- A badge's ID is shown in the Code style. The guide's example (`GL-SOIL-024`) is a sample. See Section 9.
+- Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. These are the badge types, and each criterion belongs to one of them (decided 2026-11-11; [data model](../data-model.md#badge_types)).
+- No screen uses the three-state medal yet, so "in progress" isn't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
+- A badge's ID is shown in the Code style. IDs are UUIDs (decided 2026-11-11); the guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 - The farm dashboard still shows the earlier version: a row of six circular icons, earned (solid green with white icon) and not earned (outline). It becomes a row of medals when the dashboard is restyled.
 - Use the outline and fill icon sets from Section 2.
 
@@ -409,9 +410,9 @@ When a milestone is reached, a caption with a leaf icon appears ("Your first str
 ## 4. Patterns
 
 ### 4.1 Review decisions
-- **Approve:** triggers badge issuance and token credit to the farm. Notes optional. Notes are visible in the audit trail.
+- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes optional. Notes are visible in the audit trail.
 - **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
-- **Reject:** reason required. Visible to the farm owner. The farm may resubmit.
+- **Reject:** reason required. Visible to the farm owner. A rejection is final; the farm can start a new submission for the criterion (team decision, 2026-11-04).
 
 ### 4.2 Destructive actions
 - Always confirm in a modal.
@@ -462,8 +463,9 @@ Not yet specified by our team. Adopt these as general requirements:
 | Community, reviewer, admin homes | Decided | Not designed | Not designed | Not designed | n/a |
 | Submit evidence | Decided | Decided (empty state) | Not designed | Decided (error toast) | Decided (bottom sheet, success toast) |
 | Create opportunity | Decided (partial) | n/a | Not designed | Not designed | Not designed |
-| Reviewer queue | Decided | Not designed | Not designed | Not designed | n/a |
-| Review decisions | Decided | n/a | Not designed | Not designed | Not designed |
+| Reviewer queue | Decided | Decided (`reviewer-home-empty`, `-filtered-empty`) | Not designed (plain "Loading…", Section 9, item 14) | Decided (`reviewer-home-error`) | n/a |
+| Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
+| Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
 | Admin: Users, Criteria, Audit, Reports | Decided | Partial | Not designed | Not designed | Decided |
 
@@ -500,16 +502,57 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
 1. **Page shells for auth and public screens.** The Staff, Farm, and Public shells are replaced by the two modes (Section 1). Auth, badge verification, and other public screens are not covered. Which mode do they use?
 2. **Warning and Destructive buttons.** Not in the style guide. Kept as Provisional.
 3. **Tints and input radius.** The guide uses pale fills (the error toast, the Needs info chip) without giving hex values. Input radius is not in the guide. Both stay Provisional.
-4. **Badge and criteria names.** The six medals are Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, and Community. The prototype's criteria list shows Cover Cropping, No-Till Practices, Water Conservation, Pollinator Habitat, and a draft Composting Program. They need to match.
+4. **Badge and criteria names.** Resolved 2026-11-11: the six medals are the badge types, and criteria belong to them, so the criteria names no longer need to match ([badges plan](../plans/badges-and-discovery-plan.md)). The prototype's criteria list (Cover Cropping, No-Till Practices, Water Conservation, Pollinator Habitat, and a draft Composting Program) is sample content.
 5. **Account form look in the prototype.** The Community register and Create Admin Account frames still use their own field styles. Update them to the Farm register look (Section 3.2).
 6. **Contrast on account screens.** White on the "Account Created!" pill (`#6FD44D`) fails 4.5:1. The "Pre-filled from invitation" helper text uses `gray-4` in the prototype, which also fails; the app uses `gray-3`.
 7. **Button label case.** The style guide uses sentence case. The register, admin, invitation, and community welcome frames use sentence case ("Create Account"), but the app uses the uppercase labels from [user-flows.md](user-flows.md) (`CREATE ACCOUNT`). Pick one and update the other.
 8. **Not yet designed for sign-up:** the Contact step's validation messages, the "invalid or expired invitation" state, and the "someone else became administrator first" state on Create Admin Account.
 9. **Calm header.** The guide's text ("a flat Mist header"), its "One brand, two modes" frames, and the revamped `reviewer-home` and `admin-home` frames all use a flat Mist header. The component sheet shows a dark Forest bar for Reviewer and Admin. Pick one. The Mist frames also set the header text in Lime, which is unreadable on Mist (1.12:1). Use Forest or Ink for that text.
 10. **Contrast in the new palette.** White on Leaf is 3.15:1, which fails 4.5:1 for normal-size text. This affects primary buttons, Success fills, and the Leaf role tag. White on Error is 3.48:1. Leaf text on Canvas is 2.99:1, which affects links. Forest on Leaf passes (5.23:1). Options: use Forest text on Leaf, darken Leaf for filled controls, or make button labels large text (about 19px bold), which only needs 3:1. Decide before building.
-11. **Data for the Playful elements.** Streaks, the "in progress" medal state, Week / Month / Year ranges, and criteria progress are not defined in the business requirements, the API, or the data model. [Badge status](../data-model.md#badge_status-enum) has only `valid` and `invalid`. Decide what counts, and where the data comes from, before building these.
-12. **Badge ID sample.** The guide shows `GL-SOIL-024` in the Code style. The API uses UUID public IDs ([API §5.2](../api.md#52-public-badge-verification)). Treat the guide's ID as a sample, or define a display code.
+11. **Data for the Playful elements.** Streaks and the Week / Month / Year ranges are not defined in the business requirements, the API, or the data model. Decide what counts, and where the data comes from, before building these. Partly resolved 2026-11-11 ([badges plan](../plans/badges-and-discovery-plan.md)):
+    - Criteria progress counts approved criteria.
+    - Badges expire, so the Expired result has data behind it ([badges](../data-model.md#badges)).
+    - The "in progress" medal state is skipped until a screen uses the medal.
+12. **Badge ID sample.** Resolved 2026-11-11: IDs stay UUIDs ([API §5.2](../api.md#52-public-badge-verification)). The guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 13. **Not shown in the revised guide.** The neutral steps `black-1`, `black-3`, `gray-1`, `gray-3`, and `gray-4`, the grid, and the fill icon set are carried over from the previous spec.
+14. **Reviewer queue (GLE-140).** Not in the `reviewer-home` frames, so built from §3.7 and §8 and marked `TODO(design)`:
+    - The criterion filter and sort sheets. They apply a choice when it's tapped, with no primary button.
+    - The loading state. It uses plain "Loading…" text, as §8 has no skeletons.
+    - A card for a review the signed-in reviewer holds ("In review by you", Continue).
+    - What a reviewer sees on opening a submission another reviewer holds. The card is not selectable for now.
+    - How a reviewer changes an active criterion filter. The active chip shows ×, so tapping it clears the filter.
+15. **Reviewer queue frames disagree with each other or with the spec.**
+    - The empty and filtered-empty frames show no stats strip or "Next in queue". The app hides them only when the queue is empty; with a filter on, they stay.
+    - The count line reads "6 in queue", "0 waiting", or "0 matches". The wording for a filter with results ("2 matches") is assumed.
+    - The frame shows 5 pending beside 6 queue cards.
+    - The Retry button is 52px tall; §3.1 says 56px.
+    - "View criteria rubrics" is Forest text in the frame and a Leaf link in the app (Leaf fails contrast, §5).
+    - The error frame's emblem uses Canvas on a Canvas page, so the tile is invisible.
+    - Start review and Retry use a Forest label on Leaf (5.23:1), as the frames do, instead of the white label in §3.1 (item 10). Other primary buttons still use white. The button has no pressed color yet; if it gets the Forest-tint hover and active fills from §2, its label must turn white there (Forest on them is about 1.5:1).
+16. **Review submission and decision screens: not designed (GLE-141).** Built with `TODO(design)` and the §8 fallbacks:
+    - Start review and Release review. Not in the frames; shown as disabled grey outline buttons above the decision buttons, with one line of status text.
+    - Earlier decisions on a submission (`evidence-review-history`). A plain read-only list of outcome, date, and reason; "No earlier decisions on this submission." when empty.
+    - The farm's city and state. The plan shows them; the detail frame shows only the farm name.
+    - Captions on answers, PDF rows (they reuse the photo row's icon), and unanswered optional fields ("Not answered").
+    - Loading, error, and not-found on Review submission, and what the decision screens show when the submission can't load.
+    - The blank-notes error under Reject and Request clarification ("Write a reason before confirming.", "Write your request before sending.").
+    - Opening a submission another reviewer holds. Decisions are disabled with "In review by {name}. Only they can record a decision."
+    - The success toast after a decision, and its copy. The frames end at the confirm screen; the app returns to the queue with a sample toast.
+    - Where the earlier decisions and Start review sit relative to the decision buttons (user-flows Flow 11 gaps).
+17. **Review submission and decision frames disagree with the plan or this spec.**
+    - The notes placeholder says "(visible in audit trail)". The audit log is out of scope (evidence plan), so the app leaves it out.
+    - Reject's explanation ends "They may resubmit with updated evidence." A rejection is final and the farm starts a new submission (evidence plan, Decisions), so the app leaves that sentence out.
+    - §4.2 says destructive actions confirm in a modal; §3.7 and the frames use a full screen for Reject. The app follows §3.7.
+    - Section labels are uppercase (`APPROVAL RUBRIC`, `CRITERION:`, `DECISION NOTES`); the app uses sentence case (§2 Typography).
+    - Buttons and notes fields are pills (999px) and cards 24px, and the rubric and evidence boxes 8px; Calm mode is 12px (§2 Shape). The app uses 12px.
+    - Title Case in the frames ("Review Submission", "Request Clarification", "Back to Queue", "Send Request"); the app uses sentence case.
+    - The disabled confirm button is `gray-4` with a `gray-5` label (about 1.4:1); §3.1 says `gray-5` fill and a light grey label. The app uses its existing `gray-5` fill and `gray-3` label.
+    - The header's caption line is blank and there's no role tag or bell; §3.11 gives Calm headers "Your workspace" and a role tag.
+    - The summary card has a drop shadow; §2 keeps shadows for navigation and transient feedback. The app leaves it out.
+    - The submitted date is Manrope in the frame; the app uses the Code style for dates (§2 Typography), as the queue cards do.
+    - The reject and clarify title icons sit on pale red (`#FEE2E2`) and pale amber (`#FEF3C7`), and the notes fields on `#FFF5F5` and `#FFFBF0`. These aren't tokens; the app uses `dangerTint` and `warningTint` (Provisional tints, item 3).
+    - Text sizes between the scale's steps (26px and 22px titles, 15px, 13px, 11px) map to the nearest styles (Heading 2, Body, Small, Caption).
+    - Contrast (§5, item 10): white on Leaf on Approve and Confirm approval (3.15:1); white on Error on Confirm rejection (3.48:1); Leaf text for "Back to …" and the criterion name (about 3:1); `(Required)` in Error red on Canvas (about 3.3:1).
 
 ### Farm setup implementation alignment (2026-10-30)
 
@@ -533,7 +576,7 @@ practice progress bars, summary ring, and icon navigation. Until badge services
 exist, the default state shows unavailable records; an explicit sample preview
 shows the supplied three-of-six example. The six practice names and sample
 criterion counts remain design examples, not persisted criteria or awards.
-Practice cards open the existing evidence form preview.
+Practice cards open the evidence criterion-selection preview.
 
 `/verify-badge` is accessible signed in or signed out and implements the supplied
 entry, Valid, and Expired layouts. Result examples are explicitly labeled sample
@@ -595,3 +638,156 @@ empty, and not-connected states from the same hook.
   (Section 2). Check that the values in `src/constants/theme.ts` match.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
+
+### Evidence submission frontend preview (GLE-138, 2026-11-07)
+
+The farm dashboard offers an explicit sample-submissions preview for draft,
+awaiting review, needs more info, approved, and rejected states. Criterion choice,
+photo/PDF sample controls, captions, clarification, rejection, and extra dashboard
+rows use existing farm cards/fields/buttons with `TODO(design)` pending final frames.
+Real upload/view and submit/resubmit controls are disabled until services land;
+separate, labeled sample-file actions exercise counts and removal confirmation.
+Removal currently confirms inline (`TODO(design)` for the §4.2 modal).
+The prototype's photo/date/text examples and the optional PDF are sample field
+definitions, not program requirements. All edits are local to the open form.
+
+
+### Farmer reference refresh (2026-11-07)
+
+The supplied farmer screenshots supersede the earlier farmer presentation: a
+centered outlined sprout logo, white page, Manrope headings and IBM Plex Mono
+form labels/body text, rounded green primary actions, pale amber clarification
+rows, and lime badge summary and valid-verification panels. Shared presentation
+lives in `FarmBrand`, `FarmButton`, and `ui` in
+`src/components/farm-dashboard-ui.tsx`; these controls are scoped to farmer and
+badge-verification screens. The fluid 480px content column and minimum touch
+targets still apply. The tab label is **Settings**, with the page heading
+**Farm settings**.
+
+**Preview boundaries:** Home offers an explicit sample dashboard toggle for the
+pictured practice circles, evidence statuses, and volunteer cards. Sample Manage
+controls are disabled. Evidence rows open GLE-138's local status previews; they
+still use its single sample Cover Cropping rubric, rather than implying that
+practice-to-criterion mappings exist. Badge progress and verification results
+remain explicit examples. Verification also offers a labeled not-found preview;
+entering an ID clears that preview, and Verify still reports the unavailable
+service. No example reports a real submission, award, upload, or verification.
+
+The screenshot refresh preserves the previously agreed stored settings fields,
+read-only administrator-controlled listing, product management, criterion
+selection, optional evidence documents and captions, and local sample-file
+removal. Notification preferences, land units, recurring opportunities, and QR
+scanning remain deferred; this presentation change adds no service or schema.
+
+
+### Farm registration wireframes (2026-11-08)
+
+The supplied farm registration and account-created frames use Canvas behind the
+existing centered brand header, rectangular validated fields, consent section,
+and green rectangular actions. Keep the Full Name field (project-owner decision,
+2026-11-08), in addition to email, password, and confirmation. Validation and
+account creation continue to follow [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+The current consent wording and disclosure destination remain defined in
+[consent disclosures](consent-disclosures.md); the frames' pilot-program wording
+does not replace that definition. The account-created screen continues to the
+Contact step. Crop tracking in its next-steps preview remains planned.
+
+
+### Farm setup wireframes (2026-11-08)
+
+Apply a consistent Canvas shell, rounded Mist brand header with Farmer tag,
+Manrope body text, Mist pill fields, Leaf pill actions, and white rounded public
+profile preview across setup. The current step stays numbered; completed steps
+show checks. Keep safe-area insets, scrollable forms, and keyboard avoidance.
+
+The project owner confirmed the existing three-step Contact → Location → Profile
+flow for these frames. Products remain on the dashboard and the map pin remains
+deferred; four-step indicators, product selection, and map states in the supplied
+images do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+Optional contact fields remain optional. Profile preview shows saved farm data,
+without invented products or earned badges.
+
+
+### Farmer Home and Settings refresh (2026-11-08)
+
+Home and Settings use Canvas, the shared Mist farmer header, Manrope text,
+white rounded cards, and pill controls. The volunteer action uses Lime.
+The floating bottom navigation highlights the selected tab with Forest fill
+and Lime icon/text, including direct navigation to a tab.
+
+Settings retains the editable fields in [API §6.1](../api.md#61-onboarding).
+Land units and notification preferences remain deferred because they are not
+persisted. Public listing remains administrator-controlled. Dashboard sample
+records remain explicitly labeled previews.
+
+Farmer dashboard density adjustment (2026-11-08): use 24px page titles,
+20px section headings, 16px card padding and section gaps, 44px category medals,
+20px dashboard icons, and 48px minimum fields/actions. Keep active-tab highlights
+and system text scaling. The dashboard brand header uses its compact variant.
+
+Opportunity creation refresh (2026-11-08): compact farmer header, section cards,
+accessibility chips, weekly-repeat preview toggle, community preview, and farmer
+navigation. Capacity remains explicit. Publishing and saved drafts remain disabled
+until their backend workflows exist; form choices and previews are temporary.
+
+Badges refresh (2026-11-08): farmer name under “Your badges”, Lime progress
+summary, white rounded earned rows with Leaf borders, Mist pending-practice icons,
+neutral pending-card borders, and a “Lookup existing badges” action. Badges remains
+highlighted in navigation. Sample progress stays opt-in and explicitly labeled.
+
+Criterion selection refresh (2026-11-08): selected badge name under “Select
+Criterion”, rounded white criterion cards, Mist requirement rows with Required
+and Optional labels, pill submission actions, and highlighted Badges navigation.
+Criteria follow the selected badge rather than mixing the screenshot's sample
+categories. Existing submitted/approved states and preview labeling are retained.
+
+Evidence sequence refresh (2026-11-08): Add evidence → Review → Confirmation
+→ read-only Submission details retains criterion-specific fields and answers.
+Use the compact farmer header, rounded inputs/cards, Mist notices, and Leaf
+actions. Confirmation offers a Lime Back to badge action and Go to home.
+Badges remains selected on confirmation/details. This remains a clearly labeled
+local sample flow; actual browsing, upload, and submission are not connected.
+
+Badge lookup refresh (2026-11-08): consistent compact lookup/status header,
+rounded entry and public-detail cards, Leaf/Lime valid treatment, amber expired
+treatment, and red not-found input state. Farmer entry retains a Farmer header
+and returns to Badges. Public entry remains role-neutral. Verification and QR
+scanning remain unavailable; explicitly labeled sample states do not verify IDs.
+
+
+### Farmer UI consistency review (2026-11-08)
+
+Farmer Home, Badges, opportunity creation, criterion selection, and evidence
+confirmation/details share one navigation component and selected-tab treatment.
+Product actions use the farmer button component. Shared multiline inputs use
+24px corners; card headings can wrap. Evidence footer actions scroll with their
+form so short viewports and the keyboard do not crowd out content. Shared fields
+expose invalid/disabled states and announce errors. Saving products locks form
+controls, and setup sign-out failures are shown in the existing error banner.
+Web controls retain a visible Forest keyboard-focus outline. Muted dashboard
+body text uses the darker secondary neutral for readability.
+
+These changes do not connect preview-only workflows, change consent or public
+listing rules, or add production badge, volunteering, or evidence UI integration.
+
+
+### Live farm evidence screens (GLE-147, 2026-11-09)
+
+The farm's evidence screens now use real data ([evidence plan](../plans/evidence-review-plan.md) 4.1–4.4). They keep the GLE-138 and GLE-139 layouts. Undesigned parts use existing farm components and are marked `TODO(design)`:
+
+- **Badges tab:** `All program criteria` (a Lime button below the practice cards) opens **Program criteria**, every active criterion in the GLE-139 cards. It replaces Home's `+ Submit evidence`, which was removed on 2026-11-09 because it isn't in the Home frames. Real criteria aren't assigned to badges yet, so the practice cards stay labeled samples.
+- **Photo and PDF fields:** `Take photo` and `Choose photo`, or `Choose PDF`, as pill buttons; "Uploading…" text rather than the style guide's progress bar; an optional caption field; and file rows with a thumbnail or icon, size, `View`, and `Remove`. Removal confirms inline rather than with the §4.2 modal.
+- **Opening a file:** its five-minute link opens in the browser or the device's viewer; there's no in-app viewer.
+- **Clarification and rejection:** a card with the reviewer's request above the editable form, or the rejection reason with `Start a new submission`.
+- **Saving:** "Saving…" text while answers save; save, upload, and submit errors show under their field, with an error banner at the top.
+
+
+### Live reviewer screens (2026-11-09)
+
+The reviewer queue, Review submission, decision screens, and History tab use real data ([evidence plan](../plans/evidence-review-plan.md) 4.5–4.8), in the GLE-140 and GLE-141 layouts. Undesigned parts stay `TODO(design)`:
+
+- **Queue:** "In review by {name}" names the reviewer holding a review; a name that can't be read shows as "another reviewer". The farm's state shows as entered (California, not CA).
+- **Review submission:** files are named "Photo 1", "PDF 1", and so on, and `View` opens the file's five-minute link in the browser or the device's viewer. Failures to start or release a review, or to open a file, show in the login-style error box above Start review.
+- **Decisions:** choosing a decision without starting the review starts it. The result toast reads "Approval recorded", "Rejection recorded", or "Clarification requested", with "{farm} will see it on their dashboard." A failed decision shows in an error box above the buttons rather than the §8 error toast.
+- **History:** a plain list of farm, criterion, outcome, and date; the outcome pill, note, and filters aren't built.
+

@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { sampleAdminHome, sampleCommunityHome, sampleReviewerHome } from '@/constants/role-home-samples';
+import { sampleAdminHome, sampleCommunityHome } from '@/constants/role-home-samples';
+import { isAppError, mapError } from '@/services/errors';
+import {
+  getStats,
+  listMyHistory,
+  listQueue,
+  type ReviewQueueItem as QueueEntry,
+} from '@/services/review-service';
 
 /**
  * Data for the community, reviewer, and administrator homes. Screens render
@@ -28,10 +36,30 @@ export interface CommunityHomeData {
   signups: { id: string; title: string; date: string; status: SignupStatus }[];
 }
 
+/**
+ * One submitted submission in the reviewer queue (plan step 3.4 `listQueue()`).
+ * Reviewers see only a farm's name, city, and state (submission_farm_details);
+ * never add contact details or the street address here.
+ */
+export interface ReviewQueueItem {
+  id: string;
+  farmName: string;
+  farmCity: string;
+  /** As the farm entered it, such as California. */
+  farmState: string;
+  criterionId: string;
+  criterionName: string;
+  submittedAt: string;
+  /** Sent again after a clarification request. */
+  resubmitted: boolean;
+  /** The reviewer holding an in-progress review, or null when nobody does. */
+  heldBy: { self: boolean; name: string } | null;
+}
+
 export interface ReviewerHomeData {
   stats: { pending: number; awaitingFarm: number; reviewedThisWeek: number };
-  /** Pending submissions, oldest first; the first is "Next in queue". */
-  queue: { id: string; farmName: string; criterionName: string; submittedAt: string }[];
+  /** Submitted submissions, oldest first. */
+  queue: ReviewQueueItem[];
   /** Only this reviewer's own decisions, newest first. */
   history: {
     id: string;
@@ -55,9 +83,7 @@ export interface AdminHomeData {
 }
 
 function useSampleOrUnavailable<T>(sample: () => T): HomeData<T> {
-  const [data] = useState<HomeData<T>>(() =>
-    SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: sample(), sample: true } : { status: 'unavailable' },
-  );
+  const [data] = useState<HomeData<T>>(() => sampleOrUnavailable(sample));
   return data;
 }
 
@@ -66,10 +92,74 @@ export function useCommunityHomeData(): HomeData<CommunityHomeData> {
   return useSampleOrUnavailable(sampleCommunityHome);
 }
 
-// TODO: evidence submissions and review decisions don't exist yet, and
-// "awaiting farm" needs the evidence-submission states agreed (AGENTS.md).
-export function useReviewerHomeData(): HomeData<ReviewerHomeData> {
-  return useSampleOrUnavailable(sampleReviewerHome);
+function sampleOrUnavailable<T>(sample: () => T): HomeData<T> {
+  return SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: sample(), sample: true } : { status: 'unavailable' };
+}
+
+export interface ReviewerHomeResult {
+  state: HomeData<ReviewerHomeData>;
+  /** Loads the home again, for Retry after an error. */
+  refetch: () => void;
+}
+
+function toQueueItem(entry: QueueEntry): ReviewQueueItem {
+  const active = entry.activeReview;
+  return {
+    id: entry.id,
+    farmName: entry.farm.name,
+    farmCity: entry.farm.city ?? '',
+    farmState: entry.farm.state ?? '',
+    criterionId: entry.criterionId,
+    criterionName: entry.criterionName,
+    submittedAt: entry.submittedAt,
+    resubmitted: entry.resubmitted,
+    heldBy: active ? { self: active.heldByCurrentReviewer, name: active.reviewerName ?? 'another reviewer' } : null,
+  };
+}
+
+async function loadReviewerHome(): Promise<ReviewerHomeData> {
+  const [queue, stats, history] = await Promise.all([listQueue(), getStats(), listMyHistory()]);
+  return {
+    stats,
+    queue: queue.map(toQueueItem),
+    history: history.map((entry) => ({
+      id: entry.id,
+      farmName: entry.farm.name,
+      criterionName: entry.criterionName,
+      outcome: entry.outcome,
+      decidedAt: entry.decidedAt,
+    })),
+  };
+}
+
+/**
+ * The reviewer home from the review service (plan steps 3.4 and 4.5). It loads
+ * whenever the home comes into view, so it's current after a decision.
+ */
+export function useReviewerHomeData(): ReviewerHomeResult {
+  const [state, setState] = useState<HomeData<ReviewerHomeData>>({ status: 'loading' });
+
+  // Keeps showing what's loaded while it refreshes; a newer load replaces an
+  // older one that finishes later.
+  const run = useCallback(() => {
+    let current = true;
+    loadReviewerHome().then(
+      (data) => { if (current) setState({ status: 'ready', data, sample: false }); },
+      (error: unknown) => {
+        if (current) setState({ status: 'error', message: (isAppError(error) ? error : mapError(error)).message });
+      },
+    );
+    return () => { current = false; };
+  }, []);
+
+  useFocusEffect(run);
+
+  const refetch = useCallback(() => {
+    setState({ status: 'loading' });
+    run();
+  }, [run]);
+
+  return { state, refetch };
 }
 
 // TODO: needs an administrator-only aggregate interface; the audit log and

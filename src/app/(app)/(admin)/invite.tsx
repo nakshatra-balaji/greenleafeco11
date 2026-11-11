@@ -18,7 +18,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isAppError, mapError } from '@/services/errors';
-import { sendInvitation, type InvitationRole } from '@/services/invitation-service';
+import {
+  sendInvitation,
+  type InvitationDelivery,
+  type InvitationResult,
+  type InvitationRole,
+} from '@/services/invitation-service';
 import { emailError, nameError } from '@/utils/account-validation';
 
 type InviteField = 'email' | 'name';
@@ -29,9 +34,11 @@ const ROLE_OPTIONS: { value: InvitationRole; label: string }[] = [
 ];
 
 /**
- * Invite User (Flow 14, api.md §6.10), shown as a modal over Home. Until an
- * email provider is set up, "Invite Sent!" shows the invitation link for the
- * administrator to copy and send privately (docs/dependencies.md).
+ * Invite User (Flow 14, api.md §6.10), shown as a modal over Home. SEND INVITE
+ * has the server email the invitation, and "Invite Sent!" confirms who it went
+ * to. CREATE INVITE LINK instead shows the link for the administrator to copy
+ * and send privately, for addresses the project can't email yet
+ * (docs/dependencies.md).
  */
 export default function InviteUserScreen() {
   const theme = useTheme();
@@ -44,8 +51,9 @@ export default function InviteUserScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // The invitation link signs in whoever opens it: show it, never log it.
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  // Who the invitation is for, and how it was delivered, once it's done. A
+  // link signs in whoever opens it: show it, never log it.
+  const [sent, setSent] = useState<{ email: string; result: InvitationResult } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // The invitee's name and email use the account forms' rules.
@@ -73,7 +81,7 @@ export default function InviteUserScreen() {
     }
   }
 
-  async function handleSend() {
+  async function handleSend(delivery: InvitationDelivery) {
     if (!formValid || !role || loading) {
       return;
     }
@@ -82,9 +90,9 @@ export default function InviteUserScreen() {
     setErrorMessage(null);
 
     try {
-      setInviteLink(
-        await sendInvitation({ email: fields.email.trim(), name: fields.name.trim(), role })
-      );
+      const email = fields.email.trim();
+      const result = await sendInvitation({ email, name: fields.name.trim(), role, delivery });
+      setSent({ email, result });
     } catch (error) {
       const appError = isAppError(error) ? error : mapError(error);
       setErrorMessage(appError.message);
@@ -93,11 +101,9 @@ export default function InviteUserScreen() {
     }
   }
 
-  async function handleCopy() {
-    if (inviteLink) {
-      await Clipboard.setStringAsync(inviteLink);
-      setCopied(true);
-    }
+  async function handleCopy(link: string) {
+    await Clipboard.setStringAsync(link);
+    setCopied(true);
   }
 
   return (
@@ -111,31 +117,51 @@ export default function InviteUserScreen() {
             accessibilityViewIsModal
             style={[styles.card, { backgroundColor: theme.white }]}
           >
-            {inviteLink ? (
+            {sent ? (
               <View style={styles.sent}>
                 <View style={[styles.sentIcon, { backgroundColor: theme.primaryTint }]}>
                   <CheckCircleFilledIcon />
                 </View>
-                <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: theme.black }]}>
-                  Invite Sent!
-                </ThemedText>
-                <ThemedText style={[styles.body, styles.center, { color: theme.gray3 }]}>
-                  An invitation is ready for {fields.email.trim()}.
-                </ThemedText>
-                {/* TODO(design): interim until invitations are emailed; not designed. */}
-                <View style={[styles.linkBox, { backgroundColor: theme.chipBackground }]}>
-                  <ThemedText style={[styles.bodyBold, { color: theme.gray1 }]}>
-                    Invitations aren&apos;t emailed yet. Copy this link and send it to them privately:
-                  </ThemedText>
-                  <ThemedText selectable style={[styles.link, { color: theme.gray1 }]}>
-                    {inviteLink}
-                  </ThemedText>
-                  <Pressable accessibilityRole="button" onPress={() => void handleCopy()}>
-                    <ThemedText style={[styles.bodyBold, { color: theme.primary }]}>
-                      {copied ? 'Copied!' : 'Copy link'}
+                {sent.result.delivery === 'email' ? (
+                  <>
+                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: theme.black }]}>
+                      Invite Sent!
                     </ThemedText>
-                  </Pressable>
-                </View>
+                    <ThemedText style={[styles.body, styles.center, { color: theme.gray3 }]}>
+                      An invitation has been sent to {sent.email}
+                    </ThemedText>
+                  </>
+                ) : (
+                  <>
+                    {/* TODO(design): the link option isn't designed. */}
+                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: theme.black }]}>
+                      Invite Link Ready
+                    </ThemedText>
+                    <ThemedText style={[styles.body, styles.center, { color: theme.gray3 }]}>
+                      An invitation is ready for {sent.email}.
+                    </ThemedText>
+                    <View style={[styles.linkBox, { backgroundColor: theme.chipBackground }]}>
+                      <ThemedText style={[styles.bodyBold, { color: theme.gray1 }]}>
+                        Copy this link and send it to them privately. It works once, for 24 hours.
+                      </ThemedText>
+                      <ThemedText selectable style={[styles.link, { color: theme.gray1 }]}>
+                        {sent.result.inviteLink}
+                      </ThemedText>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          if (sent.result.delivery === 'link') {
+                            void handleCopy(sent.result.inviteLink);
+                          }
+                        }}
+                      >
+                        <ThemedText style={[styles.bodyBold, { color: theme.primary }]}>
+                          {copied ? 'Copied!' : 'Copy link'}
+                        </ThemedText>
+                      </Pressable>
+                    </View>
+                  </>
+                )}
                 <ThemedText style={[styles.helper, styles.center, { color: theme.gray3 }]}>
                   They will appear as Invited until they accept.
                 </ThemedText>
@@ -233,7 +259,18 @@ export default function InviteUserScreen() {
                   <ThemedText style={[styles.body, { color: theme.gray3 }]}>Loading…</ThemedText>
                 ) : null}
                 {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-                <Button disabled={!formValid || loading} label="SEND INVITE" onPress={handleSend} />
+                <Button
+                  disabled={!formValid || loading}
+                  label="SEND INVITE"
+                  onPress={() => void handleSend('email')}
+                />
+                {/* TODO(design): the link option isn't in the prototype. */}
+                <Button
+                  disabled={!formValid || loading}
+                  label="CREATE INVITE LINK"
+                  onPress={() => void handleSend('link')}
+                  variant="outline"
+                />
               </>
             )}
           </View>
@@ -319,14 +356,6 @@ const styles = StyleSheet.create({
   sent: {
     gap: Spacing.three,
   },
-  sentIcon: {
-    alignSelf: 'center',
-    width: 56,
-    height: 56,
-    borderRadius: Radii.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   linkBox: {
     gap: Spacing.two,
     padding: Spacing.three,
@@ -335,5 +364,13 @@ const styles = StyleSheet.create({
   link: {
     ...Typography.bodySmall,
     fontSize: 12,
+  },
+  sentIcon: {
+    alignSelf: 'center',
+    width: 56,
+    height: 56,
+    borderRadius: Radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

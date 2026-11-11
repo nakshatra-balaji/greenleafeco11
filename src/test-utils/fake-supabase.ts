@@ -9,6 +9,9 @@ export function createFakeSupabaseClient() {
     update: jest.fn(),
     delete: jest.fn(),
     eq: jest.fn(),
+    neq: jest.fn(),
+    in: jest.fn(),
+    gte: jest.fn(),
     order: jest.fn(),
     limit: jest.fn(),
     single: jest.fn(),
@@ -22,6 +25,9 @@ export function createFakeSupabaseClient() {
   query.update.mockReturnValue(query);
   query.delete.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.neq.mockReturnValue(query);
+  query.in.mockReturnValue(query);
+  query.gte.mockReturnValue(query);
   query.order.mockReturnValue(query);
   query.limit.mockReturnValue(query);
 
@@ -52,11 +58,23 @@ export function createFakeSupabaseClient() {
     invoke: jest.fn(),
   };
 
+  // One fake bucket stands in for all of them; check which bucket was asked
+  // for with storage.from.
+  const bucket = {
+    uploadToSignedUrl: jest.fn(),
+    createSignedUrls: jest.fn(),
+  };
+
+  const storage = {
+    from: jest.fn(() => bucket),
+  };
+
   const from = jest.fn(() => query);
   const client = {
     auth,
     rpc,
     functions,
+    storage,
     from,
   } as unknown as SupabaseClient<Database>;
 
@@ -66,6 +84,8 @@ export function createFakeSupabaseClient() {
     query,
     rpc,
     functions,
+    storage,
+    bucket,
     from,
     subscription,
   };
