@@ -366,6 +366,26 @@ isOneToOne: false
 "invitation_pending":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"issue_badge_if_complete":
+{ Args: { "p_badge_type_id": string,"p_farm_id": string }; Returns: {
+              "badge_type_id": string,
+"created_at": string,
+"expires_at": string,
+"farm_id": string,
+"granted_at": string,
+"id": string,
+"public_id": string,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"status": Database["public"]['Enums']["badge_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "badges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "orphaned_evidence_files":
 { Args: { "p_limit"?: number }; Returns: {
               "file_path": string

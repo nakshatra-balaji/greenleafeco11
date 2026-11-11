@@ -203,9 +203,9 @@ One badge earned by one farm for one badge type (decided 2026-11-11). `public_id
 - **Expiry:** `expires_at` is `granted_at` plus the type's `duration_months`. After that the badge is expired. There's no stored expired status; verification works it out from the date, so no job is needed.
 - **Renewing:** approvals older than the duration don't count, so the farm resubmits.
   - After a badge expires, completing the type again issues a new badge with a new `public_id`, and the old one verifies as expired.
-  - Before it expires, completing the type again renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
+  - Before it expires, getting every criterion approved again, each after the approvals the badge was issued or last renewed from, renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
 - **Adding a criterion** to a type doesn't affect badges already issued. They stay valid until they expire, and the new criterion counts at renewal.
-- **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but the approvals behind the revoked badge don't count toward a new one, so it resubmits.
+- **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but approvals decided before the revocation don't count toward a new one, so it resubmits.
 - **Deleting a farm** deletes its badges, which then verify as not found.
 
 | Column | Type | Null | Default | Notes |

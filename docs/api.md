@@ -254,9 +254,9 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
 - **Badge issuance** (decided 2026-11-11):
   - An approval that completes a badge type issues the farm's badge in the same transaction.
-  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals behind a revoked badge don't.
+  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals decided before the farm's last revocation of that badge type don't.
   - The badge lasts `duration_months` from issue, and records the approvals it was issued from ([data model](data-model.md#badges)).
-  - If the farm already holds a valid, unexpired badge of the type, completing the type again renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
+  - If the farm already holds a valid, unexpired badge of the type, getting every criterion approved again, each after the approvals the badge was issued or last renewed from, renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
   - The farm can hold only one valid badge of a type at a time. Simultaneous approvals issue one badge, and a retried decision issues nothing more.
   - Approval credits no tokens.
 
@@ -295,7 +295,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
 - Validates that the badge isn't already revoked, and that a reason is given.
 - Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
-- The farm can earn the badge type again, but the approvals behind the revoked badge don't count, so it resubmits.
+- The farm can earn the badge type again, but approvals decided before the revocation don't count, so it resubmits.
 
 ### 6.8 Exchange tokens for a product
 

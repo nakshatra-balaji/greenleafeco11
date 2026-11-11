@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Step 1.1 (badge tables) is done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables) and 1.2 (issuing badges on approval) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -25,7 +25,7 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
   - **Before a badge expires,** if the farm gets every criterion approved again, the same badge is renewed. Its expiry date moves to that approval's date plus the duration, and it keeps its ID and issue date. Its criteria list switches to the approvals that renewed it.
   - A farm can submit again for an approved criterion at any time, still one open submission per criterion.
 - **Revoking** is for administrators only, with a reason stored on the badge. Until the admin screens exist, it's done by SQL.
-  - A revoked badge type can be earned again, but the approvals behind the revoked badge don't count toward a new one. The farm resubmits.
+  - A revoked badge type can be earned again, but approvals decided before the revocation don't count toward a new one. The farm resubmits.
 - **Deleting a farm deletes its badges.** Their IDs then verify as not found, the same as an unknown ID. This is an exception to the API's "revoked badges remain verifiable" rule.
 - **Badge IDs stay UUIDs** (`public_id`). A short display code, like the design's `GL-SOIL-024`, is a later option.
 - **Verification shows** the badge's name, the farm's name, city, and state, the issue and expiry dates, its status (Valid, Expired, or Revoked), and the criteria it was issued for. No QR codes.
@@ -111,8 +111,8 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - nobody writes any of these from the app.
 - Tests: the six types and their order, the required badge type on criteria, the checks on each table, cascades on farm deletion, and read access by role.
 
-**1.2 Issuing badges on approval.** A new migration replaces `record_review_decision()` ([api.md](../api.md) §6.3).
-- After an approval, the function checks the submission's badge type for the farm. A type is complete when every active criterion has an approval decided within the type's duration that isn't behind a revoked badge.
+**1.2 Issuing badges on approval · Done.** Migration `20261111233602_issue_badges.sql`, with `issue_badges.test.sql` (27 checks). Simultaneous approvals were checked with two database sessions on 2026-11-11: one badge, both approvals linked. There's no token table yet, so "no tokens are credited" has no test. A new migration replaces `record_review_decision()` ([api.md](../api.md) §6.3).
+- After an approval, the function checks the submission's badge type for the farm. A type is complete when every active criterion has an approval decided within the type's duration and after the farm's last revocation of that type.
 - If the type is complete, the function either issues a badge or renews the current one, in the same transaction:
   - with no valid, unexpired badge of the type, it issues one and links the approvals it used;
   - with one, it moves that badge's expiry date and switches its links to these approvals.
@@ -129,7 +129,7 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - no tokens are credited;
   - completing the type again before expiry moves the expiry date and keeps the ID;
   - completing it after expiry issues a new badge;
-  - approvals behind a revoked badge don't count.
+  - approvals from before a revocation don't count.
 
 **1.3 Revoking and verifying badges.**
 - **Revoking:** `revoke_badge(p_badge_id, p_reason)` ([api.md](../api.md) §6.7). Administrators only, a reason is required, and a badge can't be revoked twice. There's no screen yet; it's called by SQL.
