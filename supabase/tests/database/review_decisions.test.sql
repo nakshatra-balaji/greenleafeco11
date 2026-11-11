@@ -26,9 +26,9 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000e7f0a01', '00000000-0000-0000-0000-0000000e7fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000e7f0b01', '00000000-0000-0000-0000-0000000e7fb1', 'Farm B');
-insert into public.criteria (id, name) values
-  ('00000000-0000-0000-0000-00000e7c0001', 'C1'),
-  ('00000000-0000-0000-0000-00000e7c0002', 'C2');
+insert into public.criteria (id, name, badge_type_id) values
+  ('00000000-0000-0000-0000-00000e7c0001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000e7c0002', 'C2', 'b4d9e000-0000-0000-0000-000000000001');
 
 -- S1 is Farm A's, resubmitted after a clarification request; S2 is Farm B's.
 insert into public.evidence_submissions (id, farm_id, criteria_id, status, submitted_at, criteria_version) values

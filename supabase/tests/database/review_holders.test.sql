@@ -17,10 +17,10 @@ where id in ('00000000-0000-0000-0000-0000000f0e01', '00000000-0000-0000-0000-00
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000f0ad1';
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000f0f0a01', '00000000-0000-0000-0000-0000000f0fa1', 'Holder Farm');
-insert into public.criteria (id, name) values
-  ('00000000-0000-0000-0000-00000f0c0001', 'C1'),
-  ('00000000-0000-0000-0000-00000f0c0002', 'C2'),
-  ('00000000-0000-0000-0000-00000f0c0003', 'C3');
+insert into public.criteria (id, name, badge_type_id) values
+  ('00000000-0000-0000-0000-00000f0c0001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000f0c0002', 'C2', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000f0c0003', 'C3', 'b4d9e000-0000-0000-0000-000000000001');
 
 -- S1 is submitted and held by reviewer 1, after reviewer 2 asked for
 -- clarification; S2 is submitted with nobody reviewing it; S3 was approved

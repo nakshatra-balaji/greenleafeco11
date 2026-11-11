@@ -80,19 +80,20 @@ begin
     (farm_id, 'Maple Syrup', 'other', 12);
 
   -- Placeholder criteria until the client supplies the real ones. Between them
-  -- they use every field type, with required and optional fields. No badge
-  -- type yet, since badge types aren't defined.
-  insert into public.criteria (id, name, description, rubric) values
-    ('5eedc000-0000-0000-0000-000000000001', 'Cover cropping (placeholder)',
+  -- they use every field type, with required and optional fields. Each
+  -- belongs to one of the badge types the badge_tables migration creates:
+  -- Cover Cropping, Soil Health, Water Care, and Biodiversity.
+  insert into public.criteria (id, badge_type_id, name, description, rubric) values
+    ('5eedc000-0000-0000-0000-000000000001', 'b4d9e000-0000-0000-0000-000000000002', 'Cover cropping (placeholder)',
      'Placeholder until the real criteria arrive. Show that you plant cover crops between cash crops.',
      'Placeholder rubric. Approve if the photos show a cover crop and the species and planting date are given.'),
-    ('5eedc000-0000-0000-0000-000000000002', 'Soil testing (placeholder)',
+    ('5eedc000-0000-0000-0000-000000000002', 'b4d9e000-0000-0000-0000-000000000001', 'Soil testing (placeholder)',
      'Placeholder until the real criteria arrive. Share a recent soil test and what it showed.',
      'Placeholder rubric. Approve if the test is from the last year and the results are summarized.'),
-    ('5eedc000-0000-0000-0000-000000000003', 'Water care (placeholder)',
+    ('5eedc000-0000-0000-0000-000000000003', 'b4d9e000-0000-0000-0000-000000000004', 'Water care (placeholder)',
      'Placeholder until the real criteria arrive. Describe how you conserve water.',
      'Placeholder rubric. Approve if the practice is described with an estimate of the water it saves.'),
-    ('5eedc000-0000-0000-0000-000000000004', 'Habitat for wildlife (placeholder)',
+    ('5eedc000-0000-0000-0000-000000000004', 'b4d9e000-0000-0000-0000-000000000005', 'Habitat for wildlife (placeholder)',
      'Placeholder until the real criteria arrive. Describe habitat you''ve added for pollinators or wildlife.',
      'Placeholder rubric. Approve if the habitat is described clearly.');
   insert into public.evidence_fields (id, criteria_id, label, field_type, required, position, help_text) values

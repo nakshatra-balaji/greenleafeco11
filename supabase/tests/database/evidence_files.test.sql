@@ -24,9 +24,9 @@ insert into public.farms (id, profile_id, farm_name) values
 
 -- Criteria: C1 has a required photo field and an optional PDF and text
 -- field; C2 has a required photo field.
-insert into public.criteria (id, name) values
-  ('00000000-0000-0000-0000-00000ef0c001', 'C1'),
-  ('00000000-0000-0000-0000-00000ef0c002', 'C2');
+insert into public.criteria (id, name, badge_type_id) values
+  ('00000000-0000-0000-0000-00000ef0c001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000ef0c002', 'C2', 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (id, criteria_id, label, field_type, position, required) values
   ('00000000-0000-0000-0000-00000ef0d011', '00000000-0000-0000-0000-00000ef0c001', 'Photo', 'image', 0, true),
   ('00000000-0000-0000-0000-00000ef0d012', '00000000-0000-0000-0000-00000ef0c001', 'Report', 'file', 1, false),

@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** Draft (2026-11-11). Not started. It builds on the evidence submission and review work ([evidence plan](evidence-review-plan.md)), so the branch starts from `submit-and-review`.
+**Status:** In progress. Step 1.1 (badge tables) is done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -98,7 +98,7 @@ Every step includes its own tests.
 
 Schema changes go in new migrations; merged migrations aren't edited. Regenerate the TypeScript types after each one (`npm run db:types`).
 
-**1.1 Badge tables.** The `badge_types`, `badges`, and `badge_submissions` tables ([data model](../data-model.md#badge_types)).
+**1.1 Badge tables · Done.** Migration `20261111232318_badge_tables.sql`, with `badge_tables.test.sql` (31 checks). The criteria inserts in ten existing database tests, and the seed's, now give a badge type. The `badge_types`, `badges`, and `badge_submissions` tables ([data model](../data-model.md#badge_types)):
 - **Badge types:** the migration creates the six, each with its icon and a 12-month duration. They're needed in every environment until administrators can manage them, so they belong in the migration rather than the seed.
 - **Criteria:** `criteria.badge_type_id` replaces the empty `badge_type` enum column, and the enum is dropped. The migration gives the seeded placeholder criteria their types by ID, then makes the column required.
 - **Badges:**
@@ -245,7 +245,7 @@ Steps 3.4 and 3.5 add what's missing.
 - ui-spec:
   - the live Badges tab, badge page, Farms tab, listing switch, and the reviewer's Criteria and Profile tabs;
   - §3.6 medal states.
-- The [codebase guide](../codebase-guide.md), and the ERD notes ([erd-updates-needed.md](../ERD/erd-updates-needed.md)).
+- The [codebase guide](../codebase-guide.md).
 
 **By hand:**
 - As a reviewer, approve every criterion of one badge type for a farm. The farm sees the badge earned on the Badges tab and the dashboard, and its ID verifies as Valid, listing the criteria.

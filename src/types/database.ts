@@ -23,7 +23,73 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "consents": {
+            "badge_submissions": {
+                  Row: {
+                    "badge_id": string,"evidence_submission_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_id": string,"evidence_submission_id": string
+                  }
+                  Update: {
+                    "badge_id"?: string,"evidence_submission_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badge_submissions_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badge_submissions_evidence_submission_id_fkey"
+      columns: ["evidence_submission_id"]
+isOneToOne: false
+      referencedRelation: "evidence_submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"badge_types": {
+                  Row: {
+                    "active": boolean,"created_at": string,"description": string | null,"duration_months": number,"icon": string,"id": string,"name": string,"position": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_months"?: number,"icon": string,"id"?: string,"name": string,"position": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_months"?: number,"icon"?: string,"id"?: string,"name"?: string,"position"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"badges": {
+                  Row: {
+                    "badge_type_id": string,"created_at": string,"expires_at": string,"farm_id": string,"granted_at": string,"id": string,"public_id": string,"revoked_at": string | null,"revoked_reason": string | null,"status": Database["public"]['Enums']["badge_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_type_id": string,"created_at"?: string,"expires_at": string,"farm_id": string,"granted_at"?: string,"id"?: string,"public_id"?: string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"status"?: Database["public"]['Enums']["badge_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "badge_type_id"?: string,"created_at"?: string,"expires_at"?: string,"farm_id"?: string,"granted_at"?: string,"id"?: string,"public_id"?: string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"status"?: Database["public"]['Enums']["badge_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badges_badge_type_id_fkey"
+      columns: ["badge_type_id"]
+isOneToOne: false
+      referencedRelation: "badge_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badges_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"consents": {
                   Row: {
                     "created_at": string,"granted_at": string,"id": string,"profile_id": string,"revoked_at": string | null,"type": Database["public"]['Enums']["consent_type"],"updated_at": string,"version": string
                   }
@@ -45,17 +111,23 @@ isOneToOne: false
                   ]
                 },"criteria": {
                   Row: {
-                    "active": boolean,"badge_type": unknown,"created_at": string,"description": string | null,"id": string,"name": string,"rubric": string | null,"updated_at": string,"version": number
+                    "active": boolean,"badge_type_id": string,"created_at": string,"description": string | null,"id": string,"name": string,"rubric": string | null,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                    "active"?: boolean,"badge_type_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                    "active"?: boolean,"badge_type_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "criteria_badge_type_id_fkey"
+      columns: ["badge_type_id"]
+isOneToOne: false
+      referencedRelation: "badge_types"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"evidence_fields": {
                   Row: {
@@ -390,7 +462,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -510,7 +582,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const
