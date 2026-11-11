@@ -78,33 +78,3 @@ These were already out of date before the token changes. This is not a full audi
 | Criteria | `active_flag` | `active` |
 | Evidence field | `order` | `position` (see Evidence submission and review above) |
 | Audit Log | `table`, `record_id`, `actor`, `timestamp` | `table_name`, `profile_id`, `changed_at`; no `record_id` |
-
-## Badges and farm browsing (2026-11-11)
-
-See [badge_types](../data-model.md#badge_types), [badges](../data-model.md#badges), [badge_submissions](../data-model.md#badge_submissions), and [farms](../data-model.md#farms).
-
-### New entity: Badge Type
-Attributes: `id`, `name`, `description`, `icon`, `position`, `duration_months`, `active`, `created_at`, `updated_at`.
-
-Relationships:
-- **New: Badge Type to Criteria ("Includes")**, 1:M. Every criterion belongs to exactly one badge type.
-- **New: Badge Type to Badge**, 1:M. Every badge is of one type.
-
-### Badge
-- **New attributes:** `expires_at`, `revoked_reason`, `created_at`, `updated_at`.
-- **Removed attributes:** `badge_type` (now the relationship to Badge Type) and `evidence_submission_id` (now Badge Submission).
-- `status` values are now valid and revoked. Expired is worked out from `expires_at`.
-- The relationship to Farm deletes a farm's badges with the farm.
-
-### New entity: Badge Submission
-A junction between Badge and Evidence Submission, with no attributes of its own.
-
-Relationships:
-- **New: Badge to Badge Submission**, 1:M. A badge cites one approved submission per criterion of its type.
-- **New: Evidence Submission to Badge Submission**, 1:M, optional on the submission side.
-
-### Farm
-- **New attribute:** `public_id`.
-
-### Criteria
-- **Removed attribute:** `badge_type` (now the relationship to Badge Type).
