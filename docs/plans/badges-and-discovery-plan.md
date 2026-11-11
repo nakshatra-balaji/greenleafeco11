@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables) and 1.2 (issuing badges on approval) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), and 1.3 (revoking and verifying badges, GLE-148) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -131,7 +131,7 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - completing it after expiry issues a new badge;
   - approvals from before a revocation don't count.
 
-**1.3 Revoking and verifying badges.**
+**1.3 Revoking and verifying badges · Done (GLE-148).** Migration `20261111234223_revoke_and_verify_badges.sql`, with `revoke_and_verify_badges.test.sql` (24 checks). An unknown ID returns nothing (null), and a badge already revoked can't be revoked again (`INVALID_STATE_TRANSITION`).
 - **Revoking:** `revoke_badge(p_badge_id, p_reason)` ([api.md](../api.md) §6.7). Administrators only, a reason is required, and a badge can't be revoked twice. There's no screen yet; it's called by SQL.
 - **Verifying:** `get_public_badge(p_public_id)` ([api.md](../api.md) §5.2), for anyone, signed in or out.
   - It returns the status (`valid`, `expired`, or `revoked`), the badge type's name, the dates, the farm's name, city, and state, and the criteria the badge was issued for.

@@ -363,6 +363,9 @@ isOneToOne: false
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
             }[]
                            },
+"get_public_badge":
+{ Args: { "p_public_id": string }; Returns: Json
+                           },
 "invitation_pending":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -440,6 +443,26 @@ isOneToOne: false
               "evidence_submission_id": string,"reviewer_id": string,"reviewer_name": string
             }[]
                            },
+"revoke_badge":
+{ Args: { "p_badge_id": string,"p_reason": string }; Returns: {
+              "badge_type_id": string,
+"created_at": string,
+"expires_at": string,
+"farm_id": string,
+"granted_at": string,
+"id": string,
+"public_id": string,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"status": Database["public"]['Enums']["badge_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "badges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,
