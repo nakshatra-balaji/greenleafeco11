@@ -43,11 +43,11 @@ function finishedSubmission(data: EvidenceCriteriaData, criterionId: string) {
 }
 
 /**
- * Every active program criterion in one list (plan step 4.2). Real criteria
- * aren't assigned to badges yet, so this list stands in for the Badges tab's
- * sample practice lists (project-owner decision, 2026-11-09). A criterion the
- * farm has a draft or clarification for is left out; those open from the
- * dashboard's evidence rows.
+ * Every active program criterion in one list (plan step 4.2), opened from the
+ * Badges tab's All program criteria. Real criteria aren't assigned to badges
+ * yet, so this list stands in for the Badges tab's sample practice lists
+ * (project-owner decision, 2026-11-09). A criterion the farm has a draft or
+ * clarification for is left out; those open from the dashboard's evidence rows.
  */
 export function EvidenceCriteriaScreen() {
   const router = useRouter();
@@ -57,7 +57,7 @@ export function EvidenceCriteriaScreen() {
 
   function back() {
     if (router.canGoBack()) router.back();
-    else router.replace('/home');
+    else router.replace({ pathname: '/home', params: { tab: 'Badges' } });
   }
 
   async function start(criterion: SelectableCriterion) {
@@ -85,7 +85,7 @@ export function EvidenceCriteriaScreen() {
 
   return <FarmPage
     header={<EvidenceHeader eyebrow="Select Criterion" title="Program criteria" onBack={back} />}
-    navigation={<FarmNavigation selected="Home" />}
+    navigation={<FarmNavigation selected="Badges" />}
   >
     {!!error && <ErrorBanner message={error} />}
     <CriteriaSelection

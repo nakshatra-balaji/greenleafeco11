@@ -165,17 +165,16 @@ Deno.serve(async (request) => {
         return;
       }
 
-      const { error } = await serverClient
-        .from('invitations')
-        .update({
-          email: previousInvitation.email,
-          role: previousInvitation.role,
-          name: previousInvitation.name,
-          invited_by: previousInvitation.invited_by,
-          expires_at: previousInvitation.expires_at,
-          accepted_at: previousInvitation.accepted_at,
-        })
-        .eq('id', invitationId);
+      // A re-send also changed the never-used login's role and name, so the
+      // database restores both together.
+      const { error } = await serverClient.rpc('restore_invitation', {
+        p_invitation_id: invitationId,
+        p_role: previousInvitation.role,
+        p_name: previousInvitation.name,
+        p_invited_by: previousInvitation.invited_by,
+        p_expires_at: previousInvitation.expires_at,
+        p_accepted_at: previousInvitation.accepted_at,
+      });
 
       if (error) {
         throw error;

@@ -145,9 +145,9 @@ criterion/status label and press feedback; without it, rows remain static.
 Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
 On Home, the section shows the farm's real submissions from `listMySubmissions()`
 (`DashboardEvidence` in `farm-dashboard.tsx`, through `src/hooks/use-farm-evidence.ts`),
-and a row opens its submission. **+ Submit evidence** opens the real criteria;
-**Explore badges** opens the Badges tab, whose practice cards still open sample
-forms.
+and a row opens its submission. **Explore badges** opens the Badges tab, whose
+practice cards still open sample forms; its **All program criteria** opens the
+real criteria (`EvidenceCriteriaScreen`) until criteria are assigned to badges.
 
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,

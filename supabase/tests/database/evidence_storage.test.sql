@@ -102,10 +102,12 @@ select set_eq(
   'a file is readable only if its submission belongs to the farm in its path');
 
 -- Reviewers and administrators read files of submissions past the draft
--- stage, and can't upload.
+-- stage, and can't upload. They can read every farm's files, so these checks
+-- look only at this test's two farms: a local database may hold other files.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebe01", "role": "authenticated"}', true);
 select set_eq(
-  $$select name from storage.objects where bucket_id = 'evidence'$$,
+  $$select name from storage.objects where bucket_id = 'evidence'
+      and split_part(name, '/', 1) in ('00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebf0b01')$$,
   array['00000000-0000-0000-0000-00000ebf0a01/00000000-0000-0000-0000-00000eb50002/00000000-0000-0000-0000-00000ebd0002/00000000-0000-0000-0000-0000000eba02.jpg',
         '00000000-0000-0000-0000-00000ebf0b01/00000000-0000-0000-0000-00000eb50003/00000000-0000-0000-0000-00000ebd0001/00000000-0000-0000-0000-0000000eba03.jpg'],
   'a reviewer reads files of submitted submissions, not drafts or files filed under the wrong farm');
@@ -123,7 +125,8 @@ select throws_ok(
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000ebad1", "role": "authenticated"}', true);
 select is(
-  (select count(*)::int from storage.objects where bucket_id = 'evidence'),
+  (select count(*)::int from storage.objects where bucket_id = 'evidence'
+     and split_part(name, '/', 1) in ('00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-00000ebf0b01')),
   2, 'an administrator reads the same files as a reviewer');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name)

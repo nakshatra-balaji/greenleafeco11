@@ -340,6 +340,9 @@ isOneToOne: false
 "request_evidence_cleanup":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"restore_invitation":
+{ Args: { "p_accepted_at": string,"p_expires_at": string,"p_invitation_id": string,"p_invited_by": string,"p_name": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: undefined
+                           },
 "review_holders":
 { Args: { "p_submission_ids": (string)[] }; Returns: {
               "evidence_submission_id": string,"reviewer_id": string,"reviewer_name": string

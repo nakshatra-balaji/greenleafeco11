@@ -149,6 +149,21 @@ describe('dashboard evidence rows', () => {
 });
 
 describe('program criteria', () => {
+  it("opens from the Badges tab's All program criteria and goes back there", async () => {
+    const router = renderRouter(routes, { initialUrl: '/home' });
+    await router;
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
+    await press('All program criteria');
+
+    expect(await screen.findByRole('header', { name: 'Program criteria' })).toBeOnTheScreen();
+    expect(router.getSearchParams()).toEqual({});
+    expect(await screen.findByRole('button', { name: 'Submit evidence for Water Care' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+
+    await press('Back');
+    expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
+  });
+
   it('leaves out criteria with an open submission and opens a submitted one', async () => {
     jest.mocked(listMySubmissions).mockResolvedValue([
       summary({ id: 'sub-9', criterionId: 'crit-1', status: 'draft' }),
@@ -201,10 +216,11 @@ describe('program criteria', () => {
     expect(await screen.findByRole('button', { name: 'Submit evidence for Water Care' })).toBeOnTheScreen();
   });
 
-  it('returns to Home when opened without history', async () => {
+  it('returns to the Badges tab when opened without history', async () => {
     await renderRouter(routes, { initialUrl: '/submit-evidence' });
     await press('Back');
-    expect(await screen.findByRole('tab', { name: 'Home', selected: true })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   });
 });
 
