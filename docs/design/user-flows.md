@@ -271,9 +271,11 @@ Community home (bottom bar: Home · Farms · Volunteer · Wallet)
  └─ Verify a badge
 
 Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
-Reviewer home (bottom bar: Home · History · Criteria · Profile)
+Reviewer home (bottom bar: Home · Criteria · Profile; History is the toggle inside Home, decided 2026-11-11)
  Queue ─► Review Submission ─► Approve / Clarify / Reject
  History tab
+ Criteria ─► Criterion detail, read-only   [not designed]
+ Profile: name, email, role, Sign out      [not designed]
 
 Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► Activity Log
  Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log

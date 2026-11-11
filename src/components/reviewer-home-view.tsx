@@ -10,7 +10,6 @@ import {
   FilterClearIcon,
   ReviewApproveIcon,
   NavCriteriaAwardIcon,
-  NavHistoryIcon,
   NavHomeIcon,
   NavProfileIcon,
   QueueEmptyLeafIcon,
@@ -46,9 +45,10 @@ import {
   type QueueSort,
 } from '@/utils/review-queue';
 
+// History isn't here: it's the Queue/History toggle inside Home (decided
+// 2026-11-11). Criteria and Profile stay disabled until their screens exist.
 const nav = [
   { label: 'Home', icon: <NavHomeIcon />, selected: true },
-  { label: 'History', icon: <NavHistoryIcon /> },
   { label: 'Criteria', icon: <NavCriteriaAwardIcon /> },
   { label: 'Profile', icon: <NavProfileIcon /> },
 ];

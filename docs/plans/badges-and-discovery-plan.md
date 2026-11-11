@@ -4,7 +4,7 @@
 
 ## Goal
 
-Farms earn a badge for a practice, such as Soil Health, once a reviewer has approved every criterion of that practice. Anyone can check a badge by its ID. Signed-in community members can browse the farms that have been approved and have chosen to be listed, with their products and valid badges.
+Farms earn a badge for a practice, such as Soil Health, once a reviewer has approved every criterion of that practice. Anyone can check a badge by its ID. Signed-in community members can browse the farms that have been approved and have chosen to be listed, with their products and valid badges. Reviewers get their Criteria and Profile tabs.
 
 ## Decisions
 
@@ -46,6 +46,10 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
 - **Badge progress counts approved criteria only.** Submitted criteria show as pending review.
 - **No "in progress" medal for now.** The Badges tab follows its frame: earned badges, and upcoming badges with "x of y criteria approved". The style guide's three-state medal (Earned, In progress, Locked; [ui-spec](../design/ui-spec.md) §3.6) waits until a screen uses it.
 - **Badge types are managed by administrators only, for now.** Letting reviewers help manage badge types or criteria was suggested; that would change [api.md](../api.md) §8 and is for the admin plan to decide.
+- **The reviewer's bottom bar is Home, Criteria, and Profile.**
+  - The History item the frames show is left out, because History is already the Queue/History toggle inside Home.
+  - Criteria is a read-only list of the criteria and their rubrics.
+  - Profile shows the reviewer's name, email, and role, with Sign out, for now.
 
 **Out of scope:** the admin screens (see Admin to-do); badge display codes and QR codes; notifications; the audit log; browsing for other roles or while signed out.
 
@@ -85,6 +89,7 @@ Every step includes its own tests.
 | 3.3 Verify a badge | 2.1 |
 | 3.4 Approval in the farm's screens | 2.2 |
 | 3.5 Farms tab and farm detail | 2.2 |
+| 3.6 Reviewer Criteria and Profile tabs | 2.1 |
 | **4. Docs and final check** | Everything |
 
 ## Steps
@@ -221,6 +226,15 @@ Steps 3.4 and 3.5 add what's missing.
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 
+**3.6 Reviewer Criteria and Profile tabs.** Neither is designed, so both are `TODO(design)`. History already left the bottom bar on 2026-11-11.
+- **Criteria:**
+  - a read-only list of active criteria, grouped by badge type;
+  - each opens its description, rubric, and evidence fields (type, required or optional, and help text);
+  - the data comes from `listActiveCriteria()`, which reviewers can already read;
+  - Home's "View criteria rubrics" link opens the same screen;
+  - the admin's criteria frames (`regenerative-criteria-list` and `-detail`) can serve as the layout.
+- **Profile:** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
+
 ### 4. Docs and final check
 
 **Spec updates,** in the same branch:
@@ -229,7 +243,7 @@ Steps 3.4 and 3.5 add what's missing.
   - Flow 13, with Revoked and the criteria list;
   - the farm browsing note, turned into a flow once the screens exist.
 - ui-spec:
-  - the live Badges tab, badge page, Farms tab, and listing switch;
+  - the live Badges tab, badge page, Farms tab, listing switch, and the reviewer's Criteria and Profile tabs;
   - §3.6 medal states.
 - The [codebase guide](../codebase-guide.md), and the ERD notes ([erd-updates-needed.md](../ERD/erd-updates-needed.md)).
 
@@ -240,6 +254,7 @@ Steps 3.4 and 3.5 add what's missing.
 - Approve the farm by SQL. Submit evidence, then list the farm and find it as a community member by name, category, badge type, and state. Unlist it and it disappears.
 - Farms, reviewers, and administrators can't browse farms.
 - Delete a farm, and its badge IDs no longer verify.
+- As a reviewer, open Criteria from the bottom bar and from "View criteria rubrics", read a rubric, then sign out from Profile.
 
 Then `npm run verify` and CI pass. Update this plan's status.
 

@@ -342,8 +342,10 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 |---|---|
 | Farm | Home, Badges, Farm settings |
 | Community | Home, Farms, Volunteer, Wallet |
-| Reviewer | Home, History, Criteria, Profile |
+| Reviewer | Home, Criteria, Profile |
 | Admin | Home, Users, Criteria, Audit log, More |
+
+The reviewer frames also show a History item. It's left out because History is already the Queue/History toggle inside Home (decided 2026-11-11). Criteria and Profile aren't designed yet ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
 
 - The bar floats above the content as a rounded pill with a soft shadow.
 - One destination is selected at a time. The selected item is a Forest-filled pill with a Lime icon and a white label. Other items use an Ink icon and label. The white pill floats above Canvas.
