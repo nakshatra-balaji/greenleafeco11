@@ -219,6 +219,7 @@ describe('reviewService', () => {
             description: 'Show the cover crop.',
             rubric: 'Approve clear evidence.',
             version: 2,
+            badge_type_id: 'badge-type-id',
             evidence_fields: [
               {
                 id: 'text-field', label: 'Practice', field_type: 'text', required: true,
@@ -247,6 +248,7 @@ describe('reviewService', () => {
       );
 
       expect(result.farm).toEqual({ name: 'Green Valley Farm', city: 'Ames', state: 'Iowa' });
+      expect(result.criterion.badgeTypeId).toBe('badge-type-id');
       expect(result.criterion.fields.map((field) => field.id)).toEqual([
         'photo-field',
         'text-field',

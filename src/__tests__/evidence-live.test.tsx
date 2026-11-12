@@ -53,6 +53,7 @@ const criterion: Criterion = {
   description: 'Show how cover crops protect your soil.',
   rubric: 'A photo and a planting date.',
   version: 1,
+  badgeTypeId: 'type-1',
   fields: [
     { id: 'f-photo', label: 'Field photo', fieldType: 'image', required: true, position: 0, helpText: 'A photo of the field.' },
     { id: 'f-date', label: 'Planting date', fieldType: 'date', required: true, position: 1, helpText: null },

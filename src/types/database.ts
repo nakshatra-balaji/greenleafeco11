@@ -348,6 +348,11 @@ isOneToOne: false
 "complete_invitation":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"counting_badge_approvals":
+{ Args: { "p_after": string,"p_badge_type_id": string,"p_farm_id": string }; Returns: {
+              "criteria_id": string,"decided_at": string,"submission_id": string
+            }[]
+                           },
 "evidence_files":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,"evidence_field_id": string,"file_kind": string,"file_path": string,"size_bytes": number,"upload_id": string
@@ -389,6 +394,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"my_badge_progress":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "orphaned_evidence_files":
 { Args: { "p_limit"?: number }; Returns: {
               "file_path": string

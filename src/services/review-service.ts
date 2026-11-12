@@ -119,7 +119,7 @@ type EvidenceFieldRow = Pick<
 
 type CriterionRow = Pick<
   Tables<'criteria'>,
-  'id' | 'name' | 'description' | 'rubric' | 'version'
+  'id' | 'name' | 'description' | 'rubric' | 'version' | 'badge_type_id'
 > & { evidence_fields: EvidenceFieldRow[] };
 
 type AnswerRow = Pick<
@@ -162,7 +162,7 @@ type HistoryRow = DecisionRow & {
 const QUEUE_COLUMNS =
   'id, criteria_id, submitted_at, criterion:criteria_id(name), decisions:review_decisions(id, evidence_submission_id, reviewer_id, decision, reason, submitted_at, created_at, updated_at)';
 const DETAIL_COLUMNS =
-  'id, farm_id, criteria_id, status, criteria_version, summary, submitted_at, created_at, updated_at, criterion:criteria_id(id, name, description, rubric, version, evidence_fields(id, label, field_type, required, position, help_text)), answers:evidence_submission_fields(evidence_field_id, text_value, date_value, description, path), decisions:review_decisions(id, evidence_submission_id, reviewer_id, decision, reason, submitted_at, created_at, updated_at)';
+  'id, farm_id, criteria_id, status, criteria_version, summary, submitted_at, created_at, updated_at, criterion:criteria_id(id, name, description, rubric, version, badge_type_id, evidence_fields(id, label, field_type, required, position, help_text)), answers:evidence_submission_fields(evidence_field_id, text_value, date_value, description, path), decisions:review_decisions(id, evidence_submission_id, reviewer_id, decision, reason, submitted_at, created_at, updated_at)';
 const HISTORY_COLUMNS =
   'id, evidence_submission_id, reviewer_id, decision, reason, submitted_at, created_at, updated_at, submission:evidence_submission_id(id, criteria_id, criterion:criteria_id(name))';
 
@@ -220,6 +220,7 @@ function toCriterion(row: CriterionRow): Criterion {
     description: row.description,
     rubric: row.rubric,
     version: row.version,
+    badgeTypeId: row.badge_type_id,
     fields: row.evidence_fields
       .map(toEvidenceField)
       .sort((left, right) => left.position - right.position),

@@ -56,7 +56,7 @@ const SUBMISSION_COLUMNS =
 const ANSWER_COLUMNS =
   'evidence_field_id, text_value, date_value, description, path';
 const LIST_COLUMNS = `${SUBMISSION_COLUMNS}, criterion:criteria_id(name)`;
-const DETAIL_COLUMNS = `${SUBMISSION_COLUMNS}, criterion:criteria_id(id, name, description, rubric, version, evidence_fields(id, label, field_type, required, position, help_text)), answers:evidence_submission_fields(evidence_field_id, text_value, date_value, description, path)`;
+const DETAIL_COLUMNS = `${SUBMISSION_COLUMNS}, criterion:criteria_id(id, name, description, rubric, version, badge_type_id, evidence_fields(id, label, field_type, required, position, help_text)), answers:evidence_submission_fields(evidence_field_id, text_value, date_value, description, path)`;
 
 type SubmissionRow = Pick<
   Tables<'evidence_submissions'>,
@@ -83,7 +83,7 @@ type EvidenceFieldRow = Pick<
 
 type CriterionDetailRow = Pick<
   Tables<'criteria'>,
-  'id' | 'name' | 'description' | 'rubric' | 'version'
+  'id' | 'name' | 'description' | 'rubric' | 'version' | 'badge_type_id'
 > & { evidence_fields: EvidenceFieldRow[] };
 
 type SubmissionListRow = SubmissionRow & { criterion: { name: string } | null };
@@ -151,6 +151,7 @@ function toCriterion(row: CriterionDetailRow): Criterion {
     description: row.description,
     rubric: row.rubric,
     version: row.version,
+    badgeTypeId: row.badge_type_id,
     fields: row.evidence_fields
       .map(toEvidenceField)
       .sort((left, right) => left.position - right.position),

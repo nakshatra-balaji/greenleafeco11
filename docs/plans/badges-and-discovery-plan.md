@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), and 1.3 (revoking and verifying badges, GLE-148) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), and 2.1 (badge and criteria services, GLE-151) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -173,7 +173,12 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
 
 Typed services in `src/services`, mapping database rows to app types ([api.md](../api.md) §10), with the shared error model.
 
-**2.1 Badge and criteria services.** The badge page needs both.
+**2.1 Badge and criteria services · Done (GLE-151).** `src/services/badge-service.ts` (`badge-service.test.ts`, 18 tests) and the criteria service's badge type.
+- Progress comes from a new database function, `my_badge_progress()` (migration `20261112212916_badge_progress.sql`, `badge_progress.test.sql`, 17 checks), because farms can't read decision dates and the count has to match what issues a badge. It shares `counting_badge_approvals()` with `issue_badge_if_complete()`.
+- `verifyBadge()` returns nothing for an unknown ID, and rejects a blank ID or one that isn't a badge ID before asking the server.
+- Every `Criterion` now carries `badgeTypeId`, including those in evidence and review details.
+
+The badge page needs both:
 - **Badge service:**
   - `listBadgeTypes()`;
   - `getMyBadgeProgress()`: for each badge type, its active criteria, how many are approved within the duration, which are pending review, and the farm's current badge (valid or expired);

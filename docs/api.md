@@ -260,6 +260,14 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
   - The farm can hold only one valid badge of a type at a time. Simultaneous approvals issue one badge, and a retried decision issues nothing more.
   - Approval credits no tokens.
 
+**RPC:** `my_badge_progress()`
+
+- Access: farms, for their own farm. Other roles get an empty list.
+- Returns each active badge type, in the Badges tab's order, with:
+  - its active criteria, each with the farm's counting approval, if any, and its open submission, if any;
+  - the farm's most recently issued badge of the type, as `valid` or `expired`, with its `public_id` and dates, or nothing if it has none or that badge was revoked.
+- An approval counts by the same rule that issues badges: decided within the type's `duration_months` and after the farm's last revocation of the type. The app shows "x of y criteria approved" from this, not from its own calculation.
+
 ### 6.4 Sign up for an opportunity
 
 **Proposed RPC:** `join_volunteer_opportunity(p_opportunity_id)`

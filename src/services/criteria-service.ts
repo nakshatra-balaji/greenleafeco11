@@ -19,11 +19,13 @@ export interface Criterion {
   description: string | null;
   rubric: string | null;
   version: number;
+  /** The one badge type this criterion counts toward. */
+  badgeTypeId: string;
   fields: EvidenceField[];
 }
 
 const CRITERION_COLUMNS =
-  'id, name, description, rubric, version, evidence_fields(id, label, field_type, required, position, help_text)';
+  'id, name, description, rubric, version, badge_type_id, evidence_fields(id, label, field_type, required, position, help_text)';
 
 type EvidenceFieldRow = Pick<
   Tables<'evidence_fields'>,
@@ -32,7 +34,7 @@ type EvidenceFieldRow = Pick<
 
 type CriterionRow = Pick<
   Tables<'criteria'>,
-  'id' | 'name' | 'description' | 'rubric' | 'version'
+  'id' | 'name' | 'description' | 'rubric' | 'version' | 'badge_type_id'
 > & {
   evidence_fields: EvidenceFieldRow[];
 };
@@ -57,6 +59,7 @@ function toCriterion(row: CriterionRow): Criterion {
     description: row.description,
     rubric: row.rubric,
     version: row.version,
+    badgeTypeId: row.badge_type_id,
     fields: row.evidence_fields
       .map(toEvidenceField)
       .sort((left, right) => left.position - right.position),
@@ -64,16 +67,19 @@ function toCriterion(row: CriterionRow): Criterion {
 }
 
 export function createCriteriaService(client: CriteriaServiceClient) {
-  async function listActiveCriteria(): Promise<Criterion[]> {
+  /** Every active criterion, or only one badge type's when `badgeTypeId` is given. */
+  async function listActiveCriteria(options: { badgeTypeId?: string } = {}): Promise<Criterion[]> {
     let result;
 
     try {
-      result = await client
+      let query = client
         .from('criteria')
         .select(CRITERION_COLUMNS)
         // Administrators can read retired criteria, so this filter is required
         // even though RLS hides them from farms and reviewers.
-        .eq('active', true)
+        .eq('active', true);
+      if (options.badgeTypeId) query = query.eq('badge_type_id', options.badgeTypeId);
+      result = await query
         .order('name')
         .order('position', { referencedTable: 'evidence_fields' });
     } catch (error) {
