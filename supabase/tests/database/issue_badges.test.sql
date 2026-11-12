@@ -19,6 +19,8 @@ update public.profiles set role = 'reviewer' where id = '00000000-0000-0000-0000
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000b1f0a01', '00000000-0000-0000-0000-0000000b1fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000b1f0b01', '00000000-0000-0000-0000-0000000b1fb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Badge types of the test's own, so other criteria in the database don't
 -- matter: T has active criteria C1 (now at version 2) and C2 and a retired

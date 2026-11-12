@@ -1,3 +1,5 @@
+import { ApprovalNotice } from '@/components/farm-approval-notice';
+import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
@@ -51,6 +53,7 @@ function finishedSubmission(data: EvidenceCriteriaData, criterionId: string) {
  */
 export function EvidenceCriteriaScreen() {
   const router = useRouter();
+  const { farm } = useAuth();
   const { state, reload } = useEvidenceCriteria();
   const starting = useRef(false);
   const [error, setError] = useState('');
@@ -61,7 +64,7 @@ export function EvidenceCriteriaScreen() {
   }
 
   async function start(criterion: SelectableCriterion) {
-    if (starting.current) return;
+    if (starting.current || !farm?.approval_status) return;
     starting.current = true;
     setError('');
     try {
@@ -88,7 +91,9 @@ export function EvidenceCriteriaScreen() {
     navigation={<FarmNavigation selected="Badges" />}
   >
     {!!error && <ErrorBanner message={error} />}
+    {!farm?.approval_status && <ApprovalNotice />}
     <CriteriaSelection
+      submissionDisabled={!farm?.approval_status}
       description="Choose a criterion to submit evidence for."
       state={toSelectionState(state)}
       onSelect={(criterion) => void start(criterion)}

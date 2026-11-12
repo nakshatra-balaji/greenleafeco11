@@ -1,3 +1,5 @@
+import { ApprovalNotice } from '@/components/farm-approval-notice';
+import { useAuth } from '@/hooks/use-auth';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Colors } from '@/constants/theme';
@@ -28,6 +30,7 @@ export default function SubmitEvidenceScreen() {
 }
 
 function SampleEvidenceScreen() {
+  const { farm } = useAuth();
   const router = useRouter();
   const { preview, practice, selectionState, sampleProgress } = useLocalSearchParams<{ preview?: string; practice?: string; selectionState?: string; sampleProgress?: string }>();
   const badge = badgeCriteriaPreviews.find(item => item.id === practice);
@@ -58,7 +61,8 @@ function SampleEvidenceScreen() {
     </View>}
     navigation={<EvidenceNavigation />}
   >
-    <CriteriaSelection description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
+    {!farm?.approval_status && <ApprovalNotice />}
+    <CriteriaSelection submissionDisabled={!farm?.approval_status} description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
     <Text style={ui.muted}>All criteria are required. Sample criteria • Not the live program requirements.</Text>
   </FarmPage>;
   return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={savedSamples[criterion.id] ? 'submitted' : status ?? sampleSubmissions.find(item => item.criterionId === criterion.id)?.status ?? 'draft'} sample={savedSamples[criterion.id]} onChoose={() => setSelected(null)} canChoose={!status} badgeName={badge?.name} onPreviewSubmit={!status ? sample => { setSavedSamples(current => ({ ...current, [criterion.id]: sample })); setSampleSubmissions(current => [...current.filter(item => item.criterionId !== criterion.id), { criterionId: criterion.id, status: 'submitted' }]); } : undefined} />;

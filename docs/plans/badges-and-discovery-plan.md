@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables) and 1.2 (issuing badges on approval) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), and 3.4 (GLE-155 approval controls, including listing service and database gates) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -214,7 +214,7 @@ Steps 3.4 and 3.5 add what's missing.
 - Revoked, not found, an ID that isn't a UUID, and loading are `TODO(design)`.
 - QR scanning stays disabled.
 
-**3.4 Approval in the farm's screens.** Nothing is designed, so each of these is `TODO(design)`:
+**3.4 Approval in the farm's screens (GLE-155).** Implemented using existing components; each remains `TODO(design)` pending designs:
 - **Dashboard:** a waiting-for-approval notice until the farm is approved.
 - **Evidence:** Submit evidence on the badge pages is disabled until approval, with a line saying why. A farm's existing drafts still open.
 - **Volunteer opportunities:** `+ Post a volunteer opportunity` is disabled the same way.

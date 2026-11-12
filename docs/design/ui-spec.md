@@ -597,8 +597,9 @@ farm (the optional bio, with a character count). Save changes is enabled once
 something has changed and every field is valid. It saves all of them at once and
 then shows "Changes saved." The wireframe's land area units and notification
 switches are left out because nothing stores them (`TODO(design)`). Public
-listing remains a read-only switch, controlled by administrators according to the
-[security specification](../security.md). Sign out stays at the bottom of this tab.
+listing is an opt-in switch for approved farms (GLE-155, 2026-11-12). While
+approval is pending, it is disabled with explanatory text; see the
+[badges plan](../plans/badges-and-discovery-plan.md#steps). Sign out stays at the bottom of this tab.
 
 ### Farm products section (2026-11-04)
 
@@ -676,7 +677,7 @@ entering an ID clears that preview, and Verify still reports the unavailable
 service. No example reports a real submission, award, upload, or verification.
 
 The screenshot refresh preserves the previously agreed stored settings fields,
-read-only administrator-controlled listing, product management, criterion
+listing (subsequently updated by GLE-155), product management, criterion
 selection, optional evidence documents and captions, and local sample-file
 removal. Notification preferences, land units, recurring opportunities, and QR
 scanning remain deferred; this presentation change adds no service or schema.
@@ -719,7 +720,7 @@ and Lime icon/text, including direct navigation to a tab.
 
 Settings retains the editable fields in [API §6.1](../api.md#61-onboarding).
 Land units and notification preferences remain deferred because they are not
-persisted. Public listing remains administrator-controlled. Dashboard sample
+persisted. Public listing now follows the GLE-155 approval controls below. Dashboard sample
 records remain explicitly labeled previews.
 
 Farmer dashboard density adjustment (2026-11-08): use 24px page titles,
@@ -793,3 +794,16 @@ The reviewer queue, Review submission, decision screens, and History tab use rea
 - **Decisions:** choosing a decision without starting the review starts it. The result toast reads "Approval recorded", "Rejection recorded", or "Clarification requested", with "{farm} will see it on their dashboard." A failed decision shows in an error box above the buttons rather than the §8 error toast.
 - **History:** a plain list of farm, criterion, outcome, and date; the outcome pill, note, and filters aren't built.
 
+
+
+### Farm approval controls (GLE-155, 2026-11-12)
+
+These additions use existing cards, muted explanatory text, and disabled controls
+and remain `TODO(design)`. Home shows **Waiting for approval** and disables posting
+an opportunity. Criterion lists disable **Submit evidence** until approval.
+Existing drafts remain accessible and editable, but cannot be submitted until
+approval. Farm settings disables **Public farm profile** while waiting; approved
+farms can save their own listing preference, with saving and error feedback.
+The rules are defined in [API §6.2](../api.md#62-submit-evidence) and the
+[farms data model](../data-model.md#farms). Administrator approval screens remain
+separate work.

@@ -215,7 +215,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
-**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `listed_status`, `approval_status`, and `setup_at` remain outside the client's reach.
+**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1).
 
 ### 6.2 Submit evidence
 

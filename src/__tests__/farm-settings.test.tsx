@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { FarmSettings } from '@/components/farm-settings';
-import { saveSettings, type Farm } from '@/services/farm-service';
+import { setListed, saveSettings, type Farm } from '@/services/farm-service';
 
 // Farm settings edits the farm's stored details after setup and saves them together.
 const farm: Farm = {
@@ -36,6 +36,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/services/farm-service', () => ({
   ...jest.requireActual('@/services/farm-service'),
   saveSettings: jest.fn(),
+  setListed: jest.fn(),
 }));
 
 const mockSave = jest.mocked(saveSettings);
@@ -119,4 +120,21 @@ it('shows a failed save and keeps the edits', async () => {
   expect(screen.getByLabelText('Contact person')).toHaveDisplayValue('Pat');
   expect(mockSetFarm).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+});
+
+
+it('lets an approved farm opt into listing and updates its stored state', async () => {
+  mockFarm = { ...farm, approval_status: true };
+  jest.mocked(setListed).mockResolvedValue({ ...mockFarm, listed_status: true });
+  await render(<FarmSettings />);
+  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeEnabled();
+  await fireEvent(screen.getByRole('switch', { name: 'Public farm profile' }), 'valueChange', true);
+  expect(setListed).toHaveBeenCalledWith(true);
+  expect(mockSetFarm).toHaveBeenCalledWith(expect.objectContaining({ listed_status: true }));
+});
+
+it('explains why an unapproved farm cannot list itself', async () => {
+  await render(<FarmSettings />);
+  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeDisabled();
+  expect(screen.getByText('You can list your farm once an administrator approves it.')).toBeOnTheScreen();
 });

@@ -26,6 +26,8 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000e5f0a01', '00000000-0000-0000-0000-0000000e5fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000e5f0b01', '00000000-0000-0000-0000-0000000e5fb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 has one field of each type; C2 is another active criterion;
 -- C3 is retired.

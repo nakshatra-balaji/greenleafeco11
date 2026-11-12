@@ -41,6 +41,8 @@ export function FarmDashboard() {
         </View>
       </View>
       {tab === 'Home' && <>
+        {/* TODO(design): approval notice uses the existing card layout. */}
+        {!farm?.approval_status && <Card title="Waiting for approval"><Text style={ui.body}>An administrator needs to approve your farm before you can submit evidence, post volunteer opportunities, or list your farm.</Text></Card>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
           {['Soil Health', 'Cover Cropping', 'No-Till', 'Water Care', 'Biodiversity', 'Community'].map((label, index) => <View key={label} style={ui.category}><View style={[ui.categoryIcon, sample && index < 3 && { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary }]}><PracticeIcon size={20} name={(['soil', 'cover', 'leaf', 'water', 'flower', 'community'] as const)[index]} color={sample && index < 3 ? "#FFFFFF" : "#BDBDBD"} /></View><Text style={[ui.muted, ui.categoryLabel]}>{label}</Text></View>)}
         </ScrollView>
@@ -53,7 +55,8 @@ export function FarmDashboard() {
           ] }} onExploreBadges={() => setTab('Badges')} onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { preview: id } })} />
           : <DashboardEvidence onExploreBadges={() => setTab('Badges')} />}
         <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
-        <Button accent label="＋ Post a volunteer opportunity" onPress={() => router.push('/create-opportunity')} />
+        <Button accent label="＋ Post a volunteer opportunity" disabled={!farm?.approval_status} onPress={() => router.push('/create-opportunity')} />
+        {!farm?.approval_status && <Text style={ui.muted}>You can post volunteer opportunities once an administrator approves your farm.</Text>}
         {sample ? <View style={{ gap: 12 }}>{[
           { name: 'Community Garden Workday', date: 'Oct 12', status: 'Active', spots: '3 of 5 spots filled' },
           { name: 'Streambank Planting', date: 'Oct 26', status: 'Full', spots: '5 of 5 spots filled' },

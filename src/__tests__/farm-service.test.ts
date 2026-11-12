@@ -196,3 +196,19 @@ describe('farmService', () => {
     });
   });
 });
+
+it('rejects listing changes while the farm is unapproved', async () => {
+  const fake = createFakeSupabaseClient();
+  fake.query.maybeSingle.mockResolvedValue({ data: farm, error: null });
+  await expect(createFarmService(fake.client).setListed(true)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  expect(fake.query.update).not.toHaveBeenCalled();
+});
+
+it('saves only listing visibility for the approved owning farm', async () => {
+  const fake = createFakeSupabaseClient();
+  fake.query.maybeSingle.mockResolvedValue({ data: { ...farm, approval_status: true }, error: null });
+  fake.query.single.mockResolvedValue({ data: { ...farm, approval_status: true, listed_status: true }, error: null });
+  await expect(createFarmService(fake.client).setListed(true)).resolves.toMatchObject({ listed_status: true });
+  expect(fake.query.update).toHaveBeenCalledWith({ listed_status: true });
+  expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+});

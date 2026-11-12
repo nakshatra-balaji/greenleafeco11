@@ -4,6 +4,8 @@ import { Text } from 'react-native';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
 import { badgeCriteriaPreviews, validEvidenceDate } from '@/constants/evidence-preview';
 
+jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: { approval_status: true } }) }));
+
 // The sample previews make no requests; the live screens are tested in evidence-live.test.tsx.
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 

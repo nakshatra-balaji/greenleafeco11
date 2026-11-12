@@ -16,7 +16,8 @@ export type CriteriaSelectionState =
     };
 
 /** Presentation only; the caller supplies criteria and the farm's submissions. */
-export function CriteriaSelection({ state, onSelect, onRetry, onBack, description, onOpenSubmission }: {
+export function CriteriaSelection({ state, onSelect, onRetry, onBack, description, onOpenSubmission, submissionDisabled = false }: {
+  submissionDisabled?: boolean;
   state: CriteriaSelectionState;
   onSelect: (criterion: SelectableCriterion) => void;
   onOpenSubmission?: (criterion: SelectableCriterion) => void;
@@ -79,14 +80,14 @@ export function CriteriaSelection({ state, onSelect, onRetry, onBack, descriptio
       </View>
       {submittedCriteria.has(item.id)
         ? <View><View accessible accessibilityLabel={`Evidence submitted for ${item.name}`} style={styles.submittedRow}><PracticeIcon name="check" /><Text style={ui.green}>Complete • {state.submissions.some(submission => submission.criterionId === item.id && submission.status === 'approved') ? 'Approved' : 'Submitted for review'}</Text></View>{onOpenSubmission && <SelectionButton label="View submission" accessibilityLabel={`View submission for ${item.name}`} onPress={() => onOpenSubmission(item)} />}</View>
-        : <SelectionButton label="Submit evidence" accessibilityLabel={`Submit evidence for ${item.name}`} onPress={() => onSelect(item)} />}
+        : <SelectionButton disabled={submissionDisabled} label="Submit evidence" accessibilityLabel={`Submit evidence for ${item.name}`} onPress={() => onSelect(item)} />}
     </View>)}
   </View>;
 }
 
-function SelectionButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress}
-    style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
+function SelectionButton({ label, accessibilityLabel, onPress, disabled = false }: { disabled?: boolean; label: string; accessibilityLabel?: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
+    style={({ pressed }) => [styles.button, disabled && { opacity: 0.5 }, pressed && { opacity: 0.8 }]}>
     <Text style={styles.buttonText}>{label}</Text>
   </Pressable>;
 }
