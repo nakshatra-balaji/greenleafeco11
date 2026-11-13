@@ -304,4 +304,7 @@ where profile_id = '<farm-profile-uuid>'::uuid;
 
 Reload the farm session (sign out and sign in) to refresh its approval status.
 The approved farm can then enable **Public farm profile** in Farm settings.
-Administrator approval screens and live volunteer publishing remain separate work.
+An approval made this way records when, but not who. Administrators approve
+through `approve_farm()` ([API §6.12](api.md#612-approve-a-farm), GLE-149), which
+has no screen yet. Administrator approval screens and live volunteer publishing
+remain separate work.

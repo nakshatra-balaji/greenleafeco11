@@ -295,10 +295,10 @@ Admin work this plan relies on or defers, collected for its own plan:
   - delete or retire, since Flow 17 asks whether delete should be blocked while submissions are pending;
   - choosing the badge type;
   - the Add Evidence Field interaction, which isn't designed.
-- **Approving farms.** SQL until then. Approval is one-way for now. Not designed.
+- **Approving farms.** The database side is done (GLE-149, [api.md](../api.md) §6.12): `farms_awaiting_approval()` and `approve_farm()`, with `approved_at` and `approved_by` on the farm. The screens aren't built, so it's SQL until then. Approval is one-way for now. Not designed.
   - A list of farms waiting for approval: setup finished, not yet approved.
   - "N farms awaiting approval" under the admin home's Needs Attention.
-  - What the administrator sees to check that the farm exists.
+  - The farm's details: decided 2026-11-13 (name, contact details, full address, bio, and sign-up date).
 - **Hiding a farm from browsing**, for moderation.
 - **Revoking a badge** with a reason, through `revoke_badge()` (1.3).
 - **Releasing a stuck review.** The database and service support it ([evidence plan](evidence-review-plan.md)), but there's no screen.

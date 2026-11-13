@@ -203,17 +203,23 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "farms_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "farms_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: true
@@ -310,6 +316,33 @@ isOneToOne: false
             "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"approve_farm":
+{ Args: { "p_farm_id": string }; Returns: {
+              "address_city": string | null,
+"address_state": string | null,
+"address_street": string | null,
+"address_zip": string | null,
+"approval_status": boolean,
+"approved_at": string | null,
+"approved_by": string | null,
+"contact_email": string | null,
+"contact_person": string | null,
+"contact_phone": string | null,
+"created_at": string,
+"description": string | null,
+"farm_name": string,
+"id": string,
+"listed_status": boolean,
+"profile_id": string,
+"setup_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "farms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "check_evidence_removal":
 { Args: { "p_field_id": string,"p_submission_id": string,"p_upload_id": string }; Returns: {
               "file_path": string,"present": boolean
@@ -327,6 +360,8 @@ isOneToOne: false
 "address_street": string | null,
 "address_zip": string | null,
 "approval_status": boolean,
+"approved_at": string | null,
+"approved_by": string | null,
 "contact_email": string | null,
 "contact_person": string | null,
 "contact_phone": string | null,
@@ -366,6 +401,11 @@ isOneToOne: false
 "farm_review_decisions":
 { Args: { "p_submission_id": string }; Returns: {
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
+            }[]
+                           },
+"farms_awaiting_approval":
+{ Args: { "p_after_id"?: string,"p_after_setup_at"?: string,"p_limit"?: number }; Returns: {
+              "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"contact_email": string,"contact_person": string,"contact_phone": string,"description": string,"farm_name": string,"id": string,"setup_at": string,"signed_up_at": string
             }[]
                            },
 "get_public_badge":
