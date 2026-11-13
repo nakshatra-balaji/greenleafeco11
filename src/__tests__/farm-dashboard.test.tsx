@@ -5,6 +5,8 @@ import VerifyBadgeScreen from '@/app/verify-badge';
 import HomeScreen from '@/app/(app)/home';
 import CreateOpportunityScreen from '@/app/(app)/(farm)/create-opportunity';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
+import type { BadgeCriterionProgress, BadgeIcon, BadgeProgress, FarmBadge } from '@/services/badge-service';
+import { getMyBadgeProgress } from '@/services/badge-service';
 
 let mockApproved = true;
 beforeEach(() => { mockApproved = true; });
@@ -22,6 +24,36 @@ jest.mock('@/services/product-service', () => ({
   listMyProducts: jest.fn(() => Promise.resolve([])),
 }));
 
+jest.mock('@/services/badge-service', () => ({ getMyBadgeProgress: jest.fn() }));
+
+// The farm's badge records: Soil Health is held, Cover Cropping and
+// Biodiversity are under way, Water Care has expired, and No-Till and
+// Community have no criteria yet.
+function progress(
+  id: string, name: string, icon: BadgeIcon,
+  standing: [BadgeCriterionProgress['status'], boolean, string | null][], badge: FarmBadge | null = null,
+): BadgeProgress {
+  const criteria = standing.map(([status, approved, submissionId], index) => ({ id: `${id}-c${index}`, name: `${name} ${index + 1}`, status, approved, submissionId }));
+  return {
+    badgeType: { id, name, description: `About ${name}.`, icon, position: 0, durationMonths: 12 },
+    criteria, badge, earned: badge?.status === 'valid',
+    approvedCount: criteria.filter((item) => item.approved).length, totalCount: criteria.length,
+  };
+}
+const badgeRecords: BadgeProgress[] = [
+  progress('type-soil', 'Soil Health', 'soil', [['approved', true, 'sub-1']],
+    { publicId: '0b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34', status: 'valid', grantedAt: '2026-11-12T12:00:00Z', expiresAt: '2027-11-12T12:00:00Z' }),
+  progress('type-cover', 'Cover Cropping', 'cover', [['approved', true, 'sub-2'], ['submitted', false, 'sub-5']]),
+  progress('type-till', 'No-Till', 'leaf', []),
+  progress('type-water', 'Water Care', 'water', [['not_started', false, null]],
+    { publicId: '1c9f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a35', status: 'expired', grantedAt: '2025-10-12T12:00:00Z', expiresAt: '2026-10-12T12:00:00Z' }),
+  progress('type-bio', 'Biodiversity', 'flower', [['submitted', false, 'sub-6'], ['submitted', false, 'sub-7']]),
+  progress('type-community', 'Community', 'community', []),
+];
+beforeEach(() => { jest.mocked(getMyBadgeProgress).mockReset().mockResolvedValue(badgeRecords); });
+
+const BadgePageStub = () => <Text>Badge page</Text>;
+
 // The live evidence rows and screens are tested in evidence-live.test.tsx.
 jest.mock('@/services/evidence-service', () => ({
   ...jest.requireActual('@/services/evidence-service'),
@@ -36,13 +68,6 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
   expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Submit evidence for Soil Testing' }));
-  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Browse PDF' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
-  expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   await fireEvent.press(await screen.findByRole('button', { name: '＋ Post a volunteer opportunity' }));
   expect(await screen.findByRole('button', { name: 'Post opportunity' })).toBeDisabled();
@@ -77,15 +102,92 @@ it('opens Farm settings with sign-out, and keeps sign-out off Home', async () =>
 it('separates sample badge progress from the farm’s records', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  expect(screen.getByText('Badge records are not connected yet.')).toBeOnTheScreen();
+  expect(await screen.findByText('1 of 6 badges earned')).toBeOnTheScreen();
+  expect(screen.queryByText('Badge records are not connected yet.')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
   expect(screen.getByText('3 of 6 badges earned')).toBeOnTheScreen();
   expect(screen.getByText('Sample badge progress · not your farm’s records.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'View valid badge for Cover Cropping' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Water Care' }));
+  expect(await screen.findByText('All criteria are required. Sample criteria • Not the live program requirements.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Water Use Monitoring' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Browse PDF' })).toBeDisabled();
+});
+
+it('closes the sample back to the farm’s records', async () => {
+  await renderRouter({ home: HomeScreen }, { initialUrl: '/home?tab=Badges' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Preview sample badges' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Close sample' }));
   expect(screen.queryByText('3 of 6 badges earned')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Water Care' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Submit evidence for Water Care' }));
-  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled();
+  expect(screen.getByText('1 of 6 badges earned')).toBeOnTheScreen();
+  expect(screen.queryByText('Sample badge progress · not your farm’s records.')).toBeNull();
+});
+
+it('shows the farm’s earned and upcoming badges from its records', async () => {
+  await renderRouter({ home: HomeScreen }, { initialUrl: '/home?tab=Badges' });
+
+  expect(await screen.findByText('1 of 6 badges earned')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'View your Soil Health badge' })).toHaveTextContent(/Valid until .*2027/);
+  expect(screen.getByText('5 to unlock')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'View criteria for Cover Cropping' })).toHaveTextContent(/About Cover Cropping\..*1 of 2 criteria approved/);
+  expect(screen.getByRole('button', { name: 'View criteria for Water Care' })).toHaveTextContent(/0 of 1 criteria approved.*Expired .*2026/);
+  expect(screen.queryByRole('button', { name: 'All program criteria' })).toBeNull();
+  // A badge type with no criteria yet can't be opened.
+  expect(screen.getByRole('button', { name: 'No-Till: criteria coming soon' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Community: criteria coming soon' })).toHaveTextContent(/Criteria coming soon/);
+  expect(screen.queryByRole('button', { name: 'Check submission status for Water Care' })).toBeNull();
+});
+
+it('opens an earned badge’s verification result, by its public ID', async () => {
+  const router = renderRouter({ home: HomeScreen, 'verify-badge': () => <Text>Verification result</Text> }, { initialUrl: '/home?tab=Badges' });
+  await router;
+  await fireEvent.press(await screen.findByRole('button', { name: 'View your Soil Health badge' }));
+
+  expect(await screen.findByText('Verification result')).toBeOnTheScreen();
+  expect(router.getPathname()).toBe('/verify-badge');
+  expect(router.getSearchParams()).toEqual({ id: '0b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34', audience: 'farm', source: 'earned', badge: 'type-soil' });
+});
+
+it.each([
+  ['View criteria for Cover Cropping', { badge: 'type-cover' }],
+  // One submission waiting opens it; two open the badge's page.
+  ['Check submission status for Cover Cropping', { submission: 'sub-5' }],
+  ['Check submission status for Biodiversity', { badge: 'type-bio' }],
+])('opens the right page from %s', async (button, params) => {
+  const router = renderRouter({ home: HomeScreen, 'submit-evidence': BadgePageStub }, { initialUrl: '/home?tab=Badges' });
+  await router;
+  await fireEvent.press(await screen.findByRole('button', { name: button }));
+
+  expect(await screen.findByText('Badge page')).toBeOnTheScreen();
+  expect(router.getPathname()).toBe('/submit-evidence');
+  expect(router.getSearchParams()).toEqual(params);
+});
+
+it('fills in the dashboard row for the badges the farm holds', async () => {
+  await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
+
+  expect(await screen.findByLabelText('Soil Health: badge earned')).toBeOnTheScreen();
+  // An expired badge isn't held.
+  expect(screen.getByLabelText('Water Care: not earned yet')).toBeOnTheScreen();
+  expect(screen.getAllByLabelText(/: not earned yet$/)).toHaveLength(5);
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample dashboard' }));
+  expect(screen.getAllByLabelText(/: badge earned$/)).toHaveLength(3);
+});
+
+it('shows a badge load failure with retry, and no badges as earned meanwhile', async () => {
+  jest.mocked(getMyBadgeProgress)
+    .mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect. Check your connection and try again.', retryable: true })
+    .mockResolvedValue(badgeRecords);
+  await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
+
+  expect(await screen.findAllByLabelText(/: not earned yet$/)).toHaveLength(6);
+  await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+  expect(await screen.findByText('Unable to connect. Check your connection and try again.')).toBeOnTheScreen();
+  expect(screen.getByText('Your badge progress')).toBeOnTheScreen();
+  expect(screen.queryByRole('header', { name: 'Earned badges' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('1 of 6 badges earned')).toBeOnTheScreen();
 });
 
 it('opens the matching valid badge from an earned sample badge', async () => {
@@ -104,7 +206,6 @@ it('opens the matching valid badge from an earned sample badge', async () => {
 it('opens read-only submission details when checking Keep growing status', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  expect(screen.queryByRole('button', { name: 'Check submission status for Water Care' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Check submission status for Water Care' }));
   expect(screen.getByRole('header', { name: 'Submission details' })).toBeOnTheScreen();
@@ -117,9 +218,7 @@ it('opens read-only submission details when checking Keep growing status', async
 });
 
 it('returns from a badge evidence preview to the Badges tab', async () => {
-  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/submit-evidence?practice=soil-health' });
   expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Submit evidence for Soil Testing' }));
@@ -128,15 +227,17 @@ it('returns from a badge evidence preview to the Badges tab', async () => {
   expect(screen.getByRole('button', { name: 'Submit evidence for Habitat for Wildlife' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Earned badges' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Earned badges' })).toBeOnTheScreen();
 });
 
 it('opens criterion selection from Badges and returns to the same tab', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
   expect(screen.queryByRole('button', { name: 'Choose a criterion' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
-  expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Water Care' }));
+  // The sample badge and its first criterion share the name.
+  expect((await screen.findAllByRole('header', { name: 'Water Care' }))[0]).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Back to dashboard' }));
   expect(await screen.findByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
 });
@@ -162,13 +263,11 @@ it('keeps dashboard examples opt-in and opens the matching evidence state', asyn
 });
 
 it.each([
-  ['Soil Health', 'Soil Testing'], ['Cover Cropping', 'Cover Cropping'],
-  ['No-Till', 'Reduced Tillage'], ['Water Care', 'Water Care'],
-  ['Biodiversity', 'Habitat for Wildlife'], ['Community', 'Volunteer Participation'],
-])('opens criteria before evidence from %s', async (practice, criterion) => {
-  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: `View criteria for ${practice}` }));
+  ['soil-health', 'Soil Health', 'Soil Testing'], ['cover-cropping', 'Cover Cropping', 'Cover Cropping'],
+  ['no-till', 'No-Till', 'Reduced Tillage'], ['water-care', 'Water Care', 'Water Care'],
+  ['biodiversity', 'Biodiversity', 'Habitat for Wildlife'], ['community', 'Community', 'Volunteer Participation'],
+])('opens criteria before evidence on the %s sample page', async (id, practice, criterion) => {
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: `/submit-evidence?practice=${id}` });
   expect((await screen.findAllByRole('header', { name: practice }))[0]).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: `Submit evidence for ${criterion}` }));
@@ -219,6 +318,7 @@ it('shows waiting approval and prevents posting while approval is pending', asyn
   expect(screen.getByText('Waiting for approval')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: '＋ Post a volunteer opportunity' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
-  expect(screen.getByRole('button', { name: 'Submit evidence for Soil Testing' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Water Care' }));
+  expect(screen.getByRole('button', { name: 'Submit evidence for Water Use Monitoring' })).toBeDisabled();
 });

@@ -56,11 +56,15 @@ function initialCaptions(submission: EvidenceSubmissionDetail): Record<string, s
  * an editable form whose answers save as the farm goes; anything else is the
  * read-only Submission details.
  */
-export function EvidenceFormScreen({ id }: { id: string }) {
-  return <EvidenceFormLoader key={id} id={id} />;
+export function EvidenceFormScreen({ id, fromBadge = false }: {
+  id: string;
+  /** Opened from the badge's page, so going back returns to it. */
+  fromBadge?: boolean;
+}) {
+  return <EvidenceFormLoader key={id} id={id} fromBadge={fromBadge} />;
 }
 
-function EvidenceFormLoader({ id }: { id: string }) {
+function EvidenceFormLoader({ id, fromBadge }: { id: string; fromBadge: boolean }) {
   const router = useRouter();
   const { state, reload, setData } = useEvidenceSubmission(id);
 
@@ -86,15 +90,17 @@ function EvidenceFormLoader({ id }: { id: string }) {
     onSubmissionChange={(submission) => setData((data) => ({ ...data, submission }))}
     onFilesChange={(files) => setData((data) => ({ ...data, files }))}
     leave={leave}
+    fromBadge={fromBadge}
   />;
 }
 
-function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, leave }: {
+function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, leave, fromBadge }: {
   submission: EvidenceSubmissionDetail;
   files: EvidenceFile[];
   onSubmissionChange: (submission: EvidenceSubmissionDetail) => void;
   onFilesChange: (files: EvidenceFile[]) => void;
   leave: () => void;
+  fromBadge: boolean;
 }) {
   const router = useRouter();
   const { farm } = useAuth();
@@ -294,12 +300,19 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     setFormError('');
     try {
       const next = await startSubmission(submission.criterionId);
-      router.replace({ pathname: '/submit-evidence', params: { submission: next.id } });
+      router.replace({ pathname: '/submit-evidence', params: fromBadge ? { submission: next.id, from: 'badge' } : { submission: next.id } });
     } catch (caught) {
       setFormError(toAppError(caught).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  // The badge's page, which shows the criterion as submitted. Going back
+  // returns to the page this was opened from, rather than adding another.
+  function backToBadge() {
+    if (fromBadge && router.canGoBack()) router.back();
+    else router.replace({ pathname: '/submit-evidence', params: { badge: criterion.badgeTypeId } });
   }
 
   function fileList(field: EvidenceField, canEdit: boolean) {
@@ -397,7 +410,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
           disabled={!approved || !complete || busy} onPress={() => void send()} />
       </>}
       {step === 'sent' && <>
-        <Button accent label="Back to home" onPress={() => router.replace({ pathname: '/home', params: { tab: 'Home' } })} />
+        <Button accent label="Back to badge" onPress={backToBadge} />
         <EvidenceLink label="View submission" onPress={() => setStep('form')} />
       </>}
       {showDetails && submission.status === 'rejected' && <Button label="Start a new submission" disabled={!approved || busy} onPress={() => void startAgain()} />}

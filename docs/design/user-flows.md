@@ -81,14 +81,14 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 
 ### Flow 6: Submit evidence for a criterion
 **User:** Farm owner, once the farm is approved (Flow 1). **Goal:** earn a badge.
-1. On **Farm dashboard**, open the `Badges` tab and tap `All program criteria` (`TODO(design)`; the dashboard's `+ Submit evidence` was removed on 2026-11-09). Once criteria are assigned to badges, each badge's page becomes the way in ([badges plan](../plans/badges-and-discovery-plan.md) 3.2).
-2. Pick a criterion from **Program criteria**, which lists every active criterion until criteria are assigned to badges (decided 2026-11-09). A criterion with a draft or a clarification request is left out; it opens from its dashboard row.
+1. On **Farm dashboard**, open the `Badges` tab and tap a badge under **Keep growing**. Its page lists the badge's criteria, each with where the farm stands: not started, draft, pending review, needs more info, or approved.
+2. Tap `Submit evidence` on a criterion. A criterion with a draft or a clarification request shows `Continue draft` or `Respond to reviewer` instead, and it also opens from its dashboard row.
 3. **Submit evidence:** read the criterion description. Fill every required field: photo, date, practice statement. Add photos with `Take photo` or `Choose photo`, and PDFs with `Choose PDF`, up to 5 per field. Answers save as you go, so a draft can be finished later.
 4. Tap `Continue`, check the evidence, and tap `Submit for review`.
-5. See "Submission received". Dashboard shows `{Criterion} — awaiting review`.
+5. See "Submission received". `Back to badge` returns to the badge's page, which shows the criterion as submitted. Dashboard shows `{Criterion} — awaiting review`.
 
 **Rule shown:** required fields must be answered; others are optional. The screen shows "First submission • Not yet reviewed" for a first-time submit.
-**Gaps:** the criterion list's entry and the upload pickers are built with fallbacks (`TODO(design)`).
+**Gaps:** the draft and clarification rows on the badge's page and the upload pickers are built with fallbacks (`TODO(design)`).
 
 ### Flow 7: Respond to a clarification request
 **User:** Farm owner.
@@ -157,12 +157,14 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 
 ### Flow 13: Verify a badge
 **User:** Community member, or anyone given a badge ID.
-1. Open **Verify a badge**.
-2. Type the Badge ID, or tap the scan button (scan flow Not designed).
+1. Open **Verify a badge**. A farm's earned badge card opens it with the badge already looked up.
+2. Type the Badge ID. The scan button is disabled (scan flow Not designed).
 3. Tap `Verify`.
 4. See the result:
-   - **Valid:** Farm, Criterion, Badge ID, Issue date, evidence summary.
+   - **Valid:** Farm, Location, Badge, Badge ID, Issue date, Valid until, and the criteria the badge was issued for.
    - **Expired:** same details, with an amber "Badge inactive" box.
+   - **Revoked:** same details, with a red "Badge revoked" box giving the date. The reason is never shown.
+   - **Not found, or not a badge ID:** an error under the Badge ID field.
 5. Tap `Verify another badge` to start over.
 
 **Rule shown:** only public badge details appear.
@@ -171,7 +173,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 - The evidence summary is left out for now ([API §5.2](../api.md#52-public-badge-verification)).
 - Anyone can verify, signed in or out.
 
-**Gaps:** ID not found, revoked badge, bad ID format, loading, and where this screen lives in the app.
+**Gaps:** ID not found, revoked badge, bad ID format, and loading are built with fallbacks (`TODO(design)`). Where this screen lives in the app isn't designed.
 
 ### Browsing farms (decided 2026-11-11, not designed)
 Signed-in community members browse approved farms that have turned their listing on, from the community home's `Farms` tab. The list has farm cards with search and filters, and each card opens the farm's details ([API §5.1](../api.md#51-farm-browsing)). Nothing is designed yet, so the screens use fallbacks (`TODO(design)`). Browsing while signed out is deferred.
@@ -281,7 +283,7 @@ Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria ·
  Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log
  Reports [placement in the bottom bar: not designed]
 
-Verify a badge ─► Valid / Expired   [placement in app: not designed]
+Verify a badge ─► Valid / Expired / Revoked   [placement in app: not designed]
 ```
 
 Farm name identity decision (2026-11-08): account holder and Contact Person

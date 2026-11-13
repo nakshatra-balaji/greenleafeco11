@@ -19,6 +19,9 @@ insert into public.farms (id, profile_id, farm_name, contact_phone, contact_emai
    '555-0142', 'private@example.com', '12 Hidden Lane', 'Ithaca', 'New York', '14850'),
   ('00000000-0000-0000-0000-00000b3f0b01', '00000000-0000-0000-0000-0000000b3fb1', 'Farm B',
    null, null, null, null, null, null);
+-- Only approved farms can have submissions (GLE-155).
+update public.farms set approval_status = true
+where id in ('00000000-0000-0000-0000-00000b3f0a01', '00000000-0000-0000-0000-00000b3f0b01');
 
 -- A badge type of the test's own with one criterion, now at version 2.
 insert into public.badge_types (id, name, icon, position) values

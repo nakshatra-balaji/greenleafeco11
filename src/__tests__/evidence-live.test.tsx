@@ -4,6 +4,8 @@ import { Linking } from 'react-native';
 
 import HomeScreen from '@/app/(app)/home';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
+import type { BadgeCriterionProgress, BadgeProgress, FarmBadge } from '@/services/badge-service';
+import { getMyBadgeProgress } from '@/services/badge-service';
 import type { Criterion } from '@/services/criteria-service';
 import { listActiveCriteria } from '@/services/criteria-service';
 import type { EvidenceFile } from '@/services/evidence-file-service';
@@ -30,6 +32,7 @@ jest.mock('@/services/product-service', () => ({
   ...jest.requireActual('@/services/product-service'),
   listMyProducts: jest.fn(() => Promise.resolve([])),
 }));
+jest.mock('@/services/badge-service', () => ({ getMyBadgeProgress: jest.fn() }));
 jest.mock('@/services/criteria-service', () => ({ listActiveCriteria: jest.fn() }));
 jest.mock('@/services/evidence-service', () => ({
   getSubmission: jest.fn(),
@@ -66,6 +69,19 @@ const criterion: Criterion = {
 const testing: Criterion = { ...criterion, id: 'crit-2', name: 'Soil Testing', fields: [criterion.fields[2]] };
 const water: Criterion = { ...criterion, id: 'crit-3', name: 'Water Care', fields: [criterion.fields[2]] };
 
+// The Soil Health badge has all three criteria.
+const badgeType = { id: 'type-1', name: 'Soil Health', description: 'Build healthier soil.', icon: 'soil' as const, position: 1, durationMonths: 12 };
+const BADGE_ID = '0b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34';
+function badgeProgress(standing: Record<string, Partial<BadgeCriterionProgress>> = {}, badge: FarmBadge | null = null): BadgeProgress[] {
+  const criteria = [criterion, testing, water].map((item): BadgeCriterionProgress => ({
+    id: item.id, name: item.name, status: 'not_started', approved: false, submissionId: null, ...standing[item.id],
+  }));
+  return [{
+    badgeType, criteria, badge, earned: badge?.status === 'valid',
+    approvedCount: criteria.filter((item) => item.approved).length, totalCount: criteria.length,
+  }];
+}
+
 function detail(overrides: Partial<EvidenceSubmissionDetail> = {}): EvidenceSubmissionDetail {
   return {
     id: 'sub-1', farmId: 'farm-1', criterionId: 'crit-1', status: 'draft', criteriaVersion: null, summary: null,
@@ -99,12 +115,14 @@ const answers = [
 const press = async (name: string) => { await fireEvent.press(await screen.findByRole('button', { name })); };
 const routes = { home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen };
 const openSubmission = (id = 'sub-1') => renderRouter(routes, { initialUrl: `/submit-evidence?submission=${id}` });
+const BADGE_PAGE = '/submit-evidence?badge=type-1';
 
 beforeEach(() => {
   mockApproved = true;
   jest.clearAllMocks();
   jest.mocked(listMySubmissions).mockResolvedValue([]);
   jest.mocked(listActiveCriteria).mockResolvedValue([criterion, testing, water]);
+  jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress());
   jest.mocked(listEvidenceFiles).mockResolvedValue([]);
   jest.mocked(getSubmission).mockResolvedValue(detail());
   jest.mocked(saveAnswer).mockImplementation(async (_id, fieldId, input) => ({
@@ -152,68 +170,137 @@ describe('dashboard evidence rows', () => {
   });
 });
 
-describe('program criteria', () => {
-  it("opens from the Badges tab's All program criteria and goes back there", async () => {
+describe('badge page', () => {
+  it('opens from its Badges tab card and goes back there', async () => {
     const router = renderRouter(routes, { initialUrl: '/home' });
     await router;
     await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));
-    await press('All program criteria');
+    await press('View criteria for Soil Health');
 
-    expect(await screen.findByRole('header', { name: 'Program criteria' })).toBeOnTheScreen();
-    expect(router.getSearchParams()).toEqual({});
+    expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+    expect(router.getSearchParams()).toEqual({ badge: 'type-1' });
+    expect(listActiveCriteria).toHaveBeenCalledWith({ badgeTypeId: 'type-1' });
+    expect(screen.getByText('Build healthier soil.')).toBeOnTheScreen();
     expect(await screen.findByRole('button', { name: 'Submit evidence for Water Care' })).toBeOnTheScreen();
+    expect(screen.getByText('All criteria are required. 0 of 3 criteria approved.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Sample criteria/)).toBeNull();
     expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
 
     await press('Back');
     expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
   });
 
-  it('leaves out criteria with an open submission and opens a submitted one', async () => {
-    jest.mocked(listMySubmissions).mockResolvedValue([
-      summary({ id: 'sub-9', criterionId: 'crit-1', status: 'draft' }),
-      summary({ id: 'sub-2', criterionId: 'crit-2', criterionName: 'Soil Testing', status: 'submitted' }),
-      summary({ id: 'sub-1', criterionId: 'crit-2', criterionName: 'Soil Testing', status: 'rejected' }),
-    ]);
+  it('shows where the farm stands on each criterion and opens its submission', async () => {
+    jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress({
+      'crit-1': { status: 'draft', submissionId: 'sub-9' },
+      'crit-2': { status: 'submitted', submissionId: 'sub-2' },
+      'crit-3': { status: 'approved', approved: true, submissionId: 'sub-3' },
+    }));
     jest.mocked(getSubmission).mockResolvedValue(detail({ id: 'sub-2', criterion: testing, criterionId: 'crit-2', status: 'submitted' }));
-    const router = renderRouter(routes, { initialUrl: '/submit-evidence' });
+    const router = renderRouter(routes, { initialUrl: BADGE_PAGE });
     await router;
 
-    expect(await screen.findByRole('button', { name: 'Submit evidence for Water Care' })).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Draft started for Cover Cropping')).toHaveTextContent('Draft • Not submitted yet');
+    expect(screen.getByRole('button', { name: 'Continue draft for Cover Cropping' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Submit evidence for Cover Cropping' })).toBeNull();
     expect(screen.getByLabelText('Evidence submitted for Soil Testing')).toHaveTextContent('Complete • Submitted for review');
-    expect(screen.queryByText(/Sample criteria/)).toBeNull();
+    expect(screen.getByLabelText('Evidence submitted for Water Care')).toHaveTextContent('Complete • Approved');
+    expect(screen.getByRole('button', { name: 'View submission for Water Care' })).toBeOnTheScreen();
+    expect(screen.getByText('All criteria are required. 1 of 3 criteria approved.')).toBeOnTheScreen();
 
     await press('View submission for Soil Testing');
-    expect(router.getSearchParams()).toEqual({ submission: 'sub-2' });
+    expect(router.getSearchParams()).toEqual({ submission: 'sub-2', from: 'badge' });
     expect(await screen.findByText('Your evidence is in the review queue. No action is needed right now.')).toBeOnTheScreen();
+  });
+
+  it('opens a draft and a clarification request to continue them', async () => {
+    jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress({
+      'crit-1': { status: 'draft', submissionId: 'sub-9' },
+      // A reviewer has a question about new evidence for a criterion approved before.
+      'crit-3': { status: 'needs_clarification', approved: true, submissionId: 'sub-4' },
+    }));
+    const router = renderRouter(routes, { initialUrl: BADGE_PAGE });
+    await router;
+
+    expect(await screen.findByLabelText('More information needed for Water Care')).toHaveTextContent('Needs more info • A reviewer has a question');
+    expect(screen.getByRole('button', { name: 'Respond to reviewer for Water Care' })).toBeOnTheScreen();
+    await press('Continue draft for Cover Cropping');
+
+    expect(router.getSearchParams()).toEqual({ submission: 'sub-9', from: 'badge' });
+    expect(await screen.findByText('STEP 1 OF 2 · ADD EVIDENCE')).toBeOnTheScreen();
   });
 
   it('starts a draft and opens its form', async () => {
     jest.mocked(startSubmission).mockResolvedValue(detail({ id: 'sub-7', criterion: water, criterionId: 'crit-3' }));
     jest.mocked(getSubmission).mockResolvedValue(detail({ id: 'sub-7', criterion: water, criterionId: 'crit-3' }));
-    const router = renderRouter(routes, { initialUrl: '/submit-evidence' });
+    const router = renderRouter(routes, { initialUrl: BADGE_PAGE });
     await router;
     await press('Submit evidence for Water Care');
 
     expect(startSubmission).toHaveBeenCalledWith('crit-3');
     expect(await screen.findByText('STEP 1 OF 2 · ADD EVIDENCE')).toBeOnTheScreen();
-    expect(router.getSearchParams()).toEqual({ submission: 'sub-7' });
+    expect(router.getSearchParams()).toEqual({ submission: 'sub-7', from: 'badge' });
   });
 
   it('shows why a draft could not be started and refreshes the list', async () => {
     jest.mocked(startSubmission).mockRejectedValue({
       code: 'CONFLICT', message: 'An account or record with these details already exists.', retryable: false,
     });
-    await renderRouter(routes, { initialUrl: '/submit-evidence' });
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
     await press('Submit evidence for Water Care');
 
     expect(await screen.findByText('An account or record with these details already exists.')).toBeOnTheScreen();
     expect(listActiveCriteria).toHaveBeenCalledTimes(2);
+    expect(getMyBadgeProgress).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the badge the farm holds, with its ID', async () => {
+    jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress(
+      { 'crit-1': { status: 'approved', approved: true, submissionId: 'sub-1' } },
+      { publicId: BADGE_ID, status: 'valid', grantedAt: '2026-11-12T12:00:00Z', expiresAt: '2027-11-12T12:00:00Z' },
+    ));
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
+
+    expect(await screen.findByRole('header', { name: 'Badge earned' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Valid until .*2027\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(BADGE_ID)).toBeOnTheScreen();
+  });
+
+  it('says when the badge expired, with every criterion open again', async () => {
+    jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress(
+      {},
+      { publicId: BADGE_ID, status: 'expired', grantedAt: '2025-10-12T12:00:00Z', expiresAt: '2026-10-12T12:00:00Z' },
+    ));
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
+
+    expect(await screen.findByText(/^This badge expired on .*2026\. Submit new evidence for each criterion to earn it again\.$/)).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Badge earned' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit evidence for Cover Cropping' })).toBeEnabled();
+  });
+
+  it('keeps an unapproved farm from starting a submission, but not from continuing a draft', async () => {
+    mockApproved = false;
+    jest.mocked(getMyBadgeProgress).mockResolvedValue(badgeProgress({ 'crit-1': { status: 'draft', submissionId: 'sub-9' } }));
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
+
+    expect(await screen.findByRole('button', { name: 'Submit evidence for Water Care' })).toBeDisabled();
+    expect(screen.getByText(/once an administrator approves your farm/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Continue draft for Cover Cropping' })).toBeEnabled();
+    await press('Submit evidence for Water Care');
+    expect(startSubmission).not.toHaveBeenCalled();
+  });
+
+  it('says so when the badge is not one of the active badge types', async () => {
+    jest.mocked(listActiveCriteria).mockResolvedValue([]);
+    await renderRouter(routes, { initialUrl: '/submit-evidence?badge=retired' });
+
+    expect(await screen.findByText("That badge couldn't be found.")).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Submit evidence/ })).toBeNull();
   });
 
   it('retries a failed load', async () => {
     jest.mocked(listActiveCriteria).mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect.', retryable: true });
-    await renderRouter(routes, { initialUrl: '/submit-evidence' });
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
 
     expect(await screen.findByText('Unable to connect.')).toBeOnTheScreen();
     await press('Try again');
@@ -221,8 +308,15 @@ describe('program criteria', () => {
   });
 
   it('returns to the Badges tab when opened without history', async () => {
-    await renderRouter(routes, { initialUrl: '/submit-evidence' });
+    await renderRouter(routes, { initialUrl: BADGE_PAGE });
     await press('Back');
+    expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+  });
+
+  it('sends a farm with no badge chosen to the Badges tab', async () => {
+    await renderRouter(routes, { initialUrl: '/submit-evidence' });
+
     expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   });
@@ -359,6 +453,41 @@ describe('Submit evidence', () => {
     expect(screen.queryByRole('button', { name: 'Take photo for Field photo' })).toBeNull();
     await press('Back');
     expect(await screen.findByRole('tab', { name: 'Home', selected: true })).toBeOnTheScreen();
+  });
+
+  it('goes to the page of the badge after submitting', async () => {
+    jest.mocked(getSubmission).mockResolvedValue(detail({ answers }));
+    jest.mocked(listEvidenceFiles).mockResolvedValue([photo()]);
+    jest.mocked(submit).mockResolvedValue({ ...detail(), status: 'submitted', submittedAt: '2026-11-09T12:00:00Z', criteriaVersion: 1 });
+    const router = renderRouter(routes, { initialUrl: '/submit-evidence?submission=sub-1' });
+    await router;
+    await press('Continue');
+    await press('Submit for review');
+    expect(await screen.findByRole('header', { name: 'Submission received' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Back to home' })).toBeNull();
+    await press('Back to badge');
+
+    expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+    expect(router.getSearchParams()).toEqual({ badge: 'type-1' });
+  });
+
+  it('returns to the badge page it was started from, without opening a second one', async () => {
+    jest.mocked(startSubmission).mockResolvedValue(detail({ answers }));
+    jest.mocked(getSubmission).mockResolvedValue(detail({ answers }));
+    jest.mocked(listEvidenceFiles).mockResolvedValue([photo()]);
+    jest.mocked(submit).mockResolvedValue({ ...detail(), status: 'submitted', submittedAt: '2026-11-09T12:00:00Z', criteriaVersion: 1 });
+    const router = renderRouter(routes, { initialUrl: '/home?tab=Badges' });
+    await router;
+    await press('View criteria for Soil Health');
+    await press('Submit evidence for Cover Cropping');
+    await press('Continue');
+    await press('Submit for review');
+    await press('Back to badge');
+
+    expect(await screen.findByRole('header', { name: 'Soil Health' })).toBeOnTheScreen();
+    expect(router.getSearchParams()).toEqual({ badge: 'type-1' });
+    await press('Back');
+    expect(await screen.findByRole('header', { name: 'Keep growing' })).toBeOnTheScreen();
   });
 
   it('returns to the form with the fields the server says are missing', async () => {

@@ -42,6 +42,11 @@ export function formatFileSize(bytes: number | null): string | null {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** A date such as "Nov 12, 2027", in the device's language. */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
 const styles = StyleSheet.create({
   header: { backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 },
   headerText: { paddingHorizontal: 12, gap: 4 },

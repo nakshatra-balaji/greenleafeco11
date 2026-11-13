@@ -574,21 +574,18 @@ in `MobileLayout` and `Sizes` in `src/constants/theme.ts`.
 ### Farm badges and public verification UI (2026-11-03)
 
 The farm dashboard’s Badges tab implements the supplied earned-badge cards,
-practice progress bars, summary ring, and icon navigation. Until badge services
-exist, the default state shows unavailable records; an explicit sample preview
-shows the supplied three-of-six example. The six practice names and sample
-criterion counts remain design examples, not persisted criteria or awards.
+practice progress bars, summary ring, and icon navigation. It shows the farm's
+real badge progress (see Live badge screens below); an explicit sample preview
+shows the supplied three-of-six example, whose criterion counts are design
+examples, not persisted criteria or awards.
 Practice cards open the evidence criterion-selection preview.
 
 `/verify-badge` is accessible signed in or signed out and implements the supplied
-entry, Valid, and Expired layouts. Result examples are explicitly labeled sample
-data and opened only with preview actions. Verify validates a nonempty input and
-reports that the service is unavailable; QR scanning is disabled. Integration must
-follow [API §5.2](../api.md#52-public-badge-verification), including UUID public IDs
-rather than the prototype’s human-readable IDs. Expiration behavior requires an
-agreed model change: [badge status](../data-model.md#badge_status-enum) currently
-contains only `valid` and `invalid` and defines no expiration date. No live expiry
-or verification behavior is implemented by these previews.
+entry, Valid, and Expired layouts. It shows real results from
+[API §5.2](../api.md#52-public-badge-verification), with UUID public IDs rather
+than the prototype’s human-readable IDs (see Live badge screens below). QR
+scanning is disabled. The only sample result is the labeled one the Badges tab's
+sample preview opens.
 
 Farm settings keeps the wireframe's card layout but shows only what the farm
 record stores (decision, 2026-11-04): Farm profile (name, contact person, phone,
@@ -671,10 +668,10 @@ targets still apply. The tab label is **Settings**, with the page heading
 pictured practice circles, evidence statuses, and volunteer cards. Sample Manage
 controls are disabled. Evidence rows open GLE-138's local status previews; they
 still use its single sample Cover Cropping rubric, rather than implying that
-practice-to-criterion mappings exist. Badge progress and verification results
-remain explicit examples. Verification also offers a labeled not-found preview;
-entering an ID clears that preview, and Verify still reports the unavailable
-service. No example reports a real submission, award, upload, or verification.
+practice-to-criterion mappings exist. The sample badge progress and its sample
+verification result remain explicit examples; the verification screen's own
+preview links were removed on 2026-11-13. No example reports a real submission,
+award, upload, or verification.
 
 The screenshot refresh preserves the previously agreed stored settings fields,
 listing (subsequently updated by GLE-155), product management, criterion
@@ -778,11 +775,36 @@ listing rules, or add production badge, volunteering, or evidence UI integration
 
 The farm's evidence screens now use real data ([evidence plan](../plans/evidence-review-plan.md) 4.1–4.4). They keep the GLE-138 and GLE-139 layouts. Undesigned parts use existing farm components and are marked `TODO(design)`:
 
-- **Badges tab:** `All program criteria` (a Lime button below the practice cards) opens **Program criteria**, every active criterion in the GLE-139 cards. It replaces Home's `+ Submit evidence`, which was removed on 2026-11-09 because it isn't in the Home frames. Real criteria aren't assigned to badges yet, so the practice cards stay labeled samples.
+- **Starting a submission:** from a badge's page, opened from its card on the Badges tab (see Live badge screens below). Home's `+ Submit evidence` was removed on 2026-11-09 because it isn't in the Home frames, and the interim `All program criteria` button was removed on 2026-11-12.
 - **Photo and PDF fields:** `Take photo` and `Choose photo`, or `Choose PDF`, as pill buttons; "Uploading…" text rather than the style guide's progress bar; an optional caption field; and file rows with a thumbnail or icon, size, `View`, and `Remove`. Removal confirms inline rather than with the §4.2 modal.
 - **Opening a file:** its five-minute link opens in the browser or the device's viewer; there's no in-app viewer.
 - **Clarification and rejection:** a card with the reviewer's request above the editable form, or the rejection reason with `Start a new submission`.
 - **Saving:** "Saving…" text while answers save; save, upload, and submit errors show under their field, with an error banner at the top.
+
+### Live badge screens (2026-11-12)
+
+The Badges tab, the dashboard's badge row, and the badge pages use the farm's real badge progress, and Verify a badge shows real results (since 2026-11-13; [badges plan](../plans/badges-and-discovery-plan.md) 3.1 to 3.3). They keep the Badges and Verify a badge frames and the GLE-139 criterion cards. Undesigned parts are marked `TODO(design)`:
+
+- **Badges tab:**
+  - An earned card shows "Valid until" its expiry date and opens the badge's verification result.
+  - An upcoming card shows the badge type's description and "x of y criteria approved".
+  - An expired badge shows as upcoming with an "Expired" note in the expired-badge text color.
+  - A badge type with no criteria yet is greyed out, reads "Criteria coming soon", and can't be opened.
+  - Loading is a card with "Loading your badges…"; a load failure is an error banner with `Try again`.
+- **Dashboard badge row:** a circle is filled for each badge the farm holds.
+- **Badge page:** the badge's name and description, then its criteria.
+  - A draft shows "Draft • Not submitted yet" with `Continue draft`.
+  - A clarification request shows "Needs more info • A reviewer has a question" with `Respond to reviewer`.
+  - A badge the farm holds shows a "Badge earned" card with its expiry date and badge ID; an expired one shows a notice with the date it expired.
+- **Submission received:** `Back to badge` returns to the badge's page, with `View submission` below it.
+- **Verify a badge:**
+  - The result's rows are Farm, Location (city and state, when the farm has given them), Badge, Badge ID, Issue date, and Valid until or Expired.
+  - The criteria the badge was issued for replace the frames' evidence summary: "Verified criteria" in the Valid callout, and "Criteria it was issued for" in a plain card otherwise.
+  - Expired keeps the amber pill and "Badge inactive" box.
+  - Revoked has the same layout in the error colors, with a "Badge revoked" box giving the date and no reason.
+  - Not found, an ID that isn't a badge ID, and a failed lookup show as an error under the Badge ID field; not found also turns the badge icon red.
+  - While a lookup runs, the button reads "Verifying…" and is disabled.
+  - Opened from a farm's own earned badge, the result adds `View criteria and submissions`.
 
 
 ### Live reviewer screens (2026-11-09)

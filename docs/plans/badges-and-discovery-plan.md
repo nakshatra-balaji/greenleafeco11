@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 2.1 (badge and criteria services, GLE-151), and 3.4 (GLE-155 approval controls, including listing service and database gates) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 2.1 (badge and criteria services, GLE-151), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), and 3.4 (GLE-155 approval controls, including listing service and database gates) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -201,7 +201,14 @@ Four of these screens already exist with labeled sample data, so steps 3.1–3.3
 
 Steps 3.4 and 3.5 add what's missing.
 
-**3.1 Badges tab and dashboard badge row.** Connect both; they show the same progress data.
+**3.1 Badges tab and dashboard badge row · Done.** Both show `getMyBadgeProgress()`, loaded once by the dashboard. As built:
+- An earned card shows "Valid until" its expiry date and opens the badge's verification result (3.3).
+- A badge type with no active criteria can't be earned, so its card is greyed out and reads "Criteria coming soon" (`TODO(design)`). No-Till and Community are like this until they're given criteria.
+- "Pending review · Check submission status" opens the submission when one is waiting, and the badge page when several are.
+- Renewing a valid badge early has no way in from the screens yet. An expired badge needs none: its approvals have aged out, so every criterion can be submitted again.
+- Loading and load-failure states are `TODO(design)`.
+
+The plan was:
 - **Badges tab:**
   - The six practice cards come from the badge types instead of the hard-coded list, as in the frame: earned badges, and upcoming badges with "x of y criteria approved".
   - An earned card opens the badge's verification result; an upcoming card opens the badge page (3.2).
@@ -209,15 +216,29 @@ Steps 3.4 and 3.5 add what's missing.
   - The labeled sample preview stays.
 - **Dashboard badge row:** its six circles show the farm's real badges instead of all unearned.
 
-**3.2 Badge page.** Connect the existing sample badge page. It keeps its header (the badge's name and description) and lists the badge's real criteria through the live criteria screen (GLE-147), filtered to the badge. Both already use the same criterion cards.
+**3.2 Badge page · Done.** At `/submit-evidence?badge={badge type ID}`. As built:
+- A criterion with a draft shows "Draft" with `Continue draft`, and one with a clarification request shows "Needs more info" with `Respond to reviewer` (`TODO(design)`). A rejected criterion shows as not started.
+- The statuses come from the farm's badge progress, so an approval that no longer counts toward the badge shows as not started.
+- A badge the farm holds shows "Badge earned" with its expiry date and badge ID; an expired one says when it expired (`TODO(design)`).
+- `/submit-evidence` with no parameters goes to the Badges tab; the interim Program criteria list and its `All program criteria` button are gone.
+- The sample badge pages stay behind the Badges tab's sample preview.
+
+The plan was to connect the existing sample badge page. It keeps its header (the badge's name and description) and lists the badge's real criteria through the live criteria screen (GLE-147), filtered to the badge. Both already use the same criterion cards.
 - Each criterion card shows its status: approved, pending review, needs info, draft, or not started.
 - Submit evidence opens the live form. Its confirmation returns to the badge; today it says "Back to home".
 - This becomes the farm's way to start a submission, as the badge cards are in the latest designs ([evidence plan](evidence-review-plan.md), Submission screen design update). It replaces the Badges tab's interim `All program criteria` link (2026-11-11), which can then go.
 
-**3.3 Verify a badge.** Connect the existing screen, replacing its sample previews.
-- It calls `verifyBadge()`. Valid and Expired follow the frames, with the criteria list.
-- Revoked, not found, an ID that isn't a UUID, and loading are `TODO(design)`.
+**3.3 Verify a badge · Done.** `/verify-badge` calls `verifyBadge()`. As built:
+- **The result** follows the Valid and Expired frames. Its rows are the farm, its city and state when it has given them, the badge, the badge ID, the issue date, and the date it's valid until or expired.
+- **The criteria** the badge was issued for take the place of the frames' evidence summary, which is left out for now ([api.md](../api.md) §5.2). Their version numbers aren't shown.
+- **Revoked** (`TODO(design)`) uses the error colors, with the date it was revoked and never the reason.
+- **Not found, a bad ID, and a failed lookup** (`TODO(design)`) show under the Badge ID field. While a lookup runs, the button reads "Verifying…".
+- **A link to a badge:** `/verify-badge?id={badge ID}` looks the badge up as the page opens. The Badges tab's earned cards use it, and farm detail will (3.5).
+- **From a farm's own badge,** the result has `View criteria and submissions`, which opens the badge page.
+- **Samples:** the entry page's three preview links are gone. The Badges tab's sample preview still opens a labeled sample result.
 - QR scanning stays disabled.
+
+The plan was to connect the existing screen, replacing its sample previews, with Valid and Expired following the frames and the rest as `TODO(design)`.
 
 **3.4 Approval in the farm's screens (GLE-155).** Implemented using existing components; each remains `TODO(design)` pending designs:
 - **Dashboard:** a waiting-for-approval notice until the farm is approved.

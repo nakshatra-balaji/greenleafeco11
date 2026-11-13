@@ -16,6 +16,9 @@ update public.profiles set role = 'reviewer' where id = '00000000-0000-0000-0000
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000b5f0a01', '00000000-0000-0000-0000-0000000b5fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000b5f0b01', '00000000-0000-0000-0000-0000000b5fb1', 'Farm B');
+-- Only approved farms can have submissions (GLE-155).
+update public.farms set approval_status = true
+where id in ('00000000-0000-0000-0000-00000b5f0a01', '00000000-0000-0000-0000-00000b5f0b01');
 
 -- Badge types of the test's own: T has active criteria Alpha and Beta and a
 -- retired Gamma; T-off is inactive.

@@ -9,24 +9,26 @@ import { EvidenceFormScreen } from '@/components/evidence-form-screen';
 import { useState } from 'react';
 import { PracticeIcon } from '@/components/practice-icon';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, FarmPage, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { badgeSubmissionPreviews, badgeCriteriaPreviews, evidenceCriterionPreview, evidenceCriteriaPreviews, type EvidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
 
 type SampleEvidence = { values: Record<string, string>; files: Record<string, string[]>; submittedAt: string };
 
 /**
- * `?submission={id}` is one of the farm's real submissions, and no parameters
- * is the list of real program criteria (GLE-147). The Badges tab's practices
- * (`?practice=`), status previews (`?preview=`), and picker states
- * (`?selectionState=`) stay labeled samples until criteria are assigned to
- * badges and the screens are designed.
+ * `?submission={id}` is one of the farm's real submissions (GLE-147), and
+ * `?badge={id}` is a badge's page: that badge type's real criteria (badges
+ * plan step 3.2). The Badges tab's sample practices (`?practice=`), status
+ * previews (`?preview=`), and picker states (`?selectionState=`) are labeled
+ * samples. With no parameters there's nothing to show, so the farm goes to
+ * the Badges tab to choose a badge.
  */
 export default function SubmitEvidenceScreen() {
-  const { submission, preview, practice, selectionState } = useLocalSearchParams<{ submission?: string; preview?: string; practice?: string; selectionState?: string }>();
-  if (submission) return <EvidenceFormScreen id={submission} />;
+  const { submission, badge, from, preview, practice, selectionState } = useLocalSearchParams<{ submission?: string; badge?: string; from?: string; preview?: string; practice?: string; selectionState?: string }>();
+  if (submission) return <EvidenceFormScreen id={submission} fromBadge={from === 'badge'} />;
+  if (badge) return <EvidenceCriteriaScreen badgeTypeId={badge} />;
   if (practice || preview || selectionState) return <SampleEvidenceScreen />;
-  return <EvidenceCriteriaScreen />;
+  return <Redirect href={{ pathname: '/home', params: { tab: 'Badges' } }} />;
 }
 
 function SampleEvidenceScreen() {

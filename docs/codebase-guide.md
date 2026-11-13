@@ -13,7 +13,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/app/(farm-setup)/` | Farm Welcome and the Contact step |
 | `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
-| `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups |
+| `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups. `?id={badge ID}` looks a badge up as it opens |
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
@@ -111,7 +111,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
-| Screens | `evidence-live` | The farm's evidence rows, Program criteria, and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
+| Screens | `evidence-live` | The farm's evidence rows, the badge page (each criterion's status, starting and continuing submissions, an earned or expired badge, and an unapproved farm), and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 | Edge Function | `evidence-cleanup/handler.test.ts` | Only the service role key runs cleanup; batches until none are left or the run's limit; each bucket is cleaned even if the other fails; failures report counts so far and are retryable |
@@ -151,9 +151,13 @@ criterion/status label and press feedback; without it, rows remain static.
 Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
 On Home, the section shows the farm's real submissions from `listMySubmissions()`
 (`DashboardEvidence` in `farm-dashboard.tsx`, through `src/hooks/use-farm-evidence.ts`),
-and a row opens its submission. **Explore badges** opens the Badges tab, whose
-practice cards still open sample forms; its **All program criteria** opens the
-real criteria (`EvidenceCriteriaScreen`) until criteria are assigned to badges.
+and a row opens its submission. **Explore badges** opens the Badges tab
+(`farm-badges.tsx`), which shows the farm's progress toward each badge type from
+`getMyBadgeProgress()`. The dashboard loads it once (`useMyBadgeProgress`) for
+both the tab and the Home tab's badge row. An upcoming badge's card opens its
+page (`EvidenceCriteriaScreen`), and an earned one opens its verification result
+(`/verify-badge?id={badge ID}`), which links back to that page. The tab's sample
+preview still opens the sample forms and a sample result.
 
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
@@ -216,14 +220,16 @@ result; `HomeHeader` takes a `pageTitle`; `HomeActionButton` gained `danger` and
 Tests are in `src/__tests__/review-submission.test.tsx`.
 
 
-The Home tab’s **Explore badges** action opens the Badges tab. Each practice
-card opens **Evidence for [practice name]** directly through
+The Home tab’s **Explore badges** action opens the Badges tab. With its sample
+preview on, each practice card opens a sample page through
 `/submit-evidence?practice={practice-id}`. The six practice forms are labeled
 frontend examples; they do not establish official badge-to-criterion assignments.
 `/submit-evidence` (`src/app/(app)/(farm)/submit-evidence.tsx`) picks the screen
-from its parameters (GLE-147):
-- no parameters: **Program criteria**, every active criterion
-  (`evidence-criteria-screen.tsx`);
+from its parameters:
+- `?badge={badge type ID}`: the badge's page, with its criteria and where the
+  farm stands on each (`evidence-criteria-screen.tsx`). Starting or opening a
+  submission from it adds `from=badge`, so the form returns to that page;
+- no parameters: nothing to show, so it goes to the Badges tab;
 - `?submission={id}`: one of the farm's submissions, editable while a draft or
   needing clarification, otherwise read-only (`evidence-form-screen.tsx`).
   Answers save as the farm goes; photos and PDFs upload through
