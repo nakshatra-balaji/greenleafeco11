@@ -22,6 +22,8 @@ insert into public.farms (
    'Alex Grower', '555-0100', 'alex@example.com', '1 Orchard Lane', 'Salinas', 'California', '93901'),
   ('00000000-0000-0000-0000-00000eaf0b01', '00000000-0000-0000-0000-0000000eafb1', 'Farm B',
    'Bo Grower', '555-0101', 'bo@example.com', '2 Barn Road', 'Ames', 'Iowa', '50010');
+update public.farms set approval_status = true;
+
 insert into public.criteria (id, name, badge_type_id) values
   ('00000000-0000-0000-0000-00000eac0001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
   ('00000000-0000-0000-0000-00000eac0002', 'C2', 'b4d9e000-0000-0000-0000-000000000001');

@@ -18,9 +18,11 @@ import {
 import type { EvidenceSubmissionDetail, EvidenceSubmissionSummary } from '@/services/evidence-service';
 import { getSubmission, listMySubmissions, saveAnswer, startSubmission, submit } from '@/services/evidence-service';
 
+let mockApproved = true;
+
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({
-  farm: { farm_name: 'Maple Farm' },
+  farm: { farm_name: 'Maple Farm', approval_status: mockApproved },
   profile: { name: 'Ana', role: 'farm' },
   signOut: jest.fn(),
 }) }));
@@ -99,6 +101,7 @@ const routes = { home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen };
 const openSubmission = (id = 'sub-1') => renderRouter(routes, { initialUrl: `/submit-evidence?submission=${id}` });
 
 beforeEach(() => {
+  mockApproved = true;
   jest.clearAllMocks();
   jest.mocked(listMySubmissions).mockResolvedValue([]);
   jest.mocked(listActiveCriteria).mockResolvedValue([criterion, testing, water]);
@@ -434,4 +437,17 @@ describe('Submit evidence', () => {
     await press('Try again');
     expect(await screen.findByText('STEP 1 OF 2 · ADD EVIDENCE')).toBeOnTheScreen();
   });
+});
+
+
+it('keeps an unapproved farm draft editable while preventing submission', async () => {
+  mockApproved = false;
+  jest.mocked(getSubmission).mockResolvedValue(detail({ answers }));
+  jest.mocked(listEvidenceFiles).mockResolvedValue([photo()]);
+  await openSubmission();
+  expect(await screen.findByLabelText('Practice statement')).not.toHaveProp('editable', false);
+  await press('Continue');
+  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
+  await press('Submit for review');
+  expect(submit).not.toHaveBeenCalled();
 });

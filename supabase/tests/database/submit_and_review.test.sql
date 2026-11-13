@@ -35,6 +35,8 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000e8f0a01', '00000000-0000-0000-0000-0000000e8fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000e8f0b01', '00000000-0000-0000-0000-0000000e8fb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 (at version 3) has a required photo, date, and text field and
 -- an optional PDF field; C2 has one required text field; C3 is retired.

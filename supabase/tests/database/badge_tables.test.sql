@@ -18,6 +18,8 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000bdf0a01', '00000000-0000-0000-0000-0000000bda01', 'Farm A'),
   ('00000000-0000-0000-0000-00000bdf0b01', '00000000-0000-0000-0000-0000000bdb01', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- The six badge types
 select results_eq(

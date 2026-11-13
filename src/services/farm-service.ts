@@ -171,6 +171,21 @@ export function createFarmService(client: FarmServiceClient) {
     });
   }
 
+  async function setListed(listed: boolean): Promise<Farm> {
+    const farm = await getMyFarm();
+    if (!farm?.approval_status) {
+      throw { code: 'FORBIDDEN', message: 'Your farm must be approved before changing its public listing.', retryable: false };
+    }
+    try {
+      const result = await client.from('farms').update({ listed_status: listed }).eq('id', farm.id).select('*').single();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('Listing update returned no farm.');
+      return result.data;
+    } catch (error) {
+      throw mapError(error);
+    }
+  }
+
   async function completeSetup(description: string): Promise<Farm> {
     try {
       const result = await client.rpc('complete_farm_setup', { p_description: description.trim() });
@@ -181,10 +196,10 @@ export function createFarmService(client: FarmServiceClient) {
     }
   }
 
-  return { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, completeSetup };
+  return { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, setListed, completeSetup };
 }
 
 const defaultFarmService = createFarmService(supabase);
 
-export const { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, completeSetup } =
+export const { getMyFarm, createFarm, updateContact, saveLocation, saveSettings, setListed, completeSetup } =
   defaultFarmService;

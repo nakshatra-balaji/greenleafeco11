@@ -1,3 +1,5 @@
+import { ApprovalNotice } from '@/components/farm-approval-notice';
+import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Image, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -95,6 +97,8 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
   leave: () => void;
 }) {
   const router = useRouter();
+  const { farm } = useAuth();
+  const approved = farm?.approval_status === true;
   const { criterion } = submission;
   const fields = criterion.fields;
   const editable = submission.status === 'draft' || submission.status === 'needs_clarification';
@@ -260,7 +264,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
   }
 
   async function send() {
-    if (busy) return;
+    if (busy || !approved) return;
     setBusy(true);
     setFormError('');
     try {
@@ -285,7 +289,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
   }
 
   async function startAgain() {
-    if (busy) return;
+    if (busy || !approved) return;
     setBusy(true);
     setFormError('');
     try {
@@ -385,17 +389,18 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
       eyebrow={showForm ? 'Add evidence' : showReview ? 'Review evidence' : 'Submission details'}
       title={criterion.name} onBack={() => void back()} />}
     footer={<View style={styles.footer}>
+      {!approved && <ApprovalNotice />}
       {showForm && <Button label="Continue" disabled={busy} onPress={() => void continueToReview()} />}
       {showReview && <>
         {!complete && <Text accessibilityRole="alert" style={ui.error}>Complete required fields and correct any invalid dates before submitting.</Text>}
         <Button label={busy ? 'Submitting…' : submission.status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'}
-          disabled={!complete || busy} onPress={() => void send()} />
+          disabled={!approved || !complete || busy} onPress={() => void send()} />
       </>}
       {step === 'sent' && <>
         <Button accent label="Back to home" onPress={() => router.replace({ pathname: '/home', params: { tab: 'Home' } })} />
         <EvidenceLink label="View submission" onPress={() => setStep('form')} />
       </>}
-      {showDetails && submission.status === 'rejected' && <Button label="Start a new submission" disabled={busy} onPress={() => void startAgain()} />}
+      {showDetails && submission.status === 'rejected' && <Button label="Start a new submission" disabled={!approved || busy} onPress={() => void startAgain()} />}
     </View>}
     navigation={step === 'sent' || showDetails ? <FarmNavigation selected="Home" /> : undefined}
   >

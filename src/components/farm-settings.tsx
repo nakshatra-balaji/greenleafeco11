@@ -7,6 +7,7 @@ import { isAppError, mapError } from '@/services/errors';
 import {
   MAX_FARM_DESCRIPTION_LENGTH,
   saveSettings,
+  setListed,
   type Farm,
   type FarmSettingsInput,
 } from '@/services/farm-service';
@@ -41,6 +42,7 @@ export function FarmSettings() {
   const [choosingState, setChoosingState] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [listingBusy, setListingBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const errors: Partial<Record<keyof FarmSettingsInput, string>> = {
@@ -81,6 +83,15 @@ export function FarmSettings() {
     }
   }
 
+  async function changeListing(listed: boolean) {
+    if (!farm?.approval_status || listingBusy || busy) return;
+    setListingBusy(true);
+    setError(null);
+    try { setFarm(await setListed(listed)); }
+    catch (caught) { setError((isAppError(caught) ? caught : mapError(caught)).message); }
+    finally { setListingBusy(false); }
+  }
+
   const field = (key: keyof FarmSettingsInput, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
     <Field label={label} value={form[key]} onChangeText={(value) => change(key, value)} editable={!busy} error={errors[key]} {...extra} />;
 
@@ -115,18 +126,17 @@ export function FarmSettings() {
     </Card>
     <Card>
       <Text accessibilityRole="header" style={ui.heading}>Visibility</Text>
-      <Preference label="Public farm profile" description="Let the community discover your farm." value={farm?.listed_status ?? false} />
-      <Text style={ui.muted}>Public listing is managed by an administrator.</Text>
+      {/* TODO(design): approval and listing feedback use existing settings styles. */}
+      <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>Public farm profile</Text><Text style={[ui.muted, styles.description]}>Let the community discover your farm.</Text></View>
+        <Switch accessibilityLabel="Public farm profile" accessibilityState={{ disabled: !farm?.approval_status || listingBusy || busy, checked: farm?.listed_status ?? false }} value={farm?.listed_status ?? false} disabled={!farm?.approval_status || listingBusy || busy} onValueChange={(value) => void changeListing(value)} />
+      </View>
+      {!farm?.approval_status && <Text style={ui.muted}>You can list your farm once an administrator approves it.</Text>}
+      {listingBusy && <Text accessibilityLiveRegion="polite" style={ui.muted}>Saving visibility…</Text>}
     </Card>
     {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
     {saved && !changed && <Text accessibilityRole="alert" style={ui.green}>Changes saved.</Text>}
-    <Button label={busy ? 'Saving…' : 'Save changes'} disabled={!changed || !valid || busy} onPress={() => void save()} />
+    <Button label={busy ? 'Saving…' : 'Save changes'} disabled={!changed || !valid || busy || listingBusy} onPress={() => void save()} />
   </>;
-}
-
-// Read-only: listed_status changes only through administrator actions (security.md).
-function Preference({ label, description, value }: { label: string; description: string; value: boolean }) {
-  return <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>{label}</Text><Text style={[ui.muted, styles.description]}>{description}</Text></View><Switch accessibilityState={{ disabled: true, checked: value }} accessibilityLabel={label} accessibilityHint="Managed by an administrator" value={value} disabled trackColor={{ false: '#E0E0E0', true: '#62A12F' }} thumbColor="#FFFFFF" /></View>;
 }
 
 const styles = StyleSheet.create({

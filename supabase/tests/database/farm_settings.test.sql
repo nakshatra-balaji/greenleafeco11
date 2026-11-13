@@ -2,7 +2,7 @@
 -- bio limit and full address still hold.
 begin;
 create extension if not exists pgtap with schema extensions;
--- The nonblank farm name and admin-only listing are tested in farm_access.test.sql.
+-- The nonblank farm name and approval and listing restrictions are tested in farm_access.test.sql.
 select plan(8);
 
 insert into auth.users(id, email, raw_user_meta_data) values

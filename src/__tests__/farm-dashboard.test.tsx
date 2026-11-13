@@ -6,8 +6,11 @@ import HomeScreen from '@/app/(app)/home';
 import CreateOpportunityScreen from '@/app/(app)/(farm)/create-opportunity';
 import SubmitEvidenceScreen from '@/app/(app)/(farm)/submit-evidence';
 
+let mockApproved = true;
+beforeEach(() => { mockApproved = true; });
+
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({
-  farm: { farm_name: 'Maple Farm' },
+  farm: { farm_name: 'Maple Farm', approval_status: mockApproved },
   profile: { name: 'Ana', role: 'farm' },
   signOut: jest.fn(),
 }) }));
@@ -207,4 +210,15 @@ it('updates opportunity preview options and opens Settings from its navigation',
   expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('tab', { name: 'Farm settings' }));
   expect(await screen.findByRole('tab', { name: 'Farm settings', selected: true })).toBeOnTheScreen();
+});
+
+
+it('shows waiting approval and prevents posting while approval is pending', async () => {
+  mockApproved = false;
+  await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
+  expect(screen.getByText('Waiting for approval')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: '＋ Post a volunteer opportunity' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'View criteria for Soil Health' }));
+  expect(screen.getByRole('button', { name: 'Submit evidence for Soil Testing' })).toBeDisabled();
 });

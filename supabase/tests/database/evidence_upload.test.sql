@@ -17,6 +17,8 @@ update public.profiles set role = 'reviewer' where id = '00000000-0000-0000-0000
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000ecf0a01', '00000000-0000-0000-0000-0000000ecfa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000ecf0b01', '00000000-0000-0000-0000-0000000ecfb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 has a photo, a PDF, and a text field; C2 a photo field; C3 a
 -- PDF field.

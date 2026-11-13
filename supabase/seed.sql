@@ -70,6 +70,7 @@ begin
     '5eed0000-0000-0000-0000-000000000004', 'Fern Valley Farm', 'Fern Farmer', 'farm@greenleaf.test',
     '1420 Meadowbrook Road', 'Salinas', 'California', '93901'
   ) returning id into farm_id;
+  update public.farms set approval_status = true where id = farm_id;
   perform set_config('request.jwt.claims',
     '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
   perform public.complete_farm_setup('A family farm growing vegetables and herbs with cover crops.');
