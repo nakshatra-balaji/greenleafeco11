@@ -7,7 +7,7 @@ import type { Tables } from '@/types/database';
  * approved the farm, is left out: farms can't read it (GLE-149).
  */
 // One string literal, so the Supabase client can type the result from it.
-const FARM_COLUMNS = 'id, profile_id, farm_name, description, setup_at, listed_status, approval_status, approved_at, contact_phone, contact_email, contact_person, address_street, address_city, address_state, address_zip, created_at, updated_at';
+const FARM_COLUMNS = 'id, public_id, profile_id, farm_name, description, setup_at, listed_status, approval_status, approved_at, contact_phone, contact_email, contact_person, address_street, address_city, address_state, address_zip, created_at, updated_at';
 
 export type Farm = Omit<Tables<'farms'>, 'approved_by'>;
 

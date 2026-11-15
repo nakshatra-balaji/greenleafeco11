@@ -3,7 +3,7 @@
 -- twice, the approval record and who can read it, and approvals made by SQL.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 -- People: two administrators, a reviewer, a community member, and four farms.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -31,6 +31,8 @@ insert into public.farms (id, profile_id, farm_name, contact_person, contact_pho
    null, null, null, null, null, null, null, false),
   ('00000000-0000-0000-0000-00000149fa04', '00000000-0000-0000-0000-00000149f004', 'Approved Already', null, null,
    null, '4 Farm Road', 'Fresno', 'California', '93650', null, '1999-12-31 00:00+00', true);
+
+update public.farms set public_id = '00000000-0000-0000-0000-00000149bb01' where id = '00000000-0000-0000-0000-00000149fa01';
 
 insert into public.criteria (id, name, badge_type_id) values
   ('00000000-0000-0000-0000-00000149c001', 'Approval test criterion', 'b4d9e000-0000-0000-0000-000000000001');
@@ -145,6 +147,7 @@ select lives_ok(
   'an approved farm can start evidence'
 );
 select is((select approved_at from public.farms), '2026-01-01 00:00+00'::timestamptz, 'a farm reads when it was approved');
+select is((select public_id from public.farms), '00000000-0000-0000-0000-00000149bb01'::uuid, 'a farm reads its own public ID');
 select throws_ok($$select approved_by from public.farms$$, '42501', null, 'a farm cannot read which administrator approved it');
 select throws_ok($$select * from public.farms$$, '42501', null, 'farm columns are read by name');
 select throws_ok($$update public.farms set approved_at = now()$$, '42501', null, 'a farm cannot set its approval time');

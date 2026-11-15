@@ -39,7 +39,7 @@ describe('farmService', () => {
     expect(fake.from).toHaveBeenCalledWith('farms');
     // By name, without approved_by, which farms can't read (GLE-149).
     const columns = (fake.query.select.mock.calls[0][0] as string).split(',').map((column) => column.trim());
-    expect(columns).toEqual(expect.arrayContaining(['id', 'approval_status', 'approved_at', 'listed_status', 'setup_at']));
+    expect(columns).toEqual(expect.arrayContaining(['id', 'public_id', 'approval_status', 'approved_at', 'listed_status', 'setup_at']));
     expect(columns).not.toContain('approved_by');
     expect(columns).not.toContain('*');
   });
