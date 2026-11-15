@@ -6,6 +6,7 @@ import { setListed, saveSettings, type Farm } from '@/services/farm-service';
 // Farm settings edits the farm's stored details after setup and saves them together.
 const farm: Farm = {
   id: 'farm-1',
+  public_id: '00000000-0000-0000-0000-000000000001',
   profile_id: 'profile-1',
   farm_name: 'Maple Farm',
   description: 'Vegetables and herbs.',

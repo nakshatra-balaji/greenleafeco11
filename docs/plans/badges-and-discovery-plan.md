@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 2.1 (badge and criteria services, GLE-151), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), and 3.4 (GLE-155 approval controls, including listing service and database gates) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), and 3.4 (GLE-155 approval controls) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -140,7 +140,7 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - revoking: roles, a missing reason, revoking twice, and that the farm must resubmit to earn the type again;
   - verifying: each status, not found, and that no internal ID, street address, contact detail, reason, or reviewer appears.
 
-**1.4 Farm approval and listing.** `farms.public_id`, the listing rules, and what approval allows ([data model](../data-model.md#farms)).
+**1.4 Farm approval and listing · Done (GLE-155 and GLE-150).** `farms.public_id`, the listing rules, and what approval allows ([data model](../data-model.md#farms)). Approval/listing gates are in `20261112120000_farm_approval_controls.sql`; the server-owned public ID is in `20261114120000_farm_browsing.sql`.
 - `approval_status` stays server-only, set by SQL for now.
 - **Evidence:** a new migration changes the evidence plan's rules so that starting a draft and `submit_evidence()` both require an approved farm ([api.md](../api.md) §6.2).
 - **Volunteer opportunities:** posting requires an approved farm. Volunteering isn't built yet, so this is recorded for that plan ([data model](../data-model.md#volunteer_opportunities)).
@@ -150,8 +150,9 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - an unapproved farm can't list itself, an approved one can, and setting approval back to false by SQL unlists it;
   - farms still can't change their own approval.
 
-**1.5 Farm browsing.** `list_public_farms()` and `get_public_farm(p_public_id)` ([api.md](../api.md) §5.1), for signed-in community members only.
+**1.5 Farm browsing · Done (GLE-150).** Migration `20261114120000_farm_browsing.sql`, with `farm_browsing.test.sql`. `list_public_farms()` and `get_public_farm(p_public_id)` ([api.md](../api.md) §5.1) are for signed-in community members only.
 - The list returns approved, listed farms, sorted by name with `public_id` as the tiebreaker, one page at a time ([api.md](../api.md) §2.3).
+- Pages contain 20 farms in the app; the database accepts 1–50. The opaque app cursor carries the last farm's name and public ID, the same two values used by the database's deterministic order.
 - It searches by name (trimmed and length-limited) and filters by product category, badge type, and state.
 - The detail adds the description and products. Both show valid badges only.
 - Tests:
@@ -185,7 +186,7 @@ The badge page needs both:
   - `verifyBadge(publicId)`.
 - **Criteria service:** criteria include their badge type, and `listActiveCriteria()` can be filtered by badge type.
 
-**2.2 Farm listing and browsing services.**
+**2.2 Farm listing and browsing services · Done (GLE-155 and GLE-152).** Browsing is in `src/services/farm-discovery-service.ts`, tested by `farm-discovery-service.test.ts`.
 - **Listing:** `setListed(listed)` in the farm service, with a clear error when the farm isn't approved. The farm type includes approval and listing.
 - **Browsing:** `listFarms({ search, productCategory, badgeTypeId, state, after })` and `getFarm(publicId)`, with a fixed page size.
 
@@ -252,14 +253,14 @@ The plan was to connect the existing screen, replacing its sample previews, with
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 
-**3.6 Reviewer Criteria and Profile tabs.** Neither is designed, so both are `TODO(design)`. History already left the bottom bar on 2026-11-11.
+**3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.
 - **Criteria:**
   - a read-only list of active criteria, grouped by badge type;
   - each opens its description, rubric, and evidence fields (type, required or optional, and help text);
   - the data comes from `listActiveCriteria()`, which reviewers can already read;
   - Home's "View criteria rubrics" link opens the same screen;
   - the admin's criteria frames (`regenerative-criteria-list` and `-detail`) can serve as the layout.
-- **Profile:** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
+- **Profile (implemented, GLE159):** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
 
 ### 4. Docs and final check
 
@@ -316,3 +317,21 @@ Admin work this plan relies on or defers, collected for its own plan:
   - ui-spec §3.6, §4.1, and §9.
   - The [evidence plan](evidence-review-plan.md)'s open items.
 - The API previously described a `public_farms` view as built (GLE-44). No migration creates it, so that note was removed.
+
+### Reviewer Criteria implementation (2026-11-15)
+
+Step 3.6's Criteria portion is implemented using the supplied reviewer list,
+detail, loading, error, and empty reference screens. The supplied screens were
+adapted to Home, Criteria, and Profile per the owner's
+2026-11-15 decision to remove the redundant History shortcut. Review history
+remains accessible through the existing Queue/History toggle inside Home.
+
+`/reviewer-criteria` loads active criteria through `listActiveCriteria()` and badge
+types through `listBadgeTypes()`. Both Home's Criteria item and View criteria
+rubrics link open it; Profile also links to it. Criteria are grouped by badge
+type, with one reusable read-only detail view selected by `?id=`. Description,
+rubric, ordered field types, required status, and help text come from the services.
+The list includes loading, empty, and retry states; unavailable criteria and missing
+descriptions or rubrics have explicit fallbacks. No schema or dependency changes.
+Program content remains seeded placeholders; the screen does not embed the
+illustrative rubrics from the design.

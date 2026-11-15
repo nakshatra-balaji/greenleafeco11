@@ -522,8 +522,8 @@ export function ArrowRightIcon() {
   return <SvgXml xml={arrowRightXml} />;
 }
 
-export function NavHomeIcon() {
-  return <SvgXml xml={navHomeXml} />;
+export function NavHomeIcon({ color }: { color?: string } = {}) {
+  return <SvgXml xml={color ? navHomeXml.replace(/#C4F548/gi, color).replace(/stroke="[^"]*"/g, `stroke="${color}"`) : navHomeXml} />;
 }
 
 export function NavFarmsIcon() {
@@ -542,12 +542,12 @@ export function NavHistoryIcon() {
   return <SvgXml xml={navHistoryXml} />;
 }
 
-export function NavCriteriaAwardIcon() {
-  return <SvgXml xml={navCriteriaAwardXml} />;
+export function NavCriteriaAwardIcon({ color }: { color?: string } = {}) {
+  return <SvgXml xml={color ? navCriteriaAwardXml.replace(/stroke="[^"]*"/g, `stroke="${color}"`) : navCriteriaAwardXml} />;
 }
 
-export function NavProfileIcon() {
-  return <SvgXml xml={navProfileXml} />;
+export function NavProfileIcon({ color }: { color?: string } = {}) {
+  return <SvgXml xml={color ? navProfileXml.replace(/stroke="[^"]*"/g, `stroke="${color}"`) : navProfileXml} />;
 }
 
 export function NavUsersIcon() {

@@ -17,7 +17,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
-| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, products, invitations, criteria, evidence submissions, evidence files, reviews, and badges, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side (pickers, re-encoding photos, temporary copies). `review-service.ts` reads the queue, detail, stats, and reviewer history and calls the protected review functions. |
+| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, farm discovery, products, invitations, criteria, evidence submissions, evidence files, reviews, and badges, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `farm-discovery-service.ts` maps the community-only farm list and detail RPCs, including filters and cursor pages. `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side. `review-service.ts` reads the queue, detail, stats, and reviewer history and calls the protected review functions. |
 | `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
 | `src/constants/` | Theme (colors, type, spacing), the consent text and version, and the US states list used for farm addresses |
 | `src/utils/` | Form validation |
@@ -94,6 +94,7 @@ These run against your local database inside a transaction that is rolled back, 
 | `issue_badges` | The approval that completes a badge type issues the farm's badge for 12 months, linked to the approvals behind it; partial approvals, rejections, retries, and inactive types issue nothing; every criterion approved again renews the same badge before expiry and issues a new one after; approvals over 12 months old or from before a revocation don't count. |
 | `revoke_and_verify_badges` | Only administrators revoke a badge, with a reason, once; anyone, signed in or out, verifies a badge by its public ID as valid, expired, or revoked, with the farm's name, city, and state and the criteria it was issued for; unknown IDs and deleted farms' badges give nothing; the result never has internal IDs, the street address, contact details, the reviewer, or the revocation reason. |
 | `badge_progress` | A farm gets each active badge type with its criteria, counting approvals, open submissions, and current badge (valid or expired; none if revoked); approvals over 12 months old or from before a revocation don't count; other roles get an empty list and signed-out users nothing. |
+| `farm_browsing` | Community members list only approved, listed farms and open one by its public ID; search, category/badge/state filters, and cursor pages work; only valid, unexpired badges appear; other roles get nothing, and results never expose internal IDs, contact details, street addresses, ZIP codes, or revocation reasons. |
 | `restore_invitation` | Undoing a failed re-send restores the earlier invitation and the never-used login's role and name; only the server can call it. |
 | `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
@@ -108,6 +109,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors |
 | Services | `criteria-service`, `evidence-service`, `review-service` | Active criteria; evidence drafts, answers, summaries, and submission; reviewer queue/detail/stats/history, review locks, required decision reasons, and protected review transitions |
 | Services | `badge-service` | Active badge types in order; a farm's progress toward each badge type, with each criterion's status, the approved count, and its current badge; verifying a badge by its public ID, with unknown, blank, and malformed IDs |
+| Services | `farm-discovery-service` | Community farm list/detail mapping, fixed-size cursor pages, trimmed search and filters, public-ID validation, and safe database/transport failures |
 | Services | `evidence-file-service`, `evidence-device` | Photos re-encoded as JPEGs within 1000 × 1000 and PDFs within 10 MB; prepare, the staging upload, and finalize in order; retries only where safe; the server's errors passed on; temporary copies deleted; files listed with five-minute links; the pickers' options |
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
@@ -246,3 +248,23 @@ from its parameters:
 To try it locally, the database needs criteria: `npx supabase db reset` loads the
 seed's placeholder ones (and removes other local data). Run
 `npx supabase functions serve` for uploads.
+
+### Reviewer Profile (GLE159)
+
+[`reviewer-profile.tsx`](../src/app/(app)/(reviewer)/reviewer-profile.tsx) is inside the reviewer-protected route group. It reads the current name and email from `useAuth`, signs out through `useSignOut`, and uses the reviewer `HomeShell`. Home no longer includes reviewer sign-out. Its bottom Profile tab opens this route; the Profile screen links back to Queue or History in Home. Navigation and sign-out behavior are covered by [`reviewer-profile.test.tsx`](../src/__tests__/reviewer-profile.test.tsx).
+
+### Reviewer Criteria
+
+[`reviewer-criteria.tsx`](../src/app/(app)/(reviewer)/reviewer-criteria.tsx) lives in
+the reviewer-protected group. It loads criteria and badge types through typed
+services and cancels stale state updates on unmount.
+[`reviewer-criteria-view.tsx`](../src/components/reviewer-criteria-view.tsx) renders
+the grouped list and read-only `?id=` detail, with loading, empty, retry, and
+unavailable states. Home's Criteria tab and rubric link, and Profile's Criteria
+tab, open the list. No migrations or external services are required.
+
+Reviewer presentation uses shared spacing and radii from
+[`reviewer-layout.ts`](../src/constants/reviewer-layout.ts) and the shared tab
+configuration in [`use-reviewer-nav.tsx`](../src/hooks/use-reviewer-nav.tsx).
+[`review-page-ui.tsx`](../src/components/review-page-ui.tsx) applies the same
+reviewer header and surface treatment to submission and decision details.

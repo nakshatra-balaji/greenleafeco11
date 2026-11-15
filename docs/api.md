@@ -59,6 +59,8 @@ User-visible messages must not expose SQL, policy names, stack traces, storage p
 - Farm browsing (§5.1) may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
 - Search input is trimmed, length-limited, and passed through supported query parameters rather than assembled into raw SQL.
 
+Farm browsing uses pages of 20 farms. Its database interface accepts page sizes from 1 through 50; the app always requests 20. Farm-name search and state filters are trimmed and limited to 100 characters. The next-page cursor contains the last visible farm's name and public ID, matching the list's deterministic order.
+
 Default and maximum page sizes must be selected during implementation and tested consistently across client services.
 
 ## 3. Authentication interface
@@ -120,7 +122,7 @@ Public and shared reads must use purpose-built views or stable functions rather 
 
 ### 5.1 Farm browsing
 
-**Logical interfaces:** `list_public_farms()` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
+**Logical interfaces:** `list_public_farms(p_search, p_product_category, p_badge_type_id, p_state, p_after_name, p_after_public_id, p_limit)` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
 
 Only signed-in community members can browse farms, for now. Other roles and signed-out callers get nothing. Browsing while signed out is deferred: signed-out users open to Landing (role selection), so allowing it means a signed-out home of its own with farm browsing and a launch flow that doesn't start at sign-in or sign-up.
 
