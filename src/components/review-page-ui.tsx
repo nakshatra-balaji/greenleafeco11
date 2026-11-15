@@ -1,7 +1,7 @@
 // Shared pieces of the reviewer's detail screens: Review Submission (plan 4.6)
 // and the decision screens (4.7), from the Figma evidence-review-* frames.
-// Calm mode (ui-spec §1): 12px radii, quiet surfaces, no bottom nav (§3.8:
-// detail screens replace tabs with "Back to {parent}").
+// Uses the same rounded surfaces as reviewer Home and the farmer screens.
+// Detail screens replace bottom tabs with a back link.
 
 import { type ReactNode, useEffect, useRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ReviewBackChevronIcon } from '@/components/icons';
 import { HomeHeader } from '@/components/role-home-ui';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -17,7 +18,7 @@ export function ReviewPage({ pageTitle, children }: { pageTitle: string; childre
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
       <View style={[styles.column, styles.header]}>
-        <HomeHeader variant="staff" pageTitle={pageTitle} />
+        <HomeHeader variant="reviewer" pageTitle={pageTitle} />
       </View>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -36,8 +37,7 @@ export function ReviewBackLink({ label, onPress }: { label: string; onPress: () 
       <View style={styles.backIcon}>
         <ReviewBackChevronIcon />
       </View>
-      {/* Leaf text on Canvas is 2.99:1 (ui-spec §5); kept as in the frames. */}
-      <Text style={[Typography.homeSmallBold, styles.semibold, { color: theme.primary }]}>{label}</Text>
+      <Text style={[Typography.homeSmallBold, styles.semibold, { color: theme.forest }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -65,7 +65,7 @@ export function ReviewPageTitle({ children }: { children: string }) {
 export function ReviewSectionLabel({ children }: { children: string }) {
   const theme = useTheme();
   return (
-    <Text accessibilityRole="header" style={[Typography.homeCaption, styles.bold, { color: theme.gray2 }]}>
+    <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.forest }]}>
       {children}
     </Text>
   );
@@ -113,8 +113,7 @@ export function ReviewContextCard({ farm, criterion }: { farm: string; criterion
   const theme = useTheme();
   const rows = [
     { label: 'Farm', value: farm, color: theme.forest },
-    // Leaf text on Mist fails 4.5:1 (ui-spec §5); kept as in the frames.
-    { label: 'Criterion', value: criterion, color: theme.primary },
+    { label: 'Criterion', value: criterion, color: theme.forest },
   ];
   return (
     <View style={[styles.context, { backgroundColor: theme.mist }]}>
@@ -134,10 +133,10 @@ const styles = StyleSheet.create({
   header: { alignSelf: 'center' },
   scroll: { flexGrow: 1, alignItems: 'center' },
   content: {
-    paddingHorizontal: MobileLayout.pagePadding,
-    paddingTop: MobileLayout.pagePadding,
+    paddingHorizontal: ReviewerLayout.pagePadding,
+    paddingTop: ReviewerLayout.pagePadding,
     paddingBottom: HomeLayout.reviewPaddingBottom,
-    gap: HomeLayout.reviewGap,
+    gap: ReviewerLayout.sectionGap,
   },
   back: {
     flexDirection: 'row',
@@ -152,15 +151,15 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   grow: { flex: 1, minWidth: 0 },
   outline: {
-    minHeight: Sizes.homeButton,
+    minHeight: ReviewerLayout.buttonHeight,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: HomeLayout.rowPadding,
     borderWidth: Sizes.reviewOutlineBorder,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   textButton: { minHeight: MobileLayout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
-  context: { padding: HomeLayout.rowPadding, gap: HomeLayout.itemGap, borderRadius: Radii.homeStaff },
+  context: { padding: ReviewerLayout.cardPadding, gap: HomeLayout.itemGap, borderRadius: ReviewerLayout.cardRadius },
   contextRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   contextLabel: { width: Sizes.reviewContextLabel },
 });

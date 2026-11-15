@@ -9,10 +9,6 @@ import {
   FilterChevronDownIcon,
   FilterClearIcon,
   ReviewApproveIcon,
-  NavCriteriaAwardIcon,
-  NavHomeIcon,
-  NavHistoryIcon,
-  NavProfileIcon,
   QueueEmptyLeafIcon,
   QueueOfflineIcon,
   QueueSearchIcon,
@@ -29,8 +25,10 @@ import {
   HomeShell,
   HomeTextLink,
 } from '@/components/role-home-ui';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { HomeData, ReviewerHomeData } from '@/hooks/use-role-home-data';
+import { useReviewerNav } from '@/hooks/use-reviewer-nav';
 import { useTheme } from '@/hooks/use-theme';
 import { formatShortDate } from '@/utils/home-format';
 import { REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
@@ -63,7 +61,7 @@ export interface ReviewerHomeViewProps {
   onStartReview?: (submissionId: string) => void;
   /** Opens a queue card in Review Submission (plan 4.6). */
   onOpenSubmission?: (submissionId: string) => void;
-  /** Undefined until the read-only criteria screen exists. */
+  /** Opens the read-only program reference. */
   onViewRubrics?: () => void;
   onOpenProfile?: () => void;
   initialTab?: Tab;
@@ -85,12 +83,7 @@ export function ReviewerHomeView({
   onDismissResult,
 }: ReviewerHomeViewProps) {
   const [tab, setTab] = useState<Tab>(initialTab);
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, selected: true, onPress: () => setTab('Queue') },
-    { label: 'History', icon: <NavHistoryIcon />, onPress: () => setTab('History') },
-    { label: 'Criteria', icon: <NavCriteriaAwardIcon /> },
-    { label: 'Profile', icon: <NavProfileIcon />, onPress: onOpenProfile },
-  ];
+  const nav = useReviewerNav('Home', { onHome: () => setTab('Queue'), onCriteria: onViewRubrics, onProfile: onOpenProfile });
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
   const [sheet, setSheet] = useState<'criterion' | 'sort' | null>(null);
 
@@ -436,22 +429,24 @@ function QueueFilteredEmpty({ onClear }: { onClear: () => void }) {
 
 function QueueError({ onRetry }: { onRetry?: () => void }) {
   return (
-    <View accessibilityRole="alert" style={styles.stateBlock}>
-      <StateMessage icon={<QueueOfflineIcon />} iconTone="canvas" title="Couldn't load queue" message="Check your connection and try again." />
-      <HomeActionButton variant="reviewer" tone="primary" label="Retry" onPress={onRetry} style={styles.retry} />
-    </View>
+    <HomeCard variant="reviewer" style={styles.errorCard}>
+      <View accessibilityRole="alert" style={styles.stateBlock}>
+        <StateMessage icon={<QueueOfflineIcon />} iconTone="canvas" title="Couldn't load queue" message="Check your connection and try again." />
+        <HomeActionButton variant="reviewer" tone="primary" label="Retry" onPress={onRetry} style={styles.retry} />
+      </View>
+    </HomeCard>
   );
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.cardPadding },
+  cardPadding: { padding: ReviewerLayout.cardPadding },
   stats: { borderRadius: 24, flexDirection: 'row', alignItems: 'center' },
   statGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: HomeLayout.rowPadding },
   divider: { width: Sizes.hairline, height: Sizes.homeDivider },
   centered: { textAlign: 'center' },
-  section: { gap: HomeLayout.cardPadding },
-  next: { padding: HomeLayout.rowPadding, gap: HomeLayout.rowPadding },
+  section: { gap: ReviewerLayout.sectionGap },
+  next: { padding: ReviewerLayout.cardPadding, gap: ReviewerLayout.sectionGap },
   nextDetails: { gap: HomeLayout.textGap },
   tabs: { flexDirection: 'row', borderRadius: Radii.round, borderBottomWidth: 0 },
   tab: {
@@ -474,6 +469,7 @@ const styles = StyleSheet.create({
   chipIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
   list: { gap: HomeLayout.queueGap },
   empty: { alignItems: 'center', minHeight: 310, borderWidth: 0, padding: HomeLayout.emptyPadding, paddingTop: 24, gap: HomeLayout.emptyGap },
+  errorCard: { padding: ReviewerLayout.cardPadding },
   stateBlock: { paddingTop: 20, alignItems: 'center', gap: HomeLayout.emptyGap },
   emblem: {
     width: Sizes.queueEmblem,

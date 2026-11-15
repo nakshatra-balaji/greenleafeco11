@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ErrorBanner } from '@/components/error-banner';
 import { BellIcon, ChevronLeftIcon, HomePlantIcon, HomeRowLeafIcon } from '@/components/icons';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,19 +62,19 @@ export function HomeShell({
   // sections are an array rather than a fragment.
   const sections = sticky
     ? [
-        <View key="above" style={[styles.column, styles.section, styles.sectionFirst]}>
+        <View key="above" style={[styles.column, styles.section, styles.sectionFirst, variant === 'reviewer' && styles.reviewerSection]}>
           {sticky.above}
         </View>,
-        <View key="sticky" style={[styles.column, styles.section, styles.stickySection, { backgroundColor: theme.canvas }]}>
+        <View key="sticky" style={[styles.column, styles.section, styles.stickySection, variant === 'reviewer' && styles.reviewerSection, { backgroundColor: theme.canvas }]}>
           {sticky.header}
         </View>,
-        <View key="rest" style={[styles.column, styles.section, styles.sectionLast]}>
+        <View key="rest" style={[styles.column, styles.section, styles.sectionLast, variant === 'reviewer' && styles.reviewerSection]}>
           {children}
         </View>,
       ]
     : [
         <View key="content" style={styles.column}>
-          <View style={styles.content}>{children}</View>
+          <View style={[styles.content, variant === 'reviewer' && styles.reviewerContent]}>{children}</View>
         </View>,
       ];
   const scrollChildren = fixedHeader ? sections : [<View key="header" style={styles.column}>{header}</View>, ...sections];
@@ -105,7 +106,7 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
   const theme = useTheme();
   const radius = radiusFor(variant);
   return (
-    <View style={[styles.header, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
+    <View style={[styles.header, variant === 'reviewer' && styles.reviewerHeader, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
       {variant !== 'staff' && (
         // Figma "Mode-aware Mist gradient": mist fading to white.
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -130,7 +131,7 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
       {pageTitle && variant === 'reviewer' ? (
         <View style={styles.identity}>
           <View style={styles.grow}>
-            <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Your account</Text>
+            <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{pageTitle === 'Profile' ? 'Your account' : pageTitle === 'Criteria' || pageTitle === 'Criterion details' ? 'Review reference' : 'Evidence review'}</Text>
             <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>{pageTitle}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}><BellIcon /></Pressable>
@@ -168,6 +169,7 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
         accessibilityLabel="Main navigation"
         style={[
           styles.nav,
+          variant === 'reviewer' && { height: undefined, minHeight: Sizes.homeNav },
           {
             backgroundColor: theme.white,
             borderRadius: radius.control,
@@ -185,14 +187,14 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
             accessibilityState={{ selected: !!item.selected, disabled: !item.selected && !item.onPress }}
             disabled={!item.selected && !item.onPress}
             onPress={item.onPress}
-            style={[styles.navItem, { borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
+            style={({ pressed }) => [styles.navItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
           >
             <View style={styles.iconBox}>{item.icon}</View>
             <Text
               style={[
                 Typography.homeCaption,
                 item.selected && variant === 'staff' && styles.bold,
-                { color: item.selected ? theme.white : theme.gray2 },
+                { color: item.selected ? (variant === 'reviewer' ? theme.accent : theme.white) : theme.gray2 },
               ]}
             >
               {item.label}
@@ -296,7 +298,7 @@ export function HomeActionButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.action, { backgroundColor: background, borderRadius: radiusFor(variant).control }, style]}
+      style={({ pressed }) => [styles.action, variant === 'reviewer' && { minHeight: ReviewerLayout.buttonHeight }, { backgroundColor: background, borderRadius: radiusFor(variant).control, opacity: pressed && !disabled ? 0.8 : 1 }, style]}
     >
       <Text style={[Typography.homeButton, styles.centered, { color }]}>{label}</Text>
     </Pressable>
@@ -324,7 +326,7 @@ export function HomeSampleLabel({ children = 'Sample data · not connected to Gr
   const theme = useTheme();
   return (
     <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground, borderRadius: Radii.homeStaff }]}>
-      <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{children}</Text>
+      <Text style={[Typography.homeCaption, { color: theme.gray3 }]}>{children}</Text>
     </View>
   );
 }
@@ -393,6 +395,9 @@ export function HomeSignOut({ signingOut, error, onSignOut }: { signingOut: bool
 }
 
 const styles = StyleSheet.create({
+  reviewerContent: { padding: ReviewerLayout.pagePadding, gap: ReviewerLayout.sectionGap },
+  reviewerSection: { paddingHorizontal: ReviewerLayout.pagePadding, gap: ReviewerLayout.sectionGap },
+  reviewerHeader: { paddingHorizontal: ReviewerLayout.pagePadding, paddingVertical: 16, gap: 16 },
   screen: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   column: { width: '100%', maxWidth: MobileLayout.contentWidth },

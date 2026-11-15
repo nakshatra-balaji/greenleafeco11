@@ -273,10 +273,10 @@ Community home (bottom bar: Home · Farms · Volunteer · Wallet)
  └─ Verify a badge
 
 Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
-Reviewer home (bottom bar: Home · History · Criteria · Profile; History opens the toggle inside Home, updated 2026-11-15)
+Reviewer home (bottom bar: Home · Criteria · Profile; History is available through the toggle inside Home, updated 2026-11-15)
  Queue ─► Review Submission ─► Approve / Clarify / Reject
  History tab
- Criteria ─► Criterion detail, read-only   [not designed]
+ Criteria ─► Criterion detail, read-only
  Profile: name, email, role, Sign out      [not designed]
 
 Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► Activity Log
@@ -293,4 +293,14 @@ Phone and contact email remain optional.
 
 ### Reviewer account (GLE159)
 
-Reviewer Home → Profile → read own name, email, and Authorized Reviewer role → Sign out → signed-out landing. While signing out, the action is disabled; failure leaves the account visible with a safe message and allows retry. From Profile, Home returns to Queue and History opens the History tab inside Home. Criteria and notifications remain unavailable.
+Reviewer Home → Profile → read own name, email, and Authorized Reviewer role → Sign out → signed-out landing. While signing out, the action is disabled; failure leaves the account visible with a safe message and allows retry. From Profile, Home returns to Queue, where the Queue/History toggle provides review history. Criteria opens the read-only program reference; notifications remain unavailable.
+
+### Reviewer Criteria reference (2026-11-15)
+
+From reviewer Home, choose Criteria in the bottom bar or View criteria rubrics.
+Profile's Criteria item opens the same list. Active criteria appear grouped by
+badge type. Open a criterion to read its description, approval rubric, and ordered
+evidence requirements; All criteria returns to the list. No editing is available.
+Loading, empty, retryable error, and unavailable-criterion states are supported.
+Home returns to Queue, with History available through its toggle; Profile opens the
+reviewer's account.

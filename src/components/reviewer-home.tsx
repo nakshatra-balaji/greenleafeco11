@@ -23,8 +23,7 @@ export function ReviewerHome() {
       onRetry={refetch}
       onStartReview={openSubmission}
       onOpenSubmission={openSubmission}
-      // TODO: the read-only criteria screen isn't built yet.
-      onViewRubrics={undefined}
+      onViewRubrics={() => router.push('/reviewer-criteria')}
       result={isReviewDecisionMode(reviewResult) && reviewFarm ? { mode: reviewResult, farm: reviewFarm } : null}
       onDismissResult={() => router.setParams({ reviewResult: undefined, reviewFarm: undefined })}
     />

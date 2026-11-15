@@ -88,10 +88,11 @@ describe('reviewer home', () => {
     expect(screen.getByText(/Clarification requested/)).toBeOnTheScreen();
   });
 
-  it('opens history and returns to the queue from bottom navigation', async () => {
+  it('opens history from the Home toggle and returns to the queue', async () => {
     await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} />);
     const navigation = within(screen.getByLabelText('Main navigation'));
-    await fireEvent.press(navigation.getByRole('tab', { name: 'History' }));
+    expect(navigation.queryByRole('tab', { name: 'History' })).toBeNull();
+    await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
     expect(screen.queryByText('Cedar Grove Farm')).toBeNull();
     expect(screen.getByText(/Clarification requested/)).toBeOnTheScreen();
     await fireEvent.press(navigation.getByRole('tab', { name: 'Home' }));

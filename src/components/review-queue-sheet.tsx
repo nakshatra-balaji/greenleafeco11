@@ -5,7 +5,8 @@
 
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
+import { HomeLayout, MobileLayout, Sizes, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface SheetOption<T extends string> {
@@ -87,8 +88,8 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: MobileLayout.contentWidth,
-    borderTopLeftRadius: Radii.homeStaff,
-    borderTopRightRadius: Radii.homeStaff,
+    borderTopLeftRadius: ReviewerLayout.cardRadius,
+    borderTopRightRadius: ReviewerLayout.cardRadius,
     padding: HomeLayout.sheetPadding,
     gap: HomeLayout.queueGap,
   },
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
     minHeight: MobileLayout.minTouchTarget,
     paddingHorizontal: HomeLayout.queueCardPadding,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
+    borderRadius: ReviewerLayout.cardRadius,
   },
   radio: {
     width: Sizes.radioOuter,

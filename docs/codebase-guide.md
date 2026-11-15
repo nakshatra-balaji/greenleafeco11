@@ -246,3 +246,19 @@ seed's placeholder ones (and removes other local data). Run
 ### Reviewer Profile (GLE159)
 
 [`reviewer-profile.tsx`](../src/app/(app)/(reviewer)/reviewer-profile.tsx) is inside the reviewer-protected route group. It reads the current name and email from `useAuth`, signs out through `useSignOut`, and uses the reviewer `HomeShell`. Home no longer includes reviewer sign-out. Its bottom Profile tab opens this route; the Profile screen links back to Queue or History in Home. Navigation and sign-out behavior are covered by [`reviewer-profile.test.tsx`](../src/__tests__/reviewer-profile.test.tsx).
+
+### Reviewer Criteria
+
+[`reviewer-criteria.tsx`](../src/app/(app)/(reviewer)/reviewer-criteria.tsx) lives in
+the reviewer-protected group. It loads criteria and badge types through typed
+services and cancels stale state updates on unmount.
+[`reviewer-criteria-view.tsx`](../src/components/reviewer-criteria-view.tsx) renders
+the grouped list and read-only `?id=` detail, with loading, empty, retry, and
+unavailable states. Home's Criteria tab and rubric link, and Profile's Criteria
+tab, open the list. No migrations or external services are required.
+
+Reviewer presentation uses shared spacing and radii from
+[`reviewer-layout.ts`](../src/constants/reviewer-layout.ts) and the shared tab
+configuration in [`use-reviewer-nav.tsx`](../src/hooks/use-reviewer-nav.tsx).
+[`review-page-ui.tsx`](../src/components/review-page-ui.tsx) applies the same
+reviewer header and surface treatment to submission and decision details.

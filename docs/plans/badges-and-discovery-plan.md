@@ -46,8 +46,8 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
 - **Badge progress counts approved criteria only.** Submitted criteria show as pending review.
 - **No "in progress" medal for now.** The Badges tab follows its frame: earned badges, and upcoming badges with "x of y criteria approved". The style guide's three-state medal (Earned, In progress, Locked; [ui-spec](../design/ui-spec.md) §3.6) waits until a screen uses it.
 - **Badge types are managed by administrators only, for now.** Letting reviewers help manage badge types or criteria was suggested; that would change [api.md](../api.md) §8 and is for the admin plan to decide.
-- **The reviewer's bottom bar is Home, History, Criteria, and Profile.**
-  - History is a shortcut to the existing Queue/History toggle inside Home (updated reference, 2026-11-15).
+- **The reviewer's bottom bar is Home, Criteria, and Profile.**
+  - The History item the frames show is left out, because History is already the Queue/History toggle inside Home.
   - Criteria is a read-only list of the criteria and their rubrics.
   - Profile shows the reviewer's name, email, and role, with Sign out, for now.
 
@@ -253,14 +253,14 @@ The plan was to connect the existing screen, replacing its sample previews, with
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 
-**3.6 Reviewer Criteria and Profile tabs.** Criteria remains `TODO(design)`. Profile is implemented for GLE159 using the supplied 2026-11-15 reference. History in the bottom bar selects the existing Home history tab.
+**3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.
 - **Criteria:**
   - a read-only list of active criteria, grouped by badge type;
   - each opens its description, rubric, and evidence fields (type, required or optional, and help text);
   - the data comes from `listActiveCriteria()`, which reviewers can already read;
   - Home's "View criteria rubrics" link opens the same screen;
   - the admin's criteria frames (`regenerative-criteria-list` and `-detail`) can serve as the layout.
-- **Profile (implemented, GLE159):** the reviewer's name from the authenticated profile, email from the Auth session, and "Authorized Reviewer" role tag. The read-only Account details card follows the supplied reference, with the rounded gradient header, selected Profile navigation item, and lime Sign out button. Sign out has moved from Home; pending requests disable the button and failures show a retryable message. No schema or service dependency changes.
+- **Profile (implemented, GLE159):** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
 
 ### 4. Docs and final check
 
@@ -317,3 +317,21 @@ Admin work this plan relies on or defers, collected for its own plan:
   - ui-spec §3.6, §4.1, and §9.
   - The [evidence plan](evidence-review-plan.md)'s open items.
 - The API previously described a `public_farms` view as built (GLE-44). No migration creates it, so that note was removed.
+
+### Reviewer Criteria implementation (2026-11-15)
+
+Step 3.6's Criteria portion is implemented using the supplied reviewer list,
+detail, loading, error, and empty reference screens. The supplied screens were
+adapted to Home, Criteria, and Profile per the owner's
+2026-11-15 decision to remove the redundant History shortcut. Review history
+remains accessible through the existing Queue/History toggle inside Home.
+
+`/reviewer-criteria` loads active criteria through `listActiveCriteria()` and badge
+types through `listBadgeTypes()`. Both Home's Criteria item and View criteria
+rubrics link open it; Profile also links to it. Criteria are grouped by badge
+type, with one reusable read-only detail view selected by `?id=`. Description,
+rubric, ordered field types, required status, and help text come from the services.
+The list includes loading, empty, and retry states; unavailable criteria and missing
+descriptions or rubrics have explicit fallbacks. No schema or dependency changes.
+Program content remains seeded placeholders; the screen does not embed the
+illustrative rubrics from the design.
