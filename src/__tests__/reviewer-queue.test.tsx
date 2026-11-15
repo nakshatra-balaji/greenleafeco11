@@ -18,7 +18,6 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 
-const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
 
 const base: ReviewQueueItem = {
   id: 'submission-1',
@@ -135,7 +134,7 @@ describe('queue filtering and sorting', () => {
 
 describe('reviewer queue screen', () => {
   it('shows the whole queue with a count, labeled as sample data, and rubrics last', async () => {
-    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome(), true)} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome(), true)} />);
 
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
     expect(screen.getByText('6 in queue')).toBeOnTheScreen();
@@ -145,7 +144,7 @@ describe('reviewer queue screen', () => {
   });
 
   it('filters by criterion from the sheet, then clears from the chip', async () => {
-    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome())} onOpenSubmission={jest.fn()} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome())} onOpenSubmission={jest.fn()} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Filter by criterion' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pollinator Habitat' }));
@@ -158,7 +157,7 @@ describe('reviewer queue screen', () => {
   });
 
   it('sorts newest first from the sort sheet', async () => {
-    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome())} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome())} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Sort: Oldest first' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Newest first' }));
@@ -166,18 +165,18 @@ describe('reviewer queue screen', () => {
     expect(screen.getByText('Sort · Newest first')).toBeOnTheScreen();
     expect(cardNames()[0]).toBe('Fern Valley Farm');
     // "Next in queue" stays the oldest submission whatever the sort.
-    expect(screen.getByText('Submitted Oct 8, 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Cover Cropping · Submitted Oct 8')).toBeOnTheScreen();
   });
 
   it('shows the filtered-empty state and clears filters', async () => {
     const data = sampleReviewerHome();
     // A reload removes the only Water Conservation submission while that filter is on.
     const state = ready({ ...data, queue: data.queue.filter((entry) => entry.criterionId !== 'sample-criterion-water-conservation') });
-    const { rerender } = await render(<ReviewerHomeView name="Sarah Kim" state={ready(data)} signOut={signOut} />);
+    const { rerender } = await render(<ReviewerHomeView name="Sarah Kim" state={ready(data)} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Filter by criterion' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Water Conservation' }));
-    await rerender(<ReviewerHomeView name="Sarah Kim" state={state} signOut={signOut} />);
+    await rerender(<ReviewerHomeView name="Sarah Kim" state={state} />);
 
     expect(screen.getByText('No matches')).toBeOnTheScreen();
     expect(screen.getByText('0 matches')).toBeOnTheScreen();
@@ -190,7 +189,6 @@ describe('reviewer queue screen', () => {
       <ReviewerHomeView
         name="Sarah Kim"
         state={ready({ stats: { pending: 0, awaitingFarm: 0, reviewedThisWeek: 0 }, queue: [], history: [] })}
-        signOut={signOut}
       />,
     );
     expect(screen.getByText('All caught up')).toBeOnTheScreen();
@@ -201,7 +199,7 @@ describe('reviewer queue screen', () => {
 
   it('shows the error state and retries', async () => {
     const onRetry = jest.fn();
-    await render(<ReviewerHomeView name="Sarah Kim" state={{ status: 'error', message: 'Unable to load.' }} onRetry={onRetry} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah Kim" state={{ status: 'error', message: 'Unable to load.' }} onRetry={onRetry} />);
 
     expect(screen.getByText("Couldn't load queue")).toBeOnTheScreen();
     expect(screen.getByText('Queue unavailable')).toBeOnTheScreen();
@@ -210,7 +208,7 @@ describe('reviewer queue screen', () => {
   });
 
   it('shows the loading state', async () => {
-    await render(<ReviewerHomeView name="Sarah Kim" state={{ status: 'loading' }} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah Kim" state={{ status: 'loading' }} />);
     expect(screen.getByLabelText('Loading review queue')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Sort: Oldest first' })).toBeDisabled();
   });

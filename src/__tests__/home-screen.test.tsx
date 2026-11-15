@@ -46,7 +46,6 @@ beforeEach(() => {
 
 it.each([
   ['community_member', 'Wallet'],
-  ['reviewer', 'Profile'],
   ['admin', 'Audit log'],
 ] as const)('shows the %s home with its name and navigation', async (role, tab) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
@@ -87,7 +86,7 @@ it('opens badge verification from the community home', async () => {
   expect(router.getPathname()).toBe('/verify-badge');
 });
 
-it.each(['community_member', 'reviewer', 'admin'] as const)('signs out from the %s home', async (role) => {
+it.each(['community_member', 'admin'] as const)('signs out from the %s home', async (role) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
 
@@ -97,7 +96,7 @@ it.each(['community_member', 'reviewer', 'admin'] as const)('signs out from the 
 });
 
 it('keeps the home and allows retrying a failed sign-out', async () => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role: 'reviewer' };
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
   mockAuth.signOut.mockRejectedValueOnce(new Error('private backend detail'));
   await renderHome();
 

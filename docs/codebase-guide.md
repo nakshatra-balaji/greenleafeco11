@@ -242,3 +242,7 @@ from its parameters:
 To try it locally, the database needs criteria: `npx supabase db reset` loads the
 seed's placeholder ones (and removes other local data). Run
 `npx supabase functions serve` for uploads.
+
+### Reviewer Profile (GLE159)
+
+[`reviewer-profile.tsx`](../src/app/(app)/(reviewer)/reviewer-profile.tsx) is inside the reviewer-protected route group. It reads the current name and email from `useAuth`, signs out through `useSignOut`, and uses the reviewer `HomeShell`. Home no longer includes reviewer sign-out. Its bottom Profile tab opens this route; the Profile screen links back to Queue or History in Home. Navigation and sign-out behavior are covered by [`reviewer-profile.test.tsx`](../src/__tests__/reviewer-profile.test.tsx).
