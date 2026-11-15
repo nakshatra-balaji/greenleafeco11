@@ -10,6 +10,7 @@ jest.mock('@/lib/supabase', () => ({
 const user = { id: 'profile-id' } as User;
 const farm: Farm = {
   id: 'farm-id',
+  public_id: '00000000-0000-0000-0000-000000000001',
   profile_id: user.id,
   farm_name: 'Green Acres',
   description: null,
