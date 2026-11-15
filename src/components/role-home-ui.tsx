@@ -13,9 +13,10 @@ import type { HomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 
 /** The community home is fully rounded; the reviewer and admin homes use the staff radius. */
-export type HomeVariant = 'community' | 'staff';
+export type HomeVariant = 'community' | 'staff' | 'reviewer';
 
 function radiusFor(variant: HomeVariant) {
+  if (variant === 'reviewer') return { card: 24, control: Radii.round };
   return variant === 'community'
     ? { card: Radii.homeCommunity, control: Radii.round }
     : { card: Radii.homeStaff, control: Radii.homeStaff };
@@ -25,6 +26,7 @@ export interface HomeNavItem {
   label: string;
   icon: ReactNode;
   selected?: boolean;
+  onPress?: () => void;
 }
 
 /**
@@ -38,6 +40,7 @@ export function HomeShell({
   nav,
   children,
   fixedHeader = false,
+  pageTitle,
   sticky,
   toast,
 }: {
@@ -46,12 +49,13 @@ export function HomeShell({
   nav: HomeNavItem[];
   children: ReactNode;
   fixedHeader?: boolean;
+  pageTitle?: string;
   sticky?: { above?: ReactNode; header: ReactNode };
   /** Shown at the bottom, above the nav (ui-spec §3.11 Toast). */
   toast?: ReactNode;
 }) {
   const theme = useTheme();
-  const header = <HomeHeader variant={variant} name={name} />;
+  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} />;
 
   // ScrollView's stickyHeaderIndices count its direct children, so the
   // sections are an array rather than a fragment.
@@ -102,7 +106,7 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
   const radius = radiusFor(variant);
   return (
     <View style={[styles.header, { backgroundColor: theme.mist, borderRadius: radius.card }]}>
-      {variant === 'community' && (
+      {variant !== 'staff' && (
         // Figma "Mode-aware Mist gradient": mist fading to white.
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
@@ -121,8 +125,17 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
         <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
           Green Leaf
         </Text>
+        {variant === 'reviewer' && <View style={[styles.roleTag, { backgroundColor: theme.accent }]}><Text style={[Typography.homeSmall, { color: theme.forest }]}>Reviewer</Text></View>}
       </View>
-      {pageTitle ? (
+      {pageTitle && variant === 'reviewer' ? (
+        <View style={styles.identity}>
+          <View style={styles.grow}>
+            <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Your account</Text>
+            <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>{pageTitle}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}><BellIcon /></Pressable>
+        </View>
+      ) : pageTitle ? (
         // TODO(design): ui-spec §3.11 gives Calm headers a "Your workspace" line and a
         // role tag; the detail frames leave the caption blank and show no role tag or bell.
         <View style={styles.identity}>
@@ -169,8 +182,9 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
             key={item.label}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
-            accessibilityState={{ selected: !!item.selected, disabled: !item.selected }}
-            disabled={!item.selected}
+            accessibilityState={{ selected: !!item.selected, disabled: !item.selected && !item.onPress }}
+            disabled={!item.selected && !item.onPress}
+            onPress={item.onPress}
             style={[styles.navItem, { borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
           >
             <View style={styles.iconBox}>{item.icon}</View>
@@ -389,6 +403,7 @@ const styles = StyleSheet.create({
     gap: HomeLayout.headerPaddingY,
     overflow: 'hidden',
   },
+  roleTag: { marginLeft: 'auto', borderRadius: Radii.round, paddingHorizontal: 14, paddingVertical: 8 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   leafMark: { width: Sizes.logo, height: Sizes.logo, alignItems: 'center', justifyContent: 'center' },
   identity: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },

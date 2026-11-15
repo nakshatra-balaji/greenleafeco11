@@ -103,7 +103,7 @@ describe('authentication routing rules', () => {
       authState({
         status: 'signedIn',
         session,
-        profile: { id: 'reviewer-id', name: 'Reviewer', role: 'reviewer' },
+        profile: { id: 'reviewer-id', name: 'Riley Reviewer', role: 'reviewer' },
         invitationIsPending: true,
       }),
       '/home',
@@ -157,7 +157,7 @@ describe('authentication routing rules', () => {
   it.each([
     ['community member', { id: 'member-id', name: 'Member', role: 'community_member' as const }],
     ['farm with setup finished', { id: 'farm-id', name: 'Farm', role: 'farm' as const }],
-    ['reviewer', { id: 'reviewer-id', name: 'Reviewer', role: 'reviewer' as const }],
+    ['reviewer', { id: 'reviewer-id', name: 'Riley Reviewer', role: 'reviewer' as const }],
     ['administrator', { id: 'admin-id', name: 'Admin', role: 'admin' as const }],
   ])('opens Home, not role selection, when a %s launches the app', async (_label, profile) => {
     mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));

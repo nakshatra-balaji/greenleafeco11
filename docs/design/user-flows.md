@@ -271,7 +271,7 @@ Community home (bottom bar: Home · Farms · Volunteer · Wallet)
  └─ Verify a badge
 
 Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
-Reviewer home (bottom bar: Home · Criteria · Profile; History is the toggle inside Home, decided 2026-11-11)
+Reviewer home (bottom bar: Home · History · Criteria · Profile; History opens the toggle inside Home, updated 2026-11-15)
  Queue ─► Review Submission ─► Approve / Clarify / Reject
  History tab
  Criteria ─► Criterion detail, read-only   [not designed]
@@ -288,3 +288,7 @@ Farm name identity decision (2026-11-08): account holder and Contact Person
 are one name. Setup and Settings require the contact name and saving it updates
 the profile atomically; existing contact names take precedence during migration.
 Phone and contact email remain optional.
+
+### Reviewer account (GLE159)
+
+Reviewer Home → Profile → read own name, email, and Authorized Reviewer role → Sign out → signed-out landing. While signing out, the action is disabled; failure leaves the account visible with a safe message and allows retry. From Profile, Home returns to Queue and History opens the History tab inside Home. Criteria and notifications remain unavailable.

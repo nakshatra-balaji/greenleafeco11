@@ -46,8 +46,8 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
 - **Badge progress counts approved criteria only.** Submitted criteria show as pending review.
 - **No "in progress" medal for now.** The Badges tab follows its frame: earned badges, and upcoming badges with "x of y criteria approved". The style guide's three-state medal (Earned, In progress, Locked; [ui-spec](../design/ui-spec.md) §3.6) waits until a screen uses it.
 - **Badge types are managed by administrators only, for now.** Letting reviewers help manage badge types or criteria was suggested; that would change [api.md](../api.md) §8 and is for the admin plan to decide.
-- **The reviewer's bottom bar is Home, Criteria, and Profile.**
-  - The History item the frames show is left out, because History is already the Queue/History toggle inside Home.
+- **The reviewer's bottom bar is Home, History, Criteria, and Profile.**
+  - History is a shortcut to the existing Queue/History toggle inside Home (updated reference, 2026-11-15).
   - Criteria is a read-only list of the criteria and their rubrics.
   - Profile shows the reviewer's name, email, and role, with Sign out, for now.
 
@@ -226,14 +226,14 @@ Steps 3.4 and 3.5 add what's missing.
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 
-**3.6 Reviewer Criteria and Profile tabs.** Neither is designed, so both are `TODO(design)`. History already left the bottom bar on 2026-11-11.
+**3.6 Reviewer Criteria and Profile tabs.** Criteria remains `TODO(design)`. Profile is implemented for GLE159 using the supplied 2026-11-15 reference. History in the bottom bar selects the existing Home history tab.
 - **Criteria:**
   - a read-only list of active criteria, grouped by badge type;
   - each opens its description, rubric, and evidence fields (type, required or optional, and help text);
   - the data comes from `listActiveCriteria()`, which reviewers can already read;
   - Home's "View criteria rubrics" link opens the same screen;
   - the admin's criteria frames (`regenerative-criteria-list` and `-detail`) can serve as the layout.
-- **Profile:** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
+- **Profile (implemented, GLE159):** the reviewer's name from the authenticated profile, email from the Auth session, and "Authorized Reviewer" role tag. The read-only Account details card follows the supplied reference, with the rounded gradient header, selected Profile navigation item, and lime Sign out button. Sign out has moved from Home; pending requests disable the button and failures show a retryable message. No schema or service dependency changes.
 
 ### 4. Docs and final check
 

@@ -41,7 +41,6 @@ beforeEach(() => {
   mockParams = {};
 });
 
-const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
 
 const detail: ReviewSubmissionDetail = {
   id: 'submission-1',
@@ -370,7 +369,6 @@ describe('opening from the reviewer home', () => {
         onOpenSubmission={jest.fn()}
         result={{ mode: 'reject', farm: 'Sun Valley Farm' }}
         onDismissResult={onDismissResult}
-        signOut={signOut}
       />,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Start review' }));

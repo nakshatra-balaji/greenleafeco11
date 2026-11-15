@@ -57,28 +57,28 @@ describe('community home', () => {
 
 describe('reviewer home', () => {
   it('shows the stats and the oldest pending submission next', async () => {
-    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} />);
 
     expect(screen.getByLabelText('6 pending')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 awaiting farm')).toBeOnTheScreen();
     expect(screen.getByLabelText('8 reviewed this week')).toBeOnTheScreen();
     // "Next in queue" and the first queue card are both Sun Valley Farm.
     expect(screen.getAllByText('Sun Valley Farm')).toHaveLength(2);
-    expect(screen.getByText('Submitted Oct 8, 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Cover Cropping · Submitted Oct 8')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Start review' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'View criteria rubrics' })).toBeDisabled();
   });
 
   it('starts the next review when that screen exists', async () => {
     const onStartReview = jest.fn();
-    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} onStartReview={onStartReview} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} onStartReview={onStartReview} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start review' }));
     expect(onStartReview).toHaveBeenCalledWith('sample-submission-1');
   });
 
   it('switches between the queue and the reviewer’s own history', async () => {
-    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} />);
     expect(screen.getByText('Cedar Grove Farm')).toBeOnTheScreen();
 
     await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
@@ -88,12 +88,21 @@ describe('reviewer home', () => {
     expect(screen.getByText(/Clarification requested/)).toBeOnTheScreen();
   });
 
+  it('opens history and returns to the queue from bottom navigation', async () => {
+    await render(<ReviewerHomeView name="Sarah" state={ready(sampleReviewerHome())} />);
+    const navigation = within(screen.getByLabelText('Main navigation'));
+    await fireEvent.press(navigation.getByRole('tab', { name: 'History' }));
+    expect(screen.queryByText('Cedar Grove Farm')).toBeNull();
+    expect(screen.getByText(/Clarification requested/)).toBeOnTheScreen();
+    await fireEvent.press(navigation.getByRole('tab', { name: 'Home' }));
+    expect(screen.getByText('Cedar Grove Farm')).toBeOnTheScreen();
+  });
+
   it('shows an empty queue and history', async () => {
     await render(
       <ReviewerHomeView
         name="Sarah"
         state={ready({ stats: { pending: 0, awaitingFarm: 0, reviewedThisWeek: 0 }, queue: [], history: [] })}
-        signOut={signOut}
       />,
     );
     expect(screen.getByText('All caught up')).toBeOnTheScreen();
@@ -104,7 +113,7 @@ describe('reviewer home', () => {
   });
 
   it('shows the not-connected state', async () => {
-    await render(<ReviewerHomeView name="Sarah" state={{ status: 'unavailable' }} signOut={signOut} />);
+    await render(<ReviewerHomeView name="Sarah" state={{ status: 'unavailable' }} />);
     expect(screen.getByText('Your review queue will appear here once evidence review is connected.')).toBeOnTheScreen();
   });
 });

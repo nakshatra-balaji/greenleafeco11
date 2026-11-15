@@ -135,7 +135,7 @@ export function ReviewQueueCardLoading() {
 const styles = StyleSheet.create({
   card: {
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
+    borderRadius: 24,
     padding: HomeLayout.queueCardPadding,
     gap: HomeLayout.queueCardGap,
     minHeight: MobileLayout.minTouchTarget,
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: HomeLayout.itemGap,
     padding: HomeLayout.itemGap,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   chipIcon: { width: Sizes.queueChipIcon, height: Sizes.queueChipIcon, alignItems: 'center', justifyContent: 'center' },
 });
