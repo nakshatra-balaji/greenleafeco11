@@ -46,21 +46,19 @@ export function HomeShell({
   sticky,
   toast,
   aboveNav,
-  pageTitle,
 }: {
   variant: HomeVariant;
   name: string;
   nav: HomeNavItem[];
   children: ReactNode;
   fixedHeader?: boolean;
+  /** Shows a page title in the header instead of the welcome line (Figma community-farms and the reviewer tabs). */
   pageTitle?: string;
   sticky?: { above?: ReactNode; header: ReactNode };
   /** Shown at the bottom, above the nav (ui-spec §3.11 Toast). */
   toast?: ReactNode;
   /** A control that sits right-aligned above the nav, like the discovery Map pill. */
   aboveNav?: ReactNode;
-  /** Shows a page title in the header instead of the welcome line (Figma community-farms). */
-  pageTitle?: string;
 }) {
   const theme = useTheme();
   const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} bell={!!pageTitle} />;
@@ -219,8 +217,9 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
               accessibilityLabel={item.label}
               accessibilityState={{ selected: !!item.selected, disabled }}
               disabled={disabled}
-              onPress={item.selected ? undefined : item.onPress}
-              style={[styles.navItem, { borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
+              // A selected item may still act: the reviewer's Home and Criteria return to their first view.
+              onPress={item.onPress}
+              style={({ pressed }) => [styles.navItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
             >
               {/* TODO(design): §3.1's disabled look is a gray-5 fill and grey label; a grey
                   fill would read as selected in the nav, so disabled items dim instead. */}
@@ -229,7 +228,7 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
                 style={[
                   Typography.homeCaption,
                   item.selected && variant === 'staff' && styles.bold,
-                  { color: item.selected ? theme.white : disabled ? theme.gray3 : theme.gray2 },
+                  { color: item.selected ? (variant === 'reviewer' ? theme.accent : theme.white) : disabled ? theme.gray3 : theme.gray2 },
                 ]}
               >
                 {item.label}
