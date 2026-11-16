@@ -92,7 +92,8 @@ export function FarmSettings() {
     finally { setListingBusy(false); }
   }
 
-  const field = (key: keyof FarmSettingsInput, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
+  // The text fields; the time zone gets its own field (admin plan entry 4.2).
+  const field = (key: Exclude<keyof FarmSettingsInput, 'timeZone'>, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
     <Field label={label} value={form[key]} onChangeText={(value) => change(key, value)} editable={!busy} error={errors[key]} {...extra} />;
 
   return <>

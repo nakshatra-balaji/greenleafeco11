@@ -23,9 +23,10 @@ consents, farms, invitations, products, criteria with their evidence fields,
 evidence submissions with their answers, review decisions with the submit and
 review functions, farm details and review holders for reviewers, the evidence storage buckets
 with their upload, viewing, and removal checks and hourly cleanup, and badge types and badges, with
-issuing on approval, revoking, and public verification, with pgTAP tests. The `invite-user`,
+issuing on approval, revoking, and public verification, and farm time zones and volunteer
+opportunities (with the signups table, not yet reachable from the app), with pgTAP tests. The `invite-user`,
 `evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
-and routing are under `src/services` and `src/hooks`, along with the criteria and evidence file services. Other parts of the schema, such as the audit log,
+and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, and volunteer services. Other parts of the schema, such as the audit log,
 are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 

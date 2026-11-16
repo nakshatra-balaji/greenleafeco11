@@ -109,7 +109,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
 | `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
 | `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
-| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields, once approved | Publish, close, or cancel transition as required |
+| `volunteer_opportunities` | Public projection for published opportunities (planned, §5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up (§6.13) |
 | `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
 | `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
 | `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
@@ -212,12 +212,12 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
 - The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults during setup. `approval_status` changes only through administrators. Once approved, the farm can turn `listed_status` on or off itself (decided 2026-11-11; §5.1).
-- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
+- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected. Saving the state sets the farm's time zone ([data model](data-model.md#farms)), which a farm that has finished setup always has.
 - Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
-**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1).
+**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1). The farm may also change `time_zone`, to one of the US zones; changing the state without picking a zone sets the new state's zone.
 
 ### 6.2 Submit evidence
 
@@ -384,6 +384,20 @@ An administrator approves a farm after checking that it actually exists (decided
 - Returns the farm.
 - Errors: `FORBIDDEN`, also for an unknown farm; `INVALID_STATE_TRANSITION` when the farm hasn't finished setup.
 - The farm sees its approval the next time it loads its farm. The app loads it at sign-in, and, while the farm is waiting, again whenever the farm dashboard comes into view or the app returns to the foreground, so signing out isn't needed.
+
+### 6.13 A farm's own volunteer opportunities
+
+An approved farm posts, edits, stops and restarts, and deletes its own opportunities directly on `volunteer_opportunities`, under its policies and triggers ([data model](data-model.md#volunteer_opportunities); decided 2026-11-15). The client's volunteer service wraps them.
+
+- Posting publishes at once. The farm must be approved (`FORBIDDEN` otherwise). The start must be in the future when posting or rescheduling (`VALIDATION_FAILED`).
+- While anyone is signed up, the database refuses changing the token amount, the date and times, or the completion requirements, and bringing capacity below the spots taken (`INVALID_STATE_TRANSITION`). The title, description, safety information, accessibility details, and status stay editable.
+- Deleting is refused once anyone has ever signed up (`INVALID_STATE_TRANSITION`); the farm stops accepting volunteers instead.
+
+**RPC:** `my_volunteer_opportunities(p_limit, p_before_start_at, p_before_id)`
+- Access: the signed-in farm's own opportunities. Other signed-in callers get none, and signed-out callers are refused.
+- Latest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.
+- Each row has the opportunity's columns and, from the signups the farm can't read itself: `spots_taken` (signed up or complete), `terms_locked` (anyone signed up), and `deletable` (nobody ever signed up).
+- Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 
 ## 7. Evidence upload interface
 

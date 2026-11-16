@@ -25,6 +25,7 @@ const farm: Farm = {
   address_city: null,
   address_state: null,
   address_zip: null,
+  time_zone: null,
   created_at: '2026-10-27T12:00:00Z',
   updated_at: '2026-10-27T12:00:00Z',
 };
@@ -153,6 +154,33 @@ describe('farmService', () => {
       description: null,
     });
     expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+  });
+
+  it('saves a time zone the farm picked, and leaves the zone alone when none is given', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: farm, error: null });
+    const service = createFarmService(fake.client);
+    const settings = {
+      farmName: 'Green Acres', contactPerson: 'Ana', contactPhone: '', contactEmail: '',
+      street: '1 Road', city: 'Salinas', state: 'California', zip: '93901', description: '',
+    };
+
+    await service.saveSettings(farm.id, { ...settings, timeZone: 'America/Phoenix' });
+    expect(fake.query.update).toHaveBeenLastCalledWith(expect.objectContaining({ time_zone: 'America/Phoenix' }));
+
+    await service.saveSettings(farm.id, settings);
+    expect(fake.query.update.mock.lastCall?.[0]).not.toHaveProperty('time_zone');
+  });
+
+  it('refuses a time zone outside the US list before calling Supabase', async () => {
+    const fake = createFakeSupabaseClient();
+    const service = createFarmService(fake.client);
+
+    await expect(service.saveSettings(farm.id, {
+      farmName: 'Green Acres', contactPerson: '', contactPhone: '', contactEmail: '',
+      street: '1 Road', city: 'Salinas', state: 'California', zip: '93901', description: '', timeZone: 'Europe/London',
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', fieldErrors: { timeZone: expect.any(String) } });
+    expect(fake.query.update).not.toHaveBeenCalled();
   });
 
   it('reports a settings value the database rejects as a validation failure', async () => {

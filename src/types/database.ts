@@ -203,14 +203,14 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"public_id": string,"setup_at": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"public_id": string,"setup_at": string | null,"time_zone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"public_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"public_id"?: string,"setup_at"?: string | null,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"public_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"public_id"?: string,"setup_at"?: string | null,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -307,6 +307,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"state_time_zones": {
+                  Row: {
+                    "state_code": string,"state_name": string,"time_zone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "state_code": string,"state_name": string,"time_zone": string
+                  }
+                  Update: {
+                    "state_code"?: string,"state_name"?: string,"time_zone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"volunteer_opportunities": {
+                  Row: {
+                    "accessibility_features": (string)[],"accessibility_info": string | null,"capacity": number,"completion_requirements": string | null,"created_at": string,"description": string | null,"end_at": string,"farm_id": string,"id": string,"safety_info": string | null,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"capacity": number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at": string,"farm_id": string,"id"?: string,"safety_info"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"capacity"?: number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at"?: string,"farm_id"?: string,"id"?: string,"safety_info"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title"?: string,"token_amt"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "volunteer_opportunities_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"volunteer_signups": {
+                  Row: {
+                    "cancelled_at": string | null,"created_at": string,"id": string,"profile_id": string,"reason_incomplete": string | null,"signed_up_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"updated_at": string,"volunteer_opportunity_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"profile_id": string,"reason_incomplete"?: string | null,"signed_up_at"?: string,"status"?: Database["public"]['Enums']["volunteer_signup_status"],"updated_at"?: string,"volunteer_opportunity_id": string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"profile_id"?: string,"reason_incomplete"?: string | null,"signed_up_at"?: string,"status"?: Database["public"]['Enums']["volunteer_signup_status"],"updated_at"?: string,"volunteer_opportunity_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "volunteer_signups_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "volunteer_signups_volunteer_opportunity_id_fkey"
+      columns: ["volunteer_opportunity_id"]
+isOneToOne: false
+      referencedRelation: "volunteer_opportunities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -336,6 +396,7 @@ isOneToOne: false
 "profile_id": string,
 "public_id": string,
 "setup_at": string | null,
+"time_zone": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -374,6 +435,7 @@ isOneToOne: false
 "profile_id": string,
 "public_id": string,
 "setup_at": string | null,
+"time_zone": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -444,6 +506,11 @@ isOneToOne: false
                            },
 "my_badge_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_volunteer_opportunities":
+{ Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
+              "accessibility_features": (string)[],"accessibility_info": string,"capacity": number,"completion_requirements": string,"created_at": string,"deletable": boolean,"description": string,"end_at": string,"id": string,"safety_info": string,"spots_taken": number,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"terms_locked": boolean,"title": string,"token_amt": number,"updated_at": string
+            }[]
                            },
 "orphaned_evidence_files":
 { Args: { "p_limit"?: number }; Returns: {
@@ -558,10 +625,13 @@ isOneToOne: false
         to: "evidence_submissions"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"time_zone_for_state":
+{ Args: { "p_state": string }; Returns: string
+                           }
           }
           Enums: {
-            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -681,7 +751,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
           }
         }
 } as const
