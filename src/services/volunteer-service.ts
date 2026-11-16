@@ -9,6 +9,7 @@ import type { Enums } from '@/types/database';
 // is signed up. The checks below are for clearer messages.
 
 export type OpportunityStatus = Enums<'volunteer_opportunity_status'>;
+export type SignupStatus = Enums<'volunteer_signup_status'>;
 
 export type AccessibilityFeature = 'wheelchair_accessible' | 'moderate_physical_activity' | 'outdoor_terrain';
 
@@ -25,6 +26,8 @@ export const MIN_OPPORTUNITY_CAPACITY = 1;
 export const MAX_OPPORTUNITY_CAPACITY = 500;
 /** Opportunities per page of the farm's list. */
 export const MY_OPPORTUNITIES_PAGE_SIZE = 50;
+/** Signups per page of the member's list. */
+export const MY_SIGNUPS_PAGE_SIZE = 50;
 
 // The token column is a 32-bit integer.
 const MAX_TOKEN_AMOUNT = 2147483647;
@@ -83,7 +86,83 @@ export interface MyOpportunitiesPage {
   nextBefore: string | null;
 }
 
+/** A member's signup, as joining and withdrawing return it (entry 5.1). */
+export interface Signup {
+  id: string;
+  opportunityId: string;
+  status: SignupStatus;
+  signedUpAt: string;
+  cancelledAt: string | null;
+}
+
+/**
+ * Where a signup stands for the member (decided 2026-11-15), worked out from
+ * its status and the opportunity's end, not stored.
+ */
+export type SignupStanding = 'upcoming' | 'awaiting_confirmation' | 'completed' | 'not_completed';
+
+/** One of the member's own signups, for My volunteering. Withdrawn ones aren't listed. */
+export interface MySignup {
+  id: string;
+  status: SignupStatus;
+  standing: SignupStanding;
+  signedUpAt: string;
+  /** The farm's reason, when it marked the signup incomplete. */
+  reasonIncomplete: string | null;
+  opportunity: {
+    id: string;
+    title: string;
+    startAt: string;
+    endAt: string;
+    status: OpportunityStatus;
+    tokenAmount: number;
+  };
+  /** The farm's public details, and the zone its times are shown in. */
+  farm: { name: string; city: string | null; state: string | null; timeZone: string | null };
+}
+
+export interface MySignupsPage {
+  signups: MySignup[];
+  /** Pass as `before` for the next page; null when there are no more. */
+  nextBefore: string | null;
+}
+
+/** One volunteer on a farm's own opportunity: the name and status only (decided 2026-11-15). */
+export interface OpportunityVolunteer {
+  signupId: string;
+  name: string;
+  status: SignupStatus;
+  signedUpAt: string;
+}
+
 type VolunteerServiceClient = Pick<typeof supabase, 'from' | 'rpc'>;
+
+type SignupRow = {
+  id: string;
+  volunteer_opportunity_id: string;
+  status: SignupStatus;
+  signed_up_at: string;
+  cancelled_at: string | null;
+};
+
+type MySignupRow = {
+  id: string;
+  status: SignupStatus;
+  signed_up_at: string;
+  reason_incomplete: string | null;
+  opportunity_id: string;
+  title: string;
+  start_at: string;
+  end_at: string;
+  opportunity_status: OpportunityStatus;
+  token_amt: number;
+  farm_name: string;
+  farm_city: string | null;
+  farm_state: string | null;
+  farm_time_zone: string | null;
+};
+
+type VolunteerRow = { signup_id: string; name: string; status: SignupStatus; signed_up_at: string };
 
 const OPPORTUNITY_COLUMNS =
   'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, created_at, updated_at';
@@ -229,12 +308,12 @@ function toMyOpportunity(row: MyOpportunityRow): MyOpportunity {
   };
 }
 
-function encodeCursor(row: MyOpportunityRow): string {
+function encodeCursor(row: { start_at: string; id: string }): string {
   const cursor: ListCursor = { start_at: row.start_at, id: row.id };
   return encodeURIComponent(JSON.stringify(cursor));
 }
 
-function decodeCursor(value: string): ListCursor {
+function decodeCursor(value: string, message = 'That page of opportunities is no longer valid. Start again.'): ListCursor {
   try {
     const cursor = JSON.parse(decodeURIComponent(value)) as Partial<ListCursor>;
     if (typeof cursor.start_at !== 'string' || Number.isNaN(Date.parse(cursor.start_at))
@@ -243,14 +322,49 @@ function decodeCursor(value: string): ListCursor {
     }
     return { start_at: cursor.start_at, id: cursor.id.toLowerCase() };
   } catch {
-    throw validationError({ before: 'That page of opportunities is no longer valid. Start again.' });
+    throw validationError({ before: message });
   }
 }
 
-function validId(value: string): string {
+function validId(value: string, label = 'Opportunity'): string {
   const id = value.trim();
-  if (!UUID_PATTERN.test(id)) throw validationError({ id: 'Opportunity ID is not valid.' });
+  if (!UUID_PATTERN.test(id)) throw validationError({ id: `${label} ID is not valid.` });
   return id.toLowerCase();
+}
+
+function toSignup(row: SignupRow): Signup {
+  return {
+    id: row.id,
+    opportunityId: row.volunteer_opportunity_id,
+    status: row.status,
+    signedUpAt: row.signed_up_at,
+    cancelledAt: row.cancelled_at,
+  };
+}
+
+function standingOf(status: SignupStatus, endAt: string): SignupStanding {
+  if (status === 'complete') return 'completed';
+  if (status === 'incomplete') return 'not_completed';
+  return Date.parse(endAt) <= Date.now() ? 'awaiting_confirmation' : 'upcoming';
+}
+
+function toMySignup(row: MySignupRow): MySignup {
+  return {
+    id: row.id,
+    status: row.status,
+    standing: standingOf(row.status, row.end_at),
+    signedUpAt: row.signed_up_at,
+    reasonIncomplete: row.reason_incomplete,
+    opportunity: {
+      id: row.opportunity_id,
+      title: row.title,
+      startAt: row.start_at,
+      endAt: row.end_at,
+      status: row.opportunity_status,
+      tokenAmount: row.token_amt,
+    },
+    farm: { name: row.farm_name, city: row.farm_city, state: row.farm_state, timeZone: row.farm_time_zone },
+  };
 }
 
 /** Keeps mapError's code but gives the message this operation needs. */
@@ -374,10 +488,119 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     }
   }
 
-  return { listMyOpportunities, postOpportunity, updateOpportunity, setAcceptingVolunteers, deleteOpportunity };
+  /**
+   * A community member joins an opportunity (api.md §6.4). Joining again
+   * returns the same signup; after a withdrawal it reuses it, if there's room.
+   */
+  async function joinOpportunity(opportunityId: string): Promise<Signup> {
+    const id = validId(opportunityId);
+
+    let result;
+    try {
+      result = await client.rpc('join_volunteer_opportunity', { p_opportunity_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw withMessages(result.error, {
+        FORBIDDEN: "This opportunity isn't available to join.",
+        INVALID_STATE_TRANSITION: 'Signups for this opportunity are closed.',
+      });
+    }
+    return toSignup(result.data as unknown as SignupRow);
+  }
+
+  /** The member withdraws their own signup before the opportunity starts (api.md §6.5). */
+  async function withdrawSignup(signupId: string): Promise<Signup> {
+    const id = validId(signupId, 'Signup');
+
+    let result;
+    try {
+      result = await client.rpc('withdraw_volunteer_signup', { p_signup_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw withMessages(result.error, {
+        FORBIDDEN: "This signup couldn't be found.",
+        INVALID_STATE_TRANSITION: "You can't withdraw once the opportunity has started or the farm has marked your signup.",
+      });
+    }
+    return toSignup(result.data as unknown as SignupRow);
+  }
+
+  /** The member's own signups for My volunteering, latest start first, a page at a time. */
+  async function listMySignups(options: { before?: string } = {}): Promise<MySignupsPage> {
+    const cursor = options.before
+      ? decodeCursor(options.before, 'That page of signups is no longer valid. Start again.')
+      : undefined;
+
+    let result;
+    try {
+      result = await client.rpc('my_volunteer_signups', {
+        p_limit: MY_SIGNUPS_PAGE_SIZE + 1,
+        p_before_start_at: cursor?.start_at,
+        p_before_id: cursor?.id,
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as unknown as MySignupRow[];
+    const shown = rows.slice(0, MY_SIGNUPS_PAGE_SIZE);
+    const last = shown[shown.length - 1];
+    return {
+      signups: shown.map(toMySignup),
+      nextBefore: rows.length > MY_SIGNUPS_PAGE_SIZE ? encodeCursor({ start_at: last.start_at, id: last.id }) : null,
+    };
+  }
+
+  /** The volunteers on one of the farm's own opportunities, in sign-up order. */
+  async function listOpportunityVolunteers(opportunityId: string): Promise<OpportunityVolunteer[]> {
+    const id = validId(opportunityId);
+
+    let result;
+    try {
+      result = await client.rpc('opportunity_volunteers', { p_opportunity_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw withMessages(result.error, { FORBIDDEN: NOT_FOUND });
+    return ((result.data ?? []) as unknown as VolunteerRow[]).map((row) => ({
+      signupId: row.signup_id,
+      name: row.name,
+      status: row.status,
+      signedUpAt: row.signed_up_at,
+    }));
+  }
+
+  return {
+    listMyOpportunities,
+    postOpportunity,
+    updateOpportunity,
+    setAcceptingVolunteers,
+    deleteOpportunity,
+    joinOpportunity,
+    withdrawSignup,
+    listMySignups,
+    listOpportunityVolunteers,
+  };
 }
 
 const defaultVolunteerService = createVolunteerService(supabase);
 
-export const { listMyOpportunities, postOpportunity, updateOpportunity, setAcceptingVolunteers, deleteOpportunity } =
-  defaultVolunteerService;
+export const {
+  listMyOpportunities,
+  postOpportunity,
+  updateOpportunity,
+  setAcceptingVolunteers,
+  deleteOpportunity,
+  joinOpportunity,
+  withdrawSignup,
+  listMySignups,
+  listOpportunityVolunteers,
+} = defaultVolunteerService;

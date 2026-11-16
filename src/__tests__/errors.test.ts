@@ -72,6 +72,14 @@ describe('mapError', () => {
     });
   });
 
+  it('maps a full volunteer opportunity to capacity reached', () => {
+    expect(mapError({ code: 'GL001', message: 'This opportunity is full' })).toEqual({
+      code: 'CAPACITY_REACHED',
+      message: 'This opportunity is full.',
+      retryable: false,
+    });
+  });
+
   it('maps network TypeErrors to unavailable', () => {
     const result = mapError(new TypeError('Network request failed'));
 

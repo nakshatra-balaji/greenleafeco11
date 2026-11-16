@@ -251,6 +251,157 @@ describe('volunteerService', () => {
     });
   });
 
+  describe('joinOpportunity', () => {
+    const signupRow = {
+      id: 'signup-1', volunteer_opportunity_id: OPPORTUNITY_ID, profile_id: 'member-1', status: 'signed_up',
+      signed_up_at: '2026-11-16T12:00:00+00:00', cancelled_at: null, reason_incomplete: null,
+      created_at: '2026-11-16T12:00:00+00:00', updated_at: '2026-11-16T12:00:00+00:00',
+    };
+
+    it('joins and returns the signup, without the member\'s ID', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: signupRow, error: null });
+
+      await expect(createVolunteerService(fake.client).joinOpportunity(` ${OPPORTUNITY_ID.toUpperCase()} `)).resolves.toEqual({
+        id: 'signup-1', opportunityId: OPPORTUNITY_ID, status: 'signed_up', signedUpAt: signupRow.signed_up_at, cancelledAt: null,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('join_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID });
+    });
+
+    it('says when it\'s full, closed, or not available', async () => {
+      const cases: [string, string, RegExp][] = [
+        ['GL001', 'CAPACITY_REACHED', /This opportunity is full/],
+        ['55000', 'INVALID_STATE_TRANSITION', /Signups for this opportunity are closed/],
+        ['42501', 'FORBIDDEN', /isn't available to join/],
+      ];
+      for (const [dbCode, code, message] of cases) {
+        const fake = createFakeSupabaseClient();
+        fake.rpc.mockResolvedValue({ data: null, error: { code: dbCode, message: 'from the database' } });
+        await expect(createVolunteerService(fake.client).joinOpportunity(OPPORTUNITY_ID)).rejects.toMatchObject({ code, message });
+      }
+    });
+
+    it('refuses a bad opportunity ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      await expect(createVolunteerService(fake.client).joinOpportunity('opportunity-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('withdrawSignup', () => {
+    const SIGNUP_ID = '2b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a36';
+
+    it('withdraws and returns the cancelled signup', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: { id: SIGNUP_ID, volunteer_opportunity_id: OPPORTUNITY_ID, status: 'cancelled', signed_up_at: '2026-11-16T12:00:00+00:00', cancelled_at: '2026-11-17T09:00:00+00:00' },
+        error: null,
+      });
+      await expect(createVolunteerService(fake.client).withdrawSignup(SIGNUP_ID)).resolves.toMatchObject({
+        status: 'cancelled', cancelledAt: '2026-11-17T09:00:00+00:00',
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('withdraw_volunteer_signup', { p_signup_id: SIGNUP_ID });
+    });
+
+    it('says why it can\'t withdraw', async () => {
+      const late = createFakeSupabaseClient();
+      late.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'This opportunity has already started' } });
+      await expect(createVolunteerService(late.client).withdrawSignup(SIGNUP_ID)).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION',
+        message: expect.stringMatching(/can't withdraw once the opportunity has started/),
+      });
+
+      const other = createFakeSupabaseClient();
+      other.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Signup not found' } });
+      await expect(createVolunteerService(other.client).withdrawSignup(SIGNUP_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This signup couldn't be found.",
+      });
+    });
+  });
+
+  describe('listMySignups', () => {
+    function signup(index: number, extra: Record<string, unknown> = {}) {
+      return {
+        id: `${String(index).padStart(8, '0')}-4c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        status: 'signed_up',
+        signed_up_at: '2026-11-16T12:00:00+00:00',
+        reason_incomplete: null,
+        opportunity_id: OPPORTUNITY_ID,
+        title: `Workday ${index}`,
+        start_at: '2099-01-01T16:00:00.123456+00:00',
+        end_at: '2099-01-01T19:00:00.123456+00:00',
+        opportunity_status: 'accepting_volunteers',
+        token_amt: 25,
+        farm_name: 'Fern Valley Farm',
+        farm_city: 'Salinas',
+        farm_state: 'California',
+        farm_time_zone: 'America/Los_Angeles',
+        ...extra,
+      };
+    }
+
+    it('maps each signup with where it stands for the member', async () => {
+      const fake = createFakeSupabaseClient();
+      const past = { start_at: '2020-01-01T16:00:00+00:00', end_at: '2020-01-01T19:00:00+00:00' };
+      fake.rpc.mockResolvedValue({
+        data: [
+          signup(1),
+          signup(2, past),
+          signup(3, { ...past, status: 'complete' }),
+          signup(4, { ...past, status: 'incomplete', reason_incomplete: 'Left early.' }),
+        ],
+        error: null,
+      });
+
+      const page = await createVolunteerService(fake.client).listMySignups();
+
+      expect(fake.rpc).toHaveBeenCalledWith('my_volunteer_signups', { p_limit: 51, p_before_start_at: undefined, p_before_id: undefined });
+      expect(page.signups.map((item) => item.standing)).toEqual(['upcoming', 'awaiting_confirmation', 'completed', 'not_completed']);
+      expect(page.signups[0]).toMatchObject({
+        opportunity: { id: OPPORTUNITY_ID, title: 'Workday 1', tokenAmount: 25, status: 'accepting_volunteers' },
+        farm: { name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
+      });
+      expect(page.signups[3].reasonIncomplete).toBe('Left early.');
+      expect(page.nextBefore).toBeNull();
+    });
+
+    it('returns a cursor that resumes after the last signup on a full page', async () => {
+      const first = createFakeSupabaseClient();
+      first.rpc.mockResolvedValue({ data: Array.from({ length: 51 }, (_, i) => signup(i + 1)), error: null });
+      const page = await createVolunteerService(first.client).listMySignups();
+      expect(page.signups).toHaveLength(50);
+
+      const second = createFakeSupabaseClient();
+      second.rpc.mockResolvedValue({ data: [], error: null });
+      await createVolunteerService(second.client).listMySignups({ before: page.nextBefore! });
+      expect(second.rpc).toHaveBeenCalledWith('my_volunteer_signups', {
+        p_limit: 51, p_before_start_at: signup(50).start_at, p_before_id: signup(50).id,
+      });
+    });
+  });
+
+  describe('listOpportunityVolunteers', () => {
+    it('lists each volunteer\'s name and status for the farm', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [{ signup_id: 'signup-1', name: 'Ana Volunteer', status: 'signed_up', signed_up_at: '2026-11-16T12:00:00+00:00' }],
+        error: null,
+      });
+      await expect(createVolunteerService(fake.client).listOpportunityVolunteers(OPPORTUNITY_ID)).resolves.toEqual([
+        { signupId: 'signup-1', name: 'Ana Volunteer', status: 'signed_up', signedUpAt: '2026-11-16T12:00:00+00:00' },
+      ]);
+      expect(fake.rpc).toHaveBeenCalledWith('opportunity_volunteers', { p_opportunity_id: OPPORTUNITY_ID });
+    });
+
+    it('reports another farm\'s opportunity as not found', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Opportunity not found' } });
+      await expect(createVolunteerService(fake.client).listOpportunityVolunteers(OPPORTUNITY_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This opportunity couldn't be found.",
+      });
+    });
+  });
+
   describe('deleteOpportunity', () => {
     it('deletes an opportunity nobody signed up for', async () => {
       const fake = createFakeSupabaseClient();

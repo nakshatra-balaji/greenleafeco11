@@ -135,6 +135,14 @@ export function mapError(error: unknown): AppError {
                 retryable: false,
             };
 
+        // A full volunteer opportunity (join_volunteer_opportunity).
+        case 'GL001':
+            return {
+                code: 'CAPACITY_REACHED',
+                message: 'This opportunity is full.',
+                retryable: false,
+            };
+
         case '55000':
             return {
                 code: 'INVALID_STATE_TRANSITION',

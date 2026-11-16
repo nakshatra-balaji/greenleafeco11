@@ -136,8 +136,8 @@ select is((select count(*)::integer from public.my_volunteer_opportunities(10,
   'the next page starts after the given row');
 select throws_ok($$select * from public.my_volunteer_opportunities(10, now(), null)$$, '22023', null, 'a cursor needs both parts');
 
--- Signups stay out of reach until entry 5.1.
-select throws_ok($$select * from public.volunteer_signups$$, '42501', null, 'signed-in users can''t read signups yet');
+-- A farm doesn't read signups directly; members read only their own (entry 5.1).
+select is((select count(*)::integer from public.volunteer_signups), 0, 'the farm can''t read its opportunities'' signups directly');
 
 -- Deleting a farm takes its opportunities and their signups with it, even
 -- ones people signed up for (decided 2026-11-16).

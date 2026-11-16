@@ -347,14 +347,23 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 ### 5. Signing up
 
-**5.1 Joining and withdrawing** · Database and services. `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5). Entry 4.1 already created the table, with no access from the app; this entry adds the functions and who reads it.
+**5.1 Joining and withdrawing** · Database and services · **Done (2026-11-16, GLE-179).** `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5). Entry 4.1 already created the table, with no access from the app; this entry adds the functions and who reads it.
 - Community members only, on opportunities they can see (5.2) that are accepting volunteers, haven't started, and have room.
 - **Capacity:** joining locks the opportunity, so simultaneous joins can't overfill it. Tested with two database sessions as well as in pgTAP.
 - **Retries:** joining twice returns the existing signup. Joining again after withdrawing reuses it, with a new sign-up time, if there's room.
 - **Withdrawing:** the owner only, before the opportunity starts. It sets `cancelled` and `cancelled_at` and deletes nothing.
 - **Access:** members read their own signups. A farm reads its opportunities' signups that aren't cancelled, with each volunteer's name and status only, through a function, since farms can't read profiles.
-- **Open: deleting a member who has signed up.** The data model has `volunteer_signups.profile_id` restrict the delete, so such a member's account can't be deleted. Entry 4.1 kept that rule. Decide whether their signups go with them, as a farm's do (2026-11-16).
+- **Deleting a member deletes their signups** (project owner, 2026-11-16), as a farm's do.
 - **Service:** joining, withdrawing, the member's own signups, and the farm's view of its volunteers, in the volunteer service.
+- **As built:**
+  - Migration `20261116220000_volunteer_signups.sql`, tested by `volunteer_signups.test.sql` (43 checks); the volunteer service's `joinOpportunity()`, `withdrawSignup()`, `listMySignups()`, and `listOpportunityVolunteers()` (12 more tests).
+  - **Who can join** is decided here, not by 5.2's function: approved, listed farms only. Hidden farms join the rule when hiding is built ([Later admin work](#later-admin-work)).
+  - **A full opportunity** raises its own database code, `GL001`, which the app shows as `CAPACITY_REACHED`: "This opportunity is full."
+  - **A signup marked complete or incomplete** can't rejoin or withdraw (confirmed 2026-11-16).
+  - **Reading:** members read their own signups directly. `my_volunteer_signups()` gives My volunteering each opportunity and farm, with its zone, and leaves out withdrawn signups; `opportunity_volunteers()` gives a farm its volunteers' names and statuses ([api.md](../api.md) §6.4 and §6.5). The service works out each signup's standing: upcoming, awaiting confirmation, completed, or not completed.
+  - **Checked:**
+    - with two database sessions on a throwaway stack: two members taking the last spot at once, where the second waited for the first, then was told it was full; and one member joining twice at once, which left one signup;
+    - through the service, as the seeded farm and member.
 
 **5.2 Finding opportunities** · Database and services.
 - A function in the style of farm browsing (GLE-150), and its service: upcoming opportunities of approved, listed farms, for signed-in community members, a page at a time.
@@ -380,7 +389,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - **Access:** members read their own ledger rows and balances; farms read neither ([api.md](../api.md) §6.8).
 - **Services:** a new token service with the member's balances per farm and their history, a page at a time, and completion in the volunteer service.
 - Tests: each role; before the start; a withdrawn signup; complete can't be changed; incomplete changed to complete credits once; a double request; two sessions completing the same signup.
-- **Open: deleting a farm, or a member, once tokens are credited.** Deleting a farm deletes its opportunities and signups (decided 2026-11-16). The data model has `token_transactions` restrict deletes of its farm, profile, and signup, so the first credit would stop the farm being deleted again. Decide before building this entry whether the ledger rows go with the farm or member, as an exception to the append-only ledger. A farm's tokens can't be spent anywhere else.
+- **Open: deleting a farm, or a member, once tokens are credited.** Deleting a farm deletes its opportunities and signups, and deleting a member deletes their signups (decided 2026-11-16). The data model has `token_transactions` restrict deletes of its farm, profile, and signup, so the first credit would stop the farm being deleted again. Decide before building this entry whether the ledger rows go with the farm or member, as an exception to the append-only ledger. A farm's tokens can't be spent anywhere else.
 
 **6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
