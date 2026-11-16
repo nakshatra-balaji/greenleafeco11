@@ -1,11 +1,11 @@
 # Implementation Plan: Admin and Volunteering
 
-**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Nothing in this plan is started. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
+**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Nothing in this plan is started. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
 
 ## Goal
 
-- **Admin:** an administrator runs the program from the app, without SQL. They approve farms, manage criteria and badge types, revoke a badge, release a stuck review, find users, and see real numbers on the admin home.
-- **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm, farms record exchanges of tokens for their products, and administrators correct ledger mistakes.
+- **Admin:** an administrator approves farms, adds criteria and badge types, and views every farm from the app, without SQL. Revoking a badge, releasing a stuck review, finding users, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
+- **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm. Exchanging tokens for a farm's products comes later ([Later volunteering work](#later-volunteering-work)).
 
 The audit log has its own plan, the [audit log plan](audit-log-plan.md), to be written last, once the database this plan produces is settled.
 
@@ -25,7 +25,7 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md), to be w
 | Audit log | Not built, and not in this plan ([audit log plan](audit-log-plan.md)) |
 | Reports | Not built |
 
-Two of these block ordinary use. A new farm can do nothing until it's approved, and the No-Till and Community badges can't be earned until they have criteria.
+Two of these block ordinary use. A new farm can do nothing until it's approved, and no badge can be earned outside local testing. The only criteria are the seed's six placeholders, one for each badge type (badges plan step 1.6), so a real database has none until they're added by SQL or, after step 2, by an administrator.
 
 **Volunteering and tokens.** Specified in the [data model](../data-model.md#volunteer_opportunities) (`volunteer_opportunities`, `volunteer_signups`, `token_transactions`, `profile_token_balances`), [api.md](../api.md) §5.3 and §6.4 to §6.9, and [architecture.md](../architecture.md) §6.4. None of it is built.
 
@@ -35,15 +35,23 @@ Two of these block ordinary use. A new farm can do nothing until it's approved, 
 | The farm's opportunities and `Manage` | Sample rows on the dashboard; Manage isn't designed |
 | Find and join opportunities | The community home's `Find volunteer opportunities` and the Volunteer tab are disabled. Nothing is designed |
 | My volunteering and the token figure on the community home | Sample data |
+| "Volunteers needed" on the Farms tab's cards | Never shown. The Farms tab lists real farms (badges plan 3.5, 2026-11-16), but nothing supplies the marker |
 | Wallet | Tab disabled. Not designed |
 | Tokens | No ledger. Products already have token values |
 | Exchanges and corrections | Not built. Not designed |
 
 ## Decisions
 
-Project-owner decisions, 2026-11-15. Several settle points where the existing specs disagreed or were silent; those specs change when the step that depends on them is built (step 10 lists them).
+Project-owner decisions, 2026-11-15. Several settle points where the existing specs disagreed or were silent; those specs change when the step that depends on them is built (step 7 lists them).
 
 ### Admin
+
+**Simplified for now: decided 2026-11-16.** The admin entries cover approving farms, adding criteria and badge types, and viewing farms. The decisions below still stand; what isn't in entries 1.1 to 3.2 waits for [Later admin work](#later-admin-work).
+- A criterion can be edited until its first submission, then only turned on or off. So versions, the answered-field rules, the badge type lock, and `Delete` wait.
+- Badge types can be added, edited, and turned on or off. Reordering waits.
+- Farms are view only. Revoking a badge and hiding a farm wait.
+- Users, reviews in progress, corrections, and the admin home's numbers wait, apart from the waiting-farms row.
+- The More tab holds Farms and Sign out for now.
 
 **Criteria: decided 2026-11-15** (user-flows Flows 16 and 17; the Figma `[ADMIN] regen criteria creation` frames)
 - **A draft is an inactive criterion.** There's no new column. The list shows "Draft" for an inactive criterion that has never had a submission, and "Inactive" for one that has.
@@ -79,7 +87,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 **Admin home: decided 2026-11-15**
 - A real build never shows samples. Each part says what it's waiting for, or is hidden:
-  - Tokens credited shows a dash until tokens exist (step 7);
+  - Tokens credited shows a dash until tokens exist (entry 6.1);
   - Recent activity and `See audit log` keep "Recent activity will appear here" until the audit log exists ([audit log plan](audit-log-plan.md));
   - Pilot feedback is hidden, since nothing stores feedback.
 
@@ -90,6 +98,8 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - Administrators get no access to editing a farm's products, editing evidence drafts, or confirming volunteer completion. The three "Program-policy only" cells in [api.md](../api.md) §8 become "No".
 
 ### Volunteering
+
+**Simplified for now: decided 2026-11-16.** Exchanges wait for [Later volunteering work](#later-volunteering-work). The exchange decisions under Tokens below still stand for when they're built.
 
 **Posting an opportunity: decided 2026-11-15**
 - **Fields.** The table gets what the Create opportunity form asks for:
@@ -151,7 +161,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - The page shows the member's balance at each farm and their ledger rows, newest first.
   - `Correct` on a row asks for the adjustment, shows the balance that would result, and asks to confirm. No reason is asked.
   - Administrators only. Farms can't correct their own exchanges.
-- **Exchanges: the farm picks the member from its own volunteers.** There's no member code.
+- **Exchanges: the farm picks the member from its own volunteers.** There's no member code. (Built later: [Later volunteering work](#later-volunteering-work).)
   - Only someone who has completed an opportunity at a farm can hold that farm's tokens, so everyone who could pay is among the people the farm has marked complete.
   - `Record an exchange` lists them, searchable, each with their name and their most recent opportunity and date, so two people with the same name can be told apart.
   - The farm sends that completed signup, and the server works out the member from it. The exchange function stops taking the member's profile ID ([api.md](../api.md) §6.8).
@@ -162,6 +172,8 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 ## Out of scope
 
 - Changing another user's role, deleting users or farms, and cancelling a pending invitation. A farm that shouldn't be in the program is still deleted outside the app.
+- [Later admin work](#later-admin-work), until it's fleshed out: revoking badges, hiding farms, reviews in progress, users, corrections, the admin home's numbers, and the fuller criteria and badge type rules.
+- [Later volunteering work](#later-volunteering-work): exchanging tokens for a farm's products.
 - The audit log, including the admin home's Recent activity ([audit log plan](audit-log-plan.md)).
 - Reports and export (Flow 20), and pilot feedback.
 - Notifications, including reminders before an opportunity.
@@ -178,44 +190,43 @@ Nothing here blocks the plan.
 
 ## Overview
 
-The admin part and the volunteering part don't depend on each other, so they can be built side by side. The admin home's real numbers come after both. Each database step includes its service, and every step includes its own tests. Nothing has a design unless noted, so the screens use existing components and are marked `TODO(design)`.
+The admin part and the volunteering part don't depend on each other, so they can be built side by side.
 
-| Step | Needs |
-|---|---|
-| **Admin** | |
-| **1. Farm approval screens** | |
-| 1.1 Waiting list and farm page | |
-| 1.2 The farm sees its approval without signing out | |
-| **2. Criteria and badge types** | |
-| 2.1 Saving criteria and their fields | |
-| 2.2 Criteria tab, criterion page, and Add New Criterion (designed) | 2.1 |
-| 2.3 Badge types | |
-| **3. Farms, badges, and stuck reviews** | |
-| 3.1 All farms, a farm's page, and revoking a badge | |
-| 3.2 Hiding a farm from browsing | 3.1 |
-| 3.3 Reviews in progress, with Release | |
-| **4. Users** (designed, except the menu) | |
-| 4.1 Listing users and invitations | |
-| 4.2 Users tab | 4.1 |
-| **Volunteering and tokens** | |
-| **5. Opportunities** | |
-| 5.1 The opportunities table and posting rules | |
-| 5.2 Create opportunity, the dashboard's list, and Manage | 5.1 |
-| **6. Signing up** | |
-| 6.1 Joining and withdrawing | 5.1 |
-| 6.2 Finding opportunities | 5.1 |
-| 6.3 Volunteer tab, opportunity page, and My volunteering | 6.1, 6.2 |
-| **7. Completion and tokens** | |
-| 7.1 The ledger, balances, and confirming completion | 6.1 |
-| 7.2 The farm's volunteers on Manage | 7.1, 5.2 |
-| 7.3 Wallet and the community home's token figures | 7.1 |
-| **8. Exchanges and corrections** | |
-| 8.1 Exchanges and corrections in the database | 7.1 |
-| 8.2 Recording an exchange | 8.1 |
-| 8.3 A user's ledger, with Correct | 8.1, 4.2 |
-| **Admin home** | |
-| **9. Real numbers on the admin home** | 7.1 |
-| **10. Docs and final check** | Everything |
+The admin part is cut down to what the pilot needs: approving farms, adding criteria and badge types, and viewing every farm (project owner, 2026-11-16). The rest waits under [Later admin work](#later-admin-work), to be fleshed out once these are done. Exchanges wait too, under [Later volunteering work](#later-volunteering-work).
+
+Each entry is either **database and services** work or **screens**, so each can be its own ticket:
+- A screens entry needs the entries listed under Needs, which include the database and services it's built on.
+- Each entry includes its own tests: database tests (pgTAP) and service tests, or screen tests.
+- Nothing has a design unless noted, so the screens use existing components and are marked `TODO(design)`.
+
+| Entry | Kind | Needs |
+|---|---|---|
+| **Admin** | | |
+| **1. Farm approval** | | |
+| 1.1 Farm approval service | Database and services | |
+| 1.2 Waiting list, farm page, and Approve | Screens | 1.1 |
+| 1.3 The farm sees its approval without signing out | Screens | |
+| **2. Criteria and badge types** | | |
+| 2.1 Saving criteria and their fields | Database and services | |
+| 2.2 Criteria tab, criterion page, and Add New Criterion (designed) | Screens | 2.1 |
+| 2.3 Saving badge types | Database and services | |
+| 2.4 Badge types in the Criteria tab | Screens | 2.2, 2.3 |
+| **3. Viewing farms** | | |
+| 3.1 Listing every farm | Database and services | |
+| 3.2 More menu, Farms list, and the farm's page | Screens | 1.2, 3.1 |
+| **Volunteering and tokens** | | |
+| **4. Opportunities** | | |
+| 4.1 Opportunities and posting rules | Database and services | |
+| 4.2 Create opportunity, the dashboard's list, and Manage | Screens | 4.1 |
+| **5. Signing up** | | |
+| 5.1 Joining and withdrawing | Database and services | 4.1 |
+| 5.2 Finding opportunities | Database and services | 4.1 |
+| 5.3 Volunteer tab, opportunity page, and My volunteering | Screens | 5.1, 5.2 |
+| **6. Completion and tokens** | | |
+| 6.1 The ledger, balances, and confirming completion | Database and services | 5.1 |
+| 6.2 The farm's volunteers on Manage | Screens | 4.2, 6.1 |
+| 6.3 Wallet and the community home's token figures | Screens | 6.1 |
+| **7. Docs and final check** | | Everything |
 
 ## Steps
 
@@ -227,66 +238,70 @@ Rules for every step:
 - Workflows that must hold under retries or simultaneous requests get a test for that, and a check with two database sessions: capacity, credits, exchanges, and corrections.
 - Farm columns are read by name, never `select *` (GLE-149).
 
-### 1. Farm approval screens
+### 1. Farm approval
 
 These build on the database functions GLE-149 added, `farms_awaiting_approval()` and `approve_farm()` ([api.md](../api.md) §6.12).
 
-**1.1 Waiting list and farm page.**
+**1.1 Farm approval service** · Database and services.
 - A new admin service with `listFarmsAwaitingApproval()` (setup finished, not approved, oldest first) and `approveFarm(id)`.
-- Needs attention on the admin home gets a real "N farms awaiting approval" row, which opens the list. The rest of the home stays as it is until step 9.
-- The list shows each waiting farm's name, city and state, and sign-up date.
-- A farm's page shows the farm's name, contact person, phone, email, full address, bio, and sign-up date (decided 2026-11-13), with `Approve` and a confirm step that says approval can't be undone.
+- No database changes. `farms_awaiting_approval()` already returns the details the farm's page shows, up to 50 farms a page. `approve_farm()` already records when and by whom, and is safe to repeat.
+- Tests: the service's mapping and each refusal (not an administrator, setup not finished).
+
+**1.2 Waiting list, farm page, and Approve** · Screens, over 1.1.
+- Needs attention on the admin home gets a real "N farms awaiting approval" row, which opens the list. The rest of the home stays as it is ([Later admin work](#later-admin-work)).
+- The list shows each waiting farm's name, city and state, and sign-up date, oldest first. It shows the first page of 50, which is plenty for the pilot.
+- A farm's page shows the farm's name, contact person, phone, email, full address, bio, and sign-up date (decided 2026-11-13), with `Approve` and a confirm step that says approval can't be undone. It takes the farm from the screen that opens it, so 3.2 can reuse it.
 - Loading, empty ("No farms are waiting"), and failure states.
 
-**1.2 The farm sees its approval without signing out.** Today the app reads `approval_status` once, at sign-in. The farm dashboard reloads the farm when it opens.
+**1.3 The farm sees its approval without signing out** · Screens. Today the app reads `approval_status` once, at sign-in. The farm dashboard reloads the farm when it opens, through the farm service's existing `getMyFarm()`. No database or service changes.
 
 ### 2. Criteria and badge types
 
-**2.1 Saving criteria and their fields.**
-- One function saves a criterion and its fields together, so a criterion is never left half-saved. It increases the version as agreed.
-- A second turns a criterion on or off.
-- Rules: the name isn't blank; field positions are unique; a criterion needs a badge type, a field, and a rubric to be turned on; an answered field can't be removed or change type; the badge type is fixed after the first submission.
-- Deleting is allowed only for a criterion with no submissions.
-- The criteria service gets the administrator's reads (inactive criteria too) and these writes.
-- Tests: each role; version changes; a draft in progress when its criterion changes; the badges plan's rule that only active criteria count.
+Simplified (2026-11-16): a criterion can be edited until its first submission, and after that only turned on or off. Versions, the answered-field rules, and deleting wait ([Later admin work](#later-admin-work)).
 
-**2.2 Criteria tab, criterion page, and Add New Criterion.** From the Figma frames (`regenerative-criteria-list`, `-detail`, and the creation frames).
-- The list groups criteria by badge type and shows which are drafts.
-- Add New Criterion and the criterion page edit the name, description, rubric, badge type, and fields.
+**2.1 Saving criteria and their fields** · Database and services.
+- One function saves a criterion and its fields together, so a criterion is never left half-saved: a new one, or one that has never had a submission.
+- A second turns a criterion on or off, whether or not it has submissions.
+- Rules: the name isn't blank; field positions are unique; a criterion needs a badge type, a field, and a rubric to be turned on; a criterion with a submission can't be changed, only turned on or off.
+- Turning a criterion off keeps the decided effects: its drafts can't be submitted (`submit_evidence()` already refuses), submissions waiting for review can still be decided, and its approvals stop counting toward a badge.
+- The criteria service gets the administrator's reads (inactive criteria too) and these writes.
+- Tests: each role; a change to a criterion with a submission; turning one on without a field or rubric; a draft in progress when its criterion is turned off; the badges plan's rule that only active criteria count.
+
+**2.2 Criteria tab, criterion page, and Add New Criterion** · Screens, over 2.1. From the Figma frames (`regenerative-criteria-list`, `-detail`, and the creation frames).
+- The list groups criteria by badge type and shows which are drafts (inactive and never submitted) and which are inactive.
+- Add New Criterion edits the name, description, rubric, badge type, and fields. The criterion page edits the same until the criterion's first submission; after that it's read-only, with a way to turn it on or off.
+- Turning a criterion on shows the administrator a note that farms working toward that badge will need it too.
+- The frames' `Delete` isn't offered yet; turning a criterion off stands in for it.
 - The Add Evidence Field interaction and validation aren't designed (`TODO(design)`).
 - The home's `Manage criteria` button opens the tab.
 - The reviewer's read-only Criteria screen (GLE-160) may share its list and detail views.
 
-**2.3 Badge types.** Not designed.
-- Add, edit (name, description, icon, and duration), reorder, and turn on or off, through the badge service. The icon is one of the six the app has.
-- A type with badges can't be deleted, only turned off.
-- Inside the Criteria tab: a list with reorder, and an edit page.
+**2.3 Saving badge types** · Database and services. Today badge types change only by migration.
+- Administrators add a badge type, edit its name, description, icon, and duration, and turn it on or off, through the badge service. The icon is one of the six the app has.
+- A new type goes after the others. Reordering waits.
+- Badge types aren't deleted, only turned off.
+- A changed duration applies from the next issue or renewal; badges already issued keep their expiry date.
+- Tests: each role; a duplicate name; an icon outside the six; an issued badge's expiry after its type's duration changes.
+
+**2.4 Badge types in the Criteria tab** · Screens, over 2.3. Not designed.
+- The Criteria tab lists the badge types, with a way to add one and an edit page for each.
 - Saving a changed duration asks the administrator to confirm that farms' progress toward the badge may change.
 
-### 3. Farms, badges, and stuck reviews
+### 3. Viewing farms
 
-**3.1 All farms, a farm's page, and revoking a badge.**
-- The More tab becomes a menu: Farms, Reviews in progress (3.3), and Sign out, moved from the end of the home page.
-- Farms is a searchable list of every farm with its approval and listing state, through a new administrator-only function.
-- The farm's page from 1.1 adds its badges with their status.
-- `Revoke` on a valid badge asks for a reason, which is required, confirms that the farm must resubmit to earn the badge again, and calls the existing `revoke_badge()`. The badge then shows as revoked with its reason. Verification never shows the reason.
+**3.1 Listing every farm** · Database and services.
+- A new administrator-only function lists every farm by name, with its approval and listing state and the details the farm's page shows.
+- The admin service gets it, and the farm's badges with their status. Administrators already read every badge.
+- Tests: each role, and that a farm still reads only its own row.
 
-**3.2 Hiding a farm from browsing.**
-- An administrator-only setting on the farm, recording when it was hidden and by whom, with no reason. A function hides and unhides, and the farm's page gets a switch.
-- Farm browsing (`list_public_farms()` and `get_public_farm()`, GLE-150) leaves hidden farms out, and so does finding opportunities (6.2). Badge verification is unchanged.
-- The farm reads that it's hidden, but not by whom. Farm settings shows a line saying it isn't shown in browsing and to contact the program.
+**3.2 More menu, Farms list, and the farm's page** · Screens, over 1.2 and 3.1.
+- The More tab becomes a menu with Farms and Sign out, which moves there from the end of the home page.
+- Farms lists every farm by name, with its city and state, and whether it's approved and listed. It's view only.
+- A farm opens 1.2's page, which adds the farm's badges with their status. A waiting farm's page keeps `Approve`.
 
-**3.3 Reviews in progress.** A list of submissions a reviewer has started and not decided, with who holds each and since when, and `Release`. It uses the existing `review_holders()` and `release_review()`.
+### 4. Opportunities
 
-### 4. Users
-
-**4.1 Listing users and invitations.** An administrator-only function, and its service, return each account's name, email, role, and status (Active, Invited, or Invitation expired), with search and filters. Invitations stay server-only; the function reads them.
-
-**4.2 Users tab.** From the Figma frame: search, role and status filters, user cards, and `+ INVITE USER`, which opens the existing invite screen. A card's `•••` menu has "Re-send invitation" on an expired invitation only. The home's "invites not accepted" row opens the tab filtered to Invited.
-
-### 5. Opportunities
-
-**5.1 The opportunities table and posting rules.** `volunteer_opportunities` as in the [data model](../data-model.md#volunteer_opportunities), with the decided columns and limits.
+**4.1 Opportunities and posting rules** · Database and services. `volunteer_opportunities` as in the [data model](../data-model.md#volunteer_opportunities), with the decided columns and limits.
 - **Posting and editing:** the owning farm only, once it's approved. The GLE-155 screens already disable posting until then; this adds the database check.
 - **Farm time zones,** in the same migration or one before it:
   - `farms.time_zone`, limited to the US zones, with a table giving each state's zone;
@@ -297,108 +312,134 @@ These build on the database functions GLE-149 added, `farms_awaiting_approval()`
 - **While anyone is signed up:** the token amount, schedule, and completion requirements are locked, and capacity can't drop below the signups. A trigger enforces this, whichever way the row is changed.
 - **Status:** the farm stops or restarts accepting volunteers. Ended is worked out from `end_at`, and `ended` leaves the status enum.
 - **Deleting:** only an opportunity nobody has ever signed up for.
-- **Service:** a new volunteer service with the farm's own opportunities (with signup counts), and posting, editing, deleting, and changing status.
+- **Services:**
+  - a new volunteer service with the farm's own opportunities (with signup counts), and posting, editing, deleting, and changing status;
+  - `farm-service` saves the farm's own time zone, for 4.2's Farm settings field.
 - Tests: each role; an unapproved farm; another farm's opportunity; each rule; the locks with a signup, and after everyone withdraws; the zone for a one-zone state, a two-zone state, and a changed state; a zone outside the list.
 
-**5.2 Create opportunity, the dashboard's list, and Manage.**
+**4.2 Create opportunity, the dashboard's list, and Manage** · Screens, over 4.1.
 - `Post opportunity` saves through the service. The weekly repeat toggle, `Save as draft`, and the form's preview-only notes go.
 - The form says which zone its times are in, and every screen that shows an opportunity's times labels them with the farm's zone.
 - Farm settings gets a Time zone field with the detected zone. Changing it warns the farm to check the times of opportunities it has already posted, since they keep their exact moment.
 - After posting, an unlisted farm is told volunteers can't see the opportunity until it lists itself.
 - The dashboard's "Your volunteer opportunities" shows the farm's real opportunities: status (`Active`, `Full`, or ended), date, and "x of y spots filled". The sample rows stay behind the sample toggle.
-- `Manage` opens the opportunity, not designed: its details, editable in the same form as far as the locks allow, `Stop accepting volunteers` or `Start accepting volunteers`, and `Delete` while nobody has signed up. Step 7.2 adds its volunteers.
+- `Manage` opens the opportunity, not designed: its details, editable in the same form as far as the locks allow, `Stop accepting volunteers` or `Start accepting volunteers`, and `Delete` while nobody has signed up. Entry 6.2 adds its volunteers.
 
-### 6. Signing up
+### 5. Signing up
 
-**6.1 Joining and withdrawing.** `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5).
-- Community members only, on opportunities they can see (6.2) that are accepting volunteers, haven't started, and have room.
+**5.1 Joining and withdrawing** · Database and services. `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5).
+- Community members only, on opportunities they can see (5.2) that are accepting volunteers, haven't started, and have room.
 - **Capacity:** joining locks the opportunity, so simultaneous joins can't overfill it. Tested with two database sessions as well as in pgTAP.
 - **Retries:** joining twice returns the existing signup. Joining again after withdrawing reuses it, with a new sign-up time, if there's room.
 - **Withdrawing:** the owner only, before the opportunity starts. It sets `cancelled` and `cancelled_at` and deletes nothing.
 - **Access:** members read their own signups. A farm reads its opportunities' signups that aren't cancelled, with each volunteer's name and status only, through a function, since farms can't read profiles.
 - **Service:** joining, withdrawing, the member's own signups, and the farm's view of its volunteers, in the volunteer service.
 
-**6.2 Finding opportunities.** A function in the style of farm browsing (GLE-150), and its service: upcoming opportunities of approved, listed farms, for signed-in community members, a page at a time. Each row has the farm's name, city, and state, the schedule, the token amount, the spots left, whether it's full, and whether the caller has signed up. The server works out fullness; joining still checks it again.
+**5.2 Finding opportunities** · Database and services.
+- A function in the style of farm browsing (GLE-150), and its service: upcoming opportunities of approved, listed farms, for signed-in community members, a page at a time.
+- Each row has the farm's name, city, and state, the schedule, the token amount, the spots left, whether it's full, and whether the caller has signed up. The server works out fullness; joining still checks it again.
+- Farm detail's list of a farm's upcoming opportunities (5.3) needs them by farm: a farm filter here, or `get_public_farm()` carrying them.
+- The Farms tab's "volunteers needed" marker would need farm browsing's results to carry it. Needs a decision first: what counts, such as an upcoming opportunity with spots left.
 
-**6.3 Volunteer tab, opportunity page, and My volunteering.** Not designed.
+**5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
-- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, or not completed with the farm's reason. The last two arrive with step 7.
+- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, or not completed with the farm's reason. The last two arrive with entry 6.1.
 - Farm detail (badges plan 3.5) lists the farm's upcoming opportunities.
+- The Farms tab's cards (GLE-157) show their "volunteers needed" marker, once 5.2's decision is made.
 
-### 7. Completion and tokens
+### 6. Completion and tokens
 
-**7.1 The ledger, balances, and confirming completion.**
+**6.1 The ledger, balances, and confirming completion** · Database and services.
 - `token_transactions` and the `profile_token_balances` view, as in the [data model](../data-model.md#token_transactions): append-only, with each row's columns matching its kind.
 - `verify_volunteer_completion()` ([api.md](../api.md) §6.6): the owning farm marks an active signup complete or incomplete, once the opportunity has started. Incomplete needs a reason of at most 500 characters.
 - Complete is final. Incomplete can be changed to complete, and to nothing else.
 - Complete inserts the credit in the same transaction, for the opportunity's token amount in the posting farm's tokens. The amount comes from the opportunity, never the request.
 - Repeating the request returns the existing outcome and never credits twice; the unique `volunteer_signup_id` is the backstop.
 - **Access:** members read their own ledger rows and balances; farms read neither ([api.md](../api.md) §6.8).
-- **Service:** a new token service with the member's balances per farm and their history, and completion in the volunteer service.
+- **Services:** a new token service with the member's balances per farm and their history, a page at a time, and completion in the volunteer service.
 - Tests: each role; before the start; a withdrawn signup; complete can't be changed; incomplete changed to complete credits once; a double request; two sessions completing the same signup.
 
-**7.2 The farm's volunteers on Manage.** Not designed.
+**6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
 - From the opportunity's start onward, each signup gets `Complete`, which asks the farm to confirm, or `Incomplete`, which asks for the reason and says the volunteer will see it.
 - A signup marked incomplete keeps `Complete`, to fix a mistake.
 - The dashboard row of a past opportunity shows "N volunteers to confirm" until every signup is marked.
 
-**7.3 Wallet and the community home's token figures.** Not designed.
-- The Wallet tab has a card per farm with the member's balance, linking to the farm's page, and their history: credits, exchanges, and corrections ("Adjustment by Green Leaf"), newest first, a page at a time.
+**6.3 Wallet and the community home's token figures** · Screens, over 6.1. Not designed.
+- The Wallet tab has a card per farm with the member's balance, linking to the farm's page, and their history: credits, newest first, a page at a time. Exchanges ([Later volunteering work](#later-volunteering-work)) and corrections, as "Adjustment by Green Leaf" ([Later admin work](#later-admin-work)), show there once they exist.
 - The community home's token figure is the total, labeled "across N farms", and opens the Wallet. It and the recent token activity come from the token service.
 
-### 8. Exchanges and corrections
+### 7. Docs and final check
 
-**8.1 Exchanges and corrections in the database.** `exchange_tokens_for_product()` and `correct_token_transaction()` ([api.md](../api.md) §6.8 and §6.9). They share the same rules:
-- **The balance lock:** each locks the member's balance at that farm and refuses a change that would make it negative.
+**Spec updates,** in the same branches as the work:
+- [api.md](../api.md): a section for each new function, and §4, §5.3, §6.4 to §6.6, and §8 where they change, including §8's "Program-policy only" cells.
+- [data-model.md](../data-model.md) and [security.md](../security.md): the new columns, the agreed opportunity statuses, the policies, and per-farm time zones in place of the single fixed one.
+- [user-flows.md](../design/user-flows.md):
+  - Flows 9, 10, 16, and 17, as simplified;
+  - new flows for approving a farm, viewing farms, finding and joining an opportunity, confirming volunteers, and the Wallet.
+- [ui-spec.md](../design/ui-spec.md), the [codebase guide](../codebase-guide.md), and [dev-env-setup.md](../dev-env-setup.md), whose SQL for approving a farm can go.
+- The seed: an opportunity with signups, and a completed signup with its credit.
+
+**By hand:**
+- Register a farm and finish setup. As an administrator, see it under Needs attention, open it, and approve it. The farm can then submit evidence without signing out.
+- Create a criterion for No-Till, add fields, and turn it on. A farm sees it on the No-Till badge's page, beside the seed's placeholder, and the badge now needs both approved. Once the farm submits evidence for it, the criterion can only be turned on or off.
+- Add a badge type and a criterion for it. Farms see the new badge on their Badges tab.
+- Open Farms from More, and see an approved farm's and a waiting farm's details and badges.
+- As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
+- After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason.
+- As each other role, and signed out, none of the admin screens or functions can be reached, and farms, reviewers, and administrators can't join opportunities.
+
+Then `npm run verify` and CI pass. Update this plan's status.
+
+## Later admin work
+
+Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, to be fleshed out once the entries above are done (project owner, 2026-11-16). Until then, each stays as it is today.
+
+- **Criteria, in full.**
+  - Editing a criterion after farms have submitted for it: versions, the answered-field rules, and the badge type lock.
+  - `Delete` for a criterion that has never had a submission.
+  - The Deactivate warning with the number of submissions pending.
+- **Badge types:** reordering, and deleting a type that has never issued a badge.
+- **Farms.**
+  - Searching the Farms list.
+  - **Revoking a badge** on the farm's page: a required reason, a confirm step saying the farm must resubmit to earn it again, and the existing `revoke_badge()`. The badge then shows as revoked with its reason; verification never shows the reason. By SQL until then.
+  - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's page gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
+- **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Farms and Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
+- **Users:**
+  - An administrator-only function, and its service, return each account's name, email, role, and status (Active, Invited, or Invitation expired), with search and filters. Invitations stay server-only; the function reads them.
+  - The Users tab from the Figma frame: search, role and status filters, user cards, and `+ INVITE USER`, which opens the existing invite screen.
+  - A card's `•••` menu has "Re-send invitation" on an expired invitation only, through the existing `sendInvitation()`.
+  - The home's "invites not accepted" row opens the tab filtered to Invited.
+- **Corrections:**
+  - `correct_token_transaction()` ([api.md](../api.md) §6.9), for administrators only, with the same balance lock and retry rules as exchanges ([Later volunteering work](#later-volunteering-work)). It points to the row it fixes, and the profile and farm come from that row.
+  - Administrators read a member's balances and ledger rows for it. [api.md](../api.md) §8 allows them aggregate figures only today.
+  - A member's page from the Users tab shows their balance at each farm and their ledger rows, with `Correct` on each, which asks for the adjustment, shows the resulting balance, and asks to confirm.
+  - Until then, a wrong Complete is fixed by adding a correction row by SQL. The ledger is never edited.
+- **Real numbers on the admin home:**
+  - One administrator-only function, and its service, return the counts: farms, farms awaiting approval, pending evidence, evidence waiting five or more days, badges issued, tokens credited, and invitations not accepted.
+  - `useAdminHomeData()` calls it in place of the sample, and each Needs attention row opens its list.
+  - Recent activity keeps its "will appear here" line until the audit log exists, and Pilot feedback is hidden.
+  - Until then, the home keeps its sample figures in development builds and its "not connected" state in production, apart from 1.2's waiting-farms row.
+
+## Later volunteering work
+
+Exchanging tokens for products, formerly step 7, moved here on 2026-11-16 by the project owner's decision. It's built once the entries above are done, as two entries again, and the exchange decisions under Tokens in [Decisions](#decisions) still stand.
+
+Until then, members earn tokens and see them in their Wallet, but can't spend them in the app. A farm's products keep their token values for when exchanges arrive.
+
+**Exchanges** · Database and services. Needs 6.1. `exchange_tokens_for_product()` ([api.md](../api.md) §6.8).
+- **The balance lock:** it locks the member's balance at that farm and refuses an exchange that would make it negative.
 - **Retries:** a repeated `request_id` returns the first row without applying it again.
-- **Amounts and owners from the server:** nothing from the request decides whose tokens move. Only a correction's amount comes from the administrator.
-
-What's particular to each:
+- **Amounts and owners from the server:** nothing from the request decides whose tokens move.
 - **An exchange** is recorded by the farm that offers the product. The farm passes one of its own completed signups, and the member comes from that signup, never from an ID in the request. The cost is the product's token value times the quantity. A refusal says only that the balance is too low.
 - **The farm's list of who can pay:** a function returns the members with a completed signup at the farm, each with their name and most recent opportunity and date, and that signup's ID.
-- **A correction** is for administrators only. It points to the row it fixes, and the profile and farm come from that row.
+- **Services:** exchanges and the list of who can pay, in the token service.
+- **Tests:** each role; another farm's product; another farm's signup; a signup that isn't complete; a balance that's too low; a retry; two sessions spending the same balance at once.
 
-Also included:
-- **Services:** exchanges in the token service, and corrections in the admin service.
-- **Tests:** each role; another farm's product; another farm's signup; a signup that isn't complete; a balance that's too low; a retry; two sessions spending the same balance at once; an exchange and a correction at the same time.
-
-**8.2 Recording an exchange.** On the farm dashboard, near Your products. Not designed.
+**Recording an exchange** · Screens, over Exchanges. On the farm dashboard, near Your products. Not designed.
 - The farm searches its past volunteers, picks the member by name and most recent opportunity, and picks a product and quantity.
 - It confirms the cost, then records the exchange.
 - The member sees it in their Wallet.
 
-**8.3 A user's ledger, with Correct.** From a community member's page on the Users tab: their balance at each farm and their ledger rows, and `Correct` on each, which asks for the adjustment, shows the balance that would result, and asks to confirm. Not designed.
-
-### 9. Real numbers on the admin home
-
-- One administrator-only function, and its service, return the counts: farms, farms awaiting approval, pending evidence, evidence waiting five or more days, badges issued, tokens credited, and invitations not accepted.
-- `useAdminHomeData()` calls it in place of the sample.
-- Each Needs attention row opens its list.
-- Tokens credited is real by now. Recent activity keeps its "will appear here" line until the audit log exists, and Pilot feedback is hidden.
-
-### 10. Docs and final check
-
-**Spec updates,** in the same branches as the work:
-- [api.md](../api.md): a section for each new function, and §4, §5.3, §6.4 to §6.9, and §8 where they change, including §8's "Program-policy only" cells.
-- [data-model.md](../data-model.md) and [security.md](../security.md): the new columns, the agreed opportunity statuses, the policies, and per-farm time zones in place of the single fixed one.
-- [user-flows.md](../design/user-flows.md):
-  - Flows 9, 10, 15 to 17, and 19;
-  - new flows for approving a farm, finding and joining an opportunity, confirming volunteers, the Wallet, and recording an exchange.
-- [ui-spec.md](../design/ui-spec.md), the [codebase guide](../codebase-guide.md), and [dev-env-setup.md](../dev-env-setup.md), whose SQL for approving a farm can go.
-- The seed: an opportunity with signups, a completed signup with its credit, and an exchange.
-
-**By hand:**
-- Register a farm and finish setup. As an administrator, see it under Needs attention, open it, and approve it. The farm can then submit evidence without signing out.
-- Create a criterion for No-Till, add fields, and turn it on. A farm sees the No-Till badge with that criterion. Edit it, and its version increases.
-- Revoke a farm's badge with a reason. It verifies as Revoked, and the farm's Badges tab no longer shows it as earned.
-- Start a review as a reviewer, then release it as an administrator. Another reviewer can start it.
-- Find an invited user on the Users tab, and re-send an expired invitation.
-- As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
-- After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason.
-- The farm records an exchange for that member, picked from its past volunteers. Their balance drops, and an exchange beyond it is refused.
-- As an administrator, correct that member's credit. Their Wallet shows the correction.
-- As each other role, and signed out, none of the admin screens or functions can be reached, and farms, reviewers, and administrators can't join opportunities.
-
-Then `npm run verify` and CI pass. Update this plan's status.
+**Its docs and check,** when it's built: [api.md](../api.md) §6.8, a user flow for recording an exchange, an exchange in the seed, and by hand: the farm records an exchange for a member, picked from its past volunteers; their balance drops, and an exchange beyond it is refused.
