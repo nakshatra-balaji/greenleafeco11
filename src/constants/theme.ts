@@ -218,6 +218,31 @@ export const Sizes = {
   reviewContextLabel: 80,
   reviewNotesHeight: 140,
   reviewOutlineBorder: 2,
+  // Farm discovery (Figma community-farms*).
+  searchField: 52,
+  discoveryPillHeight: 48,
+  discoveryPillWidth: 112,
+  statPillHeight: 40,
+  medalWidth: 40,
+  medalHeight: 46,
+  medalRibbonWidth: 23.4,
+  medalRibbonHeight: 20.4,
+  medalMedallion: 33.2,
+  medalInset: 27.9,
+  medalSymbol: 15,
+  medalSeal: 9,
+  medalCheck: 5.3,
+  mapPin: 48,
+  mapHeight: 576,
+  mapRoad: 8,
+  skeletonName: 192,
+  skeletonNameHeight: 24,
+  skeletonLocation: 128,
+  skeletonLocationHeight: 16,
+  skeletonMedals: 232,
+  skeletonMedalsHeight: 48,
+  skeletonStat: 112,
+  skeletonStatHeight: 32,
   hairline: 1,
 } as const;
 
@@ -257,6 +282,14 @@ export const HomeLayout = {
   reviewFieldGap: 6,
   reviewBackGap: 6,
   reviewActionGap: 10,
+  // Farm discovery (Figma community-farms*).
+  discoveryGap: Spacing.three,
+  discoveryCardPadding: Spacing.three,
+  statPillPaddingX: 12,
+  statPillGap: 3,
+  mapInset: Spacing.three,
+  mapLabelPaddingX: Spacing.two,
+  mapLabelPaddingY: Spacing.one,
 } as const;
 
 export const Typography = {
