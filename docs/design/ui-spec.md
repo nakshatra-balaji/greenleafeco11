@@ -556,14 +556,6 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - Text sizes between the scale's steps (26px and 22px titles, 15px, 13px, 11px) map to the nearest styles (Heading 2, Body, Small, Caption).
     - Contrast (§5, item 10): white on Leaf on Approve and Confirm approval (3.15:1); white on Error on Confirm rejection (3.48:1); Leaf text for "Back to …" and the criterion name (about 3:1); `(Required)` in Error red on Canvas (about 3.3:1).
 
-18. **Farm discovery: not designed or not decided (GLE-157, GLE-158).**
-    - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Farms also need a public identifier or slug before detail links can work (api.md §5.1).
-    - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
-    - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - A public data source. `public_farms` (api.md §5.1) has name, description, city, and state, but not badges with their practices, a badge count, "volunteers needed", or any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
-    - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
-    - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
-    - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
 ### Farm setup implementation alignment (2026-10-30)
 
 After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
@@ -646,27 +638,6 @@ empty, and not-connected states from the same hook.
   (Section 2). Check that the values in `src/constants/theme.ts` match.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
-
-### Farm discovery UI (GLE-157, 2026-11-15)
-
-`/farms` shows farm discovery from the Figma `community-farms`, `-pressed`,
-`-loading`, `-empty`, and `-map` frames, for community members only. It is UI
-only: the farms come from `src/hooks/use-farm-discovery.ts`, which returns
-labeled sample data in development builds and a "not connected yet" state in
-production builds, like the homes. The screen renders loading, empty, error, and
-not-connected states from the same hook.
-
-- **Working:** search by farm name or city on the device, with a no-results
-  state and Clear search; the Map and List pill, switching between the cards and
-  a drawn placeholder map with a labeled pin per farm; Check again and Retry,
-  which load the list again; and the bottom bar's Home and Farms items, now on
-  the community home too.
-- **Disabled:** opening a farm (cards and pins), Volunteer and Wallet in the
-  bottom bar, and notifications.
-- **On sample data:** every farm, badge, and "volunteers needed" marker. Farm
-  cards show only public fields: name, city, state, earned badges, the badge
-  count, and whether volunteers are needed.
-- **Not designed:** see Section 9, item 18.
 
 ### Evidence submission frontend preview (GLE-138, 2026-11-07)
 

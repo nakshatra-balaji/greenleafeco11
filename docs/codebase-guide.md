@@ -227,25 +227,6 @@ result; `HomeHeader` takes a `pageTitle`; `HomeActionButton` gained `danger` and
 `warning` tones; and the sample-data label is now the shared `HomeSampleLabel`.
 Tests are in `src/__tests__/review-submission.test.tsx`.
 
-**Farm discovery (GLE-157).** Community-only screens live in the `(community)`
-route group, guarded by `useRouteAccess().community`. `/farms` is the community
-bottom bar's Farms destination; the community home's Farms item opens it.
-
-| File | What it does |
-|---|---|
-| `src/app/(app)/(community)/farms.tsx` | Route `/farms`. Loads farms with `useFarmDiscovery()`; Home in the bottom bar goes back to `/home`. `preview=loading`, `preview=error`, or `preview=empty` shows those states. |
-| `src/components/farm-discovery-view.tsx` | The screen: search, the list or placeholder map, the Map and List pill, and the loading, empty, no-results, error, and not-connected states. |
-| `src/components/farm-discovery-card.tsx` | `FarmDiscoveryCard` (default and pressed), `FarmDiscoveryCardLoading`, and `FarmMedal` (an earned medal, ui-spec §3.6). Cards are disabled until a farm page exists. |
-| `src/components/farm-discovery-map.tsx` | The drawn placeholder map with a labeled pin per farm. No map library and no real locations. |
-| `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Labeled sample data in development builds, "not connected" in production. |
-| `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames. |
-| `src/utils/farm-discovery.ts` | Search by name or city, the badge wording, the "+N" count, and the card's accessible label. |
-
-`HomeNavItem` takes an `onPress`: an unselected item without one is disabled and
-dimmed. `HomeShell` takes a `pageTitle` (with the bell) and an `aboveNav` slot,
-used for the Map pill. `usStateName()` in `src/constants/us-states.ts` reads a
-state code as its name. Tests are in `src/__tests__/farm-discovery.test.tsx`.
-
 
 The Home tab’s **Explore badges** action opens the Badges tab. With its sample
 preview on, each practice card opens a sample page through

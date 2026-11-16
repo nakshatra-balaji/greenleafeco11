@@ -16,9 +16,6 @@ export default function AppLayout() {
       <Stack.Protected guard={access.farm}>
         <Stack.Screen name="(farm)" />
       </Stack.Protected>
-      <Stack.Protected guard={access.community}>
-        <Stack.Screen name="(community)" />
-      </Stack.Protected>
       <Stack.Protected guard={access.reviewer}>
         <Stack.Screen name="(reviewer)" />
       </Stack.Protected>
