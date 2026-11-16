@@ -162,13 +162,12 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - expired and revoked badges are left out;
   - no internal ID, contact detail, or street address appears.
 
-**1.6 Seed data.**
-- The four placeholder criteria get their badge types, and a placeholder criterion is added for No-Till and one for Community, so all six types can be earned.
-- Fern Valley Farm and a second farm are approved and listed, with products. Every seeded farm with submissions is approved, and one finished farm is left waiting for approval.
-- One farm has a valid badge with its approvals, an expired badge, and a revoked badge, for testing verification.
-- Update [dev-env-setup.md](../dev-env-setup.md):
-  - the seed accounts;
-  - the SQL for approving a farm, since existing local farms, such as a team member's own test farm, start unapproved.
+**1.6 Seed data · Done.** In `supabase/seed.sql`; the accounts, badge IDs, and approval SQL are in [dev-env-setup.md](../dev-env-setup.md#test-accounts).
+- The four placeholder criteria have their badge types, and a placeholder criterion is added for No-Till and one for Community, so all six types can be earned.
+- Fern Valley Farm and a second farm, Willow Creek Orchard, are approved by the seeded administrator and listed, with products. Every seeded farm with submissions is approved, and one finished farm, Juniper Ridge Farm, is left waiting for approval.
+- Fern Valley Farm has a valid badge with its approval, an expired badge, and a revoked badge, for testing verification. Willow Creek Orchard has a valid badge of another type, so the badge filter has two farms to tell apart.
+- `farm_browsing.test.sql` now unlists the farms already in the database before it counts, since the seed lists two.
+- Loading the seed needs `npx supabase db reset`, which clears local data. `migration up` doesn't load it.
 
 ### 2. Services
 

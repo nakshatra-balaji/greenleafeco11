@@ -176,11 +176,13 @@ npx supabase stop
 | `admin@greenleaf.test` | Admin | Can send invitations |
 | `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation; made the seeded review decisions |
 | `member@greenleaf.test` | Community member | |
-| `farm@greenleaf.test` | Farm | "Fern Valley Farm", with setup finished, three products, and evidence submissions (below) |
+| `farm@greenleaf.test` | Farm | "Fern Valley Farm" in California: approved and listed, with three products, evidence submissions, and badges (below) |
+| `orchard@greenleaf.test` | Farm | "Willow Creek Orchard" in Oregon: approved and listed, with three products and a valid Soil Health badge |
+| `pendingfarm@greenleaf.test` | Farm | "Juniper Ridge Farm" in Arizona: setup finished, waiting for an administrator's approval |
 | `setupfarm@greenleaf.test` | Farm | "Sage Hollow Farm", partway through setup, so it resumes at the Location step |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
 
-**Evidence.** The seed adds four placeholder criteria, each named "(placeholder)" until the client supplies the real ones, and gives Fern Valley Farm one submission in each state:
+**Evidence.** The seed adds six placeholder criteria, one for each badge type, each named "(placeholder)" until the client supplies the real ones. Fern Valley Farm has one submission in each state, and two older approvals behind its expired and revoked badges:
 
 | Criterion | State | Notes |
 |---|---|---|
@@ -188,9 +190,22 @@ npx supabase stop
 | Soil testing | Rejected | Riley's reason asks for the test results |
 | Soil testing | Submitted | A new submission after the rejection, waiting for review |
 | Water care | Needs clarification | Riley asked how much water it saves; the farm can edit and resubmit |
-| Habitat for wildlife | Approved | Approved 3 days ago |
+| Habitat for wildlife | Approved | Approved 3 days ago; its Biodiversity badge is valid |
+| Reduced tillage | Approved | Approved 14 months ago, too long ago to count; its No-Till badge has expired |
+| Community involvement | Approved | Approved 60 days ago, before its Community badge was revoked, so it no longer counts |
 
 No files are seeded.
+
+**Badges.** Each badge type has one criterion, so one approval earns its badge. Approving Fern Valley's waiting soil test as the reviewer issues its Soil Health badge. The seeded badges have fixed IDs, for Verify a badge (`/verify-badge?id=` followed by the ID):
+
+| Badge ID | Farm | Badge | Verifies as |
+|---|---|---|---|
+| `5eedb4d9-e000-0000-0000-000000000001` | Fern Valley Farm | Biodiversity | Valid |
+| `5eedb4d9-e000-0000-0000-000000000002` | Fern Valley Farm | No-Till | Expired |
+| `5eedb4d9-e000-0000-0000-000000000003` | Fern Valley Farm | Community | Revoked |
+| `5eedb4d9-e000-0000-0000-000000000004` | Willow Creek Orchard | Soil Health | Valid |
+
+**Farm browsing.** As the community member, Fern Valley Farm and Willow Creek Orchard are the two listed farms. They differ in state, product categories, and valid badge, so each filter picks out one of them. Juniper Ridge Farm doesn't appear.
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
@@ -293,8 +308,10 @@ Apply new local migrations without clearing accounts with `npx supabase migratio
 
 ### Farm approval (GLE-155)
 
-Fern Valley Farm is seeded as approved so its evidence examples remain usable.
-Other farms default to waiting for approval. For a local test farm, run this in
+Fern Valley Farm and Willow Creek Orchard are seeded as approved, by the seeded
+administrator, so their evidence and badge examples remain usable. Juniper Ridge
+Farm is seeded with setup finished and waiting for approval. Other farms default
+to waiting for approval. For a local test farm, run this in
 the local SQL editor, replacing the profile UUID with the farm account's ID:
 
 ```sql

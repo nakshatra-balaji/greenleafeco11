@@ -38,10 +38,54 @@ as $$
   );
 $$;
 
+-- Creates a farm account whose farm has finished setup, the way the app does
+-- it: the Contact step's farm, the address saved on Location, then
+-- complete_farm_setup() as the farm itself, as the Profile step does. Returns
+-- the farm's ID. The farm starts unapproved and unlisted.
+create function pg_temp.seed_finished_farm(
+  p_profile_id uuid, p_email text, p_person text, p_farm_name text,
+  p_street text, p_city text, p_state text, p_zip text, p_description text
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  farm_id uuid;
+begin
+  perform pg_temp.seed_user(p_profile_id, p_email,
+    jsonb_build_object('name', p_person, 'role', 'farm', 'consent_version', 'consent-disclosures-v1'));
+  insert into public.farms (
+    profile_id, farm_name, contact_person, contact_email,
+    address_street, address_city, address_state, address_zip
+  ) values (p_profile_id, p_farm_name, p_person, p_email, p_street, p_city, p_state, p_zip)
+  returning id into farm_id;
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('sub', p_profile_id, 'role', 'authenticated')::text, true);
+  perform public.complete_farm_setup(p_description);
+  perform set_config('request.jwt.claims', '', true);
+  return farm_id;
+end;
+$$;
+
+-- Approves a farm as the seeded administrator, through approve_farm(), so
+-- the farm records when it was approved and by whom.
+create function pg_temp.seed_approve_farm(p_farm_id uuid)
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  perform public.approve_farm(p_farm_id);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 do $$
 declare
   invitation_id uuid;
   farm_id uuid;
+  orchard_id uuid;
 begin
   -- Administrator, through first-run setup
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000001', 'admin@greenleaf.test',
@@ -58,32 +102,24 @@ begin
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000003', 'member@greenleaf.test',
     '{"name": "Morgan Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 
-  -- Farm that has finished setup: the address it would save on Location, then
-  -- complete_farm_setup() as the farm itself, as the Profile step does. Its
-  -- products are the ones it would add from the dashboard.
-  perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000004', 'farm@greenleaf.test',
-    '{"name": "Fern Farmer", "role": "farm", "consent_version": "consent-disclosures-v1"}');
-  insert into public.farms (
-    profile_id, farm_name, contact_person, contact_email,
-    address_street, address_city, address_state, address_zip
-  ) values (
-    '5eed0000-0000-0000-0000-000000000004', 'Fern Valley Farm', 'Fern Farmer', 'farm@greenleaf.test',
-    '1420 Meadowbrook Road', 'Salinas', 'California', '93901'
-  ) returning id into farm_id;
-  update public.farms set approval_status = true where id = farm_id;
-  perform set_config('request.jwt.claims',
-    '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
-  perform public.complete_farm_setup('A family farm growing vegetables and herbs with cover crops.');
-  perform set_config('request.jwt.claims', '', true);
+  -- Fern Valley Farm: setup finished, approved by the administrator, and
+  -- listed, so community members can find it. Its products are the ones it
+  -- would add from the dashboard.
+  farm_id := pg_temp.seed_finished_farm(
+    '5eed0000-0000-0000-0000-000000000004', 'farm@greenleaf.test', 'Fern Farmer', 'Fern Valley Farm',
+    '1420 Meadowbrook Road', 'Salinas', 'California', '93901',
+    'A family farm growing vegetables and herbs with cover crops.');
+  perform pg_temp.seed_approve_farm(farm_id);
+  update public.farms set listed_status = true where id = farm_id;
   insert into public.products (farm_id, name, category, token_value) values
     (farm_id, 'Heirloom Tomatoes', 'vegetables', 5),
     (farm_id, 'Herb Bundle', 'herbs', 3),
     (farm_id, 'Maple Syrup', 'other', 12);
 
   -- Placeholder criteria until the client supplies the real ones. Between them
-  -- they use every field type, with required and optional fields. Each
-  -- belongs to one of the badge types the badge_tables migration creates:
-  -- Cover Cropping, Soil Health, Water Care, and Biodiversity.
+  -- they use every field type, with required and optional fields. Each of
+  -- the six badge types the badge_tables migration creates has one, so every
+  -- badge can be earned.
   insert into public.criteria (id, badge_type_id, name, description, rubric) values
     ('5eedc000-0000-0000-0000-000000000001', 'b4d9e000-0000-0000-0000-000000000002', 'Cover cropping (placeholder)',
      'Placeholder until the real criteria arrive. Show that you plant cover crops between cash crops.',
@@ -96,7 +132,13 @@ begin
      'Placeholder rubric. Approve if the practice is described with an estimate of the water it saves.'),
     ('5eedc000-0000-0000-0000-000000000004', 'b4d9e000-0000-0000-0000-000000000005', 'Habitat for wildlife (placeholder)',
      'Placeholder until the real criteria arrive. Describe habitat you''ve added for pollinators or wildlife.',
-     'Placeholder rubric. Approve if the habitat is described clearly.');
+     'Placeholder rubric. Approve if the habitat is described clearly.'),
+    ('5eedc000-0000-0000-0000-000000000005', 'b4d9e000-0000-0000-0000-000000000003', 'Reduced tillage (placeholder)',
+     'Placeholder until the real criteria arrive. Describe how you disturb the soil less.',
+     'Placeholder rubric. Approve if the practice is described and the fields it covers are named.'),
+    ('5eedc000-0000-0000-0000-000000000006', 'b4d9e000-0000-0000-0000-000000000006', 'Community involvement (placeholder)',
+     'Placeholder until the real criteria arrive. Describe something your farm did with its community.',
+     'Placeholder rubric. Approve if the activity and who took part are described.');
   insert into public.evidence_fields (id, criteria_id, label, field_type, required, position, help_text) values
     ('5eedf000-0000-0000-0000-000000000011', '5eedc000-0000-0000-0000-000000000001', 'Photo of the cover crop', 'image', true, 0, 'Up to 5 photos.'),
     ('5eedf000-0000-0000-0000-000000000012', '5eedc000-0000-0000-0000-000000000001', 'Planting date', 'date', true, 1, null),
@@ -109,10 +151,16 @@ begin
     ('5eedf000-0000-0000-0000-000000000032', '5eedc000-0000-0000-0000-000000000003', 'Photo of the system', 'image', false, 1, null),
     ('5eedf000-0000-0000-0000-000000000033', '5eedc000-0000-0000-0000-000000000003', 'Date started', 'date', false, 2, null),
     ('5eedf000-0000-0000-0000-000000000041', '5eedc000-0000-0000-0000-000000000004', 'Habitat you''ve added', 'text', true, 0, null),
-    ('5eedf000-0000-0000-0000-000000000042', '5eedc000-0000-0000-0000-000000000004', 'Photo of the habitat', 'image', false, 1, null);
+    ('5eedf000-0000-0000-0000-000000000042', '5eedc000-0000-0000-0000-000000000004', 'Photo of the habitat', 'image', false, 1, null),
+    ('5eedf000-0000-0000-0000-000000000051', '5eedc000-0000-0000-0000-000000000005', 'How you reduce tillage', 'text', true, 0, null),
+    ('5eedf000-0000-0000-0000-000000000052', '5eedc000-0000-0000-0000-000000000005', 'Date started', 'date', false, 1, null),
+    ('5eedf000-0000-0000-0000-000000000053', '5eedc000-0000-0000-0000-000000000005', 'Photo of the field', 'image', false, 2, null),
+    ('5eedf000-0000-0000-0000-000000000061', '5eedc000-0000-0000-0000-000000000006', 'What you did with your community', 'text', true, 0, null),
+    ('5eedf000-0000-0000-0000-000000000062', '5eedc000-0000-0000-0000-000000000006', 'Date of the activity', 'date', false, 1, null);
 
   -- Fern Valley's evidence, one submission in each state, with past dates so
-  -- screens show a history. It's written directly rather than through the
+  -- screens show a history, and two older approvals behind its expired and
+  -- revoked badges (below). It's written directly rather than through the
   -- submit and review functions, which would date everything now, but records
   -- what they would. No files are seeded: the draft's required photo is left
   -- for testing uploads by hand, and the other criteria's photo and PDF
@@ -130,7 +178,13 @@ begin
      'Drip irrigation on every vegetable bed.', now() - interval '7 days'),
     -- Approved.
     ('5eed5000-0000-0000-0000-000000000005', farm_id, '5eedc000-0000-0000-0000-000000000004',
-     'A native hedgerow along the north field.', now() - interval '11 days');
+     'A native hedgerow along the north field.', now() - interval '11 days'),
+    -- Approved 14 months ago: its No-Till badge has since expired.
+    ('5eed5000-0000-0000-0000-000000000006', farm_id, '5eedc000-0000-0000-0000-000000000005',
+     'Strip tillage on the vegetable fields.', now() - interval '14 months 3 days'),
+    -- Approved 60 days ago: its Community badge was later revoked.
+    ('5eed5000-0000-0000-0000-000000000007', farm_id, '5eedc000-0000-0000-0000-000000000006',
+     'A harvest open day for neighbors.', now() - interval '62 days');
   insert into public.evidence_submission_fields (evidence_submission_id, evidence_field_id, text_value, date_value) values
     ('5eed5000-0000-0000-0000-000000000001', '5eedf000-0000-0000-0000-000000000012', null, '2026-10-15'),
     ('5eed5000-0000-0000-0000-000000000001', '5eedf000-0000-0000-0000-000000000013', 'Crimson clover and cereal rye', null),
@@ -138,13 +192,18 @@ begin
     ('5eed5000-0000-0000-0000-000000000002', '5eedf000-0000-0000-0000-000000000023', 'The soil looks healthy.', null),
     ('5eed5000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000031', 'Drip lines on all vegetable beds instead of sprinklers.', null),
     ('5eed5000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000033', null, '2025-04-01'),
-    ('5eed5000-0000-0000-0000-000000000005', '5eedf000-0000-0000-0000-000000000041', 'A hedgerow of native shrubs along the north field.', null);
+    ('5eed5000-0000-0000-0000-000000000005', '5eedf000-0000-0000-0000-000000000041', 'A hedgerow of native shrubs along the north field.', null),
+    ('5eed5000-0000-0000-0000-000000000006', '5eedf000-0000-0000-0000-000000000051', 'Strip tillage on the two vegetable fields, with no fall plowing.', null),
+    ('5eed5000-0000-0000-0000-000000000006', '5eedf000-0000-0000-0000-000000000052', null, '2025-03-10'),
+    ('5eed5000-0000-0000-0000-000000000007', '5eedf000-0000-0000-0000-000000000061', 'An open day with farm tours for about forty neighbors.', null);
   update public.evidence_submissions s
   set status = v.status::public.evidence_submission_status, submitted_at = v.submitted_at, criteria_version = 1
   from (values
     ('5eed5000-0000-0000-0000-000000000002'::uuid, 'rejected', now() - interval '20 days'),
     ('5eed5000-0000-0000-0000-000000000004'::uuid, 'needs_clarification', now() - interval '6 days'),
-    ('5eed5000-0000-0000-0000-000000000005'::uuid, 'approved', now() - interval '10 days')
+    ('5eed5000-0000-0000-0000-000000000005'::uuid, 'approved', now() - interval '10 days'),
+    ('5eed5000-0000-0000-0000-000000000006'::uuid, 'approved', now() - interval '14 months 2 days'),
+    ('5eed5000-0000-0000-0000-000000000007'::uuid, 'approved', now() - interval '61 days')
   ) as v (id, status, submitted_at)
   where s.id = v.id;
   -- Submitted and waiting for review: a new soil-testing submission, started
@@ -168,7 +227,78 @@ begin
      'How much water does this save compared with before? An estimate is fine.',
      now() - interval '5 days', now() - interval '4 days', now() - interval '4 days'),
     ('5eed5000-0000-0000-0000-000000000005', '5eed0000-0000-0000-0000-000000000002', 'approved',
-     null, now() - interval '3 days', now() - interval '3 days', now() - interval '3 days');
+     null, now() - interval '3 days', now() - interval '3 days', now() - interval '3 days'),
+    ('5eed5000-0000-0000-0000-000000000006', '5eed0000-0000-0000-0000-000000000002', 'approved',
+     null, now() - interval '14 months', now() - interval '14 months', now() - interval '14 months'),
+    ('5eed5000-0000-0000-0000-000000000007', '5eed0000-0000-0000-0000-000000000002', 'approved',
+     null, now() - interval '60 days', now() - interval '60 days', now() - interval '60 days');
+
+  -- Fern Valley's badges, one in each state a badge can verify as. Like the
+  -- evidence, they're written directly, with what issuing and revoking would
+  -- record: each is dated from the approval that completed its badge type and
+  -- lasts the type's 12 months. The public IDs are fixed so they can be
+  -- looked up on Verify a badge (docs/dev-env-setup.md).
+  insert into public.badges (id, public_id, farm_id, badge_type_id, granted_at, expires_at) values
+    -- Valid: Biodiversity, from the habitat approval 3 days ago.
+    ('5eedb000-0000-0000-0000-000000000001', '5eedb4d9-e000-0000-0000-000000000001', farm_id,
+     'b4d9e000-0000-0000-0000-000000000005', now() - interval '3 days', now() - interval '3 days' + interval '12 months'),
+    -- Expired: No-Till, issued 14 months ago. Its approval is too old to
+    -- count, so the farm earns it again by resubmitting.
+    ('5eedb000-0000-0000-0000-000000000002', '5eedb4d9-e000-0000-0000-000000000002', farm_id,
+     'b4d9e000-0000-0000-0000-000000000003', now() - interval '14 months', now() - interval '14 months' + interval '12 months'),
+    -- Community, issued 60 days ago and revoked below.
+    ('5eedb000-0000-0000-0000-000000000003', '5eedb4d9-e000-0000-0000-000000000003', farm_id,
+     'b4d9e000-0000-0000-0000-000000000006', now() - interval '60 days', now() - interval '60 days' + interval '12 months');
+  insert into public.badge_submissions (badge_id, evidence_submission_id) values
+    ('5eedb000-0000-0000-0000-000000000001', '5eed5000-0000-0000-0000-000000000005'),
+    ('5eedb000-0000-0000-0000-000000000002', '5eed5000-0000-0000-0000-000000000006'),
+    ('5eedb000-0000-0000-0000-000000000003', '5eed5000-0000-0000-0000-000000000007');
+  -- Revoked 30 days ago. The approval before it no longer counts, so the farm
+  -- earns Community again by resubmitting.
+  update public.badges
+  set status = 'revoked', revoked_at = now() - interval '30 days',
+      revoked_reason = 'Seed example: the open day could not be confirmed.'
+  where id = '5eedb000-0000-0000-0000-000000000003';
+
+  -- Willow Creek Orchard: a second approved, listed farm, in another state
+  -- and with other product categories and a different badge, so farm
+  -- browsing's search and filters have something to tell apart.
+  orchard_id := pg_temp.seed_finished_farm(
+    '5eed0000-0000-0000-0000-000000000007', 'orchard@greenleaf.test', 'Olive Orchard', 'Willow Creek Orchard',
+    '88 Orchard Lane', 'Hood River', 'Oregon', '97031',
+    'Apples, pears, and honey from a hillside orchard above the river.');
+  perform pg_temp.seed_approve_farm(orchard_id);
+  update public.farms set listed_status = true where id = orchard_id;
+  insert into public.products (farm_id, name, category, token_value) values
+    (orchard_id, 'Honeycrisp Apples', 'fruits', 4),
+    (orchard_id, 'Wildflower Honey', 'honey', 8),
+    (orchard_id, 'Farm Eggs', 'eggs', 6);
+  -- Its soil test was approved 30 days ago, which earned its Soil Health badge.
+  insert into public.evidence_submissions (id, farm_id, criteria_id, summary, created_at) values
+    ('5eed5000-0000-0000-0000-000000000008', orchard_id, '5eedc000-0000-0000-0000-000000000002',
+     'This fall''s soil test for the main block.', now() - interval '33 days');
+  insert into public.evidence_submission_fields (evidence_submission_id, evidence_field_id, text_value, date_value) values
+    ('5eed5000-0000-0000-0000-000000000008', '5eedf000-0000-0000-0000-000000000022', null, '2026-09-30'),
+    ('5eed5000-0000-0000-0000-000000000008', '5eedf000-0000-0000-0000-000000000023', 'Organic matter 5.1%, pH 6.3, potassium slightly low.', null);
+  update public.evidence_submissions
+  set status = 'approved', submitted_at = now() - interval '32 days', criteria_version = 1
+  where id = '5eed5000-0000-0000-0000-000000000008';
+  insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, created_at, submitted_at, updated_at) values
+    ('5eed5000-0000-0000-0000-000000000008', '5eed0000-0000-0000-0000-000000000002', 'approved',
+     null, now() - interval '30 days', now() - interval '30 days', now() - interval '30 days');
+  insert into public.badges (id, public_id, farm_id, badge_type_id, granted_at, expires_at) values
+    ('5eedb000-0000-0000-0000-000000000004', '5eedb4d9-e000-0000-0000-000000000004', orchard_id,
+     'b4d9e000-0000-0000-0000-000000000001', now() - interval '30 days', now() - interval '30 days' + interval '12 months');
+  insert into public.badge_submissions (badge_id, evidence_submission_id) values
+    ('5eedb000-0000-0000-0000-000000000004', '5eed5000-0000-0000-0000-000000000008');
+
+  -- Juniper Ridge Farm: setup finished and waiting for an administrator's
+  -- approval, so it shows the waiting notice and can't submit evidence or
+  -- list itself yet.
+  perform pg_temp.seed_finished_farm(
+    '5eed0000-0000-0000-0000-000000000008', 'pendingfarm@greenleaf.test', 'Parker Pending', 'Juniper Ridge Farm',
+    '310 Cinder Road', 'Flagstaff', 'Arizona', '86001',
+    'A high-desert farm growing beans, squash, and corn.');
 
   -- Farm partway through setup: it has a farm but no address yet, so it
   -- resumes at the Location step

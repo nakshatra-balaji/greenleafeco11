@@ -8,6 +8,11 @@ select has_column('public', 'farms', 'public_id', 'farms have a public browsing 
 select col_not_null('public', 'farms', 'public_id', 'the public farm ID is required');
 select col_is_unique('public', 'farms', 'public_id', 'the public farm ID is unique');
 
+-- The checks below count listed farms, so farms already listed in this
+-- database, such as the seeded ones, are unlisted first. Like everything
+-- here, that is rolled back at the end.
+update public.farms set listed_status = false where listed_status;
+
 -- Two farm owners, a community member, reviewer, and administrator.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000fb0fa1', 'browse-farm-a@example.com', '{"name":"Farm A","role":"farm","consent_version":"v1"}'),
