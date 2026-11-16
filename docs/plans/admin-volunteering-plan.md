@@ -311,7 +311,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 ### 4. Opportunities
 
-**4.1 Opportunities and posting rules** · Database and services. `volunteer_opportunities` as in the [data model](../data-model.md#volunteer_opportunities), with the decided columns and limits.
+**4.1 Opportunities and posting rules** · Database and services · **Done (2026-11-16, GLE-177).** `volunteer_opportunities` as in the [data model](../data-model.md#volunteer_opportunities), with the decided columns and limits.
 - **Posting and editing:** the owning farm only, once it's approved. The GLE-155 screens already disable posting until then; this adds the database check.
 - **Farm time zones,** in the same migration or one before it:
   - `farms.time_zone`, limited to the US zones, with a table giving each state's zone;
@@ -326,9 +326,19 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - a new volunteer service with the farm's own opportunities (with signup counts), and posting, editing, deleting, and changing status;
   - `farm-service` saves the farm's own time zone, for 4.2's Farm settings field.
 - Tests: each role; an unapproved farm; another farm's opportunity; each rule; the locks with a signup, and after everyone withdraws; the zone for a one-zone state, a two-zone state, and a changed state; a zone outside the list.
+- **As built:**
+  - Migrations `20261116200000_farm_time_zones.sql` and `20261116200100_volunteer_opportunities.sql`, tested by `farm_time_zones.test.sql` (19 checks) and `volunteer_opportunities.test.sql` (50). `src/services/volunteer-service.ts` (15 tests), `farm-service.ts`'s time zone, and `src/constants/us-time-zones.ts`.
+  - **The signups table is created here,** with no access from the app, because the locks, the delete rule, and the signup counts depend on it. Entry 5.1 adds joining, withdrawing, and who reads signups.
+  - **The zones** are Eastern, Central, Mountain, Arizona, Pacific, Alaska, and Hawaii. A state's name or two-letter code finds its zone. A state with no known zone keeps the zone the farm had.
+  - **A zone picked in the same save as a new state wins.** Farm settings saves every field at once, so sending the farm's current zone with a new state sets the new state's zone.
+  - **The start must be in the future when rescheduling, as well as when posting.**
+  - **The farm's list** is `my_volunteer_opportunities()` ([api.md](../api.md) §6.13): latest start first, 50 a page, with the spots taken, whether the terms are locked, and whether it can be deleted.
+  - **Deleting a farm deletes its opportunities and their signups** (project owner, 2026-11-16), as it does its badges. The data model had them restrict the delete, which would have kept a farm with opportunities from being deleted at all. A farm still can't delete one opportunity that anyone signed up for.
+  - Checked against a throwaway seeded stack through both services, as an approved farm, a waiting farm, another farm, and a member.
 
 **4.2 Create opportunity, the dashboard's list, and Manage** · Screens, over 4.1.
 - `Post opportunity` saves through the service. The weekly repeat toggle, `Save as draft`, and the form's preview-only notes go.
+- The service takes the start and end as instants, so the screen turns the date and times the farm typed, in the farm's zone, into them.
 - The form says which zone its times are in, and every screen that shows an opportunity's times labels them with the farm's zone.
 - Farm settings gets a Time zone field with the detected zone. Changing it warns the farm to check the times of opportunities it has already posted, since they keep their exact moment.
 - After posting, an unlisted farm is told volunteers can't see the opportunity until it lists itself.
@@ -337,12 +347,13 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 ### 5. Signing up
 
-**5.1 Joining and withdrawing** · Database and services. `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5).
+**5.1 Joining and withdrawing** · Database and services. `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5). Entry 4.1 already created the table, with no access from the app; this entry adds the functions and who reads it.
 - Community members only, on opportunities they can see (5.2) that are accepting volunteers, haven't started, and have room.
 - **Capacity:** joining locks the opportunity, so simultaneous joins can't overfill it. Tested with two database sessions as well as in pgTAP.
 - **Retries:** joining twice returns the existing signup. Joining again after withdrawing reuses it, with a new sign-up time, if there's room.
 - **Withdrawing:** the owner only, before the opportunity starts. It sets `cancelled` and `cancelled_at` and deletes nothing.
 - **Access:** members read their own signups. A farm reads its opportunities' signups that aren't cancelled, with each volunteer's name and status only, through a function, since farms can't read profiles.
+- **Open: deleting a member who has signed up.** The data model has `volunteer_signups.profile_id` restrict the delete, so such a member's account can't be deleted. Entry 4.1 kept that rule. Decide whether their signups go with them, as a farm's do (2026-11-16).
 - **Service:** joining, withdrawing, the member's own signups, and the farm's view of its volunteers, in the volunteer service.
 
 **5.2 Finding opportunities** · Database and services.
@@ -369,6 +380,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - **Access:** members read their own ledger rows and balances; farms read neither ([api.md](../api.md) §6.8).
 - **Services:** a new token service with the member's balances per farm and their history, a page at a time, and completion in the volunteer service.
 - Tests: each role; before the start; a withdrawn signup; complete can't be changed; incomplete changed to complete credits once; a double request; two sessions completing the same signup.
+- **Open: deleting a farm, or a member, once tokens are credited.** Deleting a farm deletes its opportunities and signups (decided 2026-11-16). The data model has `token_transactions` restrict deletes of its farm, profile, and signup, so the first credit would stop the farm being deleted again. Decide before building this entry whether the ledger rows go with the farm or member, as an exception to the append-only ledger. A farm's tokens can't be spent anywhere else.
 
 **6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.

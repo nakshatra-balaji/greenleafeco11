@@ -21,6 +21,7 @@ const farm: Farm = {
   address_city: 'Salinas',
   address_state: 'California',
   address_zip: '93901',
+  time_zone: 'America/Los_Angeles',
   created_at: '2026-11-01T12:00:00Z',
   updated_at: '2026-11-01T12:00:00Z',
 };

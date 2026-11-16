@@ -63,12 +63,22 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | address_city | text | yes | | |
 | address_state | text | yes | | |
 | address_zip | text | yes | | |
+| time_zone | text | yes | | A standard zone name, such as `America/Chicago`, from the US zones: Eastern, Central, Mountain, Arizona (no daylight saving), Pacific, Alaska, and Hawaii. The server sets it from `address_state` when the state is set or changed, using `state_time_zones`; the farm may pick another, and a zone picked in the same change as the state wins. A state with no known zone leaves it as it was (decided 2026-11-15) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at), check (time_zone is one of the US zones), check (once setup_at is set, time_zone is not null)
 
-**Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
+**Time zone:** each farm has its own, which replaces the single fixed zone (decided 2026-11-15). A farm's volunteer opportunity times are entered in its zone and shown to everyone in that zone, with a label such as "9:00 AM CT".
+
+### state_time_zones
+Each US state's time zone, used to set `farms.time_zone` (decided 2026-11-15). Read only by the database's own functions; the app keeps its own list of states. A ZIP table could replace it later without changing anything else.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| state_name | text | no | | PK. Such as California; the District of Columbia is included |
+| state_code | text | no | | Unique. The two-letter postal code |
+| time_zone | text | no | | One of the US zones. A state that spans two zones gets the one most of its people use |
 
 ### products
 One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
@@ -237,26 +247,31 @@ Junction between a badge and the approved submissions it was issued or last rene
 **Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type.
 
 ### volunteer_opportunities
-One volunteer opportunity posted by a farm. Only approved farms can post volunteer opportunities (decided 2026-11-11).
+One volunteer opportunity posted by a farm. Only approved farms post or change volunteer opportunities, and only their own (decided 2026-11-11). Posting publishes at once; there are no drafts (decided 2026-11-15).
 
-Derived: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`. Computed from `volunteer_signups` when read, not stored. Opportunities with a null capacity are never full.
+Derived, not stored: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`, and it has ended once `end_at` has passed. Both are worked out when read.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
-| title | text | no | | |
-| description | text | yes | | |
-| capacity | integer | yes | | |
-| start_at | timestamptz | yes | | |
-| end_at | timestamptz | yes | | |
-| status | volunteer_opportunity_status | no | 'accepting_volunteers' | |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade: deleting a farm deletes its opportunities (decided 2026-11-16). Indexed. Can't change |
+| title | text | no | | Not blank, at most 100 characters |
+| description | text | yes | | At most 1,000 characters |
+| capacity | integer | no | | From 1 to 500 (decided 2026-11-15) |
+| start_at | timestamptz | no | | In the future when the opportunity is posted or rescheduled |
+| end_at | timestamptz | no | | After `start_at`. The schedule is one date with a start and an end time, entered in the farm's time zone |
+| status | volunteer_opportunity_status | no | 'accepting_volunteers' | The farm switches between the two |
 | token_amt | integer | no | | Tokens of the posting farm credited per completed signup. Must be >= zero (check constraint) |
-| accessibility_info | text | yes | | |
+| completion_requirements | text | yes | | At most 1,000 characters |
+| safety_info | text | yes | | At most 1,000 characters |
+| accessibility_features | text[] | no | '{}' | Any of `wheelchair_accessible`, `moderate_physical_activity`, and `outdoor_terrain`, the Create opportunity form's choices |
+| accessibility_info | text | yes | | Free text beside the choices. At most 1,000 characters |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (token_amt >= 0)
+**Constraints:** check (title is not blank and at most 100 characters), check (capacity from 1 to 500), check (end_at after start_at), check (token_amt >= 0), check (each long text at most 1,000 characters), check (accessibility_features only from the fixed list)
+
+**While anyone is signed up** (any signup that isn't cancelled), a trigger keeps `token_amt`, `start_at`, `end_at`, and `completion_requirements` from changing, and `capacity` from going below the spots taken. The locks lift if everyone withdraws. **Deleting** an opportunity is refused once anyone has ever signed up, since signups are kept (decided 2026-11-15). Deleting the farm itself deletes all its opportunities and their signups (decided 2026-11-16), as it does its badges.
 
 ### volunteer_signups
 One volunteer's signup for one volunteer opportunity. Only community members can sign up for volunteer opportunities.
@@ -264,7 +279,7 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete restrict. Indexed |
+| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade, which happens only when the farm is deleted. Indexed |
 | profile_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
 | status | volunteer_signup_status | no | 'signed_up' | |
 | signed_up_at | timestamptz | no | now() | |
@@ -273,7 +288,9 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (volunteer_opportunity_id, profile_id)
+**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled)
+
+Signups aren't deleted on their own; a withdrawal is kept as cancelled. They go only when their farm is deleted. The table exists for the opportunity rules above, but the app reaches it only once joining and withdrawing are built (admin and volunteering plan entry 5.1).
 
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
@@ -402,7 +419,8 @@ Used by `volunteer_opportunities.status`.
 |---|
 | accepting_volunteers |
 | not_accepting_volunteers |
-| ended |
+
+Ended isn't stored; it's worked out from `end_at` (decided 2026-11-15).
 
 ### volunteer_signup_status (enum)
 Used by `volunteer_signups.status`.
@@ -490,9 +508,9 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | badges.badge_type_id | badge_types | N:1 | |
 | badge_submissions.badge_id | badges | N:1 | Junction. Deleted with the badge |
 | badge_submissions.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission. A badge cites one approved submission per criterion of its type |
-| volunteer_opportunities.farm_id | farms | N:1 | |
-| volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | |
-| volunteer_signups.profile_id | profiles | N:1 | |
+| volunteer_opportunities.farm_id | farms | N:1 | Deleted with the farm |
+| volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | Deleted with the opportunity, which happens only when its farm is deleted |
+| volunteer_signups.profile_id | profiles | N:1 | Restricted: a member with signups can't be deleted |
 | token_transactions.profile_id | profiles | N:1 | |
 | token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved |
 | token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |

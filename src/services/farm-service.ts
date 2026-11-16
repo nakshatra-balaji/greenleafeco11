@@ -1,4 +1,6 @@
+import { isUsTimeZone } from '@/constants/us-time-zones';
 import { supabase } from '@/lib/supabase';
+import type { AppError } from '@/services/errors';
 import { mapError } from '@/services/errors';
 import type { Tables } from '@/types/database';
 
@@ -7,7 +9,7 @@ import type { Tables } from '@/types/database';
  * approved the farm, is left out: farms can't read it (GLE-149).
  */
 // One string literal, so the Supabase client can type the result from it.
-const FARM_COLUMNS = 'id, public_id, profile_id, farm_name, description, setup_at, listed_status, approval_status, approved_at, contact_phone, contact_email, contact_person, address_street, address_city, address_state, address_zip, created_at, updated_at';
+const FARM_COLUMNS = 'id, public_id, profile_id, farm_name, description, setup_at, listed_status, approval_status, approved_at, contact_phone, contact_email, contact_person, address_street, address_city, address_state, address_zip, time_zone, created_at, updated_at';
 
 export type Farm = Omit<Tables<'farms'>, 'approved_by'>;
 
@@ -32,6 +34,12 @@ export interface FarmSettingsInput extends FarmLocationInput {
   contactPhone: string;
   contactEmail: string;
   description: string;
+  /**
+   * One of US_TIME_ZONES. Leave it out, or send the farm's current zone, to
+   * keep the zone; changing the state then sets the new state's zone. A
+   * different zone is the farm's own choice and wins (admin plan entry 4.1).
+   */
+  timeZone?: string;
 }
 
 export const MAX_FARM_DESCRIPTION_LENGTH = 2000;
@@ -142,6 +150,7 @@ export function createFarmService(client: FarmServiceClient) {
     address_state?: string;
     address_zip?: string;
     description?: string | null;
+    time_zone?: string;
   }): Promise<Farm> {
     try {
       const result = await client.from('farms').update(fields).eq('id', id).select(FARM_COLUMNS).single();
@@ -165,6 +174,10 @@ export function createFarmService(client: FarmServiceClient) {
   // One update, so a failed save changes nothing. The database keeps the
   // address complete and the bio within its limit after setup.
   async function saveSettings(id: string, input: FarmSettingsInput): Promise<Farm> {
+    if (input.timeZone !== undefined && !isUsTimeZone(input.timeZone)) {
+      const message = 'Choose a US time zone.';
+      throw { code: 'VALIDATION_FAILED', message, fieldErrors: { timeZone: message }, retryable: false } satisfies AppError;
+    }
     return updateFarm(id, {
       farm_name: input.farmName.trim(),
       contact_person: optional(input.contactPerson),
@@ -175,6 +188,7 @@ export function createFarmService(client: FarmServiceClient) {
       address_state: input.state.trim(),
       address_zip: input.zip.trim(),
       description: optional(input.description),
+      ...(input.timeZone !== undefined && { time_zone: input.timeZone }),
     });
   }
 
