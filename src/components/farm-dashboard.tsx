@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useAuth } from '@/hooks/use-auth';
+import { useFarmApprovalRefresh } from '@/hooks/use-farm-approval-refresh';
 import { useMyBadgeProgress, useMySubmissions } from '@/hooks/use-farm-evidence';
 
 // The dashboard's badge row: the sample's, and the farm's until its badges load.
@@ -23,6 +24,8 @@ const practiceRow = [
 export function FarmDashboard() {
   const router = useRouter();
   const { farm, profile, signOut } = useAuth();
+  // A farm waiting for approval sees it here without signing out (admin plan entry 1.3).
+  useFarmApprovalRefresh();
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const tab = requestedTab === 'Badges' || requestedTab === 'Farm settings' ? requestedTab : 'Home';
   function setTab(value: string) { router.setParams({ tab: value }); }

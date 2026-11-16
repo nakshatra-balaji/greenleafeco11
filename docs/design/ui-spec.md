@@ -860,7 +860,9 @@ approval. Farm settings disables **Public farm profile** while waiting; approved
 farms can save their own listing preference, with saving and error feedback.
 The rules are defined in [API §6.2](../api.md#62-submit-evidence) and the
 [farms data model](../data-model.md#farms). Administrator approval screens remain
-separate work.
+separate work. Once an administrator approves the farm, the waiting notice and
+disabled controls clear when the dashboard next comes into view or the app
+returns to the foreground, without signing out (admin plan entry 1.3).
 
 ### Reviewer dashboard reference update (2026-11-15)
 

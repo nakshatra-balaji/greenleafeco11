@@ -117,6 +117,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
 | Screens | `farm-discovery` | Farm cards, search, the map, and the Farms screen's states over sample props, and the route and `useFarmDiscovery()` with the farm discovery and badge services mocked: every page loaded, each medal chosen by its badge type's icon, no sample label on real farms, failures with Retry, and a newer load winning over an older one |
+| Screens | `farm-approval-refresh` | Inside the real auth provider: a waiting farm picks up its approval when the dashboard comes into view or the app returns to the foreground; it stays waiting while not approved; an edit saved during the check is kept; a failed check or another farm changes nothing; an approved farm isn't read again |
 | Screens | `evidence-live` | The farm's evidence rows, the badge page (each criterion's status, starting and continuing submissions, an earned or expired badge, and an unapproved farm), and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
@@ -129,6 +130,12 @@ Completed farm accounts see the dashboard at `/home`. Farm-only routes
 on the supplied wireframes. They use the authenticated farm name; they do not
 create records or claim badge awards, review updates, or volunteer signups.
 The dashboard also includes badge and farm-settings placeholder tabs.
+
+While the farm is waiting for approval, the dashboard calls
+`useFarmApprovalRefresh()` (`src/hooks/use-farm-approval-refresh.ts`). It reads
+the farm again whenever the dashboard comes into view or the app returns to the
+foreground, and hands only the approval to the auth provider's `setFarm()`, so
+the farm sees it without signing out.
 
 Opportunity publishing, draft persistence, evidence uploads, and review submission
 are disabled pending the server workflows in [api.md](api.md). Form values are

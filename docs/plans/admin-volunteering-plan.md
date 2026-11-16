@@ -259,7 +259,11 @@ These build on the database functions GLE-149 added, `farms_awaiting_approval()`
 - A farm's page shows the farm's name, contact person, phone, email, full address, bio, and sign-up date (decided 2026-11-13), with `Approve` and a confirm step that says approval can't be undone. It takes the farm from the screen that opens it, so 3.2 can reuse it.
 - Loading, empty ("No farms are waiting"), and failure states.
 
-**1.3 The farm sees its approval without signing out** · Screens. Today the app reads `approval_status` once, at sign-in. The farm dashboard reloads the farm when it opens, through the farm service's existing `getMyFarm()`. No database or service changes.
+**1.3 The farm sees its approval without signing out** · Screens · **Done (2026-11-16).** Today the app reads `approval_status` once, at sign-in. The farm dashboard reloads the farm when it opens, through the farm service's existing `getMyFarm()`. No database or service changes.
+- **As built:** `useFarmApprovalRefresh()` in `src/hooks/use-farm-approval-refresh.ts`, called by the farm dashboard, tested by `farm-approval-refresh.test.tsx` (7 tests).
+  - While the farm is waiting, it reads the farm whenever the dashboard comes into view, and also whenever the app returns to the foreground, since a farm waiting on its phone usually leaves the app open in the background. Once approved, it stops.
+  - It takes only the approval and its time from what it reads, through the auth provider's `setFarm()`, so a settings edit saved in the meantime isn't replaced, and the screen doesn't reload.
+  - A failed read changes nothing; the next one tries again.
 
 ### 2. Criteria and badge types
 

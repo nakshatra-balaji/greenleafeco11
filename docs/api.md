@@ -383,7 +383,7 @@ An administrator approves a farm after checking that it actually exists (decided
 - Approving a farm that's already approved changes nothing and returns it, so a retry, or a second administrator approving at the same time, keeps the first approval.
 - Returns the farm.
 - Errors: `FORBIDDEN`, also for an unknown farm; `INVALID_STATE_TRANSITION` when the farm hasn't finished setup.
-- The farm sees its approval the next time it loads its farm. Today the app does that at sign-in.
+- The farm sees its approval the next time it loads its farm. The app loads it at sign-in, and, while the farm is waiting, again whenever the farm dashboard comes into view or the app returns to the foreground, so signing out isn't needed.
 
 ## 7. Evidence upload interface
 
