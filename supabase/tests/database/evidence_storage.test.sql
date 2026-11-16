@@ -26,10 +26,12 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000ebf0a01', '00000000-0000-0000-0000-0000000ebfa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000ebf0b01', '00000000-0000-0000-0000-0000000ebfb1', 'Farm B');
-insert into public.criteria (id, name) values
-  ('00000000-0000-0000-0000-00000ebc0001', 'C1'),
-  ('00000000-0000-0000-0000-00000ebc0002', 'C2'),
-  ('00000000-0000-0000-0000-00000ebc0003', 'C3');
+update public.farms set approval_status = true;
+
+insert into public.criteria (id, name, badge_type_id) values
+  ('00000000-0000-0000-0000-00000ebc0001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000ebc0002', 'C2', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000ebc0003', 'C3', 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (id, criteria_id, label, field_type, position) values
   ('00000000-0000-0000-0000-00000ebd0001', '00000000-0000-0000-0000-00000ebc0001', 'Photo', 'image', 0),
   ('00000000-0000-0000-0000-00000ebd0002', '00000000-0000-0000-0000-00000ebc0002', 'Photo', 'image', 0),

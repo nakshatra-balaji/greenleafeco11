@@ -93,6 +93,7 @@ describe('evidenceService', () => {
             description: 'Show the cover crop.',
             rubric: 'Approve clear evidence.',
             version: 2,
+            badge_type_id: 'badge-type-id',
             evidence_fields: [
               {
                 id: 'field-2', label: 'Species', field_type: 'text', required: true,
@@ -121,6 +122,7 @@ describe('evidenceService', () => {
       const result = await createEvidenceService(fake.client).getSubmission('submission-id');
 
       expect(result.criterion.fields.map((field) => field.id)).toEqual(['field-1', 'field-2']);
+      expect(result.criterion.badgeTypeId).toBe('badge-type-id');
       expect(result.answers).toEqual([
         {
           fieldId: 'field-id', textValue: 'Crimson clover', dateValue: null,

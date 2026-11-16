@@ -1,17 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { FarmSettings } from '@/components/farm-settings';
-import { saveSettings, type Farm } from '@/services/farm-service';
+import { setListed, saveSettings, type Farm } from '@/services/farm-service';
 
 // Farm settings edits the farm's stored details after setup and saves them together.
 const farm: Farm = {
   id: 'farm-1',
+  public_id: '00000000-0000-0000-0000-000000000001',
   profile_id: 'profile-1',
   farm_name: 'Maple Farm',
   description: 'Vegetables and herbs.',
   setup_at: '2026-11-01T12:00:00Z',
   listed_status: false,
   approval_status: false,
+  approved_at: null,
   contact_phone: null,
   contact_email: 'maple@example.com',
   contact_person: 'Ana',
@@ -36,6 +38,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/services/farm-service', () => ({
   ...jest.requireActual('@/services/farm-service'),
   saveSettings: jest.fn(),
+  setListed: jest.fn(),
 }));
 
 const mockSave = jest.mocked(saveSettings);
@@ -119,4 +122,21 @@ it('shows a failed save and keeps the edits', async () => {
   expect(screen.getByLabelText('Contact person')).toHaveDisplayValue('Pat');
   expect(mockSetFarm).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+});
+
+
+it('lets an approved farm opt into listing and updates its stored state', async () => {
+  mockFarm = { ...farm, approval_status: true };
+  jest.mocked(setListed).mockResolvedValue({ ...mockFarm, listed_status: true });
+  await render(<FarmSettings />);
+  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeEnabled();
+  await fireEvent(screen.getByRole('switch', { name: 'Public farm profile' }), 'valueChange', true);
+  expect(setListed).toHaveBeenCalledWith(true);
+  expect(mockSetFarm).toHaveBeenCalledWith(expect.objectContaining({ listed_status: true }));
+});
+
+it('explains why an unapproved farm cannot list itself', async () => {
+  await render(<FarmSettings />);
+  expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeDisabled();
+  expect(screen.getByText('You can list your farm once an administrator approves it.')).toBeOnTheScreen();
 });

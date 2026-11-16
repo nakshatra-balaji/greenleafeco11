@@ -48,5 +48,8 @@ app-example
 # Test coverage reports
 coverage/
 
+# Queries saved by the local Supabase Studio SQL editor
+supabase/snippets/
+
 # JetBrains IDEs
 .idea/

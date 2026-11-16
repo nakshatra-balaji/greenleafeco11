@@ -17,13 +17,15 @@ update public.profiles set role = 'reviewer' where id = '00000000-0000-0000-0000
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000ecf0a01', '00000000-0000-0000-0000-0000000ecfa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000ecf0b01', '00000000-0000-0000-0000-0000000ecfb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 has a photo, a PDF, and a text field; C2 a photo field; C3 a
 -- PDF field.
-insert into public.criteria (id, name) values
-  ('00000000-0000-0000-0000-00000ecc0001', 'C1'),
-  ('00000000-0000-0000-0000-00000ecc0002', 'C2'),
-  ('00000000-0000-0000-0000-00000ecc0003', 'C3');
+insert into public.criteria (id, name, badge_type_id) values
+  ('00000000-0000-0000-0000-00000ecc0001', 'C1', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000ecc0002', 'C2', 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000ecc0003', 'C3', 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (id, criteria_id, label, field_type, position) values
   ('00000000-0000-0000-0000-00000ecd0011', '00000000-0000-0000-0000-00000ecc0001', 'Photo', 'image', 0),
   ('00000000-0000-0000-0000-00000ecd0012', '00000000-0000-0000-0000-00000ecc0001', 'Report', 'file', 1),

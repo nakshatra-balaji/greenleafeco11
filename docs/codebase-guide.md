@@ -13,11 +13,11 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/app/(farm-setup)/` | Farm Welcome and the Contact step |
 | `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
-| `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups |
+| `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups. `?id={badge ID}` looks a badge up as it opens |
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
 | `src/hooks/use-route-access.ts` | Decides which screen groups the current user may see |
 | `src/hooks/use-opened-route.ts` | Returns to the address the app was opened with after loading (for invitation links) |
-| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, products, invitations, criteria, evidence submissions, evidence files, and reviews, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side (pickers, re-encoding photos, temporary copies). `review-service.ts` reads the queue, detail, stats, and reviewer history and calls the protected review functions. |
+| `src/services/` | **The only code that talks to Supabase:** auth, profile, farm, farm discovery, products, invitations, criteria, evidence submissions, evidence files, reviews, and badges, plus `errors.ts`, which turns failures into readable app errors ([rules](../src/services/README.md)). `farm-discovery-service.ts` maps the community-only farm list and detail RPCs, including filters and cursor pages. `evidence-file-service.ts` picks, uploads, lists, and removes evidence photos and PDFs; `evidence-device.ts` holds its device side. `review-service.ts` reads the queue, detail, stats, and reviewer history and calls the protected review functions. |
 | `src/components/` | Shared UI pieces: text field, button, error banner, brand header, icons |
 | `src/constants/` | Theme (colors, type, spacing), the consent text and version, and the US states list used for farm addresses |
 | `src/utils/` | Form validation |
@@ -77,6 +77,8 @@ These run against your local database inside a transaction that is rolled back, 
 | `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
 | `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
+| `farm_approval` | An unapproved farm can't start or submit evidence or list itself, and can't approve itself; an approved farm can; removing approval unlists the farm and blocks submitting its drafts. |
+| `approve_farms` | Only administrators list farms waiting for approval, oldest first and a page at a time, with their contact details, address, bio, and sign-up date, and approve one; a farm still in setup can't be approved; approving twice keeps the first approval; approval records when and by whom, also when done by SQL (without an approver); a farm reads when it was approved but not by whom. |
 | `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
 | `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
 | `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
@@ -88,6 +90,12 @@ These run against your local database inside a transaction that is rolled back, 
 | `review_decisions` | Reviewers and administrators read every decision; a farm reads only finished decisions on its own submissions, without the reviewer, through `farm_review_decisions`; one review in progress per submission; rejections and clarification requests need a reason; finished decisions never change; nobody writes from the app; deleting a submission deletes its decisions. |
 | `submit_and_review` | Only the owning farm submits, once every required field is answered (a file in a photo or PDF field's folder), recording the criterion version; only reviewers start reviews and record decisions, one review per submission at a time; the holder or an administrator releases one; each decision sets the submission's status; retries return the earlier result. |
 | `criteria_access` | Farms, reviewers, and administrators read active criteria and their fields, and administrators also read retired ones. Community members and anonymous users get nothing, and nobody writes them from the app. |
+| `badge_tables` | The six badge types exist in order with their icons and 12-month durations, and every criterion has one; a farm can't hold two valid badges of one type at once, a revoked badge needs a reason, and deleting a farm deletes its badges and their links; a farm reads only its own badges, administrators read all, signed-in users read only active badge types, and nobody writes them from the app. |
+| `issue_badges` | The approval that completes a badge type issues the farm's badge for 12 months, linked to the approvals behind it; partial approvals, rejections, retries, and inactive types issue nothing; every criterion approved again renews the same badge before expiry and issues a new one after; approvals over 12 months old or from before a revocation don't count. |
+| `revoke_and_verify_badges` | Only administrators revoke a badge, with a reason, once; anyone, signed in or out, verifies a badge by its public ID as valid, expired, or revoked, with the farm's name, city, and state and the criteria it was issued for; unknown IDs and deleted farms' badges give nothing; the result never has internal IDs, the street address, contact details, the reviewer, or the revocation reason. |
+| `badge_progress` | A farm gets each active badge type with its criteria, counting approvals, open submissions, and current badge (valid or expired; none if revoked); approvals over 12 months old or from before a revocation don't count; other roles get an empty list and signed-out users nothing. |
+| `farm_browsing` | Community members list only approved, listed farms and open one by its public ID; search, category/badge/state filters, and cursor pages work; only valid, unexpired badges appear; other roles get nothing, and results never expose internal IDs, contact details, street addresses, ZIP codes, or revocation reasons. |
+| `restore_invitation` | Undoing a failed re-send restores the earlier invitation and the never-used login's role and name; only the server can call it. |
 | `products_access` | A farm manages only its own products, with valid categories and token values. |
 | `first_admin` | Only one first admin can be created, and the last admin can't be removed or demoted. |
 | `invitations` | Only admins invite. Duplicate invitations are rejected, expired ones can be re-sent, and app users can't read the invitations table. |
@@ -100,12 +108,14 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 |---|---|---|
 | Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors |
 | Services | `criteria-service`, `evidence-service`, `review-service` | Active criteria; evidence drafts, answers, summaries, and submission; reviewer queue/detail/stats/history, review locks, required decision reasons, and protected review transitions |
+| Services | `badge-service` | Active badge types in order; a farm's progress toward each badge type, with each criterion's status, the approved count, and its current badge; verifying a badge by its public ID, with unknown, blank, and malformed IDs |
+| Services | `farm-discovery-service` | Community farm list/detail mapping, fixed-size cursor pages, trimmed search and filters, public-ID validation, and safe database/transport failures |
 | Services | `evidence-file-service`, `evidence-device` | Photos re-encoded as JPEGs within 1000 × 1000 and PDFs within 10 MB; prepare, the staging upload, and finalize in order; retries only where safe; the server's errors passed on; temporary copies deleted; files listed with five-minute links; the pickers' options |
 | Signed-in state | `auth-provider`, `loading-screen`, `opened-route` | Loading the session, profile, and farm; signing out; giving up after 15 seconds; signing out an account that no longer exists; returning to the opened address |
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
-| Screens | `evidence-live` | The farm's evidence rows, Program criteria, and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
+| Screens | `evidence-live` | The farm's evidence rows, the badge page (each criterion's status, starting and continuing submissions, an earned or expired badge, and an unapproved farm), and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
 | Edge Function | `evidence-cleanup/handler.test.ts` | Only the service role key runs cleanup; batches until none are left or the run's limit; each bucket is cleaned even if the other fails; failures report counts so far and are retryable |
@@ -145,9 +155,13 @@ criterion/status label and press feedback; without it, rows remain static.
 Draft and final outcomes use plain rows pending final designs (`TODO(design)`).
 On Home, the section shows the farm's real submissions from `listMySubmissions()`
 (`DashboardEvidence` in `farm-dashboard.tsx`, through `src/hooks/use-farm-evidence.ts`),
-and a row opens its submission. **Explore badges** opens the Badges tab, whose
-practice cards still open sample forms; its **All program criteria** opens the
-real criteria (`EvidenceCriteriaScreen`) until criteria are assigned to badges.
+and a row opens its submission. **Explore badges** opens the Badges tab
+(`farm-badges.tsx`), which shows the farm's progress toward each badge type from
+`getMyBadgeProgress()`. The dashboard loads it once (`useMyBadgeProgress`) for
+both the tab and the Home tab's badge row. An upcoming badge's card opens its
+page (`EvidenceCriteriaScreen`), and an earned one opens its verification result
+(`/verify-badge?id={badge ID}`), which links back to that page. The tab's sample
+preview still opens the sample forms and a sample result.
 
 
 The Home tab's **Your products** section (`farm-products.tsx`) lists, adds,
@@ -156,9 +170,13 @@ edits, and removes the farm's products through `product-service`.
 The Farm settings tab (`farm-settings.tsx`) edits what the farm record stores: the
 contact details, address, and bio. **Save changes** saves them together through
 `saveSettings()` in `farm-service`, then replaces the farm in the signed-in state
-with `setFarm()`, so the page doesn't reload. Public listing is a read-only switch
-controlled by administrators ([api.md §6.1](api.md)). Sign-out is functional and
-appears only in this tab.
+with `setFarm()`, so the page doesn't reload. The **Public farm profile** switch
+saves through `setListed()` once the farm is approved (GLE-155). Sign-out is
+functional and appears only in this tab.
+
+`farm-service` selects the farm's columns by name. Signed-in users can't read
+`approved_by`, the administrator who approved the farm, so `select('*')` on
+`farms` is refused (GLE-149).
 
 ### Community, reviewer, and admin homes
 
@@ -229,14 +247,16 @@ used for the Map pill. `usStateName()` in `src/constants/us-states.ts` reads a
 state code as its name. Tests are in `src/__tests__/farm-discovery.test.tsx`.
 
 
-The Home tab’s **Explore badges** action opens the Badges tab. Each practice
-card opens **Evidence for [practice name]** directly through
+The Home tab’s **Explore badges** action opens the Badges tab. With its sample
+preview on, each practice card opens a sample page through
 `/submit-evidence?practice={practice-id}`. The six practice forms are labeled
 frontend examples; they do not establish official badge-to-criterion assignments.
 `/submit-evidence` (`src/app/(app)/(farm)/submit-evidence.tsx`) picks the screen
-from its parameters (GLE-147):
-- no parameters: **Program criteria**, every active criterion
-  (`evidence-criteria-screen.tsx`);
+from its parameters:
+- `?badge={badge type ID}`: the badge's page, with its criteria and where the
+  farm stands on each (`evidence-criteria-screen.tsx`). Starting or opening a
+  submission from it adds `from=badge`, so the form returns to that page;
+- no parameters: nothing to show, so it goes to the Badges tab;
 - `?submission={id}`: one of the farm's submissions, editable while a draft or
   needing clarification, otherwise read-only (`evidence-form-screen.tsx`).
   Answers save as the farm goes; photos and PDFs upload through
@@ -247,3 +267,23 @@ from its parameters (GLE-147):
 To try it locally, the database needs criteria: `npx supabase db reset` loads the
 seed's placeholder ones (and removes other local data). Run
 `npx supabase functions serve` for uploads.
+
+### Reviewer Profile (GLE159)
+
+[`reviewer-profile.tsx`](../src/app/(app)/(reviewer)/reviewer-profile.tsx) is inside the reviewer-protected route group. It reads the current name and email from `useAuth`, signs out through `useSignOut`, and uses the reviewer `HomeShell`. Home no longer includes reviewer sign-out. Its bottom Profile tab opens this route; the Profile screen links back to Queue or History in Home. Navigation and sign-out behavior are covered by [`reviewer-profile.test.tsx`](../src/__tests__/reviewer-profile.test.tsx).
+
+### Reviewer Criteria
+
+[`reviewer-criteria.tsx`](../src/app/(app)/(reviewer)/reviewer-criteria.tsx) lives in
+the reviewer-protected group. It loads criteria and badge types through typed
+services and cancels stale state updates on unmount.
+[`reviewer-criteria-view.tsx`](../src/components/reviewer-criteria-view.tsx) renders
+the grouped list and read-only `?id=` detail, with loading, empty, retry, and
+unavailable states. Home's Criteria tab and rubric link, and Profile's Criteria
+tab, open the list. No migrations or external services are required.
+
+Reviewer presentation uses shared spacing and radii from
+[`reviewer-layout.ts`](../src/constants/reviewer-layout.ts) and the shared tab
+configuration in [`use-reviewer-nav.tsx`](../src/hooks/use-reviewer-nav.tsx).
+[`review-page-ui.tsx`](../src/components/review-page-ui.tsx) applies the same
+reviewer header and surface treatment to submission and decision details.

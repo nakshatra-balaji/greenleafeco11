@@ -41,7 +41,6 @@ beforeEach(() => {
   mockParams = {};
 });
 
-const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
 
 const detail: ReviewSubmissionDetail = {
   id: 'submission-1',
@@ -209,7 +208,7 @@ describe('review routes', () => {
   const serviceDetail: ServiceDetail = {
     id: 'submission-3', farmId: 'farm-3', criterionId: 'criterion-1', status: 'submitted', criteriaVersion: 1, summary: null,
     submittedAt: '2026-10-08T16:00:00Z', createdAt: '2026-10-01T16:00:00Z', updatedAt: '2026-10-08T16:00:00Z',
-    criterion: { id: 'criterion-1', name: 'Cover Cropping', description: null, rubric: 'Sample rubric text.', version: 1, fields: detail.criterion.fields },
+    criterion: { id: 'criterion-1', name: 'Cover Cropping', description: null, rubric: 'Sample rubric text.', version: 1, badgeTypeId: 'type-1', fields: detail.criterion.fields },
     farm: { name: 'Meadow Ridge Farm', city: 'Ames', state: 'Iowa' },
     answers: [
       { fieldId: 'statement', textValue: 'We planted rye.', dateValue: null, description: null, path: null },
@@ -370,7 +369,6 @@ describe('opening from the reviewer home', () => {
         onOpenSubmission={jest.fn()}
         result={{ mode: 'reject', farm: 'Sun Valley Farm' }}
         onDismissResult={onDismissResult}
-        signOut={signOut}
       />,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Start review' }));
@@ -388,7 +386,7 @@ describe('useReviewSubmission', () => {
     jest.mocked(getSubmissionForReview).mockResolvedValue({
       id: 'submission-1', farmId: 'farm-1', criterionId: 'criterion-1', status: 'submitted', criteriaVersion: 1, summary: null,
       submittedAt: '2026-10-08T16:00:00Z', createdAt: '2026-10-01T16:00:00Z', updatedAt: '2026-10-08T16:00:00Z',
-      criterion: { id: 'criterion-1', name: 'Cover Cropping', description: null, rubric: null, version: 1, fields: detail.criterion.fields },
+      criterion: { id: 'criterion-1', name: 'Cover Cropping', description: null, rubric: null, version: 1, badgeTypeId: 'type-1', fields: detail.criterion.fields },
       farm: { name: 'Sun Valley Farm', city: null, state: null },
       answers: [{ fieldId: 'statement', textValue: 'Rye.', dateValue: null, description: null, path: null }],
       decisions: [

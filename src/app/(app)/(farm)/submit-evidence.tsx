@@ -1,3 +1,5 @@
+import { ApprovalNotice } from '@/components/farm-approval-notice';
+import { useAuth } from '@/hooks/use-auth';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Colors } from '@/constants/theme';
@@ -7,27 +9,30 @@ import { EvidenceFormScreen } from '@/components/evidence-form-screen';
 import { useState } from 'react';
 import { PracticeIcon } from '@/components/practice-icon';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, FarmPage, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { badgeSubmissionPreviews, badgeCriteriaPreviews, evidenceCriterionPreview, evidenceCriteriaPreviews, type EvidenceCriterionPreview, evidencePreviewStatuses, evidenceStatusLabels, validEvidenceDate, type EvidenceStatus } from '@/constants/evidence-preview';
 
 type SampleEvidence = { values: Record<string, string>; files: Record<string, string[]>; submittedAt: string };
 
 /**
- * `?submission={id}` is one of the farm's real submissions, and no parameters
- * is the list of real program criteria (GLE-147). The Badges tab's practices
- * (`?practice=`), status previews (`?preview=`), and picker states
- * (`?selectionState=`) stay labeled samples until criteria are assigned to
- * badges and the screens are designed.
+ * `?submission={id}` is one of the farm's real submissions (GLE-147), and
+ * `?badge={id}` is a badge's page: that badge type's real criteria (badges
+ * plan step 3.2). The Badges tab's sample practices (`?practice=`), status
+ * previews (`?preview=`), and picker states (`?selectionState=`) are labeled
+ * samples. With no parameters there's nothing to show, so the farm goes to
+ * the Badges tab to choose a badge.
  */
 export default function SubmitEvidenceScreen() {
-  const { submission, preview, practice, selectionState } = useLocalSearchParams<{ submission?: string; preview?: string; practice?: string; selectionState?: string }>();
-  if (submission) return <EvidenceFormScreen id={submission} />;
+  const { submission, badge, from, preview, practice, selectionState } = useLocalSearchParams<{ submission?: string; badge?: string; from?: string; preview?: string; practice?: string; selectionState?: string }>();
+  if (submission) return <EvidenceFormScreen id={submission} fromBadge={from === 'badge'} />;
+  if (badge) return <EvidenceCriteriaScreen badgeTypeId={badge} />;
   if (practice || preview || selectionState) return <SampleEvidenceScreen />;
-  return <EvidenceCriteriaScreen />;
+  return <Redirect href={{ pathname: '/home', params: { tab: 'Badges' } }} />;
 }
 
 function SampleEvidenceScreen() {
+  const { farm } = useAuth();
   const router = useRouter();
   const { preview, practice, selectionState, sampleProgress } = useLocalSearchParams<{ preview?: string; practice?: string; selectionState?: string; sampleProgress?: string }>();
   const badge = badgeCriteriaPreviews.find(item => item.id === practice);
@@ -58,7 +63,8 @@ function SampleEvidenceScreen() {
     </View>}
     navigation={<EvidenceNavigation />}
   >
-    <CriteriaSelection description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
+    {!farm?.approval_status && <ApprovalNotice />}
+    <CriteriaSelection submissionDisabled={!farm?.approval_status} description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
     <Text style={ui.muted}>All criteria are required. Sample criteria • Not the live program requirements.</Text>
   </FarmPage>;
   return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={savedSamples[criterion.id] ? 'submitted' : status ?? sampleSubmissions.find(item => item.criterionId === criterion.id)?.status ?? 'draft'} sample={savedSamples[criterion.id]} onChoose={() => setSelected(null)} canChoose={!status} badgeName={badge?.name} onPreviewSubmit={!status ? sample => { setSavedSamples(current => ({ ...current, [criterion.id]: sample })); setSampleSubmissions(current => [...current.filter(item => item.criterionId !== criterion.id), { criterionId: criterion.id, status: 'submitted' }]); } : undefined} />;

@@ -12,7 +12,7 @@ select has_table('public', 'criteria', 'criteria exists');
 select has_table('public', 'evidence_fields', 'evidence_fields exists');
 select enum_has_labels('public', 'evidence_field_type', array['image', 'file', 'date', 'text'],
   'evidence_field_type has the four field types');
-select has_type('public', 'badge_type', 'badge_type exists as a placeholder');
+select col_not_null('public', 'criteria', 'badge_type_id', 'every criterion has a badge type (badge_tables replaced the placeholder enum)');
 
 -- People: a farm, a reviewer, an administrator, and a community member.
 -- Reviewers and administrators are set directly, as invitations would.
@@ -29,10 +29,10 @@ update public.profiles set role = 'reviewer' where id = '00000000-0000-0000-0000
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000c1a1';
 
 -- One active criterion with two fields, and one retired criterion with one.
-insert into public.criteria (id, name, description, rubric) values
-  ('00000000-0000-0000-0000-0000000c0001', 'Active criterion', 'For farms', 'For reviewers');
-insert into public.criteria (id, name, active) values
-  ('00000000-0000-0000-0000-0000000c0002', 'Retired criterion', false);
+insert into public.criteria (id, name, description, rubric, badge_type_id) values
+  ('00000000-0000-0000-0000-0000000c0001', 'Active criterion', 'For farms', 'For reviewers', 'b4d9e000-0000-0000-0000-000000000001');
+insert into public.criteria (id, name, active, badge_type_id) values
+  ('00000000-0000-0000-0000-0000000c0002', 'Retired criterion', false, 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (criteria_id, label, field_type, required, position) values
   ('00000000-0000-0000-0000-0000000c0001', 'Photo', 'image', true, 0),
   ('00000000-0000-0000-0000-0000000c0001', 'Notes', 'text', false, 1),
@@ -41,9 +41,9 @@ insert into public.evidence_fields (criteria_id, label, field_type, required, po
 -- Constraints
 select ok((select active and version = 1 from public.criteria where id = '00000000-0000-0000-0000-0000000c0001'),
   'criteria start active at version 1');
-select throws_ok($$insert into public.criteria (name) values ('  ')$$, '23514', null,
+select throws_ok($$insert into public.criteria (name, badge_type_id) values ('  ', 'b4d9e000-0000-0000-0000-000000000001')$$, '23514', null,
   'a criterion name cannot be blank');
-select throws_ok($$insert into public.criteria (name, version) values ('X', 0)$$, '23514', null,
+select throws_ok($$insert into public.criteria (name, version, badge_type_id) values ('X', 0, 'b4d9e000-0000-0000-0000-000000000001')$$, '23514', null,
   'a version starts at 1');
 select throws_ok(
   $$insert into public.evidence_fields (criteria_id, label, field_type, position)

@@ -1,6 +1,6 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** Draft (2026-11-11). Not started. It builds on the evidence submission and review work ([evidence plan](evidence-review-plan.md)), so the branch starts from `submit-and-review`.
+**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), and 3.4 (GLE-155 approval controls) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -25,7 +25,7 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
   - **Before a badge expires,** if the farm gets every criterion approved again, the same badge is renewed. Its expiry date moves to that approval's date plus the duration, and it keeps its ID and issue date. Its criteria list switches to the approvals that renewed it.
   - A farm can submit again for an approved criterion at any time, still one open submission per criterion.
 - **Revoking** is for administrators only, with a reason stored on the badge. Until the admin screens exist, it's done by SQL.
-  - A revoked badge type can be earned again, but the approvals behind the revoked badge don't count toward a new one. The farm resubmits.
+  - A revoked badge type can be earned again, but approvals decided before the revocation don't count toward a new one. The farm resubmits.
 - **Deleting a farm deletes its badges.** Their IDs then verify as not found, the same as an unknown ID. This is an exception to the API's "revoked badges remain verifiable" rule.
 - **Badge IDs stay UUIDs** (`public_id`). A short display code, like the design's `GL-SOIL-024`, is a later option.
 - **Verification shows** the badge's name, the farm's name, city, and state, the issue and expiry dates, its status (Valid, Expired, or Revoked), and the criteria it was issued for. No QR codes.
@@ -98,7 +98,7 @@ Every step includes its own tests.
 
 Schema changes go in new migrations; merged migrations aren't edited. Regenerate the TypeScript types after each one (`npm run db:types`).
 
-**1.1 Badge tables.** The `badge_types`, `badges`, and `badge_submissions` tables ([data model](../data-model.md#badge_types)).
+**1.1 Badge tables · Done.** Migration `20261111232318_badge_tables.sql`, with `badge_tables.test.sql` (31 checks). The criteria inserts in ten existing database tests, and the seed's, now give a badge type. The `badge_types`, `badges`, and `badge_submissions` tables ([data model](../data-model.md#badge_types)):
 - **Badge types:** the migration creates the six, each with its icon and a 12-month duration. They're needed in every environment until administrators can manage them, so they belong in the migration rather than the seed.
 - **Criteria:** `criteria.badge_type_id` replaces the empty `badge_type` enum column, and the enum is dropped. The migration gives the seeded placeholder criteria their types by ID, then makes the column required.
 - **Badges:**
@@ -111,8 +111,8 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - nobody writes any of these from the app.
 - Tests: the six types and their order, the required badge type on criteria, the checks on each table, cascades on farm deletion, and read access by role.
 
-**1.2 Issuing badges on approval.** A new migration replaces `record_review_decision()` ([api.md](../api.md) §6.3).
-- After an approval, the function checks the submission's badge type for the farm. A type is complete when every active criterion has an approval decided within the type's duration that isn't behind a revoked badge.
+**1.2 Issuing badges on approval · Done.** Migration `20261111233602_issue_badges.sql`, with `issue_badges.test.sql` (27 checks). Simultaneous approvals were checked with two database sessions on 2026-11-11: one badge, both approvals linked. There's no token table yet, so "no tokens are credited" has no test. A new migration replaces `record_review_decision()` ([api.md](../api.md) §6.3).
+- After an approval, the function checks the submission's badge type for the farm. A type is complete when every active criterion has an approval decided within the type's duration and after the farm's last revocation of that type.
 - If the type is complete, the function either issues a badge or renews the current one, in the same transaction:
   - with no valid, unexpired badge of the type, it issues one and links the approvals it used;
   - with one, it moves that badge's expiry date and switches its links to these approvals.
@@ -129,9 +129,9 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - no tokens are credited;
   - completing the type again before expiry moves the expiry date and keeps the ID;
   - completing it after expiry issues a new badge;
-  - approvals behind a revoked badge don't count.
+  - approvals from before a revocation don't count.
 
-**1.3 Revoking and verifying badges.**
+**1.3 Revoking and verifying badges · Done (GLE-148).** Migration `20261111234223_revoke_and_verify_badges.sql`, with `revoke_and_verify_badges.test.sql` (24 checks). An unknown ID returns nothing (null), and a badge already revoked can't be revoked again (`INVALID_STATE_TRANSITION`).
 - **Revoking:** `revoke_badge(p_badge_id, p_reason)` ([api.md](../api.md) §6.7). Administrators only, a reason is required, and a badge can't be revoked twice. There's no screen yet; it's called by SQL.
 - **Verifying:** `get_public_badge(p_public_id)` ([api.md](../api.md) §5.2), for anyone, signed in or out.
   - It returns the status (`valid`, `expired`, or `revoked`), the badge type's name, the dates, the farm's name, city, and state, and the criteria the badge was issued for.
@@ -140,7 +140,7 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - revoking: roles, a missing reason, revoking twice, and that the farm must resubmit to earn the type again;
   - verifying: each status, not found, and that no internal ID, street address, contact detail, reason, or reviewer appears.
 
-**1.4 Farm approval and listing.** `farms.public_id`, the listing rules, and what approval allows ([data model](../data-model.md#farms)).
+**1.4 Farm approval and listing · Done (GLE-155 and GLE-150).** `farms.public_id`, the listing rules, and what approval allows ([data model](../data-model.md#farms)). Approval/listing gates are in `20261112120000_farm_approval_controls.sql`; the server-owned public ID is in `20261114120000_farm_browsing.sql`.
 - `approval_status` stays server-only, set by SQL for now.
 - **Evidence:** a new migration changes the evidence plan's rules so that starting a draft and `submit_evidence()` both require an approved farm ([api.md](../api.md) §6.2).
 - **Volunteer opportunities:** posting requires an approved farm. Volunteering isn't built yet, so this is recorded for that plan ([data model](../data-model.md#volunteer_opportunities)).
@@ -150,8 +150,9 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
   - an unapproved farm can't list itself, an approved one can, and setting approval back to false by SQL unlists it;
   - farms still can't change their own approval.
 
-**1.5 Farm browsing.** `list_public_farms()` and `get_public_farm(p_public_id)` ([api.md](../api.md) §5.1), for signed-in community members only.
+**1.5 Farm browsing · Done (GLE-150).** Migration `20261114120000_farm_browsing.sql`, with `farm_browsing.test.sql`. `list_public_farms()` and `get_public_farm(p_public_id)` ([api.md](../api.md) §5.1) are for signed-in community members only.
 - The list returns approved, listed farms, sorted by name with `public_id` as the tiebreaker, one page at a time ([api.md](../api.md) §2.3).
+- Pages contain 20 farms in the app; the database accepts 1–50. The opaque app cursor carries the last farm's name and public ID, the same two values used by the database's deterministic order.
 - It searches by name (trimmed and length-limited) and filters by product category, badge type, and state.
 - The detail adds the description and products. Both show valid badges only.
 - Tests:
@@ -173,14 +174,19 @@ Schema changes go in new migrations; merged migrations aren't edited. Regenerate
 
 Typed services in `src/services`, mapping database rows to app types ([api.md](../api.md) §10), with the shared error model.
 
-**2.1 Badge and criteria services.** The badge page needs both.
+**2.1 Badge and criteria services · Done (GLE-151).** `src/services/badge-service.ts` (`badge-service.test.ts`, 18 tests) and the criteria service's badge type.
+- Progress comes from a new database function, `my_badge_progress()` (migration `20261112212916_badge_progress.sql`, `badge_progress.test.sql`, 17 checks), because farms can't read decision dates and the count has to match what issues a badge. It shares `counting_badge_approvals()` with `issue_badge_if_complete()`.
+- `verifyBadge()` returns nothing for an unknown ID, and rejects a blank ID or one that isn't a badge ID before asking the server.
+- Every `Criterion` now carries `badgeTypeId`, including those in evidence and review details.
+
+The badge page needs both:
 - **Badge service:**
   - `listBadgeTypes()`;
   - `getMyBadgeProgress()`: for each badge type, its active criteria, how many are approved within the duration, which are pending review, and the farm's current badge (valid or expired);
   - `verifyBadge(publicId)`.
 - **Criteria service:** criteria include their badge type, and `listActiveCriteria()` can be filtered by badge type.
 
-**2.2 Farm listing and browsing services.**
+**2.2 Farm listing and browsing services · Done (GLE-155 and GLE-152).** Browsing is in `src/services/farm-discovery-service.ts`, tested by `farm-discovery-service.test.ts`.
 - **Listing:** `setListed(listed)` in the farm service, with a clear error when the farm isn't approved. The farm type includes approval and listing.
 - **Browsing:** `listFarms({ search, productCategory, badgeTypeId, state, after })` and `getFarm(publicId)`, with a fixed page size.
 
@@ -196,7 +202,14 @@ Four of these screens already exist with labeled sample data, so steps 3.1–3.3
 
 Steps 3.4 and 3.5 add what's missing.
 
-**3.1 Badges tab and dashboard badge row.** Connect both; they show the same progress data.
+**3.1 Badges tab and dashboard badge row · Done.** Both show `getMyBadgeProgress()`, loaded once by the dashboard. As built:
+- An earned card shows "Valid until" its expiry date and opens the badge's verification result (3.3).
+- A badge type with no active criteria can't be earned, so its card is greyed out and reads "Criteria coming soon" (`TODO(design)`). No-Till and Community are like this until they're given criteria.
+- "Pending review · Check submission status" opens the submission when one is waiting, and the badge page when several are.
+- Renewing a valid badge early has no way in from the screens yet. An expired badge needs none: its approvals have aged out, so every criterion can be submitted again.
+- Loading and load-failure states are `TODO(design)`.
+
+The plan was:
 - **Badges tab:**
   - The six practice cards come from the badge types instead of the hard-coded list, as in the frame: earned badges, and upcoming badges with "x of y criteria approved".
   - An earned card opens the badge's verification result; an upcoming card opens the badge page (3.2).
@@ -204,17 +217,31 @@ Steps 3.4 and 3.5 add what's missing.
   - The labeled sample preview stays.
 - **Dashboard badge row:** its six circles show the farm's real badges instead of all unearned.
 
-**3.2 Badge page.** Connect the existing sample badge page. It keeps its header (the badge's name and description) and lists the badge's real criteria through the live criteria screen (GLE-147), filtered to the badge. Both already use the same criterion cards.
+**3.2 Badge page · Done.** At `/submit-evidence?badge={badge type ID}`. As built:
+- A criterion with a draft shows "Draft" with `Continue draft`, and one with a clarification request shows "Needs more info" with `Respond to reviewer` (`TODO(design)`). A rejected criterion shows as not started.
+- The statuses come from the farm's badge progress, so an approval that no longer counts toward the badge shows as not started.
+- A badge the farm holds shows "Badge earned" with its expiry date and badge ID; an expired one says when it expired (`TODO(design)`).
+- `/submit-evidence` with no parameters goes to the Badges tab; the interim Program criteria list and its `All program criteria` button are gone.
+- The sample badge pages stay behind the Badges tab's sample preview.
+
+The plan was to connect the existing sample badge page. It keeps its header (the badge's name and description) and lists the badge's real criteria through the live criteria screen (GLE-147), filtered to the badge. Both already use the same criterion cards.
 - Each criterion card shows its status: approved, pending review, needs info, draft, or not started.
 - Submit evidence opens the live form. Its confirmation returns to the badge; today it says "Back to home".
 - This becomes the farm's way to start a submission, as the badge cards are in the latest designs ([evidence plan](evidence-review-plan.md), Submission screen design update). It replaces the Badges tab's interim `All program criteria` link (2026-11-11), which can then go.
 
-**3.3 Verify a badge.** Connect the existing screen, replacing its sample previews.
-- It calls `verifyBadge()`. Valid and Expired follow the frames, with the criteria list.
-- Revoked, not found, an ID that isn't a UUID, and loading are `TODO(design)`.
+**3.3 Verify a badge · Done.** `/verify-badge` calls `verifyBadge()`. As built:
+- **The result** follows the Valid and Expired frames. Its rows are the farm, its city and state when it has given them, the badge, the badge ID, the issue date, and the date it's valid until or expired.
+- **The criteria** the badge was issued for take the place of the frames' evidence summary, which is left out for now ([api.md](../api.md) §5.2). Their version numbers aren't shown.
+- **Revoked** (`TODO(design)`) uses the error colors, with the date it was revoked and never the reason.
+- **Not found, a bad ID, and a failed lookup** (`TODO(design)`) show under the Badge ID field. While a lookup runs, the button reads "Verifying…".
+- **A link to a badge:** `/verify-badge?id={badge ID}` looks the badge up as the page opens. The Badges tab's earned cards use it, and farm detail will (3.5).
+- **From a farm's own badge,** the result has `View criteria and submissions`, which opens the badge page.
+- **Samples:** the entry page's three preview links are gone. The Badges tab's sample preview still opens a labeled sample result.
 - QR scanning stays disabled.
 
-**3.4 Approval in the farm's screens.** Nothing is designed, so each of these is `TODO(design)`:
+The plan was to connect the existing screen, replacing its sample previews, with Valid and Expired following the frames and the rest as `TODO(design)`.
+
+**3.4 Approval in the farm's screens (GLE-155).** Implemented using existing components; each remains `TODO(design)` pending designs:
 - **Dashboard:** a waiting-for-approval notice until the farm is approved.
 - **Evidence:** Submit evidence on the badge pages is disabled until approval, with a line saying why. A farm's existing drafts still open.
 - **Volunteer opportunities:** `+ Post a volunteer opportunity` is disabled the same way.
@@ -226,14 +253,14 @@ Steps 3.4 and 3.5 add what's missing.
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 
-**3.6 Reviewer Criteria and Profile tabs.** Neither is designed, so both are `TODO(design)`. History already left the bottom bar on 2026-11-11.
+**3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.
 - **Criteria:**
   - a read-only list of active criteria, grouped by badge type;
   - each opens its description, rubric, and evidence fields (type, required or optional, and help text);
   - the data comes from `listActiveCriteria()`, which reviewers can already read;
   - Home's "View criteria rubrics" link opens the same screen;
   - the admin's criteria frames (`regenerative-criteria-list` and `-detail`) can serve as the layout.
-- **Profile:** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
+- **Profile (implemented, GLE159):** the reviewer's name, email, and "Authorized Reviewer" role tag ([ui-spec](../design/ui-spec.md) §3.4), and Sign out, moved from the end of the home page.
 
 ### 4. Docs and final check
 
@@ -245,7 +272,7 @@ Steps 3.4 and 3.5 add what's missing.
 - ui-spec:
   - the live Badges tab, badge page, Farms tab, listing switch, and the reviewer's Criteria and Profile tabs;
   - §3.6 medal states.
-- The [codebase guide](../codebase-guide.md), and the ERD notes ([erd-updates-needed.md](../ERD/erd-updates-needed.md)).
+- The [codebase guide](../codebase-guide.md).
 
 **By hand:**
 - As a reviewer, approve every criterion of one badge type for a farm. The farm sees the badge earned on the Badges tab and the dashboard, and its ID verifies as Valid, listing the criteria.
@@ -269,10 +296,10 @@ Admin work this plan relies on or defers, collected for its own plan:
   - delete or retire, since Flow 17 asks whether delete should be blocked while submissions are pending;
   - choosing the badge type;
   - the Add Evidence Field interaction, which isn't designed.
-- **Approving farms.** SQL until then. Approval is one-way for now. Not designed.
+- **Approving farms.** The database side is done (GLE-149, [api.md](../api.md) §6.12): `farms_awaiting_approval()` and `approve_farm()`, with `approved_at` and `approved_by` on the farm. The screens aren't built, so it's SQL until then. Approval is one-way for now. Not designed.
   - A list of farms waiting for approval: setup finished, not yet approved.
   - "N farms awaiting approval" under the admin home's Needs Attention.
-  - What the administrator sees to check that the farm exists.
+  - The farm's details: decided 2026-11-13 (name, contact details, full address, bio, and sign-up date).
 - **Hiding a farm from browsing**, for moderation.
 - **Revoking a badge** with a reason, through `revoke_badge()` (1.3).
 - **Releasing a stuck review.** The database and service support it ([evidence plan](evidence-review-plan.md)), but there's no screen.
@@ -290,3 +317,21 @@ Admin work this plan relies on or defers, collected for its own plan:
   - ui-spec §3.6, §4.1, and §9.
   - The [evidence plan](evidence-review-plan.md)'s open items.
 - The API previously described a `public_farms` view as built (GLE-44). No migration creates it, so that note was removed.
+
+### Reviewer Criteria implementation (2026-11-15)
+
+Step 3.6's Criteria portion is implemented using the supplied reviewer list,
+detail, loading, error, and empty reference screens. The supplied screens were
+adapted to Home, Criteria, and Profile per the owner's
+2026-11-15 decision to remove the redundant History shortcut. Review history
+remains accessible through the existing Queue/History toggle inside Home.
+
+`/reviewer-criteria` loads active criteria through `listActiveCriteria()` and badge
+types through `listBadgeTypes()`. Both Home's Criteria item and View criteria
+rubrics link open it; Profile also links to it. Criteria are grouped by badge
+type, with one reusable read-only detail view selected by `?id=`. Description,
+rubric, ordered field types, required status, and help text come from the services.
+The list includes loading, empty, and retry states; unavailable criteria and missing
+descriptions or rubrics have explicit fallbacks. No schema or dependency changes.
+Program content remains seeded placeholders; the screen does not embed the
+illustrative rubrics from the design.

@@ -35,13 +35,15 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000e8f0a01', '00000000-0000-0000-0000-0000000e8fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000e8f0b01', '00000000-0000-0000-0000-0000000e8fb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 (at version 3) has a required photo, date, and text field and
 -- an optional PDF field; C2 has one required text field; C3 is retired.
-insert into public.criteria (id, name, active, version) values
-  ('00000000-0000-0000-0000-00000e8c0001', 'C1', true, 3),
-  ('00000000-0000-0000-0000-00000e8c0002', 'C2', true, 1),
-  ('00000000-0000-0000-0000-00000e8c0003', 'C3', false, 1);
+insert into public.criteria (id, name, active, version, badge_type_id) values
+  ('00000000-0000-0000-0000-00000e8c0001', 'C1', true, 3, 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000e8c0002', 'C2', true, 1, 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000e8c0003', 'C3', false, 1, 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (id, criteria_id, label, field_type, required, position) values
   ('00000000-0000-0000-0000-00000e8d0011', '00000000-0000-0000-0000-00000e8c0001', 'Photo', 'image', true, 0),
   ('00000000-0000-0000-0000-00000e8d0012', '00000000-0000-0000-0000-00000e8c0001', 'Planted on', 'date', true, 1),

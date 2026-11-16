@@ -9,9 +9,6 @@ import {
   FilterChevronDownIcon,
   FilterClearIcon,
   ReviewApproveIcon,
-  NavCriteriaAwardIcon,
-  NavHomeIcon,
-  NavProfileIcon,
   QueueEmptyLeafIcon,
   QueueOfflineIcon,
   QueueSearchIcon,
@@ -26,13 +23,14 @@ import {
   HomeSampleLabel,
   HomeSectionTitle,
   HomeShell,
-  HomeSignOut,
   HomeTextLink,
 } from '@/components/role-home-ui';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { HomeData, ReviewerHomeData } from '@/hooks/use-role-home-data';
+import { useReviewerNav } from '@/hooks/use-reviewer-nav';
 import { useTheme } from '@/hooks/use-theme';
-import { formatLongDate, formatShortDate } from '@/utils/home-format';
+import { formatShortDate } from '@/utils/home-format';
 import { REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
 import {
   applyQueueFilters,
@@ -44,14 +42,6 @@ import {
   type QueueFilters,
   type QueueSort,
 } from '@/utils/review-queue';
-
-// History isn't here: it's the Queue/History toggle inside Home (decided
-// 2026-11-11). Criteria and Profile stay disabled until their screens exist.
-const nav = [
-  { label: 'Home', icon: <NavHomeIcon />, selected: true },
-  { label: 'Criteria', icon: <NavCriteriaAwardIcon /> },
-  { label: 'Profile', icon: <NavProfileIcon /> },
-];
 
 const outcomeLabels = {
   approved: 'Approved',
@@ -71,9 +61,10 @@ export interface ReviewerHomeViewProps {
   onStartReview?: (submissionId: string) => void;
   /** Opens a queue card in Review Submission (plan 4.6). */
   onOpenSubmission?: (submissionId: string) => void;
-  /** Undefined until the read-only criteria screen exists. */
+  /** Opens the read-only program reference. */
   onViewRubrics?: () => void;
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  onOpenProfile?: () => void;
+  initialTab?: Tab;
   /** The sample result of a decision screen (GLE-141); nothing was recorded. */
   result?: { mode: ReviewDecisionMode; farm: string } | null;
   onDismissResult?: () => void;
@@ -86,11 +77,13 @@ export function ReviewerHomeView({
   onStartReview,
   onOpenSubmission,
   onViewRubrics,
-  signOut,
+  onOpenProfile,
+  initialTab = 'Queue',
   result,
   onDismissResult,
 }: ReviewerHomeViewProps) {
-  const [tab, setTab] = useState<Tab>('Queue');
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const nav = useReviewerNav('Home', { onHome: () => setTab('Queue'), onCriteria: onViewRubrics, onProfile: onOpenProfile });
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
   const [sheet, setSheet] = useState<'criterion' | 'sort' | null>(null);
 
@@ -112,14 +105,13 @@ export function ReviewerHomeView({
   const footer = (
     <>
       <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />
-      <HomeSignOut {...signOut} />
     </>
   );
 
   if (state.status === 'unavailable') {
     return (
-      <HomeShell variant="staff" name={name} nav={nav} fixedHeader>
-        <HomeCard variant="staff" style={styles.cardPadding}>
+      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader>
+        <HomeCard variant="reviewer" style={styles.cardPadding}>
           <HomeMutedText>Your review queue will appear here once evidence review is connected.</HomeMutedText>
         </HomeCard>
         {footer}
@@ -195,7 +187,7 @@ export function ReviewerHomeView({
 
   return (
     <HomeShell
-      variant="staff"
+      variant="reviewer"
       name={name}
       nav={nav}
       fixedHeader
@@ -277,12 +269,12 @@ function Summary({
   ];
   return (
     <>
-      <HomeCard variant="staff" style={styles.stats}>
+      <HomeCard variant="reviewer" style={styles.stats}>
         {stats.map((stat, index) => (
           <View key={stat.label} style={styles.statGroup}>
             {index > 0 && <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />}
             <View accessible accessibilityLabel={`${stat.value} ${stat.label}`} style={styles.stat}>
-              <Text style={[Typography.heading3, { color: theme.primary }]}>{stat.value}</Text>
+              <Text style={[Typography.heading5, { color: theme.primary }]}>{stat.value}</Text>
               <Text style={[Typography.homeCaption, styles.centered, { color: theme.gray2 }]}>{stat.label}</Text>
             </View>
           </View>
@@ -292,15 +284,14 @@ function Summary({
       <View style={styles.section}>
         <HomeSectionTitle>Next in queue</HomeSectionTitle>
         {next ? (
-          <HomeCard variant="staff" style={styles.next}>
+          <HomeCard variant="reviewer" style={styles.next}>
             <View style={styles.nextDetails}>
               <Text style={[Typography.homeTitle, { color: theme.forest }]}>{next.farmName}</Text>
-              <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>{next.criterionName}</Text>
-              <Text style={[Typography.monoCaption, { color: theme.gray2 }]}>Submitted {formatLongDate(next.submittedAt)}</Text>
+              <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{next.criterionName} · Submitted {formatShortDate(next.submittedAt)}</Text>
             </View>
             <HomeActionButton
-              variant="staff"
-              tone="primaryDarkLabel"
+              variant="reviewer"
+              tone="primary"
               label="Start review"
               onPress={onStartReview && (() => onStartReview(next.id))}
             />
@@ -366,7 +357,7 @@ function FilterChip({
         active
           ? { backgroundColor: theme.forest }
           : { backgroundColor: theme.white, borderColor: theme.borderSubtle, borderWidth: Sizes.hairline },
-        disabled && styles.disabled,
+
       ]}
     >
       <Text style={[Typography.homeSmall, { color: active ? theme.white : theme.forest }]}>{label}</Text>
@@ -391,7 +382,7 @@ function History({ history }: { history: ReviewerHomeData['history'] }) {
       {history.map((item) => (
         <HomeListRow
           key={item.id}
-          variant="staff"
+          variant="reviewer"
           tall
           title={item.farmName}
           subtitle={`${item.criterionName} · ${outcomeLabels[item.outcome]} · ${formatShortDate(item.decidedAt)}`}
@@ -418,7 +409,7 @@ function StateMessage({ icon, iconTone, title, message }: { icon: ReactNode; ico
 
 function QueueEmpty() {
   return (
-    <HomeCard variant="staff" style={styles.empty}>
+    <HomeCard variant="reviewer" style={styles.empty}>
       <StateMessage icon={<QueueEmptyLeafIcon />} iconTone="mist" title="All caught up" message="No submissions waiting. Check back soon." />
     </HomeCard>
   );
@@ -438,30 +429,32 @@ function QueueFilteredEmpty({ onClear }: { onClear: () => void }) {
 
 function QueueError({ onRetry }: { onRetry?: () => void }) {
   return (
-    <View accessibilityRole="alert" style={styles.stateBlock}>
-      <StateMessage icon={<QueueOfflineIcon />} iconTone="canvas" title="Couldn't load queue" message="Check your connection and try again." />
-      <HomeActionButton variant="staff" tone="primaryDarkLabel" label="Retry" onPress={onRetry} style={styles.retry} />
-    </View>
+    <HomeCard variant="reviewer" style={styles.errorCard}>
+      <View accessibilityRole="alert" style={styles.stateBlock}>
+        <StateMessage icon={<QueueOfflineIcon />} iconTone="canvas" title="Couldn't load queue" message="Check your connection and try again." />
+        <HomeActionButton variant="reviewer" tone="primary" label="Retry" onPress={onRetry} style={styles.retry} />
+      </View>
+    </HomeCard>
   );
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.cardPadding },
-  stats: { flexDirection: 'row', alignItems: 'center' },
+  cardPadding: { padding: ReviewerLayout.cardPadding },
+  stats: { borderRadius: 24, flexDirection: 'row', alignItems: 'center' },
   statGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: HomeLayout.rowPadding },
   divider: { width: Sizes.hairline, height: Sizes.homeDivider },
   centered: { textAlign: 'center' },
-  section: { gap: HomeLayout.cardPadding },
-  next: { padding: HomeLayout.rowPadding, gap: HomeLayout.rowPadding },
+  section: { gap: ReviewerLayout.sectionGap },
+  next: { padding: ReviewerLayout.cardPadding, gap: ReviewerLayout.sectionGap },
   nextDetails: { gap: HomeLayout.textGap },
-  tabs: { flexDirection: 'row', borderRadius: Radii.homeStaff, borderBottomWidth: Sizes.hairline },
+  tabs: { flexDirection: 'row', borderRadius: Radii.round, borderBottomWidth: 0 },
   tab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: HomeLayout.cardPadding,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   medium: { fontWeight: '500' },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: HomeLayout.itemGap },
@@ -471,17 +464,17 @@ const styles = StyleSheet.create({
     gap: HomeLayout.itemGap,
     paddingHorizontal: HomeLayout.chipPaddingX,
     paddingVertical: HomeLayout.chipPaddingY,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   chipIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
-  disabled: { opacity: 0.5 },
   list: { gap: HomeLayout.queueGap },
-  empty: { alignItems: 'center', padding: HomeLayout.emptyPadding, gap: HomeLayout.emptyGap },
-  stateBlock: { alignItems: 'center', gap: HomeLayout.emptyGap },
+  empty: { alignItems: 'center', minHeight: 310, borderWidth: 0, padding: HomeLayout.emptyPadding, paddingTop: 24, gap: HomeLayout.emptyGap },
+  errorCard: { padding: ReviewerLayout.cardPadding },
+  stateBlock: { paddingTop: 20, alignItems: 'center', gap: HomeLayout.emptyGap },
   emblem: {
     width: Sizes.queueEmblem,
     height: Sizes.queueEmblem,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -494,7 +487,7 @@ const styles = StyleSheet.create({
     gap: HomeLayout.queueGap,
     paddingLeft: HomeLayout.rowPadding,
     paddingVertical: HomeLayout.reviewBoxPadding,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   toastIcon: { width: Sizes.reviewFileIcon, height: Sizes.reviewFileIcon },
   toastText: { flex: 1, minWidth: 0, gap: HomeLayout.textGap },

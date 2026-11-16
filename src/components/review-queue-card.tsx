@@ -4,6 +4,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChevronLeftIcon, ClockSmallIcon, QueueLockIcon, QueueRefreshIcon } from '@/components/icons';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { ReviewQueueItem } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -135,8 +136,8 @@ export function ReviewQueueCardLoading() {
 const styles = StyleSheet.create({
   card: {
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
-    padding: HomeLayout.queueCardPadding,
+    borderRadius: ReviewerLayout.cardRadius,
+    padding: ReviewerLayout.cardPadding,
     gap: HomeLayout.queueCardGap,
     minHeight: MobileLayout.minTouchTarget,
   },
@@ -152,7 +153,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: HomeLayout.itemGap,
     padding: HomeLayout.itemGap,
-    borderRadius: Radii.homeStaff,
+    borderRadius: Radii.round,
   },
   chipIcon: { width: Sizes.queueChipIcon, height: Sizes.queueChipIcon, alignItems: 'center', justifyContent: 'center' },
 });

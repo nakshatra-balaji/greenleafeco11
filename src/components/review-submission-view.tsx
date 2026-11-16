@@ -15,7 +15,8 @@ import {
 } from '@/components/review-page-ui';
 import { QueueStatusChip } from '@/components/review-queue-card';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel } from '@/components/role-home-ui';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
+import { HomeLayout, MobileLayout, Sizes, Typography } from '@/constants/theme';
 import type {
   ReviewAnswer,
   ReviewEarlierDecision,
@@ -57,7 +58,7 @@ export function ReviewSubmissionView({ state, onBack, onRetry, onDecide, onStart
     case 'loading':
       // ui-spec §8: plain "Loading…" text in the card area. TODO(design).
       body = (
-        <HomeCard variant="staff" style={styles.cardPadding}>
+        <HomeCard variant="reviewer" style={styles.cardPadding}>
           <View accessible accessibilityLabel="Loading submission" accessibilityState={{ busy: true }}>
             <HomeMutedText>Loading…</HomeMutedText>
           </View>
@@ -69,21 +70,21 @@ export function ReviewSubmissionView({ state, onBack, onRetry, onDecide, onStart
       body = (
         <>
           <ErrorBanner message="We couldn't load this submission. Check your connection and try again." />
-          <HomeActionButton variant="staff" tone="primaryDarkLabel" label="Retry" onPress={onRetry} />
+          <HomeActionButton variant="reviewer" tone="primaryDarkLabel" label="Retry" onPress={onRetry} />
         </>
       );
       break;
     case 'not_found':
       // TODO(design): not designed.
       body = (
-        <HomeCard variant="staff" style={styles.cardPadding}>
+        <HomeCard variant="reviewer" style={styles.cardPadding}>
           <HomeMutedText>This submission isn&apos;t in the review queue. It may have been reviewed already.</HomeMutedText>
         </HomeCard>
       );
       break;
     case 'unavailable':
       body = (
-        <HomeCard variant="staff" style={styles.cardPadding}>
+        <HomeCard variant="reviewer" style={styles.cardPadding}>
           <HomeMutedText>Submission details will appear here once evidence review is connected.</HomeMutedText>
         </HomeCard>
       );
@@ -156,7 +157,7 @@ function Ready({
 
       <View style={styles.actions}>
         {/* White on Leaf (3.15:1) and the frame's label colours are kept as designed (ui-spec §5). */}
-        <HomeActionButton variant="staff" label={REVIEW_DECISIONS.approve.action} onPress={decide('approve')} />
+        <HomeActionButton variant="reviewer" label={REVIEW_DECISIONS.approve.action} onPress={decide('approve')} />
         <ReviewOutlineButton tone="danger" label={REVIEW_DECISIONS.reject.action} onPress={decide('reject')} />
         <ReviewOutlineButton tone="warning" label={REVIEW_DECISIONS.clarify.action} onPress={decide('clarify')} />
       </View>
@@ -184,7 +185,7 @@ function SummaryCard({ detail }: { detail: ReviewSubmissionDetail }) {
         <View accessible accessibilityLabel={`Criterion: ${detail.criterion.name}`} style={styles.metaRow}>
           <Text style={[Typography.homeCaption, styles.bold, { color: theme.gray2 }]}>Criterion</Text>
           {/* Leaf text on white is 3.15:1 (ui-spec §5); kept as in the frame. */}
-          <Text style={[Typography.homeCaption, styles.semibold, { color: theme.primary }]}>{detail.criterion.name}</Text>
+          <Text style={[Typography.homeCaption, styles.semibold, { color: theme.forest }]}>{detail.criterion.name}</Text>
         </View>
         <View accessible accessibilityLabel={`Submitted ${formatLongDate(detail.submittedAt)}`} style={styles.metaRow}>
           <Text style={[Typography.homeCaption, styles.bold, { color: theme.gray2 }]}>Submitted</Text>
@@ -219,7 +220,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
             hitSlop={HomeLayout.reviewBoxPadding}
             style={styles.view}
           >
-            <Text style={[Typography.homeSmallBold, { color: onViewFile ? theme.primary : theme.gray3 }]}>View</Text>
+            <Text style={[Typography.homeSmallBold, { color: onViewFile ? theme.forest : theme.gray3 }]}>View</Text>
           </Pressable>
         </View>
       ))
@@ -311,16 +312,16 @@ function ReviewLock({
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.rowPadding },
+  cardPadding: { padding: ReviewerLayout.cardPadding },
   section: { gap: HomeLayout.reviewFieldGap },
   evidence: { gap: HomeLayout.queueGap },
   field: { gap: HomeLayout.reviewFieldGap },
-  box: { padding: HomeLayout.reviewBoxPadding, borderWidth: Sizes.hairline, borderRadius: Radii.homeStaff },
+  box: { padding: ReviewerLayout.cardPadding, borderWidth: Sizes.hairline, borderRadius: ReviewerLayout.cardRadius },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.queueGap, minHeight: MobileLayout.minTouchTarget },
   fileIcon: { width: Sizes.reviewFileIcon, height: Sizes.reviewFileIcon },
   view: { minWidth: MobileLayout.minTouchTarget, alignItems: 'flex-end', justifyContent: 'center' },
   decision: { gap: HomeLayout.textGap },
-  summary: { padding: HomeLayout.rowPadding, gap: HomeLayout.rowGap, borderWidth: Sizes.hairline, borderRadius: Radii.homeStaff },
+  summary: { padding: ReviewerLayout.cardPadding, gap: HomeLayout.rowGap, borderWidth: Sizes.hairline, borderRadius: ReviewerLayout.cardRadius },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   rule: { height: Sizes.hairline },
   meta: { gap: HomeLayout.textGap },

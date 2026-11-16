@@ -23,7 +23,73 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "consents": {
+            "badge_submissions": {
+                  Row: {
+                    "badge_id": string,"evidence_submission_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_id": string,"evidence_submission_id": string
+                  }
+                  Update: {
+                    "badge_id"?: string,"evidence_submission_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badge_submissions_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badge_submissions_evidence_submission_id_fkey"
+      columns: ["evidence_submission_id"]
+isOneToOne: false
+      referencedRelation: "evidence_submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"badge_types": {
+                  Row: {
+                    "active": boolean,"created_at": string,"description": string | null,"duration_months": number,"icon": string,"id": string,"name": string,"position": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_months"?: number,"icon": string,"id"?: string,"name": string,"position": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_months"?: number,"icon"?: string,"id"?: string,"name"?: string,"position"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"badges": {
+                  Row: {
+                    "badge_type_id": string,"created_at": string,"expires_at": string,"farm_id": string,"granted_at": string,"id": string,"public_id": string,"revoked_at": string | null,"revoked_reason": string | null,"status": Database["public"]['Enums']["badge_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_type_id": string,"created_at"?: string,"expires_at": string,"farm_id": string,"granted_at"?: string,"id"?: string,"public_id"?: string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"status"?: Database["public"]['Enums']["badge_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "badge_type_id"?: string,"created_at"?: string,"expires_at"?: string,"farm_id"?: string,"granted_at"?: string,"id"?: string,"public_id"?: string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"status"?: Database["public"]['Enums']["badge_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badges_badge_type_id_fkey"
+      columns: ["badge_type_id"]
+isOneToOne: false
+      referencedRelation: "badge_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badges_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"consents": {
                   Row: {
                     "created_at": string,"granted_at": string,"id": string,"profile_id": string,"revoked_at": string | null,"type": Database["public"]['Enums']["consent_type"],"updated_at": string,"version": string
                   }
@@ -45,17 +111,23 @@ isOneToOne: false
                   ]
                 },"criteria": {
                   Row: {
-                    "active": boolean,"badge_type": unknown,"created_at": string,"description": string | null,"id": string,"name": string,"rubric": string | null,"updated_at": string,"version": number
+                    "active": boolean,"badge_type_id": string,"created_at": string,"description": string | null,"id": string,"name": string,"rubric": string | null,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                    "active"?: boolean,"badge_type_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "active"?: boolean,"badge_type"?: unknown,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
+                    "active"?: boolean,"badge_type_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"rubric"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "criteria_badge_type_id_fkey"
+      columns: ["badge_type_id"]
+isOneToOne: false
+      referencedRelation: "badge_types"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"evidence_fields": {
                   Row: {
@@ -131,17 +203,23 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"setup_at": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"public_id": string,"setup_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"public_id"?: string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"setup_at"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"public_id"?: string,"setup_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "farms_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "farms_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: true
@@ -238,6 +316,34 @@ isOneToOne: false
             "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"approve_farm":
+{ Args: { "p_farm_id": string }; Returns: {
+              "address_city": string | null,
+"address_state": string | null,
+"address_street": string | null,
+"address_zip": string | null,
+"approval_status": boolean,
+"approved_at": string | null,
+"approved_by": string | null,
+"contact_email": string | null,
+"contact_person": string | null,
+"contact_phone": string | null,
+"created_at": string,
+"description": string | null,
+"farm_name": string,
+"id": string,
+"listed_status": boolean,
+"profile_id": string,
+"public_id": string,
+"setup_at": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "farms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "check_evidence_removal":
 { Args: { "p_field_id": string,"p_submission_id": string,"p_upload_id": string }; Returns: {
               "file_path": string,"present": boolean
@@ -255,6 +361,8 @@ isOneToOne: false
 "address_street": string | null,
 "address_zip": string | null,
 "approval_status": boolean,
+"approved_at": string | null,
+"approved_by": string | null,
 "contact_email": string | null,
 "contact_person": string | null,
 "contact_phone": string | null,
@@ -264,6 +372,7 @@ isOneToOne: false
 "id": string,
 "listed_status": boolean,
 "profile_id": string,
+"public_id": string,
 "setup_at": string | null,
 "updated_at": string
             }
@@ -275,6 +384,11 @@ isOneToOne: false
       } },
 "complete_invitation":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"counting_badge_approvals":
+{ Args: { "p_after": string,"p_badge_type_id": string,"p_farm_id": string }; Returns: {
+              "criteria_id": string,"decided_at": string,"submission_id": string
+            }[]
                            },
 "evidence_files":
 { Args: { "p_submission_id": string }; Returns: {
@@ -291,8 +405,45 @@ isOneToOne: false
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
             }[]
                            },
+"farms_awaiting_approval":
+{ Args: { "p_after_id"?: string,"p_after_setup_at"?: string,"p_limit"?: number }; Returns: {
+              "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"contact_email": string,"contact_person": string,"contact_phone": string,"description": string,"farm_name": string,"id": string,"setup_at": string,"signed_up_at": string
+            }[]
+                           },
+"get_public_badge":
+{ Args: { "p_public_id": string }; Returns: Json
+                           },
+"get_public_farm":
+{ Args: { "p_public_id": string }; Returns: Json
+                           },
 "invitation_pending":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"issue_badge_if_complete":
+{ Args: { "p_badge_type_id": string,"p_farm_id": string }; Returns: {
+              "badge_type_id": string,
+"created_at": string,
+"expires_at": string,
+"farm_id": string,
+"granted_at": string,
+"id": string,
+"public_id": string,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"status": Database["public"]['Enums']["badge_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "badges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"list_public_farms":
+{ Args: { "p_after_name"?: string,"p_after_public_id"?: string,"p_badge_type_id"?: string,"p_limit"?: number,"p_product_category"?: Database["public"]['Enums']["product_category"],"p_search"?: string,"p_state"?: string }; Returns: Json
+                           },
+"my_badge_progress":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "orphaned_evidence_files":
 { Args: { "p_limit"?: number }; Returns: {
@@ -348,6 +499,26 @@ isOneToOne: false
               "evidence_submission_id": string,"reviewer_id": string,"reviewer_name": string
             }[]
                            },
+"revoke_badge":
+{ Args: { "p_badge_id": string,"p_reason": string }; Returns: {
+              "badge_type_id": string,
+"created_at": string,
+"expires_at": string,
+"farm_id": string,
+"granted_at": string,
+"id": string,
+"public_id": string,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"status": Database["public"]['Enums']["badge_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "badges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,
@@ -390,7 +561,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -510,7 +681,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"]
           }
         }
 } as const

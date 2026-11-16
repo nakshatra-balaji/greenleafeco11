@@ -289,3 +289,22 @@ CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. 
 ### Farm setup extension
 
 Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, and Profile; products are added later from the farm dashboard. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening the app with a saved session goes to that user's home (or remaining setup step), not role selection. The optional map pin is deferred.
+
+
+### Farm approval (GLE-155)
+
+Fern Valley Farm is seeded as approved so its evidence examples remain usable.
+Other farms default to waiting for approval. For a local test farm, run this in
+the local SQL editor, replacing the profile UUID with the farm account's ID:
+
+```sql
+update public.farms set approval_status = true
+where profile_id = '<farm-profile-uuid>'::uuid;
+```
+
+Reload the farm session (sign out and sign in) to refresh its approval status.
+The approved farm can then enable **Public farm profile** in Farm settings.
+An approval made this way records when, but not who. Administrators approve
+through `approve_farm()` ([API §6.12](api.md#612-approve-a-farm), GLE-149), which
+has no screen yet. Administrator approval screens and live volunteer publishing
+remain separate work.

@@ -26,13 +26,15 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.farms (id, profile_id, farm_name) values
   ('00000000-0000-0000-0000-00000e5f0a01', '00000000-0000-0000-0000-0000000e5fa1', 'Farm A'),
   ('00000000-0000-0000-0000-00000e5f0b01', '00000000-0000-0000-0000-0000000e5fb1', 'Farm B');
+update public.farms set approval_status = true;
+
 
 -- Criteria: C1 has one field of each type; C2 is another active criterion;
 -- C3 is retired.
-insert into public.criteria (id, name, active) values
-  ('00000000-0000-0000-0000-00000e5c0001', 'C1', true),
-  ('00000000-0000-0000-0000-00000e5c0002', 'C2', true),
-  ('00000000-0000-0000-0000-00000e5c0003', 'C3', false);
+insert into public.criteria (id, name, active, badge_type_id) values
+  ('00000000-0000-0000-0000-00000e5c0001', 'C1', true, 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000e5c0002', 'C2', true, 'b4d9e000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-00000e5c0003', 'C3', false, 'b4d9e000-0000-0000-0000-000000000001');
 insert into public.evidence_fields (id, criteria_id, label, field_type, required, position) values
   ('00000000-0000-0000-0000-00000e5d0011', '00000000-0000-0000-0000-00000e5c0001', 'Photo', 'image', true, 0),
   ('00000000-0000-0000-0000-00000e5d0012', '00000000-0000-0000-0000-00000e5c0001', 'Planted on', 'date', true, 1),

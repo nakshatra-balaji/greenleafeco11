@@ -16,7 +16,8 @@ import {
   ReviewTextButton,
 } from '@/components/review-page-ui';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { ReviewerLayout } from '@/constants/reviewer-layout';
+import { HomeLayout, Sizes, Typography } from '@/constants/theme';
 import type { ReviewSubmissionState } from '@/hooks/use-review-submission';
 import { useTheme } from '@/hooks/use-theme';
 import { canConfirmDecision, REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
@@ -52,7 +53,7 @@ export function ReviewDecisionView({ mode, state, onCancel, onConfirm, error }: 
       ) : (
         <>
           <ReviewPageTitle>{copy.title}</ReviewPageTitle>
-          <HomeCard variant="staff" style={styles.cardPadding}>
+          <HomeCard variant="reviewer" style={styles.cardPadding}>
             {/* TODO(design): the decision screens' other states aren't designed (ui-spec §8). */}
             <HomeMutedText>
               {state.status === 'loading' ? 'Loading…' : 'This submission can’t be reviewed right now. Go back to the queue and try again.'}
@@ -91,10 +92,10 @@ function DecisionForm({
   const errorId = `${inputId}-error`;
 
   const tones = {
-    approve: { icon: <ReviewApproveIcon />, badge: theme.mist, fill: theme.mist, border: theme.borderSubtle },
+    approve: { icon: <ReviewApproveIcon />, badge: theme.mist },
     // TODO(design): the frames' pale red and pale amber aren't tokens; the nearest tints are used (ui-spec §2, Provisional tints).
-    reject: { icon: <ReviewRejectIcon />, badge: theme.dangerTint, fill: theme.dangerTint, border: theme.danger },
-    clarify: { icon: <ReviewClarifyIcon />, badge: theme.warningTint, fill: theme.warningTint, border: theme.warning },
+    reject: { icon: <ReviewRejectIcon />, badge: theme.dangerTint },
+    clarify: { icon: <ReviewClarifyIcon />, badge: theme.warningTint },
   } as const;
   const tone = tones[mode];
 
@@ -136,7 +137,7 @@ function DecisionForm({
           style={[
             Typography.homeSmall,
             styles.notes,
-            { backgroundColor: tone.fill, borderColor: tone.border, color: theme.forest },
+            { backgroundColor: theme.white, borderColor: showError ? theme.danger : theme.borderSubtle, color: theme.forest },
           ]}
         />
         {showError && (
@@ -153,7 +154,7 @@ function DecisionForm({
         {error ? <ErrorBanner message={error} /> : null}
         {/* White on Leaf (approve) and on Error (reject) fail 4.5:1 (ui-spec §5); kept as in the frames. */}
         <HomeActionButton
-          variant="staff"
+          variant="reviewer"
           tone={mode === 'approve' ? 'primary' : mode === 'reject' ? 'danger' : 'warning'}
           label={copy.confirm}
           onPress={valid && onConfirm && !heldByOther ? () => onConfirm(notes.trim()) : undefined}
@@ -165,7 +166,7 @@ function DecisionForm({
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.rowPadding },
+  cardPadding: { padding: ReviewerLayout.cardPadding },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.queueGap },
   badge: {
     width: Sizes.reviewTitleIcon,
@@ -180,9 +181,9 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   notes: {
     minHeight: Sizes.reviewNotesHeight,
-    padding: HomeLayout.rowPadding,
+    padding: ReviewerLayout.cardPadding,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
+    borderRadius: ReviewerLayout.inputRadius,
   },
   actions: { gap: HomeLayout.queueGap },
 });

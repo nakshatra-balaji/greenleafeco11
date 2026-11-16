@@ -10,12 +10,14 @@ jest.mock('@/lib/supabase', () => ({
 const user = { id: 'profile-id' } as User;
 const farm: Farm = {
   id: 'farm-id',
+  public_id: '00000000-0000-0000-0000-000000000001',
   profile_id: user.id,
   farm_name: 'Green Acres',
   description: null,
   setup_at: null,
   listed_status: false,
   approval_status: false,
+  approved_at: null,
   contact_phone: '555-0100',
   contact_email: 'farm@example.com',
   contact_person: 'Ana',
@@ -35,7 +37,11 @@ describe('farmService', () => {
 
     await expect(service.getMyFarm()).resolves.toEqual(farm);
     expect(fake.from).toHaveBeenCalledWith('farms');
-    expect(fake.query.select).toHaveBeenCalledWith('*');
+    // By name, without approved_by, which farms can't read (GLE-149).
+    const columns = (fake.query.select.mock.calls[0][0] as string).split(',').map((column) => column.trim());
+    expect(columns).toEqual(expect.arrayContaining(['id', 'public_id', 'approval_status', 'approved_at', 'listed_status', 'setup_at']));
+    expect(columns).not.toContain('approved_by');
+    expect(columns).not.toContain('*');
   });
 
   it('returns null when the current user has no farm', async () => {
@@ -195,4 +201,20 @@ describe('farmService', () => {
       retryable: false,
     });
   });
+});
+
+it('rejects listing changes while the farm is unapproved', async () => {
+  const fake = createFakeSupabaseClient();
+  fake.query.maybeSingle.mockResolvedValue({ data: farm, error: null });
+  await expect(createFarmService(fake.client).setListed(true)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  expect(fake.query.update).not.toHaveBeenCalled();
+});
+
+it('saves only listing visibility for the approved owning farm', async () => {
+  const fake = createFakeSupabaseClient();
+  fake.query.maybeSingle.mockResolvedValue({ data: { ...farm, approval_status: true }, error: null });
+  fake.query.single.mockResolvedValue({ data: { ...farm, approval_status: true, listed_status: true }, error: null });
+  await expect(createFarmService(fake.client).setListed(true)).resolves.toMatchObject({ listed_status: true });
+  expect(fake.query.update).toHaveBeenCalledWith({ listed_status: true });
+  expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
 });

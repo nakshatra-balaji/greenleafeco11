@@ -59,6 +59,8 @@ User-visible messages must not expose SQL, policy names, stack traces, storage p
 - Farm browsing (§5.1) may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
 - Search input is trimmed, length-limited, and passed through supported query parameters rather than assembled into raw SQL.
 
+Farm browsing uses pages of 20 farms. Its database interface accepts page sizes from 1 through 50; the app always requests 20. Farm-name search and state filters are trimmed and limited to 100 characters. The next-page cursor contains the last visible farm's name and public ID, matching the list's deterministic order.
+
 Default and maximum page sizes must be selected during implementation and tested consistently across client services.
 
 ## 3. Authentication interface
@@ -97,7 +99,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | No, for now (§5.1) | Own full farm; approved, listed farms' public fields through farm browsing, for community members (§5.1); authorized administrator access | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (by SQL until the admin screens exist) |
+| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); farms waiting for approval, for administrators (§6.12) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
@@ -120,7 +122,7 @@ Public and shared reads must use purpose-built views or stable functions rather 
 
 ### 5.1 Farm browsing
 
-**Logical interfaces:** `list_public_farms()` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
+**Logical interfaces:** `list_public_farms(p_search, p_product_category, p_badge_type_id, p_state, p_after_name, p_after_public_id, p_limit)` and `get_public_farm(p_public_id uuid)` (decided 2026-11-11; [badges and discovery plan](plans/badges-and-discovery-plan.md))
 
 Only signed-in community members can browse farms, for now. Other roles and signed-out callers get nothing. Browsing while signed out is deferred: signed-out users open to Landing (role selection), so allowing it means a signed-out home of its own with farm browsing and a launch flow that doesn't start at sign-in or sign-up.
 
@@ -215,7 +217,7 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
-**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `listed_status`, `approval_status`, and `setup_at` remain outside the client's reach.
+**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1).
 
 ### 6.2 Submit evidence
 
@@ -254,11 +256,19 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
 - **Badge issuance** (decided 2026-11-11):
   - An approval that completes a badge type issues the farm's badge in the same transaction.
-  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals behind a revoked badge don't.
+  - A type is complete when every active criterion of the type has an approved submission from the farm, decided within the type's `duration_months`. Approvals against an earlier version of a criterion count; approvals decided before the farm's last revocation of that badge type don't.
   - The badge lasts `duration_months` from issue, and records the approvals it was issued from ([data model](data-model.md#badges)).
-  - If the farm already holds a valid, unexpired badge of the type, completing the type again renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
+  - If the farm already holds a valid, unexpired badge of the type, getting every criterion approved again, each after the approvals the badge was issued or last renewed from, renews that badge instead: its expiry moves to this approval's date plus the duration, and it keeps its `public_id`.
   - The farm can hold only one valid badge of a type at a time. Simultaneous approvals issue one badge, and a retried decision issues nothing more.
   - Approval credits no tokens.
+
+**RPC:** `my_badge_progress()`
+
+- Access: farms, for their own farm. Other roles get an empty list.
+- Returns each active badge type, in the Badges tab's order, with:
+  - its active criteria, each with the farm's counting approval, if any, and its open submission, if any;
+  - the farm's most recently issued badge of the type, as `valid` or `expired`, with its `public_id` and dates, or nothing if it has none or that badge was revoked.
+- An approval counts by the same rule that issues badges: decided within the type's `duration_months` and after the farm's last revocation of the type. The app shows "x of y criteria approved" from this, not from its own calculation.
 
 ### 6.4 Sign up for an opportunity
 
@@ -295,7 +305,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
 - Validates that the badge isn't already revoked, and that a reason is given.
 - Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
-- The farm can earn the badge type again, but the approvals behind the revoked badge don't count, so it resubmits.
+- The farm can earn the badge type again, but approvals decided before the revocation don't count, so it resubmits.
 
 ### 6.8 Exchange tokens for a product
 
@@ -354,6 +364,26 @@ Accepting then takes two calls:
 **Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
 
 The accept screen's address must be in Supabase's list of allowed redirect addresses; otherwise Supabase silently redirects to the Site URL instead. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
+
+### 6.12 Approve a farm
+
+An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). There are no admin screens for this yet.
+
+**Proposed RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
+- Access: administrator only.
+- Returns the farms that have finished setup and aren't approved, oldest first by `setup_at`, then `id`.
+- Each row has what the administrator needs to check that the farm exists (decided 2026-11-13): `id`, `farm_name`, `contact_person`, `contact_phone`, `contact_email`, the full address (`address_street`, `address_city`, `address_state`, `address_zip`), `description`, `signed_up_at` (when the account was created), and `setup_at`.
+- One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `setup_at` and `id`, both or neither.
+- Errors: `FORBIDDEN`; `VALIDATION_FAILED` for a page size outside 1 to 100, or only half of the cursor.
+
+**Proposed RPC:** `approve_farm(p_farm_id)`
+- Access: administrator only.
+- The farm must have finished setup. Approval is one-way, with no declined state.
+- Sets `approval_status`, and records `approved_at` and `approved_by` ([data model](data-model.md#farms)).
+- Approving a farm that's already approved changes nothing and returns it, so a retry, or a second administrator approving at the same time, keeps the first approval.
+- Returns the farm.
+- Errors: `FORBIDDEN`, also for an unknown farm; `INVALID_STATE_TRANSITION` when the farm hasn't finished setup.
+- The farm sees its approval the next time it loads its farm. Today the app does that at sign-in.
 
 ## 7. Evidence upload interface
 

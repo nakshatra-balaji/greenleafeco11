@@ -20,6 +20,6 @@ boundary between the presentation layer and Supabase described in
 ## Planned modules
 
 From [api.md](../../docs/api.md): `authService`, `profileService`,
-`farmService`, `criteriaService`, `evidenceService`, `badgeService`,
+`farmService`, `farmDiscoveryService`, `criteriaService`, `evidenceService`, `badgeService`,
 `volunteerService`, and `tokenService`. Add each one as its feature is built,
 with tests that use a mocked client.
