@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
 import FarmsScreen from '@/app/(app)/(community)/farms';
 import { CommunityHomeView } from '@/components/community-home-view';
@@ -7,22 +7,69 @@ import { FarmDiscoveryView } from '@/components/farm-discovery-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { type DiscoveryFarm, type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import type { BadgeType } from '@/services/badge-service';
+import type { PublicFarmBadge, PublicFarmPage, PublicFarmSummary } from '@/services/farm-discovery-service';
 import { farmCardLabel, filterFarms } from '@/utils/farm-discovery';
 
-// GLE-157: farm discovery for community members. Presentation over labeled
-// sample data; nothing calls Supabase.
+// GLE-157 and badges plan step 3.5: farm discovery for community members. The
+// screen's presentation is tested over labeled sample data; the route and
+// useFarmDiscovery() over the farm discovery and badge services, mocked here.
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), setParams: jest.fn() };
 let mockParams: Record<string, string | undefined> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ profile: { name: 'Jordan Lee' } }) }));
+
+const mockListFarms = jest.fn();
+const mockListBadgeTypes = jest.fn();
+jest.mock('@/services/farm-discovery-service', () => ({ listFarms: (...args: unknown[]) => mockListFarms(...args) }));
+jest.mock('@/services/badge-service', () => ({ listBadgeTypes: () => mockListBadgeTypes() }));
+
+function badgeType(name: string, icon: BadgeType['icon'], position: number): BadgeType {
+  return { id: `type-${position}`, name, description: null, icon, position, durationMonths: 12 };
+}
+
+const badgeTypes = [badgeType('Soil Health', 'soil', 1), badgeType('Biodiversity', 'flower', 5), badgeType('Community', 'community', 6)];
+
+function publicBadge(badgeType: string, grantedAt: string): PublicFarmBadge {
+  return { publicId: `badge-${badgeType}`, badgeType, grantedAt, expiresAt: '2027-11-01T00:00:00Z' };
+}
+
+// As the service returns them: badges in badge type order, and a full state name.
+const fernValley: PublicFarmSummary = {
+  publicId: 'public-farm-1',
+  name: 'Fern Valley Farm',
+  location: { city: 'Salinas', state: 'California' },
+  productCategories: ['eggs'],
+  badges: [
+    publicBadge('Soil Health', '2026-10-01T12:00:00Z'),
+    publicBadge('Biodiversity', '2026-11-10T12:00:00Z'),
+    // Its type is no longer active, so it has no medal.
+    publicBadge('Retired Practice', '2026-09-01T12:00:00Z'),
+  ],
+};
+
+const willowCreek: PublicFarmSummary = {
+  publicId: 'public-farm-2',
+  name: 'Willow Creek Orchard',
+  location: { city: 'Hood River', state: 'Oregon' },
+  productCategories: ['eggs', 'fruits', 'honey'],
+  badges: [publicBadge('Soil Health', '2026-10-17T12:00:00Z')],
+};
+
+function page(farms: PublicFarmSummary[], nextAfter: string | null = null): PublicFarmPage {
+  return { farms, nextAfter };
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockListBadgeTypes.mockResolvedValue(badgeTypes);
+  mockListFarms.mockResolvedValue(page([fernValley, willowCreek]));
 });
 
 const clover: DiscoveryFarm = {
@@ -224,9 +271,22 @@ describe('bottom bar', () => {
 });
 
 describe('farms route', () => {
+  it('shows the listed farms, unlabeled, and searches them by name or city', async () => {
+    await render(<FarmsScreen />);
+
+    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Salinas, California, 3 badges' })).toBeOnTheScreen();
+    expect(screen.getByText('Salinas, California')).toBeOnTheScreen();
+    expect(cardNames()).toEqual(['Fern Valley Farm', 'Willow Creek Orchard']);
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+    expect(screen.queryByText('Volunteers needed')).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('Search farms'), 'hood river');
+    expect(cardNames()).toEqual(['Willow Creek Orchard']);
+  });
+
   it('goes home from the nav, and doesn\'t navigate from a farm card', async () => {
     await render(<FarmsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: /Clover Creek Farm/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /Fern Valley Farm/ }));
     expect(mockRouter.navigate).not.toHaveBeenCalled();
     expect(mockRouter.push).not.toHaveBeenCalled();
 
@@ -234,21 +294,108 @@ describe('farms route', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/home');
   });
 
+  it('shows the error state when farms can\'t load, and Retry loads them', async () => {
+    mockListFarms.mockRejectedValueOnce(new Error('Network request failed'));
+    await render(<FarmsScreen />);
+    expect(await screen.findByText(/couldn't load farms/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ preview: undefined });
+  });
+
+  it('shows the empty state when no farms are listed', async () => {
+    mockListFarms.mockResolvedValue(page([]));
+    await render(<FarmsScreen />);
+    expect(await screen.findByText('Good things are growing')).toBeOnTheScreen();
+  });
+
   it('previews the empty state', async () => {
     mockParams = { preview: 'empty' };
     await render(<FarmsScreen />);
-    expect(screen.getByText('Good things are growing')).toBeOnTheScreen();
+    expect(await screen.findByText('Good things are growing')).toBeOnTheScreen();
+  });
+
+  it('previews the labeled sample farms', async () => {
+    mockParams = { preview: 'sample' };
+    await render(<FarmsScreen />);
+    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(cardNames()).toEqual(sampleDiscoveryFarms().map((farm) => farm.name));
   });
 });
 
 describe('useFarmDiscovery', () => {
-  it('returns labeled sample farms and reloads on refetch', async () => {
-    const { result } = await renderHook(() => useFarmDiscovery());
-    expect(result.current.state).toMatchObject({ status: 'ready', sample: true });
-    const first = result.current.state;
+  async function loaded() {
+    const hook = await renderHook(() => useFarmDiscovery());
+    await waitFor(() => expect(hook.result.current.state.status).not.toBe('loading'));
+    return hook;
+  }
+
+  function names(state: HomeData<FarmDiscoveryData>) {
+    return state.status === 'ready' ? state.data.farms.map((farm) => farm.name) : [];
+  }
+
+  it('loads every page and gives each farm its public ID, place, and medals, newest first', async () => {
+    mockListFarms.mockResolvedValueOnce(page([fernValley], 'cursor-1')).mockResolvedValueOnce(page([willowCreek]));
+    const { result } = await loaded();
+
+    expect(mockListFarms.mock.calls).toEqual([[{ after: undefined }], [{ after: 'cursor-1' }]]);
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      sample: false,
+      data: {
+        farms: [
+          {
+            id: 'public-farm-1',
+            name: 'Fern Valley Farm',
+            city: 'Salinas',
+            state: 'California',
+            badges: [{ practice: 'biodiversity' }, { practice: 'soil-health' }],
+            badgeCount: 3,
+            volunteersNeeded: false,
+          },
+          {
+            id: 'public-farm-2',
+            name: 'Willow Creek Orchard',
+            city: 'Hood River',
+            state: 'Oregon',
+            badges: [{ practice: 'soil-health' }],
+            badgeCount: 1,
+            volunteersNeeded: false,
+          },
+        ],
+      },
+    });
+  });
+
+  it('gives a medal by the badge type\'s icon, not its name', async () => {
+    mockListBadgeTypes.mockResolvedValue([badgeType('Healthy Soil', 'soil', 1)]);
+    mockListFarms.mockResolvedValue(page([{ ...willowCreek, badges: [publicBadge('Healthy Soil', '2026-10-17T12:00:00Z')] }]));
+    const { result } = await loaded();
+    expect(result.current.state).toMatchObject({ data: { farms: [{ badges: [{ practice: 'soil-health' }] }] } });
+  });
+
+  it('reports an error, and refetch loads again', async () => {
+    mockListBadgeTypes.mockRejectedValueOnce(new Error('Network request failed'));
+    const { result } = await loaded();
+    expect(result.current.state.status).toBe('error');
+
     await act(() => result.current.refetch());
-    expect(result.current.state).not.toBe(first);
-    expect(result.current.state).toEqual(first);
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(names(result.current.state)).toEqual(['Fern Valley Farm', 'Willow Creek Orchard']);
+  });
+
+  it('keeps the latest load when an older one finishes later', async () => {
+    let finishFirst: (value: PublicFarmPage) => void = () => {};
+    mockListFarms
+      .mockReturnValueOnce(new Promise<PublicFarmPage>((resolve) => { finishFirst = resolve; }))
+      .mockResolvedValueOnce(page([willowCreek]));
+    const { result } = await renderHook(() => useFarmDiscovery());
+
+    await act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    await act(async () => finishFirst(page([fernValley])));
+    expect(names(result.current.state)).toEqual(['Willow Creek Orchard']);
   });
 
   it('labels a card for screen readers', () => {

@@ -115,6 +115,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
+| Screens | `farm-discovery` | Farm cards, search, the map, and the Farms screen's states over sample props, and the route and `useFarmDiscovery()` with the farm discovery and badge services mocked: every page loaded, each medal chosen by its badge type's icon, no sample label on real farms, failures with Retry, and a newer load winning over an older one |
 | Screens | `evidence-live` | The farm's evidence rows, the badge page (each criterion's status, starting and continuing submissions, an earned or expired badge, and an unapproved farm), and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
 | Edge Function | `invite-user/handler.test.ts` | Who may invite, input checks, error codes, emailing or creating a link as asked (the link returned only for a link), and undoing the invitation if the email or link fails, including Supabase's email rate limit, an address the project can't email yet, and one it already counts as confirmed |
 | Edge Function | `evidence-upload/handler.test.ts`, `evidence-upload/file-check.test.ts` | Preparing and finalizing uploads, and removing files: sign-in, input checks, error codes without internal details, staging paths from the session, retries, cleanup of rejected files, and refusals that arrive after the check; recognizing JPEGs (and their size) and PDFs from their contents, whatever they're named |
@@ -214,15 +215,15 @@ travels in the route as `id`; nothing is held in global state.
 | File | What it does |
 |---|---|
 | `src/app/(app)/(reviewer)/review-submission.tsx` | Route `/review-submission?id=`. Loads the submission with `useReviewSubmission(id)` and opens a decision. `preview=loading` or `preview=error` shows those states. |
-| `src/app/(app)/(reviewer)/review-decision.tsx` | Route `/review-decision?id=&mode=approve\|reject\|clarify`. Cancel goes back; Confirm returns to `/home` with a sample result (`reviewResult`, `reviewFarm`). |
-| `src/components/review-submission-view.tsx` | Review submission: summary card, rubric, answers by type, earlier decisions, Start or Release review (disabled), and the three decision buttons. Loading, error, not-found, and unavailable states. |
+| `src/app/(app)/(reviewer)/review-decision.tsx` | Route `/review-decision?id=&mode=approve\|reject\|clarify`. Cancel goes back; Confirm starts the review if the reviewer doesn't hold it, records the decision, and returns to `/home` with the result for its toast (`reviewResult`, `reviewFarm`). |
+| `src/components/review-submission-view.tsx` | Review submission: summary card, rubric, answers by type, earlier decisions, Start or Release review, and the three decision buttons. Loading, error, not-found, and unavailable states. |
 | `src/components/review-decision-view.tsx` | The confirm screen in its three modes: context card, notes field, confirm, and Cancel. Notes stay in local state. |
 | `src/components/review-page-ui.tsx` | Shared pieces: `ReviewPage` (fixed Calm header with a page title, no nav), the back link, page title, section label, outline and text buttons, and the context card. |
-| `src/hooks/use-review-submission.ts` | `useReviewSubmission(id)` and the `ReviewSubmissionDetail` type, shaped like the review service's `getSubmissionForReview()`. Returns labeled sample data for now. |
-| `src/constants/review-samples.ts` | Sample details for each submission in the reviewer home's sample queue. |
+| `src/hooks/use-review-submission.ts` | `useReviewSubmission(id)` and the `ReviewSubmissionDetail` type. Loads the submission from the review service's `getSubmissionForReview()` and its files from `listEvidenceFiles()`. |
+| `src/constants/review-samples.ts` | Sample details for each submission in the reviewer home's sample queue, used by the tests. |
 | `src/utils/review-decision.ts` | The three decision modes, their copy, and `canConfirmDecision()` (reject and clarify need non-blank notes). |
 
-`HomeShell` gained a `toast` slot (above the nav), used for the decision's sample
+`HomeShell` gained a `toast` slot (above the nav), used for the decision's
 result; `HomeHeader` takes a `pageTitle`; `HomeActionButton` gained `danger` and
 `warning` tones; and the sample-data label is now the shared `HomeSampleLabel`.
 Tests are in `src/__tests__/review-submission.test.tsx`.
@@ -233,12 +234,12 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 
 | File | What it does |
 |---|---|
-| `src/app/(app)/(community)/farms.tsx` | Route `/farms`. Loads farms with `useFarmDiscovery()`; Home in the bottom bar goes back to `/home`. `preview=loading`, `preview=error`, or `preview=empty` shows those states. |
+| `src/app/(app)/(community)/farms.tsx` | Route `/farms`. Loads farms with `useFarmDiscovery()`; Home in the bottom bar goes back to `/home`. `preview=loading`, `preview=error`, or `preview=empty` shows those states, and `preview=sample` the labeled sample farms. |
 | `src/components/farm-discovery-view.tsx` | The screen: search, the list or placeholder map, the Map and List pill, and the loading, empty, no-results, error, and not-connected states. |
 | `src/components/farm-discovery-card.tsx` | `FarmDiscoveryCard` (default and pressed), `FarmDiscoveryCardLoading`, and `FarmMedal` (an earned medal, ui-spec §3.6). Cards are disabled until a farm page exists. |
 | `src/components/farm-discovery-map.tsx` | The drawn placeholder map with a labeled pin per farm. No map library and no real locations. |
-| `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Labeled sample data in development builds, "not connected" in production. |
-| `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames. |
+| `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its medal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID; "volunteers needed" is always off until volunteering exists. |
+| `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames, for `preview=sample` and the tests. |
 | `src/utils/farm-discovery.ts` | Search by name or city, the badge wording, the "+N" count, and the card's accessible label. |
 
 `HomeNavItem` takes an `onPress`: an unselected item without one is disabled and

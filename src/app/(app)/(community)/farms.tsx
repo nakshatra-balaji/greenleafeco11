@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FarmDiscoveryView } from '@/components/farm-discovery-view';
+import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { useAuth } from '@/hooks/use-auth';
 import { type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
 
 // Farm discovery (GLE-157), the community bottom bar's Farms destination.
-// `preview` shows the loading, empty, or error state, like the GLE-138 previews.
+// `preview` shows the loading, empty, or error state, like the GLE-138
+// previews, or `preview=sample` the frames' labeled sample farms.
 export default function FarmsScreen() {
   const router = useRouter();
   const { profile } = useAuth();
@@ -17,9 +19,11 @@ export default function FarmsScreen() {
       ? { status: 'loading' }
       : preview === 'error'
         ? { status: 'error', message: 'Unable to load farms.' }
-        : preview === 'empty' && state.status === 'ready'
-          ? { ...state, data: { farms: [] } }
-          : state;
+        : preview === 'sample'
+          ? { status: 'ready', data: { farms: sampleDiscoveryFarms() }, sample: true }
+          : preview === 'empty' && state.status === 'ready'
+            ? { ...state, data: { farms: [] } }
+            : state;
 
   return (
     <FarmDiscoveryView
@@ -30,8 +34,8 @@ export default function FarmsScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
-      // TODO(design): the farm's own page isn't designed or built, and farms have
-      // no public identifier yet (api.md §5.1), so cards and pins are disabled.
+      // TODO(design): the farm's own page isn't designed or built yet, so cards
+      // and pins are disabled. Each farm's `id` is its public ID, for getFarm().
       onOpenFarm={undefined}
     />
   );

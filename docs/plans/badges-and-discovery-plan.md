@@ -1,6 +1,9 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** In progress. Steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), and 3.4 (GLE-155 approval controls) are done. Branch: `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
+**Status:** Done except for farm browsing's remaining screens (2026-11-16).
+- **Done:** steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 1.6 (seed data), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), 3.4 (GLE-155 approval controls), and 3.6 (reviewer Criteria and Profile, GLE-160 and GLE159). Step 3.5's Farms tab is connected to live data, and step 4's spec updates and server-side walkthroughs are done.
+- **Left, with the farm cards (a teammate's work):** farm detail and the card's details; the search, filters, and paging decision (3.5); then the farm browsing flow and the by-hand walkthroughs in the app (4).
+- **Branch:** `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
 
@@ -251,6 +254,11 @@ The plan was to connect the existing screen, replacing its sample previews, with
   - The community home's Farms tab opens a list of farm cards, with search, the three filters, paging, and loading, empty, and error states.
   - The card is pulled out of the setup Profile preview, as planned in the [registration plan](farm-registration-plan.md) (Later work), without the logo.
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
+- **Progress, 2026-11-16:**
+  - The Farms tab (GLE-157's screen) is connected. `use-farm-discovery.ts` loads every page of `listFarms()` and gives each valid badge its medal by its type's icon, and `?preview=sample` keeps the labeled sample farms.
+  - It keeps GLE-157's search, by name or city on the device, so the list loads every page rather than paging.
+  - Still to decide: search on the server by name, as decided above, or GLE-157's search by name or city; the three filters and paging, which the frames don't show; and the "volunteers needed" marker and the map, which have no data.
+  - Farm detail and the card's details are a teammate's work.
 
 **3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.
 - **Criteria:**
@@ -283,6 +291,14 @@ The plan was to connect the existing screen, replacing its sample previews, with
 - As a reviewer, open Criteria from the bottom bar and from "View criteria rubrics", read a rubric, then sign out from Profile.
 
 Then `npm run verify` and CI pass. Update this plan's status.
+
+**Progress, 2026-11-16:**
+- **Spec updates:** most landed with their screens (user-flows Flows 6 and 13, and the ui-spec's live badge screens, listing switch, and reviewer tabs). This pass added:
+  - user-flows: the farm browsing note as built, and the Badges tab and reviewer Profile in the navigation map;
+  - ui-spec: the live Farms tab, §3.6's earned medal on farm cards, and §9 item 18;
+  - the codebase guide: the live Farms tab, its tests, and the reviewer screens' live data.
+- **Walkthroughs, server side:** all seven passed (34 checks) on a throwaway local stack loaded from the seed, through the app's own services signed in as the seeded accounts. Posting an opportunity has nothing to check yet: there's no opportunities table. The database tests (625 checks) passed on the same stack with a fresh seed.
+- **Left:** the walkthroughs by hand in the app, and the farm browsing flow, once farm detail is built. The browsing walkthrough's filters have no screen yet; they were checked through the service only.
 
 ## Admin to-do (separate plan)
 

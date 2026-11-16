@@ -316,7 +316,7 @@ Orange and purple are not in the style guide palette. Provisional.
   - **Locked:** white medallion with a neutral dashed outline and a lock badge.
 - Never rely on color alone. The check, clock, and lock carry the state.
 - Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. These are the badge types, and each criterion belongs to one of them (decided 2026-11-11; [data model](../data-model.md#badge_types)).
-- No screen uses the three-state medal yet, so "in progress" isn't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
+- Only the Earned medal is built: the Farms tab's cards show one for each valid badge, chosen by its badge type's icon (GLE-157). No screen uses the three-state medal yet, so "in progress" and "locked" aren't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
 - A badge's ID is shown in the Code style. IDs are UUIDs (decided 2026-11-11); the guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 - The farm dashboard still shows the earlier version: a row of six circular icons, earned (solid green with white icon) and not earned (outline). It becomes a row of medals when the dashboard is restyled.
 - Use the outline and fill icon sets from Section 2.
@@ -557,10 +557,10 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - Contrast (§5, item 10): white on Leaf on Approve and Confirm approval (3.15:1); white on Error on Confirm rejection (3.48:1); Leaf text for "Back to …" and the criterion name (about 3:1); `(Required)` in Error red on Canvas (about 3.3:1).
 
 18. **Farm discovery: not designed or not decided (GLE-157, GLE-158).**
-    - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Farms also need a public identifier or slug before detail links can work (api.md §5.1).
+    - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Each card's farm carries its public ID for detail links (api.md §5.1).
     - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
     - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - A public data source. `public_farms` (api.md §5.1) has name, description, city, and state, but not badges with their practices, a badge count, "volunteers needed", or any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
+    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, and valid badges, but not "volunteers needed" or any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
     - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
@@ -650,11 +650,11 @@ empty, and not-connected states from the same hook.
 ### Farm discovery UI (GLE-157, 2026-11-15)
 
 `/farms` shows farm discovery from the Figma `community-farms`, `-pressed`,
-`-loading`, `-empty`, and `-map` frames, for community members only. It is UI
-only: the farms come from `src/hooks/use-farm-discovery.ts`, which returns
-labeled sample data in development builds and a "not connected yet" state in
-production builds, like the homes. The screen renders loading, empty, error, and
-not-connected states from the same hook.
+`-loading`, `-empty`, and `-map` frames, for community members only. The farms
+come from `src/hooks/use-farm-discovery.ts`, which loads the approved, listed
+farms from the farm discovery service (badges plan step 3.5, connected
+2026-11-16). `?preview=sample` shows the frames' labeled sample farms instead.
+The screen renders loading, empty, and error states from the same hook.
 
 - **Working:** search by farm name or city on the device, with a no-results
   state and Clear search; the Map and List pill, switching between the cards and
@@ -663,9 +663,12 @@ not-connected states from the same hook.
   the community home too.
 - **Disabled:** opening a farm (cards and pins), Volunteer and Wallet in the
   bottom bar, and notifications.
-- **On sample data:** every farm, badge, and "volunteers needed" marker. Farm
-  cards show only public fields: name, city, state, earned badges, the badge
-  count, and whether volunteers are needed.
+- **On live data:** every farm and its valid badges, with each badge's medal
+  chosen by its badge type's icon. Farm cards show only public fields: name,
+  city, state, earned badges, the badge count, and whether volunteers are needed.
+- **Not connected:** the "volunteers needed" marker, which stays hidden until
+  volunteering exists, and the map, which still places farms in its five drawn
+  positions.
 - **Not designed:** see Section 9, item 18.
 
 ### Evidence submission frontend preview (GLE-138, 2026-11-07)
