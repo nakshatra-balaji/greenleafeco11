@@ -59,7 +59,7 @@ User-visible messages must not expose SQL, policy names, stack traces, storage p
 - Farm browsing (§5.1) may filter by approved public attributes such as product category and badge type. Location filtering must not expose private address details.
 - Search input is trimmed, length-limited, and passed through supported query parameters rather than assembled into raw SQL.
 
-Farm browsing uses pages of 20 farms. Its database interface accepts page sizes from 1 through 50; the app always requests 20. Farm-name search and state filters are trimmed and limited to 100 characters. The next-page cursor contains the last visible farm's name and public ID, matching the list's deterministic order.
+Farm browsing uses pages of 20 farms. Its database interface accepts page sizes from 1 through 50; the app always requests 20. **Pilot exception (project owner, 2026-11-16):** the Farms tab requests every page, one after another, so its search by farm name or city covers every listed farm (§5.1). This is allowed because only approved farms that chose to be listed appear. Revisit it if listed farms reach the low hundreds, for example by moving name-or-city search to the server and loading more on demand. Farm-name search and state filters are trimmed and limited to 100 characters. The next-page cursor contains the last visible farm's name and public ID, matching the list's deterministic order.
 
 Default and maximum page sizes must be selected during implementation and tested consistently across client services.
 
@@ -128,7 +128,7 @@ Only signed-in community members can browse farms, for now. Other roles and sign
 
 Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
 
-- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state.
+- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
 
 The detail's response:

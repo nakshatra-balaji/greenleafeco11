@@ -2,7 +2,7 @@
 
 **Status:** Done except for farm browsing's remaining screens (2026-11-16).
 - **Done:** steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 1.6 (seed data), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), 3.4 (GLE-155 approval controls), and 3.6 (reviewer Criteria and Profile, GLE-160 and GLE159). Step 3.5's Farms tab is connected to live data, and step 4's spec updates and server-side walkthroughs are done.
-- **Left, with the farm cards (a teammate's work):** farm detail and the card's details; the search, filters, and paging decision (3.5); then the farm browsing flow and the by-hand walkthroughs in the app (4).
+- **Left, with the farm cards (a teammate's work):** farm detail and the card's details; whether to build the filters (3.5); then the farm browsing flow and the by-hand walkthroughs in the app (4).
 - **Branch:** `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
 
 ## Goal
@@ -41,7 +41,7 @@ Project-owner decisions, 2026-11-11. The rules are in [data-model.md](../data-mo
 - **Listing is separate from approval.** `listed_status` is the farm's own choice and only controls farm browsing. A farm can list itself only while it's approved, and listing is off by default.
 - **Farm browsing is for signed-in community members only, for now**, from the community home's Farms tab:
   - a list of farm cards (name, city and state, product categories, and valid badges);
-  - search by name, and filters for product category, badge type, and state;
+  - search by farm name or city, on the device over every listed farm (project owner, 2026-11-16, keeping GLE-157's search; it was "by name" on the server), and filters for product category, badge type, and state;
   - a detail page with the description, products, and valid badges.
   - Only valid badges are shown, not expired or revoked ones.
   - Farms get a `public_id` for detail links, so internal IDs stay hidden.
@@ -256,8 +256,8 @@ The plan was to connect the existing screen, replacing its sample previews, with
 - **Farm detail:** the farm's name, city and state, description, products (name, category, and token value), and valid badges, each opening its verification result.
 - **Progress, 2026-11-16:**
   - The Farms tab (GLE-157's screen) is connected. `use-farm-discovery.ts` loads every page of `listFarms()` and gives each valid badge its medal by its type's icon, and `?preview=sample` keeps the labeled sample farms.
-  - It keeps GLE-157's search, by name or city on the device, so the list loads every page rather than paging.
-  - Still to decide: search on the server by name, as decided above, or GLE-157's search by name or city; the three filters and paging, which the frames don't show; and the "volunteers needed" marker and the map, which have no data.
+  - Search stays GLE-157's, by farm name or city on the device (project owner, 2026-11-16). So the list loads every page, and the screen has no paging of its own: a pilot exception to "screens must not fetch unbounded tables", recorded in [api.md](../api.md) §2.3.
+  - Still to decide: the three filters, which the frames don't show; and the "volunteers needed" marker and the map, which have no data.
   - Farm detail and the card's details are a teammate's work.
 
 **3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.

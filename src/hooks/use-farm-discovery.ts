@@ -70,9 +70,9 @@ function toDiscoveryFarm(farm: PublicFarmSummary, practices: ReadonlyMap<string,
   };
 }
 
-// Every page, so search on the device covers every listed farm. TODO: search
-// on the server, the three filters, and paging (plan step 3.5) wait on a team
-// decision.
+// Every page, so search on the device, by name or city, covers every listed
+// farm: a pilot exception to paging (api.md §2.3, project owner 2026-11-16).
+// TODO: the three filters (plan step 3.5) wait on a decision.
 async function listAllFarms(): Promise<PublicFarmSummary[]> {
   const farms: PublicFarmSummary[] = [];
   let after: string | undefined;

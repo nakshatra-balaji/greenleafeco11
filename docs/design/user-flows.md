@@ -184,7 +184,7 @@ Signed-in community members browse approved farms that have turned their listing
 3. Type in `Search farms` to narrow the list by farm name or city. No match shows "No farms found" with `Clear search`.
 4. Tap `Map` to see the same farms on a placeholder map, and `List` to return.
 
-**Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), the product category, badge type, and state filters, and paging. Which search to keep, by name on the server as decided or by name or city on the device as built, is open ([badges plan](../plans/badges-and-discovery-plan.md) 3.5).
+**Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
 **Gaps:** the farm's page, the error and no-results states (built with fallbacks), the "volunteers needed" marker, which has no data until volunteering exists, and a real map.
 
 ---
