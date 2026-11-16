@@ -16,6 +16,7 @@ export function CommunityHome() {
       name={profile?.name ?? ''}
       state={state}
       onVerifyBadge={() => router.push('/verify-badge')}
+      onOpenFarms={() => router.navigate('/farms')}
       // TODO: the opportunity list isn't built yet.
       onFindOpportunities={undefined}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}

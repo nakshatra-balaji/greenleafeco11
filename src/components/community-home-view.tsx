@@ -20,12 +20,6 @@ import type { CommunityHomeData, HomeData, SignupStatus } from '@/hooks/use-role
 import { useTheme } from '@/hooks/use-theme';
 import { formatShortDate, formatTokenAmount } from '@/utils/home-format';
 
-const nav = [
-  { label: 'Home', icon: <NavHomeIcon />, selected: true },
-  { label: 'Farms', icon: <NavFarmsIcon /> },
-  { label: 'Volunteer', icon: <NavVolunteerIcon /> },
-  { label: 'Wallet', icon: <NavWalletIcon /> },
-];
 
 function signupSubtitle(status: SignupStatus, date: string) {
   if (status === 'awaiting_confirmation') return 'Awaiting farm confirmation';
@@ -36,13 +30,22 @@ export interface CommunityHomeViewProps {
   name: string;
   state: HomeData<CommunityHomeData>;
   onVerifyBadge: () => void;
+  /** Opens farm discovery (the Farms item in the bottom bar). */
+  onOpenFarms?: () => void;
   /** Undefined until the opportunity list exists. */
   onFindOpportunities?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function CommunityHomeView({ name, state, onVerifyBadge, onFindOpportunities, signOut }: CommunityHomeViewProps) {
+export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onFindOpportunities, signOut }: CommunityHomeViewProps) {
   const theme = useTheme();
+  // Volunteer and Wallet have no screens yet, so they're disabled.
+  const nav = [
+    { label: 'Home', icon: <NavHomeIcon />, selected: true },
+    { label: 'Farms', icon: <NavFarmsIcon />, onPress: onOpenFarms },
+    { label: 'Volunteer', icon: <NavVolunteerIcon /> },
+    { label: 'Wallet', icon: <NavWalletIcon /> },
+  ];
 
   return (
     <HomeShell variant="community" name={name} nav={nav}>
