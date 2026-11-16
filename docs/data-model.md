@@ -280,7 +280,7 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade, which happens only when the farm is deleted. Indexed |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade: deleting a member deletes their signups (decided 2026-11-16). Indexed |
 | status | volunteer_signup_status | no | 'signed_up' | |
 | signed_up_at | timestamptz | no | now() | |
 | cancelled_at | timestamptz | yes | | Null unless cancelled |
@@ -290,7 +290,7 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 
 **Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled)
 
-Signups aren't deleted on their own; a withdrawal is kept as cancelled. They go only when their farm is deleted. The table exists for the opportunity rules above, but the app reaches it only once joining and withdrawing are built (admin and volunteering plan entry 5.1).
+Signups aren't deleted on their own; a withdrawal is kept as cancelled. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
 
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
@@ -510,7 +510,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | badge_submissions.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission. A badge cites one approved submission per criterion of its type |
 | volunteer_opportunities.farm_id | farms | N:1 | Deleted with the farm |
 | volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | Deleted with the opportunity, which happens only when its farm is deleted |
-| volunteer_signups.profile_id | profiles | N:1 | Restricted: a member with signups can't be deleted |
+| volunteer_signups.profile_id | profiles | N:1 | Deleted with the member |
 | token_transactions.profile_id | profiles | N:1 | |
 | token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved |
 | token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |
