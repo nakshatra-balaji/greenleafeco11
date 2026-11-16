@@ -13,7 +13,6 @@ solution; this file defines how to work on it.
   transactional operations, and interface verification requirements.
 - [Security](docs/security.md): authentication, authorization, privacy, and file-handling
   requirements.
-- [ERD files](docs/ERD/): supporting visual references for the data model.
 - [Dependencies](docs/dependencies.md): outside services, their status, and interim
   workarounds. Update it whenever work adds, changes, or replaces a service.
 
