@@ -567,6 +567,7 @@ Recommended client-service boundaries are:
 - `badgeService`
 - `volunteerService`
 - `tokenService`
+- `adminService`, for administrator-only operations, starting with farm approval (§6.12)
 
 ## 11. Interface verification
 

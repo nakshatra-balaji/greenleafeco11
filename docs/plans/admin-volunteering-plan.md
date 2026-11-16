@@ -242,10 +242,16 @@ Rules for every step:
 
 These build on the database functions GLE-149 added, `farms_awaiting_approval()` and `approve_farm()` ([api.md](../api.md) §6.12).
 
-**1.1 Farm approval service** · Database and services.
+**1.1 Farm approval service** · Database and services · **Done (2026-11-16).** In `src/services/admin-service.ts`, tested by `admin-service.test.ts` (9 tests).
 - A new admin service with `listFarmsAwaitingApproval()` (setup finished, not approved, oldest first) and `approveFarm(id)`.
 - No database changes. `farms_awaiting_approval()` already returns the details the farm's page shows, up to 50 farms a page. `approve_farm()` already records when and by whom, and is safe to repeat.
 - Tests: the service's mapping and each refusal (not an administrator, setup not finished).
+- **As built:**
+  - A page is 50 farms. The service asks for 51 to tell whether another page follows, and returns an opaque `nextAfter` cursor for it.
+  - The cursor keeps `setup_at` as the database's own text, since a JavaScript date would drop its microseconds and repeat or skip a farm.
+  - Every farm detail except the name and dates may be null, since the table allows it.
+  - Approving has its own messages: "This farm hasn't finished setup yet, so it can't be approved", and, for an unknown farm, that it may have been removed. The database gives an unknown farm the same refusal as a caller who isn't an administrator.
+  - Checked against a throwaway seeded stack: the administrator lists and approves Juniper Ridge Farm; the member and the farm are refused; and the cursor resumes exactly after a real row.
 
 **1.2 Waiting list, farm page, and Approve** · Screens, over 1.1.
 - Needs attention on the admin home gets a real "N farms awaiting approval" row, which opens the list. The rest of the home stays as it is ([Later admin work](#later-admin-work)).
