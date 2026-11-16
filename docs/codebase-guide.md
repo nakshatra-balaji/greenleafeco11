@@ -77,6 +77,8 @@ These run against your local database inside a transaction that is rolled back, 
 | `profile_consent_access` | Users see and change only their own profile and consents, and can't change their own role. |
 | `farm_access` | Only farm accounts create a farm, one each. Users can't edit protected columns, such as approval, or other people's farms. |
 | `farm_setup` | Finishing setup needs a full address, keeps the bio within 2,000 characters, and is safe to repeat. Only the farm itself can finish its setup. |
+| `farm_approval` | An unapproved farm can't start or submit evidence or list itself, and can't approve itself; an approved farm can; removing approval unlists the farm and blocks submitting its drafts. |
+| `approve_farms` | Only administrators list farms waiting for approval, oldest first and a page at a time, with their contact details, address, bio, and sign-up date, and approve one; a farm still in setup can't be approved; approving twice keeps the first approval; approval records when and by whom, also when done by SQL (without an approver); a farm reads when it was approved but not by whom. |
 | `farm_settings` | After setup, a farm edits its details in one update, but can't blank its address or exceed the bio limit. |
 | `evidence_submissions` | A farm starts drafts for its own farm and active criteria, one open per criterion, and edits them only while open; answers match their field's type and criterion; reviewers and administrators never see drafts; nobody sets the status or file paths from the app; deleting a farm deletes its submissions. |
 | `evidence_storage` | Both evidence buckets are private; a farm uploads only to its own staging folder and nobody reads staging; a final-bucket file is readable exactly when its submission is, and nobody writes there or deletes files from the app. |
@@ -168,9 +170,13 @@ edits, and removes the farm's products through `product-service`.
 The Farm settings tab (`farm-settings.tsx`) edits what the farm record stores: the
 contact details, address, and bio. **Save changes** saves them together through
 `saveSettings()` in `farm-service`, then replaces the farm in the signed-in state
-with `setFarm()`, so the page doesn't reload. Public listing is a read-only switch
-controlled by administrators ([api.md §6.1](api.md)). Sign-out is functional and
-appears only in this tab.
+with `setFarm()`, so the page doesn't reload. The **Public farm profile** switch
+saves through `setListed()` once the farm is approved (GLE-155). Sign-out is
+functional and appears only in this tab.
+
+`farm-service` selects the farm's columns by name. Signed-in users can't read
+`approved_by`, the administrator who approved the farm, so `select('*')` on
+`farms` is refused (GLE-149).
 
 ### Community, reviewer, and admin homes
 

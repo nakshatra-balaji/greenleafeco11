@@ -99,7 +99,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | No, for now (§5.1) | Own full farm; approved, listed farms' public fields through farm browsing, for community members (§5.1); authorized administrator access | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (by SQL until the admin screens exist) |
+| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); farms waiting for approval, for administrators (§6.12) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
@@ -364,6 +364,26 @@ Accepting then takes two calls:
 **Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
 
 The accept screen's address must be in Supabase's list of allowed redirect addresses; otherwise Supabase silently redirects to the Site URL instead. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
+
+### 6.12 Approve a farm
+
+An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). There are no admin screens for this yet.
+
+**Proposed RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
+- Access: administrator only.
+- Returns the farms that have finished setup and aren't approved, oldest first by `setup_at`, then `id`.
+- Each row has what the administrator needs to check that the farm exists (decided 2026-11-13): `id`, `farm_name`, `contact_person`, `contact_phone`, `contact_email`, the full address (`address_street`, `address_city`, `address_state`, `address_zip`), `description`, `signed_up_at` (when the account was created), and `setup_at`.
+- One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `setup_at` and `id`, both or neither.
+- Errors: `FORBIDDEN`; `VALIDATION_FAILED` for a page size outside 1 to 100, or only half of the cursor.
+
+**Proposed RPC:** `approve_farm(p_farm_id)`
+- Access: administrator only.
+- The farm must have finished setup. Approval is one-way, with no declined state.
+- Sets `approval_status`, and records `approved_at` and `approved_by` ([data model](data-model.md#farms)).
+- Approving a farm that's already approved changes nothing and returns it, so a retry, or a second administrator approving at the same time, keeps the first approval.
+- Returns the farm.
+- Errors: `FORBIDDEN`, also for an unknown farm; `INVALID_STATE_TRANSITION` when the farm hasn't finished setup.
+- The farm sees its approval the next time it loads its farm. Today the app does that at sign-in.
 
 ## 7. Evidence upload interface
 

@@ -35,7 +35,7 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 | Entity | Community member | Farm | Reviewer | Admin |
 |---|---|---|---|---|
-| Farm | Browse approved, listed farms' public fields | Read and update own; turn its own listing on or off while approved | Name, city, and state through submissions only | Read all; update approval status |
+| Farm | Browse approved, listed farms' public fields | Read and update own, except which administrator approved it; turn its own listing on or off while approved | Name, city, and state through submissions only | Read all; approve ([api.md](api.md) §6.12) |
 | Evidence Submission | — | Create and submit once approved; read own; update own while draft or needs clarification; no withdrawal | Read all except drafts; status changes only through a decision | Read all except drafts |
 | Review Decision | — | Read finished decisions on own submissions | Start, release, and finish own reviews; read all | Read all; release a stuck review |
 | Badge | Verify any badge by its ID; see valid badges of listed farms | Read own; earned automatically when every criterion of a badge type is approved | — (their approvals issue badges) | Read all; revoke |

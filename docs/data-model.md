@@ -53,7 +53,9 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | Whether the farm appears in farm browsing ([api.md](api.md) §5.1). The farm turns it on or off itself, but only while `approval_status` is true. Off by default (decided 2026-11-11) |
-| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, by SQL until the admin screens exist. Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
+| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, through `approve_farm()` ([api.md](api.md) §6.12), or by SQL until the admin screens exist. Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
+| approved_at | timestamptz | yes | | When the farm was approved. Set automatically whenever approval turns on, including by SQL, and cleared if it's turned off. Null for farms approved before 2026-11-13 (decided 2026-11-13) |
+| approved_by | uuid | yes | | FK → profiles.id, on delete set null. Indexed. The administrator who approved the farm; null if it was approved by SQL or that account was deleted. Farms can't read it (decided 2026-11-13) |
 | contact_phone | text | yes | | |
 | contact_email | text | yes | | |
 | contact_person | text | yes | | |
@@ -64,7 +66,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at)
 
 **Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
 

@@ -17,6 +17,7 @@ const farm: Farm = {
   setup_at: null,
   listed_status: false,
   approval_status: false,
+  approved_at: null,
   contact_phone: '555-0100',
   contact_email: 'farm@example.com',
   contact_person: 'Ana',
@@ -36,7 +37,11 @@ describe('farmService', () => {
 
     await expect(service.getMyFarm()).resolves.toEqual(farm);
     expect(fake.from).toHaveBeenCalledWith('farms');
-    expect(fake.query.select).toHaveBeenCalledWith('*');
+    // By name, without approved_by, which farms can't read (GLE-149).
+    const columns = (fake.query.select.mock.calls[0][0] as string).split(',').map((column) => column.trim());
+    expect(columns).toEqual(expect.arrayContaining(['id', 'public_id', 'approval_status', 'approved_at', 'listed_status', 'setup_at']));
+    expect(columns).not.toContain('approved_by');
+    expect(columns).not.toContain('*');
   });
 
   it('returns null when the current user has no farm', async () => {

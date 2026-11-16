@@ -2,7 +2,14 @@ import { supabase } from '@/lib/supabase';
 import { mapError } from '@/services/errors';
 import type { Tables } from '@/types/database';
 
-export type Farm = Tables<'farms'>;
+/**
+ * Every farm column a farm can read. `approved_by`, the administrator who
+ * approved the farm, is left out: farms can't read it (GLE-149).
+ */
+// One string literal, so the Supabase client can type the result from it.
+const FARM_COLUMNS = 'id, public_id, profile_id, farm_name, description, setup_at, listed_status, approval_status, approved_at, contact_phone, contact_email, contact_person, address_street, address_city, address_state, address_zip, created_at, updated_at';
+
+export type Farm = Omit<Tables<'farms'>, 'approved_by'>;
 
 export interface CreateFarmInput {
   farmName: string;
@@ -50,7 +57,7 @@ export function createFarmService(client: FarmServiceClient) {
     let result;
 
     try {
-      result = await client.from('farms').select('*').maybeSingle();
+      result = await client.from('farms').select(FARM_COLUMNS).maybeSingle();
     } catch (error) {
       throw mapError(error);
     }
@@ -91,7 +98,7 @@ export function createFarmService(client: FarmServiceClient) {
           contact_phone: input.contactPhone ?? null,
           contact_email: input.contactEmail ?? null,
         })
-        .select('*')
+        .select(FARM_COLUMNS)
         .single();
     } catch (error) {
       throw mapError(error);
@@ -137,7 +144,7 @@ export function createFarmService(client: FarmServiceClient) {
     description?: string | null;
   }): Promise<Farm> {
     try {
-      const result = await client.from('farms').update(fields).eq('id', id).select('*').single();
+      const result = await client.from('farms').update(fields).eq('id', id).select(FARM_COLUMNS).single();
       if (result.error) throw result.error;
       if (!result.data) throw new Error('Farm update returned no farm.');
       return result.data;
@@ -177,7 +184,7 @@ export function createFarmService(client: FarmServiceClient) {
       throw { code: 'FORBIDDEN', message: 'Your farm must be approved before changing its public listing.', retryable: false };
     }
     try {
-      const result = await client.from('farms').update({ listed_status: listed }).eq('id', farm.id).select('*').single();
+      const result = await client.from('farms').update({ listed_status: listed }).eq('id', farm.id).select(FARM_COLUMNS).single();
       if (result.error) throw result.error;
       if (!result.data) throw new Error('Listing update returned no farm.');
       return result.data;

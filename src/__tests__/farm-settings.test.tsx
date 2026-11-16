@@ -13,6 +13,7 @@ const farm: Farm = {
   setup_at: '2026-11-01T12:00:00Z',
   listed_status: false,
   approval_status: false,
+  approved_at: null,
   contact_phone: null,
   contact_email: 'maple@example.com',
   contact_person: 'Ana',
