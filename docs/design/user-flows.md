@@ -175,8 +175,17 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 
 **Gaps:** ID not found, revoked badge, bad ID format, and loading are built with fallbacks (`TODO(design)`). Where this screen lives in the app isn't designed.
 
-### Browsing farms (decided 2026-11-11, not designed)
-Signed-in community members browse approved farms that have turned their listing on, from the community home's `Farms` tab. The list has farm cards with search and filters, and each card opens the farm's details ([API §5.1](../api.md#51-farm-browsing)). Nothing is designed yet, so the screens use fallbacks (`TODO(design)`). Browsing while signed out is deferred.
+### Browsing farms (decided 2026-11-11, partly built)
+Signed-in community members browse approved farms that have turned their listing on, from the community home's `Farms` tab ([API §5.1](../api.md#51-farm-browsing)). Browsing while signed out is deferred.
+
+**Built so far** (GLE-157's frames, on live data since 2026-11-16):
+1. Tap `Farms` in the community bottom bar.
+2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, and the badge count.
+3. Type in `Search farms` to narrow the list by farm name or city. No match shows "No farms found" with `Clear search`.
+4. Tap `Map` to see the same farms on a placeholder map, and `List` to return.
+
+**Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
+**Gaps:** the farm's page, the error and no-results states (built with fallbacks), the "volunteers needed" marker, which has no data until volunteering exists, and a real map.
 
 ---
 
@@ -263,6 +272,8 @@ Landing
  └─ Log in ─► role home (or a farm's next setup step)
 
 Farm dashboard (bottom bar: Home · Badges · Farm settings)
+ ├─ Badges ─► Badge page ─► Submit evidence
+ │         └─ Earned badge ─► Verify a badge result
  ├─ Submit evidence
  ├─ Create opportunity
  ├─ Your products: add, edit, remove
@@ -277,7 +288,7 @@ Reviewer home (bottom bar: Home · Criteria · Profile; History is available thr
  Queue ─► Review Submission ─► Approve / Clarify / Reject
  History tab
  Criteria ─► Criterion detail, read-only
- Profile: name, email, role, Sign out      [not designed]
+ Profile: name, email, role, Sign out
 
 Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► Activity Log
  Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log

@@ -1,13 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
-import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import { type BadgeIcon, listBadgeTypes } from '@/services/badge-service';
+import { isAppError, mapError } from '@/services/errors';
+import { listFarms, type PublicFarmSummary } from '@/services/farm-discovery-service';
 
 /**
- * Farm discovery for community members (GLE-157). Like the role homes, the
- * screen renders whatever this hook returns: labeled sample data in development
- * builds and a "not connected yet" state in production builds.
+ * Farm discovery for community members (GLE-157; badges plan step 3.5). The
+ * screen renders whatever this hook returns: the approved, listed farms from
+ * the farm discovery service (api.md §5.1).
  */
 
 /** The six practices (ui-spec §3.6). Each earned badge shows its practice's medal. */
@@ -15,19 +17,19 @@ export type FarmPractice = 'soil-health' | 'cover-cropping' | 'no-till' | 'water
 
 /**
  * Public fields only (api.md §5.1). No contact details, no street address, and
- * no internal farm ID: `id` stands in for the public farm identifier that the
- * data model doesn't define yet (api.md §5.1).
+ * no internal farm ID: `id` is the farm's public ID.
  */
 export interface DiscoveryFarm {
   id: string;
   name: string;
   city: string;
-  /** Two-letter US state code. */
+  /** As the farm entered it, such as California. The samples use two-letter codes. */
   state: string;
-  /** Earned badges, newest first. */
+  /** Medals for the farm's valid badges, newest first. */
   badges: { practice: FarmPractice }[];
+  /** Every valid badge, including any whose type has no medal. */
   badgeCount: number;
-  /** TODO: not among the approved public fields yet (api.md §5.1). */
+  /** TODO: nothing supplies this until volunteering exists, so it's always false for real farms. */
   volunteersNeeded: boolean;
 }
 
@@ -41,15 +43,83 @@ export interface FarmDiscoveryResult {
   refetch: () => void;
 }
 
-function load(): HomeData<FarmDiscoveryData> {
-  return SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: { farms: sampleDiscoveryFarms() }, sample: true } : { status: 'unavailable' };
+/** A badge type's icon gives its medal, so renaming a type keeps its medal. */
+const PRACTICE_BY_ICON: Record<BadgeIcon, FarmPractice> = {
+  soil: 'soil-health',
+  cover: 'cover-cropping',
+  leaf: 'no-till',
+  water: 'water-care',
+  flower: 'biodiversity',
+  community: 'community',
+};
+
+function toDiscoveryFarm(farm: PublicFarmSummary, practices: ReadonlyMap<string, FarmPractice>): DiscoveryFarm {
+  const newestFirst = [...farm.badges].sort((a, b) => Date.parse(b.grantedAt) - Date.parse(a.grantedAt));
+  return {
+    id: farm.publicId,
+    name: farm.name,
+    city: farm.location.city ?? '',
+    state: farm.location.state ?? '',
+    // A badge whose type isn't active has no medal; the count still includes it.
+    badges: newestFirst.flatMap((badge) => {
+      const practice = practices.get(badge.badgeType);
+      return practice ? [{ practice }] : [];
+    }),
+    badgeCount: farm.badges.length,
+    volunteersNeeded: false,
+  };
 }
 
-// TODO: replace the body with a service over the public_farms projection
-// (api.md §5.1) once it carries badges and a public farm identifier. GLE-157 is
-// frontend only.
+// Every page, so search on the device, by name or city, covers every listed
+// farm: a pilot exception to paging (api.md §2.3, project owner 2026-11-16).
+// TODO: the three filters (plan step 3.5) wait on a decision.
+async function listAllFarms(): Promise<PublicFarmSummary[]> {
+  const farms: PublicFarmSummary[] = [];
+  let after: string | undefined;
+  do {
+    const page = await listFarms({ after });
+    farms.push(...page.farms);
+    after = page.nextAfter ?? undefined;
+  } while (after);
+  return farms;
+}
+
+async function loadFarms(): Promise<FarmDiscoveryData> {
+  const [types, farms] = await Promise.all([listBadgeTypes(), listAllFarms()]);
+  const practices = new Map(types.map((type) => [type.name, PRACTICE_BY_ICON[type.icon]]));
+  return { farms: farms.map((farm) => toDiscoveryFarm(farm, practices)) };
+}
+
+/** Loads the list whenever the Farms tab comes into view, so it's current. */
 export function useFarmDiscovery(): FarmDiscoveryResult {
-  const [state, setState] = useState<HomeData<FarmDiscoveryData>>(load);
-  const refetch = useCallback(() => setState(load()), []);
+  const [state, setState] = useState<HomeData<FarmDiscoveryData>>({ status: 'loading' });
+  // Only the latest load may set the state, so a slower, older one can't
+  // replace it. Leaving the tab cancels the load in flight.
+  const latest = useRef(0);
+
+  const run = useCallback(() => {
+    const request = ++latest.current;
+    loadFarms().then(
+      (data) => {
+        if (latest.current === request) setState({ status: 'ready', data, sample: false });
+      },
+      (error: unknown) => {
+        if (latest.current === request) {
+          setState({ status: 'error', message: (isAppError(error) ? error : mapError(error)).message });
+        }
+      },
+    );
+    return () => {
+      if (latest.current === request) latest.current++;
+    };
+  }, []);
+
+  useFocusEffect(run);
+
+  const refetch = useCallback(() => {
+    setState({ status: 'loading' });
+    run();
+  }, [run]);
+
   return { state, refetch };
 }
