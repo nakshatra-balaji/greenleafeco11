@@ -27,6 +27,7 @@ export interface HomeNavItem {
   label: string;
   icon: ReactNode;
   selected?: boolean;
+  /** Opens the destination. Without it, an unselected item is disabled (its screen isn't built). */
   onPress?: () => void;
 }
 
@@ -44,19 +45,23 @@ export function HomeShell({
   pageTitle,
   sticky,
   toast,
+  aboveNav,
 }: {
   variant: HomeVariant;
   name: string;
   nav: HomeNavItem[];
   children: ReactNode;
   fixedHeader?: boolean;
+  /** Shows a page title in the header instead of the welcome line (Figma community-farms and the reviewer tabs). */
   pageTitle?: string;
   sticky?: { above?: ReactNode; header: ReactNode };
   /** Shown at the bottom, above the nav (ui-spec §3.11 Toast). */
   toast?: ReactNode;
+  /** A control that sits right-aligned above the nav, like the discovery Map pill. */
+  aboveNav?: ReactNode;
 }) {
   const theme = useTheme();
-  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} />;
+  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} bell={!!pageTitle} />;
 
   // ScrollView's stickyHeaderIndices count its direct children, so the
   // sections are an array rather than a fragment.
@@ -92,6 +97,7 @@ export function HomeShell({
         {scrollChildren}
       </ScrollView>
       {toast && <View style={[styles.column, styles.toast]}>{toast}</View>}
+      {aboveNav && <View style={[styles.column, styles.aboveNav]}>{aboveNav}</View>}
       <HomeNav variant={variant} items={nav} />
     </SafeAreaView>
   );
@@ -102,7 +108,18 @@ export function HomeShell({
  * line and leaves out the bell, as the reviewer detail frames do (Figma
  * evidence-review-detail and the confirm screens).
  */
-export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant; name?: string; pageTitle?: string }) {
+export function HomeHeader({
+  variant,
+  name,
+  pageTitle,
+  bell = false,
+}: {
+  variant: HomeVariant;
+  name?: string;
+  pageTitle?: string;
+  /** With `pageTitle`, also show the bell (the discovery frames do; the review frames don't). */
+  bell?: boolean;
+}) {
   const theme = useTheme();
   const radius = radiusFor(variant);
   return (
@@ -140,7 +157,13 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
         // TODO(design): ui-spec §3.11 gives Calm headers a "Your workspace" line and a
         // role tag; the detail frames leave the caption blank and show no role tag or bell.
         <View style={styles.identity}>
-          <Text style={[Typography.homeTitle, styles.grow, { color: theme.forest }]}>{pageTitle}</Text>
+          <Text
+            accessibilityRole="header"
+            style={[variant === 'community' ? Typography.heading5 : Typography.homeTitle, styles.grow, { color: theme.forest }]}
+          >
+            {pageTitle}
+          </Text>
+          {bell && <NotificationsButton />}
         </View>
       ) : (
         <View style={styles.identity}>
@@ -148,13 +171,19 @@ export function HomeHeader({ variant, name, pageTitle }: { variant: HomeVariant;
             <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Welcome back,</Text>
             <Text style={[Typography.homeTitle, { color: theme.forest }]}>{name}</Text>
           </View>
-          {/* TODO(design): notifications aren't designed or built. */}
-          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
-            <BellIcon />
-          </Pressable>
+          <NotificationsButton />
         </View>
       )}
     </View>
+  );
+}
+
+// TODO(design): notifications aren't designed or built.
+function NotificationsButton() {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
+      <BellIcon />
+    </Pressable>
   );
 }
 
@@ -178,29 +207,35 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
           variant === 'staff' && { borderTopWidth: Sizes.hairline, borderColor: theme.borderSubtle },
         ]}
       >
-        {items.map((item) => (
-          // Only Home exists so far; the other destinations aren't built.
-          <Pressable
-            key={item.label}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: !!item.selected, disabled: !item.selected && !item.onPress }}
-            disabled={!item.selected && !item.onPress}
-            onPress={item.onPress}
-            style={({ pressed }) => [styles.navItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
-          >
-            <View style={styles.iconBox}>{item.icon}</View>
-            <Text
-              style={[
-                Typography.homeCaption,
-                item.selected && variant === 'staff' && styles.bold,
-                { color: item.selected ? (variant === 'reviewer' ? theme.accent : theme.white) : theme.gray2 },
-              ]}
+        {items.map((item) => {
+          // A destination whose screen isn't built has no onPress and is disabled.
+          const disabled = !item.selected && !item.onPress;
+          return (
+            <Pressable
+              key={item.label}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: !!item.selected, disabled }}
+              disabled={disabled}
+              // A selected item may still act: the reviewer's Home and Criteria return to their first view.
+              onPress={item.onPress}
+              style={({ pressed }) => [styles.navItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: item.selected ? theme.forest : theme.white }]}
             >
-              {item.label}
-            </Text>
-          </Pressable>
-        ))}
+              {/* TODO(design): §3.1's disabled look is a gray-5 fill and grey label; a grey
+                  fill would read as selected in the nav, so disabled items dim instead. */}
+              <View style={[styles.iconBox, disabled && styles.navDisabledIcon]}>{item.icon}</View>
+              <Text
+                style={[
+                  Typography.homeCaption,
+                  item.selected && variant === 'staff' && styles.bold,
+                  { color: item.selected ? (variant === 'reviewer' ? theme.accent : theme.white) : disabled ? theme.gray3 : theme.gray2 },
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -426,6 +461,8 @@ const styles = StyleSheet.create({
   // The sticky region pads itself so cards scrolling beneath it don't show through the gap.
   stickySection: { paddingVertical: HomeLayout.queueGap, gap: HomeLayout.queueGap },
   sectionLast: { paddingBottom: HomeLayout.contentPaddingY },
+  aboveNav: { alignSelf: 'center', alignItems: 'flex-end', paddingHorizontal: MobileLayout.pagePadding, paddingBottom: HomeLayout.itemGap },
+  navDisabledIcon: { opacity: 0.4 },
   toast: { alignSelf: 'center', paddingHorizontal: MobileLayout.pagePadding, paddingBottom: HomeLayout.itemGap },
   navArea: { alignItems: 'center', paddingHorizontal: HomeLayout.navInset },
   nav: {

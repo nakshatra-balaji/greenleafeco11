@@ -45,5 +45,6 @@ export function useRouteAccess() {
     admin: app && role === 'admin',
     farm: app && role === 'farm',
     reviewer: app && role === 'reviewer',
+    community: app && role === 'community_member',
   };
 }
