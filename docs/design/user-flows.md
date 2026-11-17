@@ -172,9 +172,10 @@ Ended dashboard opportunities show “N volunteers to confirm” while unmarked 
 3. Tap `Verify`.
 4. See the result:
    - **Valid:** Farm, Location, Badge, Badge ID, Issue date, Valid until, and the criteria the badge was issued for.
-   - **Expired:** same details, with an amber "Badge inactive" box.
+   - **Expired:** same details, with an amber "Badge inactive" box. A badge an administrator expired early looks the same.
    - **Revoked:** same details, with a red "Badge revoked" box giving the date. The reason is never shown.
    - **Not found, or not a badge ID:** an error under the Badge ID field.
+   - **The farm's own badge,** opened from its Badges tab, also shows "Approved by": each criterion with its approving reviewer and the date, and a note that only the farm sees reviewers' names (iteration plan 4B, decided 2026-11-17). Nobody else sees reviewers' names here.
 5. Tap `Verify another badge` to start over.
 
 **Rule shown:** only public badge details appear.

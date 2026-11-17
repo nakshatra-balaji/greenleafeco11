@@ -10,8 +10,9 @@ import { sampleFarmDetail } from '@/constants/farm-detail-samples';
 import { type FarmDetail, useFarmDetail } from '@/hooks/use-farm-detail';
 import type { HomeData } from '@/hooks/use-role-home-data';
 
-// Farm detail for community members (Figma community-farm-detail). Presentation
-// over labeled sample data; nothing calls Supabase.
+// Farm detail for community members (Figma community-farm-detail): the
+// presentation over labeled sample data, and the real farm from the farm
+// discovery, badge, and volunteer services, which are mocked.
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn(), canGoBack: () => true };
 let mockParams: Record<string, string | undefined> = {};
@@ -22,13 +23,47 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ profile: { name: 'Jordan Lee' } }) }));
 // The Farms screen loads real farms; these tests open it on its labeled
-// sample farms (`?preview=sample`), so the services return nothing.
-jest.mock('@/services/farm-discovery-service', () => ({ listFarms: () => Promise.resolve({ farms: [], nextAfter: null }) }));
-jest.mock('@/services/badge-service', () => ({ listBadgeTypes: () => Promise.resolve([]) }));
+// sample farms (`?preview=sample`), so the list is empty.
+const mockGetFarm = jest.fn();
+const mockFindOpportunities = jest.fn();
+const mockListBadgeTypes = jest.fn();
+jest.mock('@/services/farm-discovery-service', () => ({
+  listFarms: () => Promise.resolve({ farms: [], nextAfter: null }),
+  getFarm: (...args: unknown[]) => mockGetFarm(...args),
+}));
+jest.mock('@/services/badge-service', () => ({ listBadgeTypes: () => mockListBadgeTypes() }));
+jest.mock('@/services/volunteer-service', () => ({ findOpportunities: (...args: unknown[]) => mockFindOpportunities(...args) }));
+
+const FARM_ID = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
+const realFarm = {
+  publicId: FARM_ID,
+  name: 'Fern Valley Farm',
+  description: 'Vegetables and pasture.',
+  location: { city: 'Salinas', state: 'California' },
+  products: [],
+  badges: [
+    { publicId: '11111111-3c1d-4e6f-9a7b-2d5c8e1f0a37', badgeType: 'Soil Health', grantedAt: '2026-09-01T12:00:00Z', expiresAt: '2027-09-01T12:00:00Z' },
+    { publicId: '22222222-3c1d-4e6f-9a7b-2d5c8e1f0a37', badgeType: 'Retired Type', grantedAt: '2026-10-01T12:00:00Z', expiresAt: '2027-10-01T12:00:00Z' },
+  ],
+};
+function found(id: string, title: string, startAt: string, capacity: number, spotsLeft: number) {
+  return {
+    id, title, description: null, startAt, endAt: startAt, tokenAmount: 10, capacity, spotsLeft, full: spotsLeft === 0,
+    completionRequirements: null, safetyInfo: null, accessibilityFeatures: [], accessibilityInfo: null, termsVersion: 1, mySignupId: null,
+    farm: { publicId: FARM_ID, name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
+  };
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockListBadgeTypes.mockResolvedValue([{ id: 'type-1', name: 'Soil Health', description: null, icon: 'soil', position: 1, durationMonths: 12 }]);
+  mockGetFarm.mockResolvedValue(realFarm);
+  mockFindOpportunities.mockResolvedValue({
+    // 9 PM in Salinas on Nov 20 is already Nov 21 in UTC; the page shows the farm's date.
+    opportunities: [found('opp-1', 'Harvest squash', '2026-11-21T05:00:00Z', 4, 1), found('opp-2', 'Fence repair', '2026-11-28T17:00:00Z', 2, 0)],
+    nextAfter: null,
+  });
 });
 
 const clover = sampleFarmDetail('sample-farm-clover-creek')!;
@@ -151,6 +186,56 @@ describe('farm detail route', () => {
     mockParams = { id: 'nope' };
     await render(<FarmDetailScreen />);
     expect(screen.getByText('Couldn’t load this farm')).toBeOnTheScreen();
+  });
+
+  it('shows a real farm with its valid badges and open opportunities', async () => {
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+
+    expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+    expect(mockGetFarm).toHaveBeenCalledWith(FARM_ID);
+    expect(mockFindOpportunities).toHaveBeenCalledWith({ farmPublicId: FARM_ID });
+    expect(screen.getByLabelText('2 badges, volunteers needed')).toBeOnTheScreen();
+    // Newest first; a badge whose type has no medal still shows.
+    expect(screen.getByLabelText(/^Retired Type, badge 22222222/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Soil Health, badge 11111111/)).toBeOnTheScreen();
+    expect(screen.getByText('Harvest squash')).toBeOnTheScreen();
+    expect(screen.getByText('Fri, Nov 20, 2026')).toBeOnTheScreen();
+    expect(screen.getByText('3 of 4 spots filled')).toBeOnTheScreen();
+    expect(screen.getByText('2 of 2 spots filled')).toBeOnTheScreen();
+  });
+
+  it('opens Verify a badge already looked up for a real badge', async () => {
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Verify badge 11111111-3c1d-4e6f-9a7b-2d5c8e1f0a37' }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/verify-badge', params: { id: '11111111-3c1d-4e6f-9a7b-2d5c8e1f0a37' } });
+  });
+
+  it('shows no "Volunteers needed" when every open opportunity is full', async () => {
+    mockFindOpportunities.mockResolvedValue({ opportunities: [found('opp-2', 'Fence repair', '2026-11-28T17:00:00Z', 2, 0)], nextAfter: null });
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+    expect(await screen.findByLabelText('2 badges')).toBeOnTheScreen();
+    expect(screen.queryByText('Volunteers needed')).toBeNull();
+    expect(screen.getByText('Fence repair')).toBeOnTheScreen();
+  });
+
+  it("shows the error state for a farm that isn't listed", async () => {
+    mockGetFarm.mockResolvedValue(null);
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+    expect(await screen.findByText('Couldn’t load this farm')).toBeOnTheScreen();
+  });
+
+  it("shows the error state when the farm can't load, and Retry loads it", async () => {
+    mockGetFarm.mockRejectedValueOnce(new Error('Network request failed'));
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+    expect(await screen.findByText('Couldn’t load this farm')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
   });
 
   it('opens Verify a badge, and its volunteer buttons do not navigate', async () => {

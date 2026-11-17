@@ -34,9 +34,9 @@ alter table public.volunteer_opportunities enable trigger volunteer_opportunitie
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b01"}', true);
-select set_config('cv.ana', (public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01')).id::text, true);
+select set_config('cv.ana', (public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01', 1)).id::text, true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b02"}', true);
-select set_config('cv.ben', (public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01')).id::text, true);
+select set_config('cv.ben', (public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01', 1)).id::text, true);
 select public.withdraw_volunteer_signup(current_setting('cv.ben')::uuid);
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b03"}', true);
@@ -107,10 +107,10 @@ select is((select string_agg(status::text, ', ' order by status) from public.vol
   'the signups are kept as they were');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b03"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01', 1)$$, '55000', null,
   'nobody can join it');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b02"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000190c01', 1)$$, '55000', null,
   'including someone who withdrew earlier');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000190b01"}', true);
 select throws_ok($$select public.withdraw_volunteer_signup(current_setting('cv.ana')::uuid)$$, '55000', 'The farm cancelled this opportunity',

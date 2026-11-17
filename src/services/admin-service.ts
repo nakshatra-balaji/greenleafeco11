@@ -75,6 +75,30 @@ export interface AdminFarmBadge {
   revokedAt: string | null;
 }
 
+/**
+ * One manual change to a badge's status (iteration plan 4C): a valid badge
+ * revoked or expired early, or an expired one revoked, by an administrator,
+ * with a reason. It took effect when the administrator made it.
+ */
+export interface BadgeStatusChange {
+  id: string;
+  from: 'valid' | 'expired';
+  to: 'revoked' | 'expired';
+  reason: string;
+  effectiveAt: string;
+  /** The administrator's name; null for a revocation made by SQL before the history was kept. */
+  changedBy: string | null;
+}
+
+type BadgeStatusChangeRow = {
+  id: string;
+  from_status: 'valid' | 'expired';
+  to_status: 'revoked' | 'expired';
+  reason: string;
+  effective_at: string;
+  changed_by_name: string | null;
+};
+
 export interface AdminFarmsPage {
   farms: AdminFarm[];
   /** Pass as `after` for the next page; null after the last page. */
@@ -344,9 +368,94 @@ export function createAdminService(client: AdminServiceClient) {
     }));
   }
 
-  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges };
+  function validBadgeId(publicId: string): string {
+    const id = publicId.trim();
+    if (!UUID_PATTERN.test(id)) throw validationError('badgeId', 'Badge ID is not valid.');
+    return id.toLowerCase();
+  }
+
+  /**
+   * Revokes or expires a badge early (api.md §6.7), by its public ID, with a
+   * reason. The database records it in the badge's history with the
+   * administrator and the time.
+   */
+  async function changeBadgeStatus(fn: 'revoke_badge' | 'expire_badge', publicId: string, reason: string): Promise<void> {
+    const id = validBadgeId(publicId);
+    const trimmed = reason.trim();
+    if (!trimmed) throw validationError('reason', 'Give a reason.');
+
+    let result;
+    try {
+      const badge = await client.from('badges').select('id').eq('public_id', id).maybeSingle();
+      if (badge.error) throw badge.error;
+      if (!badge.data) throw { code: '42501' };
+      result = await client.rpc(fn, { p_badge_id: badge.data.id, p_reason: trimmed });
+    } catch (error) {
+      const mapped = mapError(error);
+      throw mapped.code === 'FORBIDDEN' ? { ...mapped, message: "This badge couldn't be found." } : mapped;
+    }
+
+    if (result.error) {
+      const mapped = mapError(result.error);
+      if (mapped.code === 'FORBIDDEN') throw { ...mapped, message: "This badge couldn't be found." };
+      // The database says which rule applies: already revoked, revoked, or
+      // already expired. It's written to be shown.
+      const message = (result.error as { message?: string }).message;
+      if (mapped.code === 'INVALID_STATE_TRANSITION' && message) throw { ...mapped, message: `${message}.` };
+      throw mapped;
+    }
+  }
+
+  /** Revokes a badge, with a reason (api.md §6.7). Administrators only. */
+  async function revokeBadge(publicId: string, reason: string): Promise<void> {
+    return changeBadgeStatus('revoke_badge', publicId, reason);
+  }
+
+  /**
+   * Expires a valid badge early, with a reason (api.md §6.7). It verifies as
+   * expired, and the farm's earlier approvals stop counting toward its type.
+   * Administrators only.
+   */
+  async function expireBadge(publicId: string, reason: string): Promise<void> {
+    return changeBadgeStatus('expire_badge', publicId, reason);
+  }
+
+  /** A badge's manual status changes, newest first (iteration plan 4C). Administrators only. */
+  async function listBadgeStatusHistory(publicId: string): Promise<BadgeStatusChange[]> {
+    const id = validBadgeId(publicId);
+
+    let result;
+    try {
+      result = await client.rpc('badge_status_history', { p_public_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const mapped = mapError(result.error);
+      throw mapped.code === 'FORBIDDEN' ? { ...mapped, message: "This badge couldn't be found." } : mapped;
+    }
+    return ((result.data ?? []) as unknown as BadgeStatusChangeRow[]).map((row) => ({
+      id: row.id,
+      from: row.from_status,
+      to: row.to_status,
+      reason: row.reason,
+      effectiveAt: row.effective_at,
+      changedBy: row.changed_by_name,
+    }));
+  }
+
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory };
 }
 
 const defaultAdminService = createAdminService(supabase);
 
-export const { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges } = defaultAdminService;
+export const {
+  listFarmsAwaitingApproval,
+  approveFarm,
+  listFarms,
+  listFarmBadges,
+  revokeBadge,
+  expireBadge,
+  listBadgeStatusHistory,
+} = defaultAdminService;

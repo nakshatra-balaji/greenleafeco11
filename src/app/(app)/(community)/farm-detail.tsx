@@ -31,9 +31,12 @@ export default function FarmDetailScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
-      // This branch's Verify a badge screen has no badge ID parameter, so it
-      // opens empty. TODO: pass the ID once /verify-badge?id= is available.
-      onVerifyBadge={() => router.push('/verify-badge')}
+      // A real badge opens already looked up. The samples' made-up IDs aren't
+      // badge IDs, so a sample badge opens Verify a badge empty.
+      onVerifyBadge={(badgeId) =>
+        shown.status === 'ready' && shown.sample
+          ? router.push('/verify-badge')
+          : router.push({ pathname: '/verify-badge', params: { id: badgeId } })}
       // TODO(design): the opportunity page and the Volunteer tab are GLE-181.
       onOpenOpportunity={undefined}
       onSeeAllOpportunities={undefined}

@@ -38,15 +38,15 @@ set local role authenticated;
 
 -- Joining, retries, and capacity.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b01"}', true);
-select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')).status, 'signed_up', 'a community member joins');
+select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)).status, 'signed_up', 'a community member joins');
 select set_config('vs.ana', (select id::text from public.volunteer_signups where volunteer_opportunity_id = '00000000-0000-0000-0000-000000179c01'), true);
-select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')).id, current_setting('vs.ana')::uuid, 'joining again returns the same signup');
+select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)).id, current_setting('vs.ana')::uuid, 'joining again returns the same signup');
 select is((select count(*)::integer from public.volunteer_signups where volunteer_opportunity_id = '00000000-0000-0000-0000-000000179c01'), 1, 'with no duplicate');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b02"}', true);
-select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')).status, 'signed_up', 'a second member takes the last spot');
+select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)).status, 'signed_up', 'a second member takes the last spot');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b03"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')$$, 'GL001', 'This opportunity is full',
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)$$, 'GL001', 'This opportunity is full',
   'a third is told it''s full');
 
 -- Withdrawing reopens the spot, and the signup is kept.
@@ -55,43 +55,43 @@ select ok((select status = 'cancelled' and cancelled_at is not null from public.
   'the member withdraws, kept as cancelled with the time');
 select ok((select status = 'cancelled' from public.withdraw_volunteer_signup(current_setting('vs.ana')::uuid)), 'withdrawing again changes nothing');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b03"}', true);
-select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')).status, 'signed_up', 'the reopened spot can be taken at once');
+select is((public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)).status, 'signed_up', 'the reopened spot can be taken at once');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b01"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')$$, 'GL001', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)$$, 'GL001', null,
   'rejoining needs room too');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b02"}', true);
 select public.withdraw_volunteer_signup(id) from public.volunteer_signups where volunteer_opportunity_id = '00000000-0000-0000-0000-000000179c01';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b01"}', true);
 select ok((select id = current_setting('vs.ana')::uuid and status = 'signed_up' and cancelled_at is null
-  from public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')), 'rejoining with room reuses the signup, with the cancelled time cleared');
+  from public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)), 'rejoining with room reuses the signup, with the cancelled time cleared');
 select is((select count(*)::integer from public.volunteer_signups where volunteer_opportunity_id = '00000000-0000-0000-0000-000000179c01'
   and profile_id = '00000000-0000-0000-0000-000000179b01'), 1, 'still one signup for the member');
 
 -- Signups close.
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c02')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c02', 1)$$, '55000', null,
   'an opportunity that stopped accepting volunteers can''t be joined');
 select throws_ok($$select public.withdraw_volunteer_signup('00000000-0000-0000-0000-000000179d05')$$, '55000', null,
   'once it has started, the member can''t withdraw');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b03"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c05')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c05', 1)$$, '55000', null,
   'and nobody new can join it');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b01"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c06')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c06', 1)$$, '55000', null,
   'a member the farm marked complete can''t join again');
 select throws_ok($$select public.withdraw_volunteer_signup('00000000-0000-0000-0000-000000179d06')$$, '55000', null,
   'or withdraw');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b02"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c06')$$, '55000', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c06', 1)$$, '55000', null,
   'nor can one marked incomplete');
 
 -- Who can join.
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c03')$$, '42501', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c03', 1)$$, '42501', null,
   'an unlisted farm''s opportunity can''t be joined');
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000000000')$$, '42501', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000000000', 1)$$, '42501', null,
   'nor an unknown one');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179a01"}', true);
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')$$, '42501', null,
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)$$, '42501', null,
   'a farm can''t join');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000179b03"}', true);
 select throws_ok($$select public.withdraw_volunteer_signup(current_setting('vs.ana')::uuid)$$, '42501', null,
@@ -101,7 +101,7 @@ select is((select count(*)::integer from public.volunteer_signups where id = cur
 reset role;
 select is((select status::text from public.volunteer_signups where id = current_setting('vs.ana')::uuid), 'signed_up', 'which is unchanged');
 set local role anon;
-select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01')$$, '42501', null, 'signed out, joining is refused');
+select throws_ok($$select public.join_volunteer_opportunity('00000000-0000-0000-0000-000000179c01', 1)$$, '42501', null, 'signed out, joining is refused');
 select throws_ok($$select * from public.volunteer_signups$$, '42501', null, 'and signups can''t be read');
 reset role;
 

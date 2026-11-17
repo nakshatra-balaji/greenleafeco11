@@ -167,6 +167,33 @@ describe('badgeService', () => {
     });
   });
 
+  describe('getBadgeApprovals', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+
+    it('gives each criterion with its approving reviewer and when', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [{ criteria_id: 'c1', criterion_name: 'Soil testing', criteria_version: 2, approved_at: '2026-11-10T12:00:00Z', reviewer_name: 'Rita Reviewer' }],
+        error: null,
+      });
+      await expect(createBadgeService(fake.client).getBadgeApprovals(` ${PUBLIC_ID.toUpperCase()} `)).resolves.toEqual([
+        { criterionId: 'c1', criterionName: 'Soil testing', criteriaVersion: 2, approvedAt: '2026-11-10T12:00:00Z', reviewerName: 'Rita Reviewer' },
+      ]);
+      expect(fake.rpc).toHaveBeenCalledWith('badge_approvals', { p_public_id: PUBLIC_ID });
+    });
+
+    it('refuses anyone but the badge\'s farm and administrators, and a bad ID before calling', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Badge not found' } });
+      const service = createBadgeService(fake.client);
+      await expect(service.getBadgeApprovals(PUBLIC_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge's approvals couldn't be found.",
+      });
+      await expect(service.getBadgeApprovals('badge-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('verifyBadge', () => {
     const verificationRow = {
       public_id: BADGE_ID,

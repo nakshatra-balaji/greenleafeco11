@@ -143,6 +143,15 @@ export function mapError(error: unknown): AppError {
                 retryable: false,
             };
 
+        // The terms changed since the version a member accepted
+        // (join_volunteer_opportunity).
+        case 'GL002':
+            return {
+                code: 'CONFLICT',
+                message: 'The terms have changed. Review them and try again.',
+                retryable: false,
+            };
+
         case '55000':
             return {
                 code: 'INVALID_STATE_TRANSITION',

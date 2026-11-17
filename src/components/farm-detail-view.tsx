@@ -112,7 +112,8 @@ function FarmDetailContent({
 }: { farm: FarmDetail; sample: boolean } & Pick<FarmDetailViewProps, 'onVerifyBadge' | 'onOpenOpportunity' | 'onSeeAllOpportunities'>) {
   const theme = useTheme();
   const count = farm.badges.length;
-  const volunteersNeeded = farm.opportunities.length > 0;
+  // As on the discovery card: an upcoming opportunity with a spot left (decided 2026-11-16).
+  const volunteersNeeded = farm.opportunities.some((opportunity) => opportunity.spotsFilled < opportunity.spotsTotal);
   const shown = farm.opportunities.slice(0, MAX_OPPORTUNITIES);
 
   return (
