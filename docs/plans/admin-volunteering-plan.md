@@ -269,13 +269,21 @@ These build on the database functions GLE-149 added, `farms_awaiting_approval()`
 
 Simplified (2026-11-16): a criterion can be edited until its first submission, and after that only turned on or off. Versions, the answered-field rules, and deleting wait ([Later admin work](#later-admin-work)).
 
-**2.1 Saving criteria and their fields** · Database and services.
+**2.1 Saving criteria and their fields** · Database and services · **Done (2026-11-17, GLE-171).**
 - One function saves a criterion and its fields together, so a criterion is never left half-saved: a new one, or one that has never had a submission.
 - A second turns a criterion on or off, whether or not it has submissions.
 - Rules: the name isn't blank; field positions are unique; a criterion needs a badge type, a field, and a rubric to be turned on; a criterion with a submission can't be changed, only turned on or off.
 - Turning a criterion off keeps the decided effects: its drafts can't be submitted (`submit_evidence()` already refuses), submissions waiting for review can still be decided, and its approvals stop counting toward a badge.
 - The criteria service gets the administrator's reads (inactive criteria too) and these writes.
 - Tests: each role; a change to a criterion with a submission; turning one on without a field or rubric; a draft in progress when its criterion is turned off; the badges plan's rule that only active criteria count.
+- **As built:**
+  - Migration `20261117100000_criteria_management.sql`, tested by `criteria_management.test.sql` (41 checks); the criteria service's `listAllCriteria()`, `saveCriterion()`, and `setCriterionActive()` (7 more tests).
+  - `save_criterion()`, `set_criterion_active()`, and `admin_criteria()` ([api.md](../api.md) §6.14). A new criterion starts inactive, as a draft.
+  - **A farm's unsubmitted draft counts as a submission,** so it locks the criterion too: a draft already holds answers to its fields. It matches the decided labels, where Draft means never had a submission.
+  - **Saving replaces the fields,** since nothing answers them yet; their IDs change on each save.
+  - **An active criterion keeps a rubric and a field** when it's edited, as turning it on needs.
+  - **`admin_criteria()`** gives each criterion's `has_submissions`, for the Draft and Inactive labels and for knowing when editing is locked, since administrators can't read farms' drafts.
+  - Checked through the service on a throwaway seeded stack, as the seeded administrator, reviewer, and farm.
 
 **2.2 Criteria tab, criterion page, and Add New Criterion** · Screens, over 2.1. From the Figma frames (`regenerative-criteria-list`, `-detail`, and the creation frames).
 - The list groups criteria by badge type and shows which are drafts (inactive and never submitted) and which are inactive.
