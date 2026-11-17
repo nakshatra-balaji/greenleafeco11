@@ -171,6 +171,11 @@ const FIELD_LABELS: Record<string, string> = {
   revoked_reason: 'Reason',
   cancelled_reason: 'Reason',
   cancelled_at: 'Cancelled',
+  terms_version: 'Terms version',
+  'volunteer_opportunity_terms.version': 'Terms version',
+  terms_accepted_at: 'Terms accepted',
+  decided_at: 'Decided',
+  decided_by: 'Decided by',
   reason: 'Reason',
 };
 
@@ -316,6 +321,7 @@ function volunteeringTitle(changes: AuditRowChange[], kind: AuditSubjectKind): s
     const status = becomes(changes, 'volunteer_opportunities', 'status');
     if (status === 'accepting_volunteers') return 'Opportunity opened to volunteers';
     if (status === 'not_accepting_volunteers') return 'Opportunity closed to volunteers';
+    if (rows(changes, 'volunteer_opportunity_terms', 'create').length) return 'Opportunity terms changed';
     return 'Opportunity edited';
   }
   if (rows(changes, 'volunteer_signups', 'create').length) return 'Volunteer signed up';

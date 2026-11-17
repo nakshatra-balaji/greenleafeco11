@@ -268,6 +268,7 @@ Derived, not stored: an opportunity is full when its count of signups with statu
 | accessibility_info | text | yes | | Free text beside the choices. At most 1,000 characters |
 | cancelled_at | timestamptz | yes | | When the farm cancelled it, before its start; null if it hasn't. Final (decided 2026-11-17) |
 | cancelled_reason | text | yes | | The farm's optional reason for cancelling, shown to its volunteers. At most 500 characters |
+| terms_version | integer | no | 1 | The current version of its terms in `volunteer_opportunity_terms`. Set only by a trigger: 1 when posted, one more whenever a term changes (decided 2026-11-17) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
@@ -276,6 +277,24 @@ Derived, not stored: an opportunity is full when its count of signups with statu
 **While anyone is signed up** (any signup that isn't cancelled), a trigger keeps `token_amt`, `start_at`, `end_at`, and `completion_requirements` from changing, and `capacity` from going below the spots taken. The locks lift if everyone withdraws. **Deleting** an opportunity is refused once anyone has ever signed up, since signups are kept (decided 2026-11-15). Deleting the farm itself deletes all its opportunities and their signups (decided 2026-11-16), as it does its badges.
 
 **Cancelling** (decided 2026-11-17): the owning farm cancels an opportunity before it starts, through `cancel_volunteer_opportunity()` ([api.md](api.md) §6.13), which sets `cancelled_at`, the optional `cancelled_reason`, and `not_accepting_volunteers` together. The app can't write either column directly. A trigger refuses any later change to a cancelled opportunity, and cancelling one that has started, whichever way the row is changed. Its signups are kept as they were; nobody can join or withdraw, and none can be marked, so none is credited.
+
+### volunteer_opportunity_terms
+Each version of an opportunity's disclosed terms (iteration plan 3B, decided 2026-11-17). The terms are the schedule, token amount, completion requirements, safety information, and accessibility; not the title, description, or capacity. A trigger on `volunteer_opportunities` adds version 1 when it's posted and the next version whenever one of these changes, whichever way the row is changed. Opportunities posted before this table existed got their terms at the time as version 1.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| volunteer_opportunity_id | uuid | no | | PK; FK → volunteer_opportunities.id, on delete cascade |
+| version | integer | no | | PK; from 1 |
+| start_at | timestamptz | no | | |
+| end_at | timestamptz | no | | |
+| token_amt | integer | no | | >= 0. What a signup that accepted this version is credited on completion |
+| completion_requirements | text | yes | | |
+| safety_info | text | yes | | |
+| accessibility_features | text[] | no | | |
+| accessibility_info | text | yes | | |
+| created_at | timestamptz | no | now() | When this version was made |
+
+**Constraints:** primary key (volunteer_opportunity_id, version). A version is never changed, and is deleted only with its opportunity. The app can't read or write the table; `volunteer_opportunity_terms_version()` ([api.md](api.md) §6.4) gives a farm its versions and a member the version they accepted.
 
 ### volunteer_signups
 One volunteer's signup for one volunteer opportunity. Only community members can sign up for volunteer opportunities.
@@ -289,10 +308,16 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 | signed_up_at | timestamptz | no | now() | |
 | cancelled_at | timestamptz | yes | | Null unless cancelled |
 | reason_incomplete | text | yes | | Filled in by the farm when required |
+| terms_version | integer | no | | The terms version the member accepted when joining; with `volunteer_opportunity_id`, FK → volunteer_opportunity_terms, on delete cascade. Rejoining after withdrawing accepts the version current then (decided 2026-11-17) |
+| terms_accepted_at | timestamptz | no | | When the member accepted it |
+| decided_at | timestamptz | yes | | When the farm marked it complete or incomplete. Set exactly when it's one of those |
+| decided_by | uuid | yes | | FK → profiles.id, on delete cascade: the farm account that decided; null when SQL did. Deleting that account deletes the farm and its signups anyway |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled), check (reason_incomplete is set exactly when status is incomplete, at most 500 characters)
+**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled), check (reason_incomplete is set exactly when status is incomplete, at most 500 characters), check (decided_at is set exactly when status is complete or incomplete), foreign key (volunteer_opportunity_id, terms_version) → volunteer_opportunity_terms
+
+**The farm's decision is final** (iteration plan 3C, decided 2026-11-17): a trigger refuses any change to a complete or incomplete signup's status, reason, decision time, or accepted terms, whichever way the row is changed. A signup added by SQL without them gets the opportunity's current version, accepted when it signed up, and a decision time if it's already decided.
 
 Signups aren't deleted on their own; a withdrawal is kept as cancelled. A signup's `cancelled` means the member withdrew; when the farm cancels the opportunity, its signups keep their status, and the opportunity's `cancelled_at` says so. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
 

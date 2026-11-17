@@ -7,7 +7,7 @@ import { listMyOpportunities, postOpportunity, updateOpportunity, deleteOpportun
 let mockApproved = true;
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: { farm_name: 'Maple', approval_status: mockApproved, listed_status: false, time_zone: 'America/New_York' } }) }));
 jest.mock('@/services/volunteer-service', () => ({ listMyOpportunities: jest.fn(), postOpportunity: jest.fn(), updateOpportunity: jest.fn(), deleteOpportunity: jest.fn(), setAcceptingVolunteers: jest.fn(), cancelOpportunity: jest.fn(), MAX_CANCEL_REASON_LENGTH: 500 }));
-const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: '', capacity: 8, startAt: '2090-07-01T13:00:00.000Z', endAt: '2090-07-01T16:00:00.000Z', status: 'accepting_volunteers', ended: false, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: '', accessibilityInfo: '', accessibilityFeatures: [], cancelledAt: null, cancelledReason: null, createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
+const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: '', capacity: 8, startAt: '2090-07-01T13:00:00.000Z', endAt: '2090-07-01T16:00:00.000Z', status: 'accepting_volunteers', ended: false, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: '', accessibilityInfo: '', accessibilityFeatures: [], cancelledAt: null, cancelledReason: null, termsVersion: 1, createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
 beforeEach(() => {
   jest.clearAllMocks(); mockApproved = true;
   jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [item], nextBefore: null });

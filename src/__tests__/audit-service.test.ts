@@ -317,6 +317,8 @@ describe('auditEventTitle', () => {
     ['Opportunity cancelled', 'volunteering', [change('volunteer_opportunities', 'update', { status: ['accepting_volunteers', 'not_accepting_volunteers'], cancelled_at: [null, '2026-11-17T21:00:00+00:00'], cancelled_reason: [null, 'Rain all week.'] })], 'opportunity'],
     ['Opportunity cancelled', 'volunteering', [change('volunteer_opportunities', 'update', { cancelled_at: [null, '2026-11-17T21:00:00+00:00'] })], 'opportunity'],
     ['Opportunity edited', 'volunteering', [change('volunteer_opportunities', 'update', { title: ['Harvest', 'Harvest day'] })], 'opportunity'],
+    ['Opportunity terms changed', 'volunteering', [change('volunteer_opportunities', 'update', { safety_info: ['Gloves', 'Hats'], terms_version: [1, 2] }), change('volunteer_opportunity_terms', 'create')], 'opportunity'],
+    ['Opportunity posted', 'volunteering', [change('volunteer_opportunities', 'create'), change('volunteer_opportunity_terms', 'create')], 'opportunity'],
     ['Volunteer signed up', 'volunteering', [change('volunteer_signups', 'create')], 'signup'],
     ['Volunteer withdrew', 'volunteering', [change('volunteer_signups', 'update', { status: ['signed_up', 'cancelled'] })], 'signup'],
     ['Volunteer marked complete', 'volunteering', [change('volunteer_signups', 'update', { status: ['signed_up', 'complete'] })], 'signup'],

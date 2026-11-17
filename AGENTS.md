@@ -24,7 +24,7 @@ evidence submissions with their answers, review decisions with the submit and
 review functions, farm details and review holders for reviewers, the evidence storage buckets
 with their upload, viewing, and removal checks and hourly cleanup, and badge types and badges, with
 issuing on approval, revoking, and public verification, administrator criteria and badge-type management and farm listing, and farm time zones and volunteer
-opportunities with finding, joining, withdrawing, and cancelling, the token ledger with confirming
+opportunities with finding, joining with an accepted terms version, withdrawing, and cancelling, the token ledger with confirming
 completion, administrators saving criteria and badge types and turning them on or off, and the audit log with
 reading it as events, with pgTAP tests. The `invite-user`,
 `evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services

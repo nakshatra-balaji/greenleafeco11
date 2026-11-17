@@ -77,8 +77,28 @@ export interface VolunteerOpportunity {
   cancelledAt: string | null;
   /** The farm's reason for cancelling, if it gave one. */
   cancelledReason: string | null;
+  /** The current version of its terms: 1 when posted, one more for each change to a term (entry 5.4). */
+  termsVersion: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * One version of an opportunity's disclosed terms (iteration plan 3B): the
+ * schedule, tokens, completion requirements, safety, and accessibility. A
+ * version never changes; a signup keeps the one its member accepted.
+ */
+export interface OpportunityTerms {
+  opportunityId: string;
+  version: number;
+  startAt: string;
+  endAt: string;
+  tokenAmount: number;
+  completionRequirements: string | null;
+  safetyInfo: string | null;
+  accessibilityFeatures: AccessibilityFeature[];
+  accessibilityInfo: string | null;
+  createdAt: string;
 }
 
 /** One of the farm's own opportunities, with what it needs from the signups. */
@@ -107,6 +127,11 @@ export interface Signup {
   cancelledAt: string | null;
   /** The farm's reason, when it marked the signup incomplete. */
   reasonIncomplete: string | null;
+  /** The terms version the member accepted, and when. */
+  termsVersion: number;
+  termsAcceptedAt: string;
+  /** When the farm marked it complete or incomplete, which is final; null until then. */
+  decidedAt: string | null;
 }
 
 /**
@@ -126,12 +151,18 @@ export interface MySignup {
   reasonIncomplete: string | null;
   /** The tokens credited for a completed signup; null until then. */
   tokensEarned: number | null;
+  /** The terms version the member accepted, and when. */
+  termsVersion: number;
+  termsAcceptedAt: string;
+  /** When the farm decided, which is final; null until then. */
+  decidedAt: string | null;
   opportunity: {
     id: string;
     title: string;
     startAt: string;
     endAt: string;
     status: OpportunityStatus;
+    /** The token amount of the terms the member accepted, which is what completing credits. */
     tokenAmount: number;
     /** When the farm cancelled it; null if it hasn't. */
     cancelledAt: string | null;
@@ -168,6 +199,8 @@ export interface FoundOpportunity {
   safetyInfo: string | null;
   accessibilityFeatures: AccessibilityFeature[];
   accessibilityInfo: string | null;
+  /** The version these terms are. Joining sends it back, to accept exactly them. */
+  termsVersion: number;
   /** The farm's public details, and the zone its times are shown in. */
   farm: { publicId: string; name: string; city: string | null; state: string | null; timeZone: string | null };
   /** The caller's active signup, for Withdraw; null when they aren't signed up. */
@@ -180,12 +213,18 @@ export interface FoundOpportunitiesPage {
   nextAfter: string | null;
 }
 
-/** One volunteer on a farm's own opportunity: the name and status only (decided 2026-11-15). */
+/**
+ * One volunteer on a farm's own opportunity: the name and status (decided
+ * 2026-11-15), the terms version they accepted, and when the farm decided.
+ */
 export interface OpportunityVolunteer {
   signupId: string;
   name: string;
   status: SignupStatus;
   signedUpAt: string;
+  termsVersion: number;
+  termsAcceptedAt: string;
+  decidedAt: string | null;
 }
 
 type VolunteerServiceClient = Pick<typeof supabase, 'from' | 'rpc'>;
@@ -197,6 +236,9 @@ type SignupRow = {
   signed_up_at: string;
   cancelled_at: string | null;
   reason_incomplete: string | null;
+  terms_version: number;
+  terms_accepted_at: string;
+  decided_at?: string | null;
 };
 
 type MySignupRow = {
@@ -217,9 +259,33 @@ type MySignupRow = {
   tokens_earned: number | null;
   opportunity_cancelled_at?: string | null;
   opportunity_cancelled_reason?: string | null;
+  terms_version: number;
+  terms_accepted_at: string;
+  decided_at: string | null;
 };
 
-type VolunteerRow = { signup_id: string; name: string; status: SignupStatus; signed_up_at: string };
+type VolunteerRow = {
+  signup_id: string;
+  name: string;
+  status: SignupStatus;
+  signed_up_at: string;
+  terms_version: number;
+  terms_accepted_at: string;
+  decided_at: string | null;
+};
+
+type TermsRow = {
+  volunteer_opportunity_id: string;
+  version: number;
+  start_at: string;
+  end_at: string;
+  token_amt: number;
+  completion_requirements: string | null;
+  safety_info: string | null;
+  accessibility_features: string[];
+  accessibility_info: string | null;
+  created_at: string;
+};
 
 type FoundOpportunityRow = {
   id: string;
@@ -240,11 +306,12 @@ type FoundOpportunityRow = {
   farm_city: string | null;
   farm_state: string | null;
   farm_time_zone: string | null;
+  terms_version: number;
   my_signup_id: string | null;
 };
 
 const OPPORTUNITY_COLUMNS =
-  'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, cancelled_at, cancelled_reason, created_at, updated_at';
+  'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, cancelled_at, cancelled_reason, terms_version, created_at, updated_at';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FEATURE_VALUES = new Set<string>(ACCESSIBILITY_FEATURES.map((feature) => feature.value));
@@ -264,6 +331,7 @@ type OpportunityRow = {
   accessibility_info: string | null;
   cancelled_at?: string | null;
   cancelled_reason?: string | null;
+  terms_version: number;
   created_at: string;
   updated_at: string;
 };
@@ -377,6 +445,7 @@ function toOpportunity(row: OpportunityRow): VolunteerOpportunity {
     accessibilityInfo: row.accessibility_info,
     cancelledAt: row.cancelled_at ?? null,
     cancelledReason: row.cancelled_reason ?? null,
+    termsVersion: row.terms_version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -428,7 +497,30 @@ function toSignup(row: SignupRow): Signup {
     signedUpAt: row.signed_up_at,
     cancelledAt: row.cancelled_at,
     reasonIncomplete: row.reason_incomplete ?? null,
+    termsVersion: row.terms_version,
+    termsAcceptedAt: row.terms_accepted_at,
+    decidedAt: row.decided_at ?? null,
   };
+}
+
+function toTerms(row: TermsRow): OpportunityTerms {
+  return {
+    opportunityId: row.volunteer_opportunity_id,
+    version: row.version,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    tokenAmount: row.token_amt,
+    completionRequirements: row.completion_requirements,
+    safetyInfo: row.safety_info,
+    accessibilityFeatures: row.accessibility_features.filter((value): value is AccessibilityFeature => FEATURE_VALUES.has(value)),
+    accessibilityInfo: row.accessibility_info,
+    createdAt: row.created_at,
+  };
+}
+
+function validVersion(value: number): number {
+  if (!Number.isInteger(value) || value < 1) throw validationError({ termsVersion: 'Terms version is not valid.' });
+  return value;
 }
 
 function standingOf(status: SignupStatus, endAt: string, cancelledAt: string | null): SignupStanding {
@@ -453,6 +545,7 @@ function toFoundOpportunity(row: FoundOpportunityRow): FoundOpportunity {
     safetyInfo: row.safety_info,
     accessibilityFeatures: row.accessibility_features.filter((value): value is AccessibilityFeature => FEATURE_VALUES.has(value)),
     accessibilityInfo: row.accessibility_info,
+    termsVersion: row.terms_version,
     farm: {
       publicId: row.farm_public_id,
       name: row.farm_name,
@@ -472,6 +565,9 @@ function toMySignup(row: MySignupRow): MySignup {
     signedUpAt: row.signed_up_at,
     reasonIncomplete: row.reason_incomplete,
     tokensEarned: row.tokens_earned ?? null,
+    termsVersion: row.terms_version,
+    termsAcceptedAt: row.terms_accepted_at,
+    decidedAt: row.decided_at,
     opportunity: {
       id: row.opportunity_id,
       title: row.title,
@@ -645,15 +741,20 @@ export function createVolunteerService(client: VolunteerServiceClient) {
   }
 
   /**
-   * A community member joins an opportunity (api.md §6.4). Joining again
-   * returns the same signup; after a withdrawal it reuses it, if there's room.
+   * A community member joins an opportunity (api.md §6.4), accepting the
+   * terms version they were shown (`termsVersion` from `findOpportunities`).
+   * If the farm has changed the terms since, joining is refused (`CONFLICT`)
+   * so the member can read them again. Joining again returns the same signup;
+   * after a withdrawal it reuses it, with the version accepted now, if
+   * there's room.
    */
-  async function joinOpportunity(opportunityId: string): Promise<Signup> {
+  async function joinOpportunity(opportunityId: string, termsVersion: number): Promise<Signup> {
     const id = validId(opportunityId);
+    const version = validVersion(termsVersion);
 
     let result;
     try {
-      result = await client.rpc('join_volunteer_opportunity', { p_opportunity_id: id });
+      result = await client.rpc('join_volunteer_opportunity', { p_opportunity_id: id, p_terms_version: version });
     } catch (error) {
       throw mapError(error);
     }
@@ -662,6 +763,7 @@ export function createVolunteerService(client: VolunteerServiceClient) {
       throw withMessages(result.error, {
         FORBIDDEN: "This opportunity isn't available to join.",
         INVALID_STATE_TRANSITION: 'Signups for this opportunity are closed.',
+        CONFLICT: 'The farm has changed the terms since you opened this opportunity. Review them, then sign up again.',
       });
     }
     return toSignup(result.data as unknown as SignupRow);
@@ -774,8 +876,9 @@ export function createVolunteerService(client: VolunteerServiceClient) {
 
   /**
    * The owning farm marks a volunteer complete, from the opportunity's start
-   * onward (api.md §6.6). It's final, and credits the opportunity's tokens
-   * once; completing again returns the signup unchanged.
+   * onward (api.md §6.6). It's final, and credits once the token amount of
+   * the terms the volunteer accepted; completing again returns the signup
+   * unchanged.
    */
   async function completeSignup(signupId: string): Promise<Signup> {
     return verifyCompletion(signupId, 'complete');
@@ -783,7 +886,9 @@ export function createVolunteerService(client: VolunteerServiceClient) {
 
   /**
    * The owning farm marks a volunteer incomplete, with a reason the volunteer
-   * sees. It can later be changed to complete, and to nothing else.
+   * sees. It's final, like complete (iteration plan 3C, decided 2026-11-17),
+   * and credits nothing; repeating it with the same reason returns the signup
+   * unchanged.
    */
   async function markSignupIncomplete(signupId: string, reason: string): Promise<Signup> {
     const trimmed = reason.trim();
@@ -811,7 +916,29 @@ export function createVolunteerService(client: VolunteerServiceClient) {
       name: row.name,
       status: row.status,
       signedUpAt: row.signed_up_at,
+      termsVersion: row.terms_version,
+      termsAcceptedAt: row.terms_accepted_at,
+      decidedAt: row.decided_at,
     }));
+  }
+
+  /**
+   * One version of an opportunity's terms: any version, for the owning farm;
+   * the version their signup accepted, for a member (api.md §6.4).
+   */
+  async function getOpportunityTerms(opportunityId: string, version: number): Promise<OpportunityTerms> {
+    const id = validId(opportunityId);
+    const termsVersion = validVersion(version);
+
+    let result;
+    try {
+      result = await client.rpc('volunteer_opportunity_terms_version', { p_opportunity_id: id, p_version: termsVersion });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw withMessages(result.error, { FORBIDDEN: "These terms couldn't be found." });
+    return toTerms(result.data as unknown as TermsRow);
   }
 
   return {
@@ -826,6 +953,7 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     listMySignups,
     findOpportunities,
     listOpportunityVolunteers,
+    getOpportunityTerms,
     completeSignup,
     markSignupIncomplete,
   };
@@ -845,6 +973,7 @@ export const {
   listMySignups,
   findOpportunities,
   listOpportunityVolunteers,
+  getOpportunityTerms,
   completeSignup,
   markSignupIncomplete,
 } = defaultVolunteerService;
