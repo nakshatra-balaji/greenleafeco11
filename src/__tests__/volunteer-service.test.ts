@@ -264,6 +264,7 @@ describe('volunteerService', () => {
 
       await expect(createVolunteerService(fake.client).joinOpportunity(` ${OPPORTUNITY_ID.toUpperCase()} `)).resolves.toEqual({
         id: 'signup-1', opportunityId: OPPORTUNITY_ID, status: 'signed_up', signedUpAt: signupRow.signed_up_at, cancelledAt: null,
+        reasonIncomplete: null,
       });
       expect(fake.rpc).toHaveBeenCalledWith('join_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID });
     });
@@ -446,6 +447,54 @@ describe('volunteerService', () => {
       await expect(service.findOpportunities({ farmPublicId: 'farm-1' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
       await expect(service.findOpportunities({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
       expect(fake.rpc).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('completeSignup and markSignupIncomplete', () => {
+    const SIGNUP_ID = '4d8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a38';
+    const marked = (status: string, reason: string | null = null) => ({
+      id: SIGNUP_ID, volunteer_opportunity_id: OPPORTUNITY_ID, status, signed_up_at: '2026-11-16T12:00:00+00:00',
+      cancelled_at: null, reason_incomplete: reason,
+    });
+
+    it('marks a volunteer complete', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: marked('complete'), error: null });
+      await expect(createVolunteerService(fake.client).completeSignup(SIGNUP_ID)).resolves.toMatchObject({ status: 'complete', reasonIncomplete: null });
+      expect(fake.rpc).toHaveBeenCalledWith('verify_volunteer_completion', { p_signup_id: SIGNUP_ID, p_outcome: 'complete' });
+    });
+
+    it('marks a volunteer incomplete with a trimmed reason', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: marked('incomplete', 'Left early.'), error: null });
+      await expect(createVolunteerService(fake.client).markSignupIncomplete(SIGNUP_ID, '  Left early.  ')).resolves.toMatchObject({
+        status: 'incomplete', reasonIncomplete: 'Left early.',
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('verify_volunteer_completion', { p_signup_id: SIGNUP_ID, p_outcome: 'incomplete', p_reason: 'Left early.' });
+    });
+
+    it('needs a reason of at most 500 characters, before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createVolunteerService(fake.client);
+      await expect(service.markSignupIncomplete(SIGNUP_ID, '   ')).rejects.toMatchObject({ fieldErrors: { reason: expect.stringMatching(/volunteer will see it/) } });
+      await expect(service.markSignupIncomplete(SIGNUP_ID, 'x'.repeat(501))).rejects.toMatchObject({ fieldErrors: { reason: expect.any(String) } });
+      await expect(service.completeSignup('signup-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('says which rule stops it, in the database\'s words', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: "The opportunity hasn't started yet, so volunteers can't be marked" } });
+      await expect(createVolunteerService(fake.client).completeSignup(SIGNUP_ID)).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION',
+        message: "The opportunity hasn't started yet, so volunteers can't be marked.",
+      });
+
+      const other = createFakeSupabaseClient();
+      other.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Signup not found' } });
+      await expect(createVolunteerService(other.client).completeSignup(SIGNUP_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This signup couldn't be found.",
+      });
     });
   });
 
