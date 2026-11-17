@@ -285,7 +285,7 @@ select results_eq(
     order by 1$$,
   $$values ('badge_submissions'), ('badges'), ('consents'), ('evidence_submission_fields'),
     ('evidence_submissions'), ('farms'), ('profiles'), ('review_decisions'), ('token_transactions'),
-    ('volunteer_opportunities'), ('volunteer_signups')$$,
+    ('volunteer_opportunities'), ('volunteer_opportunity_terms'), ('volunteer_signups')$$,
   'deleting a farm''s account records each row it removes, with no user'
 );
 select ok(

@@ -80,7 +80,8 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000001
 select throws_ok($$select public.verify_volunteer_completion('00000000-0000-0000-0000-000000182d01', 'incomplete', 'Changed my mind')$$, '55000', null,
   'complete is final');
 
--- Incomplete, its reason, and changing it to complete.
+-- Incomplete and its reason. It's final too (iteration plan 3C, decided
+-- 2026-11-17): it can no longer be changed to complete.
 select is((select status::text || ':' || reason_incomplete from public.verify_volunteer_completion('00000000-0000-0000-0000-000000182d02', 'incomplete', '  Left before the work started.  ')),
   'incomplete:Left before the work started.', 'the farm marks a volunteer incomplete, with a trimmed reason');
 reset role;
@@ -91,11 +92,11 @@ select is((public.verify_volunteer_completion('00000000-0000-0000-0000-000000182
   'repeating it with the same reason changes nothing');
 select throws_ok($$select public.verify_volunteer_completion('00000000-0000-0000-0000-000000182d02', 'incomplete', 'Another reason')$$, '55000', null,
   'a different reason is refused');
-select ok((select status = 'complete' and reason_incomplete is null from public.verify_volunteer_completion('00000000-0000-0000-0000-000000182d02', 'complete')),
-  'incomplete can be changed to complete, which clears the reason');
+select throws_ok($$select public.verify_volunteer_completion('00000000-0000-0000-0000-000000182d02', 'complete')$$, '55000',
+  'This volunteer is already marked incomplete, and that''s final', 'incomplete is final too: it can''t be changed to complete');
 reset role;
-select is((select sum(amount)::integer || ' in ' || count(*) from public.token_transactions where volunteer_signup_id = '00000000-0000-0000-0000-000000182d02'), '25 in 1',
-  'and credits once');
+select is((select count(*)::integer from public.token_transactions where volunteer_signup_id = '00000000-0000-0000-0000-000000182d02'), 0,
+  'so it never credits');
 
 -- A zero-token opportunity still gets its credit.
 set local role authenticated;
@@ -128,7 +129,7 @@ select throws_ok($$select * from public.my_token_history(10, now(), null)$$, '22
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000182b02"}', true);
 select is((select string_agg(farm_name || ' ' || token_balance, ', ' order by farm_name) from public.my_token_balances()),
-  'Ledger Farm 25, Other Farm 40', 'tokens are kept per farm');
+  'Other Farm 40', 'tokens are kept per farm, and the incomplete signup earned none');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000182a01"}', true);
 select is((select count(*)::integer from public.token_transactions), 0, 'a farm reads no ledger rows, not even its own tokens''');

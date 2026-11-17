@@ -115,7 +115,11 @@ select throws_ok($$delete from public.volunteer_opportunities where id = current
 -- Everyone leaves: a withdrawal is kept as cancelled, and a completed signup
 -- here is reset only for the test.
 reset role;
-update public.volunteer_signups set status = 'cancelled', cancelled_at = now() where volunteer_opportunity_id = current_setting('vo.id')::uuid;
+-- A decided signup is final (iteration plan 3C), so its check is switched
+-- off while everyone is made to withdraw.
+alter table public.volunteer_signups disable trigger volunteer_signups_check;
+update public.volunteer_signups set status = 'cancelled', cancelled_at = now(), decided_at = null where volunteer_opportunity_id = current_setting('vo.id')::uuid;
+alter table public.volunteer_signups enable trigger volunteer_signups_check;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000177a01"}', true);
 select lives_ok($$update public.volunteer_opportunities set token_amt = 40, capacity = 1 where id = current_setting('vo.id')::uuid$$, 'once everyone withdraws, the locks lift');

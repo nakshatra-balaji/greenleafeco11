@@ -1,6 +1,6 @@
 # Implementation Plan: Admin and Volunteering
 
-**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list. On 2026-11-17 the project owner brought cancelling an opportunity that has signups into the plan, as entry 4.3, to meet the iteration plan's 3A.
+**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list. On 2026-11-17 the project owner brought cancelling an opportunity that has signups into the plan, as entry 4.3, to meet the iteration plan's 3A, and accepted terms versions and final decisions, as entry 5.4, to meet 3B and 3C.
 
 ## Goal
 
@@ -75,6 +75,10 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 **Farms and badges: decided 2026-11-15**
 - **Revoking a badge** happens on the farm's page, reached from an administrator's list of all farms. A reason is required, and a confirm step says the farm must resubmit to earn the badge again.
+- **Badge records: decided 2026-11-17** (step 9, for the iteration plan's 4B and 4C):
+  - each criterion a badge was earned from records its approving reviewer. The farm and administrators see the reviewers' names; public verification doesn't;
+  - every manual status change is kept in an append-only history, with the administrator, the reason, and the date, which is when the administrator acts;
+  - administrators can also expire a valid badge early, with a reason. As with revoking, the farm's earlier approvals stop counting, so it resubmits; the badge verifies as expired, not revoked.
 - **Hiding a farm from browsing** is a separate administrator-only setting on the farm, since listing is the farm's own choice and removing approval would also block its evidence.
   - No reason is asked for or stored. The farm records when it was hidden and by whom.
   - A hidden farm is left out of farm browsing, farm detail, and volunteer opportunities. Its badges still verify by ID.
@@ -151,6 +155,10 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - **Withdrawing.** A member can withdraw any time before the opportunity starts, with no earlier cutoff, penalty, or limit. The spot reopens at once. The signup is kept as cancelled, with the time. This defines the "approved withdrawal window" in [api.md](../api.md) §6.5.
 - **Signups close** when the opportunity starts, when the farm stops accepting volunteers or cancels it, or when every spot is taken. This is checked when joining, not only when the list loads.
 - **No other limits.** A member can sign up at several farms, even for overlapping times.
+- **The terms the member accepted** are kept with the signup (decided 2026-11-17, entry 5.4, for the iteration plan's 3B):
+  - an opportunity's terms are numbered versions: the schedule, token amount, completion requirements, safety information, and accessibility. The title, description, and capacity aren't terms;
+  - joining sends the version the member read, and is refused if the farm has changed the terms since;
+  - completing credits the token amount of the accepted version (3D).
 - **Joining again after withdrawing** is allowed while there's room. It reuses the member's one signup: back to signed up, with the cancelled time cleared and a new sign-up time. A member the farm has marked complete or incomplete can't join again.
 - **What a farm sees of its volunteers:** each one's name and signup status, and nothing else. The community [consent disclosure](../design/consent-disclosures.md) already covers this. Volunteers who withdrew aren't listed.
 - **What members see of each other:** nothing, only the spots left.
@@ -160,7 +168,8 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - **When.** The farm can mark a signup from the opportunity's start time onward, with no deadline. Nothing completes or fails by itself. Only an active signup can be marked.
 - **A reminder.** The dashboard row of a past opportunity shows "N volunteers to confirm" until every signup is marked.
 - **Complete is final,** because it credits tokens and the ledger is never edited. `Complete` asks the farm to confirm. A wrong Complete is fixed by an administrator's correction ([api.md](../api.md) §6.9), which is refused if the member has already spent the tokens.
-- **Incomplete can be changed to Complete** by the farm, which credits once, like any Complete. A correction needs a ledger row to point at, and an incomplete signup has none, so there'd be no other way to fix a wrong Incomplete.
+- **Incomplete is final too** (changed 2026-11-17, entry 5.4, for the iteration plan's 3C: "one final completed or not-completed decision"). It was changeable to Complete from 2026-11-15, because a correction needs a ledger row and an incomplete signup has none. Now a wrong Incomplete can't be fixed in the app; it's fixed outside it, as deleting a farm is.
+- **Who decided and when** is kept on the signup (decided 2026-11-17), as well as in the audit log.
 - **The incomplete reason** is required, at most 500 characters, and shown to the volunteer. The farm's form says so.
 - **What the member sees** under My volunteering, worked out and not stored:
   - Upcoming: signed up, and the opportunity hasn't ended;
@@ -241,7 +250,8 @@ Each entry is either **database and services** work or **screens**, so each can 
 | **5. Signing up** | | |
 | 5.1 Joining and withdrawing | Database and services | 4.1 |
 | 5.2 Finding opportunities | Database and services | 4.1 |
-| 5.3 Volunteer tab, opportunity page, and My volunteering | Screens | 5.1, 5.2 |
+| 5.3 Volunteer tab, opportunity page, and My volunteering | Screens | 5.1, 5.2, 5.4 |
+| 5.4 Accepted terms versions and final decisions | Database and services | 5.1, 6.1 |
 | **6. Completion and tokens** | | |
 | 6.1 The ledger, balances, and confirming completion | Database and services | 5.1 |
 | 6.2 The farm's volunteers on Manage | Screens | 4.2, 6.1 |
@@ -253,6 +263,10 @@ Each entry is either **database and services** work or **screens**, so each can 
 | 8.3 Revoking a pending invitation | Database, services, and the invite function | 8.1 |
 | 8.4 Turning a reviewer's access off and on | Database and services | 8.1 |
 | 8.5 Revoke and reviewer access on the Users tab | Screens | 8.2, 8.3, 8.4 |
+| **Badges** | | |
+| **9. Badge records** | | |
+| 9.1 Approving reviewers and status history | Database, services, and the farm's badge page | |
+| 9.2 Revoke and Expire early on the farm's page, with its history | Screens | 3.2, 9.1 |
 | **7. Docs and final check** | | Everything |
 
 ## Steps
@@ -437,16 +451,30 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 **5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
-- An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
+- An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`. `Sign up` accepts the terms shown, sending their version (entry 5.4); if the farm has changed them since, the page says so and shows the new terms.
 - My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason (entry 4.3).
 - Farm detail (badges plan 3.5) lists the farm's upcoming opportunities. **Done 2026-11-17:** the community farm page (from GLE-157-farm-discovery) shows the farm, its valid badges, and its first two opportunities from `getFarm()` and `findOpportunities({ farmPublicId })`; its opportunity rows and "See all" wait for the opportunity page.
+
+**5.4 Accepted terms versions and final decisions** · Database and services, over 5.1 and 6.1 · **Implemented (2026-11-17, GLE-194 and GLE-195).** Added by the project owner's decisions of 2026-11-17, under [Volunteering](#volunteering) above, for the iteration plan's 3B, 3C, and 3D.
+- **Terms versions:** `volunteer_opportunity_terms` keeps each version of an opportunity's terms ([data model](../data-model.md#volunteer_opportunity_terms)), and `volunteer_opportunities.terms_version` the current one. Triggers number and record them whichever way the row changes; a version is never changed.
+- **Joining** takes the version the member read, `join_volunteer_opportunity(p_opportunity_id, p_terms_version)` ([api.md](../api.md) §6.4), refused with `GL002` (`CONFLICT`) if the terms have changed since. The signup keeps the version and when it was accepted; rejoining accepts the version current then.
+- **Final decisions:** complete and incomplete are both final, enforced by a trigger as well as `verify_volunteer_completion()`. The signup records `decided_at` and `decided_by`.
+- **The credit** is the accepted version's token amount, and the ledger's own check now compares a credit against it.
+- **Reading:** finding opportunities gives each one's version; the farm's list, My volunteering, and the farm's volunteers give the versions and decision times; `volunteer_opportunity_terms_version()` reads one version.
+- **Services:** `joinOpportunity(id, termsVersion)`, `getOpportunityTerms()`, and the new fields, in the volunteer service. The audit log shows a version as part of its opportunity's event, and a change to the terms as "Opportunity terms changed".
+- **As built:**
+  - Migration `20261117160000_volunteer_terms_versions.sql`, tested by `volunteer_terms.test.sql` (47 checks). Existing opportunities' terms became their version 1, existing signups accepted it when they signed up, and existing decisions were dated by the signup's last change and credited to the farm's account.
+  - It drops the one-argument `join_volunteer_opportunity()`, and drops and recreates `list_volunteer_opportunities()`, `my_volunteer_opportunities()`, `my_volunteer_signups()`, and `opportunity_volunteers()` with the new columns. `admin_audit_events()` counts a version as part of its opportunity.
+  - The earlier tests now join with a version, expect Incomplete to be final, and list the versions table among those a farm's deletion empties.
+  - The volunteer service (5 more tests, with the join tests reworked) and the audit wording (2 more).
+  - **Checked** with two database sessions on a throwaway stack: a join with version 1 that waited on the farm's edit was refused as changed; a join that got in first kept version 1 while the opportunity moved to version 2.
 
 ### 6. Completion and tokens
 
 **6.1 The ledger, balances, and confirming completion** · Database and services · **Done (2026-11-16, GLE-182).**
 - `token_transactions` and the `profile_token_balances` view, as in the [data model](../data-model.md#token_transactions): append-only, with each row's columns matching its kind.
 - `verify_volunteer_completion()` ([api.md](../api.md) §6.6): the owning farm marks an active signup complete or incomplete, once the opportunity has started. Incomplete needs a reason of at most 500 characters.
-- Complete is final. Incomplete can be changed to complete, and to nothing else.
+- Complete is final. Incomplete could be changed to complete, and to nothing else, until entry 5.4 made it final too (2026-11-17).
 - Complete inserts the credit in the same transaction, for the opportunity's token amount in the posting farm's tokens. The amount comes from the opportunity, never the request.
 - Repeating the request returns the existing outcome and never credits twice; the unique `volunteer_signup_id` is the backstop.
 - **Access:** members read their own ledger rows and balances; farms read neither ([api.md](../api.md) §6.8).
@@ -469,7 +497,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 **6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
 - From the opportunity's start onward, each signup gets `Complete`, which asks the farm to confirm, or `Incomplete`, which asks for the reason and says the volunteer will see it.
-- A signup marked incomplete keeps `Complete`, to fix a mistake.
+- Both decisions are final (entry 5.4), so each confirm step says so, and a marked signup shows its decision and when it was made, with no actions.
 - The dashboard row of a past opportunity shows "N volunteers to confirm" until every signup is marked.
 
 **6.3 Wallet and the community home's token figures** · Screens, over 6.1. Not designed.
@@ -494,7 +522,8 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Add a badge type and a criterion for it. Farms see the new badge on their Badges tab.
 - Open Farms from More, and see an approved farm's and a waiting farm's details and badges.
 - As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
-- After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason.
+- After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason. Neither decision can be changed.
+- A member opens an opportunity, the farm changes its safety information, and the member's `Sign up` is refused until they see the new terms. Their signup keeps the version they accepted.
 - Post another with a signup, and cancel it from Manage before it starts, with a reason. It's read-only and says Cancelled; the member sees it as cancelled by the farm, with the reason, and can't withdraw; nobody can join it.
 - As each other role, and signed out, none of the admin screens or functions can be reached, and farms, reviewers, and administrators can't join opportunities.
 - Open Users and find people by name and by email, and by role and status.
@@ -554,6 +583,27 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - The Revoked and Disabled status chips.
 - A reviewer whose access is off sees a line on their home saying an administrator has turned off their reviewing, in place of the queue.
 
+### 9. Badge records
+
+Added 2026-11-17 by the project owner's decisions, under [Admin](#admin) above, to meet the iteration plan's 4B (a badge records its approving reviewer) and 4C (manual status changes recorded with the administrator, the reason, and the date, and an administrator can expire as well as revoke).
+
+**9.1 Approving reviewers and status history** · Database, services, and the farm's badge page · **Implemented (2026-11-17, GLE-196 and GLE-197).**
+- **Reviewers:** `badge_submissions` records each link's approving review, reviewer, and date, filled by a trigger from the submission's approved review ([data model](../data-model.md#badge_submissions)). Existing links got theirs.
+- **Who sees them:** `badge_approvals()` gives the badge's own farm and administrators each criterion's reviewer by name ([api.md](../api.md) §6.7); farms still can't read reviewer IDs. Public verification is unchanged.
+- **The farm's badge:** opening its own badge from the Badges tab shows "Approved by", each criterion with its reviewer and date, and says only the farm sees the names.
+- **History:** `badge_status_changes`, append-only. `revoke_badge()` now records each revocation there; existing revocations were added, with the administrator from the audit log where it had one.
+- **Expiring early:** `expire_badge()`. Issuing and the farm's progress now count only approvals after the farm's last revocation or early expiry of the type.
+- **Services:** the badge service's `getBadgeApprovals()`, and the admin service's `revokeBadge()`, `expireBadge()`, and `listBadgeStatusHistory()`, each by the badge's public ID. The audit log shows a status change as part of its badge's event, and an early expiry as "Badge expired early".
+- **As built:**
+  - Migration `20261117170000_badge_reviewers_and_status_history.sql`, tested by `badge_reviewers_and_status.test.sql` (35 checks). It redefines `revoke_badge()`, `issue_badge_if_complete()`, `my_badge_progress()`, and `admin_audit_events()`.
+  - `badge_tables.test.sql` now gives its linked submission a real approval, and checks that a link records the reviewer, refuses an unapproved submission, and hides the reviewer's ID from farms (3 more checks).
+  - The badge and admin services (8 more tests), the verification screen (3 more), and the audit wording (2 more).
+
+**9.2 Revoke and Expire early on the farm's page, with its history** · Screens, over 3.2 and 9.1. Not designed.
+- On an administrator's farm page, each valid badge gets `Revoke` and `Expire early`, each asking for a reason and confirming that the farm must resubmit to earn it again. A revoked badge shows its reason.
+- Each badge shows its history: what changed, when, by whom, and why.
+- It replaces the revoking item under [Later admin work](#later-admin-work).
+
 ## Later admin work
 
 Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, to be fleshed out once the entries above are done (project owner, 2026-11-16). Until then, each stays as it is today.
@@ -565,7 +615,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
 - **Badge types:** reordering, and deleting a type that has never issued a badge.
 - **Farms.**
   - Searching the Farms list.
-  - **Revoking a badge** on the farm's page: a required reason, a confirm step saying the farm must resubmit to earn it again, and the existing `revoke_badge()`. The badge then shows as revoked with its reason; verification never shows the reason. By SQL until then.
+  - **Revoking a badge** moved to step 9 on 2026-11-17, with expiring early and the status history (entry 9.2).
   - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's page gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
 - **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Farms and Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
 - **Users** moved into this plan as step 8 on 2026-11-17. The home's "invites not accepted" row opens the Users tab filtered to Invited, once the home's numbers are real.

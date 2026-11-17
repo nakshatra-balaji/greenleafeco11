@@ -4,7 +4,7 @@
 -- step 1.1). Issuing badges is tested with the review functions (step 1.2).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(34);
 
 -- People: two farms, a reviewer, an administrator, and a community member.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -67,6 +67,12 @@ insert into public.evidence_submissions (id, farm_id, criteria_id) values
   ('00000000-0000-0000-0000-00000bd50001', '00000000-0000-0000-0000-00000bdf0a01', '00000000-0000-0000-0000-00000bdc0001');
 update public.evidence_submissions set status = 'approved', submitted_at = now(), criteria_version = 1
 where id = '00000000-0000-0000-0000-00000bd50001';
+-- Its approval, by the reviewer (iteration plan 4B: a badge's link records it).
+insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, submitted_at) values
+  ('00000000-0000-0000-0000-00000bd50001', '00000000-0000-0000-0000-0000000bde01', 'approved', now());
+-- And one the farm hasn't had approved.
+insert into public.evidence_submissions (id, farm_id, criteria_id) values
+  ('00000000-0000-0000-0000-00000bd50002', '00000000-0000-0000-0000-00000bdf0a01', '00000000-0000-0000-0000-00000bdc0001');
 
 -- A badge type nobody can earn any more, for the read checks.
 insert into public.badge_types (id, name, icon, position, active) values
@@ -122,6 +128,15 @@ select lives_ok(
     ('00000000-0000-0000-0000-00000bdb0001', '00000000-0000-0000-0000-00000bd50001')$$,
   'a badge records the submission it was issued from'
 );
+select is(
+  (select approved_by from public.badge_submissions where badge_id = '00000000-0000-0000-0000-00000bdb0001'),
+  '00000000-0000-0000-0000-0000000bde01'::uuid, 'with the reviewer who approved it, taken from the review'
+);
+select throws_ok(
+  $$insert into public.badge_submissions (badge_id, evidence_submission_id) values
+    ('00000000-0000-0000-0000-00000bdb0004', '00000000-0000-0000-0000-00000bd50002')$$,
+  '23514', null, 'a badge can''t be linked to a submission no reviewer approved'
+);
 insert into public.badges (id, farm_id, badge_type_id, granted_at, expires_at) values
   ('00000000-0000-0000-0000-00000bdb0005', '00000000-0000-0000-0000-00000bdf0b01', 'b4d9e000-0000-0000-0000-000000000001',
    '2026-01-01', '2027-01-01');
@@ -139,6 +154,10 @@ select set_eq(
 select is(
   (select count(*)::int from public.badge_submissions),
   1, 'a farm reads its own badges'' links'
+);
+select throws_ok(
+  $$select approved_by from public.badge_submissions$$,
+  '42501', null, 'but not the reviewer''s ID, as with review decisions'
 );
 select throws_ok(
   $$insert into public.badges (farm_id, badge_type_id, expires_at) values

@@ -171,6 +171,17 @@ const FIELD_LABELS: Record<string, string> = {
   revoked_reason: 'Reason',
   cancelled_reason: 'Reason',
   cancelled_at: 'Cancelled',
+  terms_version: 'Terms version',
+  'volunteer_opportunity_terms.version': 'Terms version',
+  terms_accepted_at: 'Terms accepted',
+  decided_at: 'Decided',
+  decided_by: 'Decided by',
+  from_status: 'From',
+  to_status: 'To',
+  changed_by: 'Changed by',
+  effective_at: 'Effective',
+  approved_at: 'Approved',
+  review_decision_id: 'Review',
   reason: 'Reason',
 };
 
@@ -303,6 +314,9 @@ function badgeTitle(changes: AuditRowChange[]): string {
   if (rows(changes, 'badges', 'create').length) return 'Badge issued';
   if (rows(changes, 'badges', 'delete').length) return 'Badge deleted';
   if (becomes(changes, 'badges', 'status') === 'revoked') return 'Badge revoked';
+  // An early expiry moves expires_at too, so it's checked before renewing.
+  if (rows(changes, 'badge_status_changes', 'create').some((change) =>
+    change.fields.some((field) => field.field === 'to_status' && field.after === 'expired'))) return 'Badge expired early';
   if (fieldIn(changes, 'badges', 'expires_at')) return 'Badge renewed';
   return 'Badge changed';
 }
@@ -316,6 +330,7 @@ function volunteeringTitle(changes: AuditRowChange[], kind: AuditSubjectKind): s
     const status = becomes(changes, 'volunteer_opportunities', 'status');
     if (status === 'accepting_volunteers') return 'Opportunity opened to volunteers';
     if (status === 'not_accepting_volunteers') return 'Opportunity closed to volunteers';
+    if (rows(changes, 'volunteer_opportunity_terms', 'create').length) return 'Opportunity terms changed';
     return 'Opportunity edited';
   }
   if (rows(changes, 'volunteer_signups', 'create').length) return 'Volunteer signed up';

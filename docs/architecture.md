@@ -100,11 +100,11 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 
 ### 6.4 Volunteering and token crediting
 
-1. A farm publishes an opportunity with schedule, capacity, accessibility information, completion requirements, and token amount.
-2. A community member signs up through a transactional operation that rechecks status, schedule, duplicate signup, and capacity.
+1. A farm publishes an opportunity with schedule, capacity, accessibility information, completion requirements, and token amount. Its disclosed terms are kept as numbered versions; changing a term makes the next one.
+2. A community member signs up through a transactional operation that rechecks status, schedule, duplicate signup, capacity, and that the terms version they accept is still current. The signup keeps that version.
 3. The member may withdraw while the applicable business rule permits it.
-4. The owning farm marks a signup complete or incomplete. An incomplete result requires a reason.
-5. Marking a signup complete and inserting its token transaction occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
+4. The owning farm marks a signup complete or incomplete, once; either decision is final. An incomplete result requires a reason.
+5. Marking a signup complete and inserting its token transaction, for the token amount of the terms version the member accepted, occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
 6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
 7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
 8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
