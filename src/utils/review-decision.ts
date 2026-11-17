@@ -32,12 +32,14 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
     outcome: 'approved',
     action: 'Approve',
     title: 'Confirm approval',
-    explanation: null,
-    notesRequired: false,
-    // The frame adds "(visible in audit trail)"; the audit log is out of scope (plan). TODO(design).
-    placeholder: 'Add any notes about your decision...',
+    // Every decision needs a rationale (iteration plan 2B, decided 2026-11-17);
+    // the farm sees it as the reviewer's notes. TODO(design): the frame has
+    // no explanation and optional notes.
+    explanation: 'Your rationale will be visible to the farm owner.',
+    notesRequired: true,
+    placeholder: 'Explain how this evidence meets the approval rubric...',
     confirm: 'Confirm approval',
-    blankError: '',
+    blankError: 'Write your rationale before approving.',
     resultTitle: 'Approval recorded',
   },
   reject: {
@@ -67,7 +69,7 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
   },
 };
 
-/** Reject and clarify need non-blank text; the backend refuses blank reasons. */
+/** Every decision needs non-blank text; the backend refuses blank reasons. */
 export function canConfirmDecision(mode: ReviewDecisionMode, notes: string): boolean {
   return !REVIEW_DECISIONS[mode].notesRequired || notes.trim().length > 0;
 }

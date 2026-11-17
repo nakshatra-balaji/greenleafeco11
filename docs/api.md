@@ -259,7 +259,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 **Proposed RPC:** `record_review_decision(p_submission_id, p_decision, p_reason)`
 
 - Access: the reviewer holding the review.
-- `p_decision` is `approved`, `rejected`, or `requires_clarification`. A reason is required for `rejected` and `requires_clarification`; for `approved` it's optional notes.
+- `p_decision` is `approved`, `rejected`, or `requires_clarification`. Every decision needs a reason, its rationale, including an approval (iteration plan 2B, decided 2026-11-17; before then an approval's notes were optional). The farm sees an approval's reason as the reviewer's notes.
 - In one transaction, finishes the decision (outcome, reason, `submitted_at`) and sets the submission's status: `approved`, `rejected`, or `needs_clarification`.
 - Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
 - **Badge issuance** (decided 2026-11-11):

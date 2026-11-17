@@ -124,7 +124,7 @@ select throws_ok($$select public.submit_evidence(current_setting('cm.draft')::uu
 select ok(public.my_badge_progress()::text not like '%Cover strips between rows%', 'and the criterion no longer counts toward its badge');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000171a02"}', true);
 select is((public.start_review(current_setting('cm.sent')::uuid)).decision, 'in_progress', 'a submission waiting for review can still be reviewed');
-select is((public.record_review_decision(current_setting('cm.sent')::uuid, 'approved')).decision, 'approved', 'and decided');
+select is((public.record_review_decision(current_setting('cm.sent')::uuid, 'approved', 'Meets the rubric.')).decision, 'approved', 'and decided');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000171a04"}', true);
 select is((select count(*)::integer from public.badges b join public.farms f on f.id = b.farm_id where f.profile_id = '00000000-0000-0000-0000-000000171a04'
   and b.badge_type_id = 'b4d9e000-0000-0000-0000-000000000003'), 0, 'the approval doesn''t earn the badge');

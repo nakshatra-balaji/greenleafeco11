@@ -330,7 +330,7 @@ Orange and purple are not in the style guide palette. Provisional.
   - Invite User, Invite Sent, Delete Criterion.
 - **Bottom sheet:** slides up over a dimmed page and keeps context close. Drag handle, `×`, title, one sentence, a Mist summary card of what is being sent (for example "2 field notes · 1 evidence file"), one primary button, and a text link below it. Lead with the task, then a single primary action. Used to confirm a single non-destructive decision, like sending evidence ("Ready for review?", `Send for review`, `Keep editing`). Destructive confirmations still use a modal (Section 4.2).
 - **Full-screen confirmation (not a modal):** Reviewer decisions use a full screen with a context card (Farm, Criterion), an icon and title, explanation text, a notes field, a primary action, and `Cancel`.
-  - Confirm Approval: green check, optional notes, green button.
+  - Confirm Approval: green check, required notes (the rationale, visible to the farm; decided 2026-11-17), green button.
   - Request Clarification: amber `?` icon, required text, amber button.
   - Confirm Rejection: red `×` icon, required text, red button.
 - **Success/welcome screen:** large circle with leaf icon and double-check badge, title, one or two lines, small decorative leaves, one primary action. Used after registering.
@@ -415,7 +415,7 @@ When a milestone is reached, a caption with a leaf icon appears ("Your first str
 ## 4. Patterns
 
 ### 4.1 Review decisions
-- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes optional. Notes are visible in the audit trail.
+- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes are required, as the rationale (iteration plan 2B, decided 2026-11-17), and the farm sees them as the reviewer's notes. Notes are visible in the audit trail.
 - **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
 - **Reject:** reason required. Visible to the farm owner. A rejection is final; the farm can start a new submission for the criterion (team decision, 2026-11-04).
 

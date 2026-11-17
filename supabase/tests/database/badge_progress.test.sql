@@ -40,7 +40,7 @@ insert into public.evidence_submissions (id, farm_id, criteria_id) values
   ('00000000-0000-0000-0000-00000b550002', '00000000-0000-0000-0000-00000b5f0a01', '00000000-0000-0000-0000-00000b5c0002');
 insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, submitted_at) values
   ('00000000-0000-0000-0000-00000b550000', '00000000-0000-0000-0000-0000000b5e01', 'rejected', 'Not enough', now() - interval '8 days'),
-  ('00000000-0000-0000-0000-00000b550001', '00000000-0000-0000-0000-0000000b5e01', 'approved', null, now() - interval '1 day');
+  ('00000000-0000-0000-0000-00000b550001', '00000000-0000-0000-0000-0000000b5e01', 'approved', 'Meets the rubric.', now() - interval '1 day');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000b5fa1", "role": "authenticated"}', true);

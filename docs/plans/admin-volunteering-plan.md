@@ -79,6 +79,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - each criterion a badge was earned from records its approving reviewer. The farm and administrators see the reviewers' names; public verification doesn't;
   - every manual status change is kept in an append-only history, with the administrator, the reason, and the date, which is when the administrator acts;
   - administrators can also expire a valid badge early, with a reason. As with revoking, the farm's earlier approvals stop counting, so it resubmits; the badge verifies as expired, not revoked.
+- **A rationale for every review decision: decided 2026-11-17** (step 10, for the iteration plan's 2B, "every decision requires a rationale"). Approving needs a reason too, which the farm sees as the reviewer's notes. Approvals already recorded without one are left as they are.
 - **Hiding a farm from browsing** is a separate administrator-only setting on the farm, since listing is the farm's own choice and removing approval would also block its evidence.
   - No reason is asked for or stored. The farm records when it was hidden and by whom.
   - A hidden farm is left out of farm browsing, farm detail, and volunteer opportunities. Its badges still verify by ID.
@@ -267,6 +268,8 @@ Each entry is either **database and services** work or **screens**, so each can 
 | **9. Badge records** | | |
 | 9.1 Approving reviewers and status history | Database, services, and the farm's badge page | |
 | 9.2 Revoke and Expire early on the farm's page, with its history | Screens | 3.2, 9.1 |
+| **Reviews** | | |
+| **10. A rationale for every decision** | Database, services, and the decision screen | |
 | **7. Docs and final check** | | Everything |
 
 ## Steps
@@ -603,6 +606,15 @@ Added 2026-11-17 by the project owner's decisions, under [Admin](#admin) above, 
 - On an administrator's farm page, each valid badge gets `Revoke` and `Expire early`, each asking for a reason and confirming that the farm must resubmit to earn it again. A revoked badge shows its reason.
 - Each badge shows its history: what changed, when, by whom, and why.
 - It replaces the revoking item under [Later admin work](#later-admin-work).
+
+### 10. A rationale for every decision
+
+**10.1 Approvals need a reason** · Database, services, and the decision screen · **Implemented (2026-11-17, GLE-189).** Added by the project owner's decision of 2026-11-17, under [Admin](#admin) above, for the iteration plan's 2B.
+- **Database:** `record_review_decision()` refuses any decision without a reason (`VALIDATION_FAILED`), approval included ([api.md](../api.md) §6.3). The table's check now requires a reason on every finished decision. It's added `NOT VALID`, so approvals already recorded without one stay as they are; finished decisions never change, so they're never checked again.
+- **Service:** `recordDecision()` refuses a blank reason for any outcome before calling Supabase.
+- **Screen:** Confirm approval's notes are required, with "Your rationale will be visible to the farm owner." and an error when left blank, as reject and clarify have. `TODO(design)`: the frame has optional notes.
+- **The seed's** four approvals have rationales now.
+- **As built:** migration `20261117180000_approval_rationale.sql`. The database tests that approve now give a reason, `review_decisions.test.sql` and `submit_and_review.test.sql` check that an approval without one is refused (2 more checks), and the review service and decision screen tests cover it (3 more).
 
 ## Later admin work
 
