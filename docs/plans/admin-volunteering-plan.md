@@ -1,6 +1,6 @@
 # Implementation Plan: Admin and Volunteering
 
-**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Nothing in this plan is started. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
+**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
 
 ## Goal
 
@@ -27,12 +27,12 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was 
 
 Two of these block ordinary use. A new farm can do nothing until it's approved, and no badge can be earned outside local testing. The only criteria are the seed's six placeholders, one for each badge type (badges plan step 1.6), so a real database has none until they're added by SQL or, after step 2, by an administrator.
 
-**Volunteering and tokens.** Specified in the [data model](../data-model.md#volunteer_opportunities) (`volunteer_opportunities`, `volunteer_signups`, `token_transactions`, `profile_token_balances`), [api.md](../api.md) §5.3 and §6.4 to §6.9, and [architecture.md](../architecture.md) §6.4. None of it is built.
+**Volunteering and tokens.** Specified in the [data model](../data-model.md#volunteer_opportunities) (`volunteer_opportunities`, `volunteer_signups`, `token_transactions`, `profile_token_balances`), [api.md](../api.md) §5.3 and §6.4 to §6.9, and [architecture.md](../architecture.md) §6.4. The database and services are implemented as recorded below; GLE-178 also connects farm opportunity publishing and management.
 
 | Task | Today |
 |---|---|
-| Post an opportunity | **Create opportunity** is a preview: its fields work, but `Post opportunity` is disabled. Approved farms only (GLE-155) |
-| The farm's opportunities and `Manage` | Sample rows on the dashboard; Manage isn't designed |
+| Post an opportunity | Approved farms can publish and manage opportunities (GLE-178) |
+| The farm's opportunities and `Manage` | Real paged dashboard rows and shared edit form (GLE-178); final Manage design pending |
 | Find and join opportunities | The community home's `Find volunteer opportunities` and the Volunteer tab are disabled. Nothing is designed |
 | My volunteering and the token figure on the community home | Sample data |
 | "Volunteers needed" on the Farms tab's cards | Shown since entry 5.2: on a farm with an upcoming opportunity that has a spot left |
@@ -352,7 +352,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - **Deleting a farm deletes its opportunities and their signups** (project owner, 2026-11-16), as it does its badges. The data model had them restrict the delete, which would have kept a farm with opportunities from being deleted at all. A farm still can't delete one opportunity that anyone signed up for.
   - Checked against a throwaway seeded stack through both services, as an approved farm, a waiting farm, another farm, and a member.
 
-**4.2 Create opportunity, the dashboard's list, and Manage** · Screens, over 4.1.
+**4.2 Create opportunity, the dashboard's list, and Manage** · Screens, over 4.1 · **Implemented (2026-11-17, GLE-178).**
 - `Post opportunity` saves through the service. The weekly repeat toggle, `Save as draft`, and the form's preview-only notes go.
 - The service takes the start and end as instants, so the screen turns the date and times the farm typed, in the farm's zone, into them.
 - The form says which zone its times are in, and every screen that shows an opportunity's times labels them with the farm's zone.
@@ -360,6 +360,9 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - After posting, an unlisted farm is told volunteers can't see the opportunity until it lists itself.
 - The dashboard's "Your volunteer opportunities" shows the farm's real opportunities: status (`Active`, `Full`, or ended), date, and "x of y spots filled". The sample rows stay behind the sample toggle.
 - `Manage` opens the opportunity, not designed: its details, editable in the same form as far as the locks allow, `Stop accepting volunteers` or `Start accepting volunteers`, and `Delete` while nobody has signed up. Entry 6.2 adds its volunteers.
+
+- **As built:** the shared `create-opportunity.tsx` route posts and manages opportunities by ID; `farm-opportunities.tsx` lists real paged records and reloads on focus. Farm settings saves the selected US zone. `opportunity-time.ts` converts wall-clock input independently of device zone, rejects invalid/repeated daylight-saving times, and preserves unchanged event instants through the form. Manage uses existing farmer styles pending final designs; GLE-183's volunteer actions remain separate.
+- **Verification:** screen tests cover posting, unlisted feedback, validation/retry, approval restrictions, locked edits, status changes, confirmed deletion, dashboard paging/navigation, and time-zone settings. Time conversion tests cover seasonal offsets, Arizona, invalid dates, and daylight-saving transitions. Browser/device visual testing remains a manual follow-up. The initial local database run found missing repository migrations. Applied the pending migrations with `supabase migration up --local --include-all` without resetting local data; all 37 database test files (954 checks) then passed.
 
 ### 5. Signing up
 
