@@ -307,16 +307,18 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - **Adds are serialized,** so two administrators adding at once can't take the same position.
   - Checked through the badge and criteria services on a throwaway seeded stack: a new type, given a criterion and turned on, reached farms' Badges tab; Willow Creek's Soil Health badge still verified while Soil Health was off.
 
-**2.4 Badge types in the Criteria tab** · Screens, over 2.3. Not designed.
+**2.4 Badge types in the Criteria tab** · Screens, over 2.3 · **Done (2026-11-17, GLE-174).** Not designed.
 - The Criteria tab lists the badge types, with a way to add one and an edit page for each.
 - Saving a changed duration asks the administrator to confirm that farms' progress toward the badge may change.
+- **As built:** `criteria.tsx`, `badge-type.tsx`, and their presentation components list active and inactive types, add and edit each field, select one of the six icons, turn a type on or off, and show loading, empty, retry, validation, and saving states. `admin-badge-types.test.tsx` covers the list, actions, states, fields, icons, and duration confirmation. The admin home's Manage criteria action opens the tab. The criterion-list part remains entry 2.2 and can share this route when it is built.
 
 ### 3. Viewing farms
 
-**3.1 Listing every farm** · Database and services.
+**3.1 Listing every farm** · Database and services · **Done (2026-11-17, GLE-175).**
 - A new administrator-only function lists every farm by name, with its approval and listing state and the details the farm's page shows.
 - The admin service gets it, and the farm's badges with their status. Administrators already read every badge.
 - Tests: each role, and that a farm still reads only its own row.
+- **As built:** migration `20261117120000_admin_farm_listing.sql` adds `admin_farms()` ([api.md](../api.md) §6.16), with stable name-and-ID cursor pages and all farm-page details. `admin_farm_listing.test.sql` has 17 role, privacy, mapping, ordering, and paging checks. `admin-service.ts` adds `listFarms()` and `listFarmBadges()`, covered with five focused service tests; badge status is derived as valid, expired, or revoked. Entry 3.2 will place these services on screen.
 
 **3.2 More menu, Farms list, and the farm's page** · Screens, over 1.2 and 3.1.
 - The More tab becomes a menu with Farms and Sign out, which moves there from the end of the home page.

@@ -16,8 +16,8 @@ export function AdminHome() {
       name={profile?.name ?? ''}
       state={state}
       onInviteUser={() => router.push('/invite')}
-      // TODO: criteria management and the audit log screen aren't built yet.
-      onManageCriteria={undefined}
+      onManageCriteria={() => router.push('/criteria')}
+      // TODO: the audit log screen isn't built yet.
       onOpenAuditLog={undefined}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}
     />

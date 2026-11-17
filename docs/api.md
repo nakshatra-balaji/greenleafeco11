@@ -99,7 +99,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); farms waiting for approval, for administrators (§6.12) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
+| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators; inactive ones too, and whether farms have submitted, for administrators through `admin_criteria()` (§6.14) | No | Saved and turned on or off by administrators (§6.14); versioning later |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Saved with their criterion by administrators (§6.14); versioning later (seeded until then) |
@@ -458,6 +458,17 @@ Administrators only (§8). Decided 2026-11-15 and simplified 2026-11-16: reorder
 - Errors: `FORBIDDEN` as above.
 
 Administrators read every type, on or off, from `badge_types` directly.
+
+### 6.16 List farms for administrators
+
+**RPC:** `admin_farms(p_limit, p_after_name, p_after_id)`
+- Access: administrators only. Other roles keep the existing farm-table policies and cannot use this function to read another farm.
+- Lists every farm by `farm_name`, then `id`, including farms still in setup, waiting for approval, approved but unlisted, and listed.
+- Returns the private details used on the administrator's farm page: the farm and public IDs, name, description, setup and sign-up times, approval and listing state, approval time, contact details, full address, and time zone. It does not return the profile ID or which administrator approved the farm.
+- One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's exact `farm_name` and `id`, both or neither.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for a page size outside 1 to 100 or half a cursor.
+
+The admin service reads a selected farm's badges directly under the existing administrator badge policy, newest first. It presents each as valid, expired, or revoked without exposing the stored revocation reason.
 
 ## 7. Evidence upload interface
 
