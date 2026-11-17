@@ -297,11 +297,11 @@ These build on the database functions GLE-149 added, `farms_awaiting_approval()`
   - Approving has its own messages: "This farm hasn't finished setup yet, so it can't be approved", and, for an unknown farm, that it may have been removed. The database gives an unknown farm the same refusal as a caller who isn't an administrator.
   - Checked against a throwaway seeded stack: the administrator lists and approves Juniper Ridge Farm; the member and the farm are refused; and the cursor resumes exactly after a real row.
 
-**1.2 Waiting list, farm page, and Approve** · Screens, over 1.1.
+**1.2 Waiting list, farm page, and Approve** · Screens, over 1.1 · **Implemented (GLE-169).**
 - Needs attention on the admin home gets a real "N farms awaiting approval" row, which opens the list. The rest of the home stays as it is ([Later admin work](#later-admin-work)).
 - The list shows each waiting farm's name, city and state, and sign-up date, oldest first. It shows the first page of 50, which is plenty for the pilot.
 - A farm's page shows the farm's name, contact person, phone, email, full address, bio, and sign-up date (decided 2026-11-13), with `Approve` and a confirm step that says approval can't be undone. It takes the farm from the screen that opens it, so 3.2 can reuse it.
-- Loading, empty ("No farms are waiting"), and failure states.
+- Loading, empty ("No farms are waiting"), and failure states. Home shows “50+” when the queue exceeds the first page. The queue refreshes after approval, and Home reloads the count when it comes back into view.
 
 **1.3 The farm sees its approval without signing out** · Screens · **Done (2026-11-16).** Today the app reads `approval_status` once, at sign-in. The farm dashboard reloads the farm when it opens, through the farm service's existing `getMyFarm()`. No database or service changes.
 - **As built:** `useFarmApprovalRefresh()` in `src/hooks/use-farm-approval-refresh.ts`, called by the farm dashboard, tested by `farm-approval-refresh.test.tsx` (7 tests).

@@ -410,16 +410,16 @@ The accept screen's address must be in Supabase's list of allowed redirect addre
 
 ### 6.12 Approve a farm
 
-An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). There are no admin screens for this yet.
+An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). Administrators open the approval queue from Needs attention on the admin home.
 
-**Proposed RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
+**RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
 - Access: administrator only.
 - Returns the farms that have finished setup and aren't approved, oldest first by `setup_at`, then `id`.
 - Each row has what the administrator needs to check that the farm exists (decided 2026-11-13): `id`, `farm_name`, `contact_person`, `contact_phone`, `contact_email`, the full address (`address_street`, `address_city`, `address_state`, `address_zip`), `description`, `signed_up_at` (when the account was created), and `setup_at`.
 - One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `setup_at` and `id`, both or neither.
 - Errors: `FORBIDDEN`; `VALIDATION_FAILED` for a page size outside 1 to 100, or only half of the cursor.
 
-**Proposed RPC:** `approve_farm(p_farm_id)`
+**RPC:** `approve_farm(p_farm_id)`
 - Access: administrator only.
 - The farm must have finished setup. Approval is one-way, with no declined state.
 - Sets `approval_status`, and records `approved_at` and `approved_by` ([data model](data-model.md#farms)).

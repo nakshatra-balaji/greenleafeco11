@@ -43,6 +43,7 @@ export function HomeShell({
   children,
   fixedHeader = false,
   pageTitle,
+  pageCaption,
   sticky,
   toast,
   aboveNav,
@@ -54,6 +55,7 @@ export function HomeShell({
   fixedHeader?: boolean;
   /** Shows a page title in the header instead of the welcome line (Figma community-farms and the reviewer tabs). */
   pageTitle?: string;
+  pageCaption?: string;
   sticky?: { above?: ReactNode; header: ReactNode };
   /** Shown at the bottom, above the nav (ui-spec §3.11 Toast). */
   toast?: ReactNode;
@@ -61,7 +63,7 @@ export function HomeShell({
   aboveNav?: ReactNode;
 }) {
   const theme = useTheme();
-  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} bell={!!pageTitle} />;
+  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} bell={!!pageTitle} />;
 
   // ScrollView's stickyHeaderIndices count its direct children, so the
   // sections are an array rather than a fragment.
@@ -98,7 +100,7 @@ export function HomeShell({
       </ScrollView>
       {toast && <View style={[styles.column, styles.toast]}>{toast}</View>}
       {aboveNav && <View style={[styles.column, styles.aboveNav]}>{aboveNav}</View>}
-      <HomeNav variant={variant} items={nav} />
+      {nav.length > 0 && <HomeNav variant={variant} items={nav} />}
     </SafeAreaView>
   );
 }
@@ -112,11 +114,13 @@ export function HomeHeader({
   variant,
   name,
   pageTitle,
+  pageCaption,
   bell = false,
 }: {
   variant: HomeVariant;
   name?: string;
   pageTitle?: string;
+  pageCaption?: string;
   /** With `pageTitle`, also show the bell (the discovery frames do; the review frames don't). */
   bell?: boolean;
 }) {
@@ -157,12 +161,12 @@ export function HomeHeader({
         // TODO(design): ui-spec §3.11 gives Calm headers a "Your workspace" line and a
         // role tag; the detail frames leave the caption blank and show no role tag or bell.
         <View style={styles.identity}>
-          <Text
-            accessibilityRole="header"
-            style={[variant === 'community' ? Typography.heading5 : Typography.homeTitle, styles.grow, { color: theme.forest }]}
-          >
-            {pageTitle}
-          </Text>
+          <View style={styles.grow}>
+            {pageCaption && <Text style={[Typography.homeCaption, { color: theme.forest }]}>{pageCaption}</Text>}
+            <Text accessibilityRole="header" style={[variant === 'community' ? Typography.heading5 : Typography.homeTitle, { color: theme.forest }]}>
+              {pageTitle}
+            </Text>
+          </View>
           {bell && <NotificationsButton />}
         </View>
       ) : (
