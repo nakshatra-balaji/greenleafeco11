@@ -317,7 +317,7 @@ reviewer header and surface treatment to submission and decision details.
 ### Farm opportunity screens (GLE-178)
 
 `src/app/(app)/(farm)/create-opportunity.tsx` posts opportunities and reuses the
-form for Manage via its `id` parameter. `src/components/farm-opportunities.tsx`
+form for editing via its `id` parameter. `manage-opportunity.tsx` is the separate saved-detail page, with an Edit opportunity action and `opportunity-volunteers.tsx` for completion decisions. `src/components/farm-opportunities.tsx`
 loads the dashboard's real paged list on focus. `farm-settings.tsx` saves the US
 time-zone selection. `src/utils/opportunity-time.ts` converts and formats farm-zone
 times without relying on the device's zone. See [Flows 9 and 10](design/user-flows.md#flow-9-post-a-volunteer-opportunity).

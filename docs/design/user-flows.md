@@ -112,20 +112,21 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 1. On **Farm dashboard**, tap `+ Post a volunteer opportunity`.
 2. Fill Opportunity basics, Schedule, Safety & access, and Token terms. Enter one date and select start/end times from 15-minute dropdowns in 24-hour format in the displayed farm time zone. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for posting rules.
 3. Tap `Post opportunity`. Validation and service failures keep the entered values available for correction or retry. Posting publishes immediately; there are no drafts or recurring opportunities.
-4. The posted opportunity opens in Manage with success feedback. An unlisted farm sees a notice to enable its public profile before volunteers can discover it.
+4. The posted opportunity opens in the editing form with success feedback; Back to opportunity opens its Manage page. An unlisted farm sees a notice to enable its public profile before volunteers can discover it.
 5. Return to the dashboard to see real opportunities, their zone-labeled schedules, status, and filled spots. More results load one page at a time; samples remain opt-in.
 6. In **Farm settings**, select a US time zone. A changed state is detected on save. A warning explains that existing opportunities keep their stored instants and should be checked after saving.
 
 ### Flow 10: Manage an opportunity
-**User:** The approved farm that owns the opportunity. Implemented in GLE-178 using the existing farmer form styles (`TODO(design)` for final frames).
-1. Tap `Manage` on a real opportunity row. The shared creation form loads its saved details; unavailable records show retry feedback.
-2. Edit and save. The schedule, token amount, and completion requirements are read-only while terms are locked; capacity cannot fall below occupied spots. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for server enforcement.
-3. Stop or restart accepting volunteers. Ended opportunities show their status and cannot restart from this screen.
+**User:** The approved farm that owns the opportunity. Uses existing farmer styles (`TODO(design)` for final frames).
+1. Tap `Manage` on a real dashboard opportunity row. A separate **Manage opportunity** page shows saved settings, a zone-labeled schedule, spots filled, tokens, requirements, safety/accessibility, and volunteers. It reloads saved details when returning from editing.
+2. Tap `Edit opportunity` to open the existing form. Save changes, then use `Back to opportunity` to return to Manage. The schedule, token amount, and completion requirements are read-only while terms are locked; capacity cannot fall below occupied spots. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for server enforcement.
+3. On Manage, stop or restart accepting volunteers. Ended opportunities cannot restart from this screen.
 4. Delete is shown only when nobody has ever signed up, with a permanent-deletion confirmation. Otherwise stop accepting volunteers instead.
-5. Return to the dashboard to see the latest opportunity list and signup counts.
+5. The Volunteers section shows names and signup status, excluding withdrawn signups. From the opportunity's start, Complete asks for final confirmation and credits the farm's tokens; Incomplete requires a reason shown to the volunteer. Incomplete can later become Complete; completed signups have no further decision actions. Loading, empty, retry, saving, and error states use existing farmer components.
+6. Return to the dashboard to see the latest opportunity list and signup counts.
 
 Scheduling rejects nonexistent spring-forward times and asks for another time during the repeated fall-back hour. Unchanged stored instants are preserved when editing.
-Volunteer names and completion actions are separate work under GLE-183.
+Ended dashboard opportunities show “N volunteers to confirm” while unmarked signups remain. The count reloads when returning to Home and disappears once every signup has been marked.
 
 ---
 

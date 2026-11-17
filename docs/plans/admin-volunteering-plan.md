@@ -32,7 +32,7 @@ Two of these block ordinary use. A new farm can do nothing until it's approved, 
 | Task | Today |
 |---|---|
 | Post an opportunity | Approved farms can publish and manage opportunities (GLE-178) |
-| The farm's opportunities and `Manage` | Real paged dashboard rows and shared edit form (GLE-178); final Manage design pending |
+| The farm's opportunities and `Manage` | Real paged dashboard rows, separate saved-detail Manage page, and edit form (GLE-178); Manage layout follows the supplied mobile reference |
 | Find and join opportunities | The community home's `Find volunteer opportunities` and the Volunteer tab are disabled. Nothing is designed |
 | My volunteering and the token figure on the community home | Sample data |
 | "Volunteers needed" on the Farms tab's cards | Shown since entry 5.2: on a farm with an upcoming opportunity that has a spot left |
@@ -361,7 +361,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - The dashboard's "Your volunteer opportunities" shows the farm's real opportunities: status (`Active`, `Full`, or ended), date, and "x of y spots filled". The sample rows stay behind the sample toggle.
 - `Manage` opens the opportunity, not designed: its details, editable in the same form as far as the locks allow, `Stop accepting volunteers` or `Start accepting volunteers`, and `Delete` while nobody has signed up. Entry 6.2 adds its volunteers.
 
-- **As built:** the shared `create-opportunity.tsx` route posts and manages opportunities by ID; `farm-opportunities.tsx` lists real paged records and reloads on focus. Farm settings saves the selected US zone. `opportunity-time.ts` converts wall-clock input independently of device zone, rejects invalid/repeated daylight-saving times, and preserves unchanged event instants through the form. Manage uses existing farmer styles pending final designs; GLE-183's volunteer actions remain separate.
+- **As built:** the `create-opportunity.tsx` route posts and edits opportunities by ID; the dashboard now opens a separate `manage-opportunity.tsx` saved-detail page with an Edit opportunity action and volunteer management; `farm-opportunities.tsx` lists real paged records and reloads on focus. Farm settings saves the selected US zone. `opportunity-time.ts` converts wall-clock input independently of device zone, rejects invalid/repeated daylight-saving times, and preserves unchanged event instants through the form. Manage uses existing farmer styles pending final designs; GLE-183's volunteer actions remain separate.
 - **Verification:** screen tests cover posting, unlisted feedback, validation/retry, approval restrictions, locked edits, status changes, confirmed deletion, dashboard paging/navigation, and time-zone settings. Time conversion tests cover seasonal offsets, Arizona, invalid dates, and daylight-saving transitions. Browser/device visual testing remains a manual follow-up. The initial local database run found missing repository migrations. Applied the pending migrations with `supabase migration up --local --include-all` without resetting local data; all 37 database test files (954 checks) then passed.
 
 ### 5. Signing up
@@ -427,7 +427,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
     - with two database sessions completing the same signup at once: the second waited, then returned it, with one credit;
     - through the services on a throwaway seeded stack, as the seeded farm and member.
 
-**6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
+**6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. **Frontend implemented:** the separate Manage page has the volunteer list and completion/incomplete controls with screen tests. Ended dashboard cards read the existing roster service and show the unmarked signup count, omitting completed, incomplete, and withdrawn volunteers; the count reloads on return to Home. Live completion-to-token testing remains outstanding. The Manage layout follows the supplied mobile reference; decision-dialog designs remain unspecified.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
 - From the opportunity's start onward, each signup gets `Complete`, which asks the farm to confirm, or `Incomplete`, which asks for the reason and says the volunteer will see it.
 - A signup marked incomplete keeps `Complete`, to fix a mistake.

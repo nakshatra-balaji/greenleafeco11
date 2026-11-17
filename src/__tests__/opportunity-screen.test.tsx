@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import CreateOpportunity from '@/app/(app)/(farm)/create-opportunity';
-import { listMyOpportunities, postOpportunity, updateOpportunity, deleteOpportunity, setAcceptingVolunteers, type MyOpportunity } from '@/services/volunteer-service';
+import { listMyOpportunities, postOpportunity, updateOpportunity, setAcceptingVolunteers, type MyOpportunity } from '@/services/volunteer-service';
 
 let mockApproved = true;
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: { farm_name: 'Maple', approval_status: mockApproved, listed_status: false, time_zone: 'America/New_York' } }) }));
@@ -44,7 +44,7 @@ it('shows validation and lets the farm retry a failed post', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Post opportunity' }));
   expect(await screen.findByText(/Opportunity posted/)).toBeOnTheScreen();
 });
-it('locks signed-up terms, saves other changes, and stops signups', async () => {
+it('locks signed-up terms and saves other changes', async () => {
   await open('/create-opportunity?id=opp-1');
   expect(await screen.findByRole('button', { name: 'Starts' })).toBeDisabled();
   expect(screen.getByLabelText('Activity value')).toHaveProp('editable', false);
@@ -52,18 +52,6 @@ it('locks signed-up terms, saves other changes, and stops signups', async () => 
   await fireEvent.changeText(screen.getByLabelText('Activity title'), 'Updated title');
   await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
   expect(updateOpportunity).toHaveBeenCalledWith('opp-1', expect.objectContaining({ title: 'Updated title', startAt: item.startAt }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Stop accepting volunteers' }));
-  expect(setAcceptingVolunteers).toHaveBeenCalledWith('opp-1', false);
-  expect(await screen.findByRole('button', { name: 'Start accepting volunteers' })).toBeOnTheScreen();
-});
-it('confirms deletion before calling the service', async () => {
-  jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [{ ...item, deletable: true, termsLocked: false, spotsTaken: 0 }], nextBefore: null });
-  await open('/create-opportunity?id=opp-1');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Delete opportunity' }));
-  expect(deleteOpportunity).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Confirm delete' }));
-  expect(deleteOpportunity).toHaveBeenCalledWith('opp-1');
-  expect(await screen.findByText('Dashboard')).toBeOnTheScreen();
 });
 it('blocks an unapproved farm on the direct creation route', async () => {
   mockApproved = false; await open(); await fill();

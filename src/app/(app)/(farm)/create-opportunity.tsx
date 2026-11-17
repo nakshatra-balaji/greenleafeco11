@@ -2,7 +2,7 @@ import { OpportunityTimeSelect } from '@/components/opportunity-time-select';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { listMyOpportunities, postOpportunity, updateOpportunity, setAcceptingVolunteers, deleteOpportunity, type MyOpportunity, type AccessibilityFeature } from '@/services/volunteer-service';
+import { listMyOpportunities, postOpportunity, updateOpportunity, type MyOpportunity, type AccessibilityFeature } from '@/services/volunteer-service';
 import { isAppError } from '@/services/errors';
 import { opportunityInstant, opportunityParts, opportunitySchedule } from '@/utils/opportunity-time';
 import { Pressable, Text, View } from 'react-native';
@@ -24,7 +24,6 @@ export default function CreateOpportunityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
@@ -96,7 +95,7 @@ export default function CreateOpportunityScreen() {
       }
     });
   }
-  if (id && (!zone || loading || !existing)) return <FarmPage title="Manage opportunity" navigation={<FarmNavigation selected="Home" />}>
+  if (id && (!zone || loading || !existing)) return <FarmPage title="Edit opportunity" navigation={<FarmNavigation selected="Home" />}>
     <Text style={ui.body}>{!zone ? 'Set your farm time zone in Farm settings.' : loading ? 'Loading opportunity…' : error}</Text>
     {!loading && <FarmButton label="Retry" onPress={() => { setLoading(true); setError(''); setAttempt(value => value + 1); }} />}
   </FarmPage>;
@@ -104,8 +103,8 @@ export default function CreateOpportunityScreen() {
     header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
       <FarmSetupHeader compact />
       <View style={{ paddingHorizontal: 12, gap: 4 }}>
-        <Text style={ui.muted}>{id ? 'Manage opportunity' : 'New opportunity'}</Text>
-        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Manage your opportunity' : 'Invite your community to help'}</Text>
+        <Text style={ui.muted}>{id ? 'Edit opportunity' : 'New opportunity'}</Text>
+        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Edit your opportunity' : 'Invite your community to help'}</Text>
       </View>
     </View>}
     navigation={<FarmNavigation selected="Home" />}
@@ -146,17 +145,7 @@ export default function CreateOpportunityScreen() {
     {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
     {!!notice && <Text accessibilityRole="alert" style={ui.green}>{notice}</Text>}
     <FarmButton label={busy ? 'Saving…' : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />
-    {existing && <Card title="Availability">
-      <Text style={ui.body}>{existing.ended ? 'Ended' : existing.status === 'accepting_volunteers' ? 'Accepting volunteers' : 'Not accepting volunteers'} · {existing.spotsTaken} of {existing.capacity} spots filled</Text>
-      <FarmButton label={existing.status === 'accepting_volunteers' ? 'Stop accepting volunteers' : 'Start accepting volunteers'} disabled={busy || !allowed || existing.ended} onPress={() => void perform(async () => {
-        const updated = await setAcceptingVolunteers(existing.id, existing.status !== 'accepting_volunteers');
-        setExisting({ ...existing, ...updated }); setNotice('Availability updated.');
-      })} />
-      {existing.deletable ? <>
-        <FarmButton label="Delete opportunity" disabled={busy || !allowed} onPress={() => setConfirmDelete(true)} />
-        {confirmDelete && <><Text style={ui.body}>Delete this opportunity permanently?</Text><FarmButton label="Confirm delete" disabled={busy} onPress={() => void perform(async () => { await deleteOpportunity(existing.id); router.replace('/home'); })} /><FarmButton label="Keep opportunity" disabled={busy} onPress={() => setConfirmDelete(false)} /></>}
-      </> : <Text style={ui.muted}>This opportunity cannot be deleted because someone has signed up. You can stop accepting volunteers.</Text>}
-    </Card>}
+    {existing && <FarmButton label="Back to opportunity" disabled={busy} onPress={() => router.replace({ pathname: '/manage-opportunity', params: { id: existing.id } })} />}
     <FarmButton label="Back to dashboard" disabled={busy} onPress={() => router.replace('/home')} />
   </FarmPage>;
 }

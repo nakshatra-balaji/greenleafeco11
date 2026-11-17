@@ -914,17 +914,28 @@ field typography matching the farmer cards. No workflow or permission changes.
 ### Opportunity publishing and management (GLE-178, 2026-11-17)
 
 The existing farmer creation form now publishes through the volunteer service and
-also serves Manage when opened with an opportunity ID. Weekly repeat, Save as
+serves the separate editing view when opened with an opportunity ID. The dashboard Manage action opens `manage-opportunity.tsx`, a read-only summary with an Edit opportunity button and volunteer management. Weekly repeat, Save as
 draft, and the temporary-preview notice are removed; the live community preview
 remains. Start and end times use dropdowns in 15-minute increments (24-hour format). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
 service errors retain entered values, and posting confirms success and warns
 unlisted farms about discoverability.
 
-Manage uses existing cards and buttons (`TODO(design)` for final frames), with
-locked terms, capacity feedback, availability actions and conditional
-delete with inline confirmation. The dashboard displays real paged opportunities,
+Manage uses existing cards and buttons (`TODO(design)` for final frames), with saved settings, volunteer names and statuses, completion confirmation, incomplete reasons, availability actions, and conditional delete with inline confirmation. The edit form retains term locks and capacity feedback. The dashboard displays real paged opportunities,
 with loading, empty, retry, status, occupied spots, and zone-labeled schedules.
 Sample Manage remains disabled. Farm settings includes the supported US zones
 and a warning about checking existing opportunity times after a zone change.
 [Flows 9 and 10](user-flows.md#flow-9-post-a-volunteer-opportunity) describe the flow;
 [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) defines permissions.
+
+
+### Manage opportunity reference (2026-11-17)
+
+The supplied mobile reference sets the Manage page order: compact Farmer header,
+pale Back to dashboard action, saved opportunity summary with status and farm-zone
+schedule, paired spots/token panels, Lime Edit opportunity action, volunteer cards,
+completion requirements, then safety/accessibility. Volunteer statuses use Mist
+pills, Complete uses Leaf, and Incomplete uses Mist. A pending count appears above
+the volunteer cards once completion can be confirmed. Ended opportunities show
+“Sign-ups closed — opportunity ended.” Wireframe dimensions, annotations, sample
+people, and the notification bell are omitted; the page uses saved data and the
+existing farm navigation. Decision confirmations retain existing fallback styling.
