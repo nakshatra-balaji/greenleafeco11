@@ -21,6 +21,12 @@ it('renders real counts and zone labels, pages, and opens Manage', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Manage Workday' }));
   expect(await screen.findByText('Manage form one')).toBeOnTheScreen();
 });
+it('marks a cancelled opportunity as cancelled, even once it has ended', async () => {
+  jest.mocked(listMyOpportunities).mockReset().mockResolvedValueOnce({ opportunities: [{ ...item, ended: true, status: 'not_accepting_volunteers', cancelledAt: '2090-06-20T15:00:00Z' }], nextBefore: null });
+  await renderRouter({ home: FarmOpportunities }, { initialUrl: '/home' });
+  expect(await screen.findByText('Cancelled')).toBeOnTheScreen();
+  expect(screen.queryByText('Ended')).toBeNull();
+});
 it('retries a failed list request and shows the real empty state', async () => {
   jest.mocked(listMyOpportunities).mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ opportunities: [], nextBefore: null });
   await renderRouter({ home: FarmOpportunities }, { initialUrl: '/home' });

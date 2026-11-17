@@ -32,7 +32,7 @@ export function FarmOpportunities() {
   useFocusEffect(useCallback(() => { void load(); return () => { generation.current++; loading.current = false; }; }, [load]));
   return <>
     {items.map(item => <Card key={item.id} title={item.title} icon="calendar">
-      <Text style={ui.body}>{item.ended ? 'Ended' : item.status === 'not_accepting_volunteers' ? 'Not accepting volunteers' : item.full ? 'Full' : 'Active'}</Text>
+      <Text style={ui.body}>{item.cancelledAt ? 'Cancelled' : item.ended ? 'Ended' : item.status === 'not_accepting_volunteers' ? 'Not accepting volunteers' : item.full ? 'Full' : 'Active'}</Text>
       <Text style={ui.muted}>{farm?.time_zone ? opportunitySchedule(item.startAt, item.endAt, farm.time_zone) : 'Set your farm time zone in Farm settings.'}</Text>
       <Text style={ui.muted}>{item.spotsTaken} of {item.capacity} spots filled</Text>
       <FarmButton label={`Manage ${item.title}`} onPress={() => router.push({ pathname: '/create-opportunity', params: { id: item.id } })} />

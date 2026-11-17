@@ -121,8 +121,12 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 1. Tap `Manage` on a real opportunity row. The shared creation form loads its saved details; unavailable records show retry feedback.
 2. Edit and save. The schedule, token amount, and completion requirements are read-only while terms are locked; capacity cannot fall below occupied spots. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for server enforcement.
 3. Stop or restart accepting volunteers. Ended opportunities show their status and cannot restart from this screen.
-4. Delete is shown only when nobody has ever signed up, with a permanent-deletion confirmation. Otherwise stop accepting volunteers instead.
-5. Return to the dashboard to see the latest opportunity list and signup counts.
+4. Delete is shown only when nobody has ever signed up, with a permanent-deletion confirmation. Otherwise stop accepting volunteers, or, before the start, tap `Cancel opportunity` (GLE-190, decided 2026-11-17):
+   - the confirm step says cancelling is final, that volunteers who signed up will see it as cancelled by the farm, and that no tokens are given for it;
+   - an optional reason, up to 500 characters, which the volunteers see;
+   - `Confirm cancellation` cancels it, and `Keep opportunity` backs out. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities).
+   - A cancelled opportunity opens read-only, marked Cancelled, with the date and the reason given, and nothing on it can be changed. Once an opportunity with signups has started, it can't be deleted or cancelled.
+5. Return to the dashboard to see the latest opportunity list and signup counts. A cancelled opportunity's row says Cancelled.
 
 Scheduling rejects nonexistent spring-forward times and asks for another time during the repeated fall-back hour. Unchanged stored instants are preserved when editing.
 Volunteer names and completion actions are separate work under GLE-183.

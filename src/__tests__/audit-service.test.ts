@@ -314,6 +314,8 @@ describe('auditEventTitle', () => {
     ['Badge revoked', 'badges', [change('badges', 'update', { status: ['valid', 'revoked'], revoked_reason: [null, 'Misleading'] })], 'badge'],
     ['Opportunity posted', 'volunteering', [change('volunteer_opportunities', 'create')], 'opportunity'],
     ['Opportunity closed to volunteers', 'volunteering', [change('volunteer_opportunities', 'update', { status: ['accepting_volunteers', 'not_accepting_volunteers'] })], 'opportunity'],
+    ['Opportunity cancelled', 'volunteering', [change('volunteer_opportunities', 'update', { status: ['accepting_volunteers', 'not_accepting_volunteers'], cancelled_at: [null, '2026-11-17T21:00:00+00:00'], cancelled_reason: [null, 'Rain all week.'] })], 'opportunity'],
+    ['Opportunity cancelled', 'volunteering', [change('volunteer_opportunities', 'update', { cancelled_at: [null, '2026-11-17T21:00:00+00:00'] })], 'opportunity'],
     ['Opportunity edited', 'volunteering', [change('volunteer_opportunities', 'update', { title: ['Harvest', 'Harvest day'] })], 'opportunity'],
     ['Volunteer signed up', 'volunteering', [change('volunteer_signups', 'create')], 'signup'],
     ['Volunteer withdrew', 'volunteering', [change('volunteer_signups', 'update', { status: ['signed_up', 'cancelled'] })], 'signup'],

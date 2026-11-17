@@ -1,6 +1,6 @@
 # Implementation Plan: Admin and Volunteering
 
-**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
+**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list. On 2026-11-17 the project owner brought cancelling an opportunity that has signups into the plan, as entry 4.3, to meet the iteration plan's 3A.
 
 ## Goal
 
@@ -118,7 +118,12 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - **No drafts.** Posting publishes at once. If the farm isn't listed, the confirmation says volunteers can't see it yet.
 - **Two stored states:** accepting volunteers and not accepting volunteers, which the farm switches between. Ended is worked out from the end time, so `ended` stops being a stored state.
 - **Deleting** is allowed only while nobody has ever signed up.
-- **Cancelling an opportunity that has signups** is left out. The farm stops signups and marks each volunteer incomplete with a reason.
+- **Cancelling an opportunity that has signups** was left out on 2026-11-15 and is in from 2026-11-17 (entry 4.3), for the iteration plan's 3A:
+  - only before it starts. Once it has started, the farm marks each volunteer instead;
+  - the reason is optional, at most 500 characters, and shown to the volunteers;
+  - it's final, with no undo: it stops accepting volunteers, and can't be edited or reopened;
+  - its signups are kept, and the volunteers see it as cancelled by the farm. Nobody can join or withdraw, and nobody is marked or credited for it;
+  - deleting is unchanged: only while nobody has ever signed up.
 - **Editing while anyone is signed up:**
   - the token amount, the date and times, and the completion requirements are locked;
   - capacity can go up, but not below the number signed up;
@@ -131,7 +136,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 **Signing up: decided 2026-11-15**
 - **Withdrawing.** A member can withdraw any time before the opportunity starts, with no earlier cutoff, penalty, or limit. The spot reopens at once. The signup is kept as cancelled, with the time. This defines the "approved withdrawal window" in [api.md](../api.md) §6.5.
-- **Signups close** when the opportunity starts, when the farm stops accepting volunteers, or when every spot is taken. This is checked when joining, not only when the list loads.
+- **Signups close** when the opportunity starts, when the farm stops accepting volunteers or cancels it, or when every spot is taken. This is checked when joining, not only when the list loads.
 - **No other limits.** A member can sign up at several farms, even for overlapping times.
 - **Joining again after withdrawing** is allowed while there's room. It reuses the member's one signup: back to signed up, with the cancelled time cleared and a new sign-up time. A member the farm has marked complete or incomplete can't join again.
 - **What a farm sees of its volunteers:** each one's name and signup status, and nothing else. The community [consent disclosure](../design/consent-disclosures.md) already covers this. Volunteers who withdrew aren't listed.
@@ -148,7 +153,8 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - Upcoming: signed up, and the opportunity hasn't ended;
   - Awaiting confirmation: the opportunity has ended and the farm hasn't marked the signup;
   - Completed, with the tokens earned;
-  - Not completed, with the farm's reason.
+  - Not completed, with the farm's reason;
+  - Cancelled by the farm, with its reason if it gave one (decided 2026-11-17, entry 4.3).
 - Withdrawn signups aren't shown on the home.
 
 **Tokens: decided 2026-11-15**
@@ -177,7 +183,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - The audit log, including the admin home's Recent activity ([audit log plan](audit-log-plan.md)).
 - Reports and export (Flow 20), and pilot feedback.
 - Notifications, including reminders before an opportunity.
-- Recurring opportunities, saved drafts of an opportunity, and cancelling an opportunity that has signups.
+- Recurring opportunities, and saved drafts of an opportunity.
 - QR codes, and member codes for exchanges.
 - Browsing farms or opportunities while signed out.
 
@@ -218,6 +224,7 @@ Each entry is either **database and services** work or **screens**, so each can 
 | **4. Opportunities** | | |
 | 4.1 Opportunities and posting rules | Database and services | |
 | 4.2 Create opportunity, the dashboard's list, and Manage | Screens | 4.1 |
+| 4.3 Cancelling an opportunity that has signups | Database, services, and screens | 4.1, 4.2 |
 | **5. Signing up** | | |
 | 5.1 Joining and withdrawing | Database and services | 4.1 |
 | 5.2 Finding opportunities | Database and services | 4.1 |
@@ -364,6 +371,18 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - **As built:** the shared `create-opportunity.tsx` route posts and manages opportunities by ID; `farm-opportunities.tsx` lists real paged records and reloads on focus. Farm settings saves the selected US zone. `opportunity-time.ts` converts wall-clock input independently of device zone, rejects invalid/repeated daylight-saving times, and preserves unchanged event instants through the form. Manage uses existing farmer styles pending final designs; GLE-183's volunteer actions remain separate.
 - **Verification:** screen tests cover posting, unlisted feedback, validation/retry, approval restrictions, locked edits, status changes, confirmed deletion, dashboard paging/navigation, and time-zone settings. Time conversion tests cover seasonal offsets, Arizona, invalid dates, and daylight-saving transitions. Browser/device visual testing remains a manual follow-up. The initial local database run found missing repository migrations. Applied the pending migrations with `supabase migration up --local --include-all` without resetting local data; all 37 database test files (954 checks) then passed.
 
+**4.3 Cancelling an opportunity that has signups** · Database, services, and screens, over 4.1 and 4.2 · **Implemented (2026-11-17, GLE-190).** Added by the project owner's decisions of 2026-11-17, under [Volunteering](#volunteering) above, for the iteration plan's 3A. One ticket, since it's small.
+- **Database:** `cancelled_at` and an optional `cancelled_reason` on `volunteer_opportunities`, and `cancel_volunteer_opportunity()` ([api.md](../api.md) §6.13) for the owning, approved farm, before the start. Cancelling again returns it unchanged.
+- **Final:** a trigger refuses any change to a cancelled opportunity, whichever way the row is changed. Joining, withdrawing, and marking are refused on it, so nothing is credited.
+- **Its signups** keep their status. `my_volunteer_signups()` says when the farm cancelled and why, and `my_volunteer_opportunities()` gives the farm the same.
+- Finding opportunities and "volunteers needed" already show only opportunities accepting volunteers, and cancelling stops that, so they're unchanged.
+- **Services:** the volunteer service's `cancelOpportunity()`, a cancelled opportunity's fields, and a "cancelled by the farm" standing for My volunteering. The audit log reads it as "Opportunity cancelled", with the reason as its notes.
+- **Screens:** Manage gets `Cancel opportunity` where Delete isn't allowed, before the start, with an optional reason and a confirm step. A cancelled one opens read-only, marked Cancelled, with the date and reason, and its dashboard row says Cancelled. Members see the standing once entry 5.3 builds My volunteering.
+- **As built:**
+  - Migration `20261117150000_cancel_volunteer_opportunities.sql`, tested by `cancel_volunteer_opportunities.test.sql` (38 checks). It redefines `check_volunteer_opportunity()`, `withdraw_volunteer_signup()`, and `verify_volunteer_completion()`, and drops and recreates `my_volunteer_opportunities()` and `my_volunteer_signups()` with the new columns.
+  - The volunteer service (7 more tests), the audit wording (2 more), and Manage and the dashboard's list (5 more screen tests).
+  - **Checked** with two database sessions on a throwaway stack: a cancel that arrived during a join waited, then cancelled with the signup kept; a join that arrived during a cancel waited, then was refused.
+
 ### 5. Signing up
 
 **5.1 Joining and withdrawing** · Database and services · **Done (2026-11-16, GLE-179).** `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5). Entry 4.1 already created the table, with no access from the app; this entry adds the functions and who reads it.
@@ -399,7 +418,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 **5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
-- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, or not completed with the farm's reason. The last two arrive with entry 6.1.
+- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason (entry 4.3).
 - Farm detail (badges plan 3.5) lists the farm's upcoming opportunities.
 
 ### 6. Completion and tokens
@@ -455,6 +474,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Open Farms from More, and see an approved farm's and a waiting farm's details and badges.
 - As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
 - After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason.
+- Post another with a signup, and cancel it from Manage before it starts, with a reason. It's read-only and says Cancelled; the member sees it as cancelled by the farm, with the reason, and can't withdraw; nobody can join it.
 - As each other role, and signed out, none of the admin screens or functions can be reached, and farms, reviewers, and administrators can't join opportunities.
 
 Then `npm run verify` and CI pass. Update this plan's status.
