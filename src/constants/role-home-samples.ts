@@ -64,23 +64,13 @@ export function sampleReviewerHome(): ReviewerHomeData {
   };
 }
 
+// Recent activity is live from the audit log (useAdminRecentActivity), so it
+// isn't sampled.
 export function sampleAdminHome(): AdminHomeData {
-  const today = new Date();
-  const at = (daysAgo: number, hours: number, minutes: number) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - daysAgo);
-    date.setHours(hours, minutes, 0, 0);
-    return date.toISOString();
-  };
   return {
     metrics: { farms: 24, pendingEvidence: 12, badgesIssued: 68, tokensCredited: 1240 },
     pendingInvites: 1,
     waitingEvidence: 3,
-    recentActivity: [
-      { id: 'sample-event-1', summary: 'Soil Health badge issued', occurredAt: at(0, 10, 42) },
-      { id: 'sample-event-2', summary: 'Reviewer invited', occurredAt: at(0, 9, 30) },
-      { id: 'sample-event-3', summary: '25 tokens credited', occurredAt: at(1, 15, 0) },
-    ],
     feedbackAverage: 4.6,
   };
 }

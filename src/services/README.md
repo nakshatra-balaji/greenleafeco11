@@ -21,5 +21,5 @@ boundary between the presentation layer and Supabase described in
 
 From [api.md](../../docs/api.md): `authService`, `profileService`,
 `farmService`, `farmDiscoveryService`, `criteriaService`, `evidenceService`, `badgeService`,
-`volunteerService`, `tokenService`, and `adminService`. Add each one as its feature is built,
+`volunteerService`, `tokenService`, `adminService`, and `auditService`. Add each one as its feature is built,
 with tests that use a mocked client.

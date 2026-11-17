@@ -1,5 +1,6 @@
 // Administrator home (Figma admin-home). Presentation only; data comes from
-// admin-home.tsx through use-role-home-data.ts.
+// admin-home.tsx through use-role-home-data.ts. Recent activity is live from
+// the audit log; the rest is sample data until reporting is connected.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -25,17 +26,9 @@ import {
 } from '@/components/role-home-ui';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
-import type { AdminHomeData, HomeData } from '@/hooks/use-role-home-data';
+import type { AdminHomeData, HomeData, RecentActivityItem } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatActivityTime, formatCount } from '@/utils/home-format';
-
-const nav = [
-  { label: 'Home', icon: <NavHomeIcon />, selected: true },
-  { label: 'Users', icon: <NavUsersIcon /> },
-  { label: 'Criteria', icon: <NavCriteriaBadgeIcon /> },
-  { label: 'Audit log', icon: <NavAuditIcon /> },
-  { label: 'More', icon: <NavMoreIcon /> },
-];
 
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
@@ -44,6 +37,8 @@ function plural(count: number, one: string, many: string) {
 export interface AdminHomeViewProps {
   name: string;
   state: HomeData<AdminHomeData>;
+  /** The newest audit events, from the audit log. */
+  recentActivity: HomeData<RecentActivityItem[]>;
   onInviteUser: () => void;
   /** Undefined until each destination exists. */
   onManageCriteria?: () => void;
@@ -51,7 +46,15 @@ export interface AdminHomeViewProps {
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function AdminHomeView({ name, state, onInviteUser, onManageCriteria, onOpenAuditLog, signOut }: AdminHomeViewProps) {
+export function AdminHomeView({ name, state, recentActivity, onInviteUser, onManageCriteria, onOpenAuditLog, signOut }: AdminHomeViewProps) {
+  const nav = [
+    { label: 'Home', icon: <NavHomeIcon />, selected: true },
+    { label: 'Users', icon: <NavUsersIcon /> },
+    { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onManageCriteria },
+    { label: 'Audit log', icon: <NavAuditIcon />, onPress: onOpenAuditLog },
+    { label: 'More', icon: <NavMoreIcon /> },
+  ];
+
   return (
     <HomeShell variant="staff" name={name} nav={nav}>
       <HomeDataState
@@ -71,7 +74,7 @@ export function AdminHomeView({ name, state, onInviteUser, onManageCriteria, onO
 
       <View style={styles.activity}>
         <HomeSectionTitle>Recent activity</HomeSectionTitle>
-        {state.status === 'ready' ? <RecentActivity data={state.data} /> : <HomeMutedText>Recent activity will appear here.</HomeMutedText>}
+        <RecentActivity state={recentActivity} />
         <HomeTextLink label="See audit log" onPress={onOpenAuditLog} />
       </View>
 
@@ -154,12 +157,15 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
   );
 }
 
-function RecentActivity({ data }: { data: AdminHomeData }) {
+function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
   const theme = useTheme();
-  if (data.recentActivity.length === 0) return <HomeMutedText>No activity yet.</HomeMutedText>;
+  if (state.status === 'loading') return <HomeMutedText>Loading recent activity…</HomeMutedText>;
+  if (state.status === 'error') return <HomeMutedText>{`Recent activity couldn't be loaded. ${state.message}`}</HomeMutedText>;
+  if (state.status === 'unavailable') return <HomeMutedText>Recent activity will appear here.</HomeMutedText>;
+  if (state.data.length === 0) return <HomeMutedText>No activity in the last 30 days.</HomeMutedText>;
   return (
     <View style={styles.entries}>
-      {data.recentActivity.map((event) => (
+      {state.data.map((event) => (
         <View key={event.id} style={styles.entry}>
           <View style={styles.arrow}>
             <ArrowRightIcon />

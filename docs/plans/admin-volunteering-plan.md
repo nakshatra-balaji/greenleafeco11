@@ -7,7 +7,7 @@
 - **Admin:** an administrator approves farms, adds criteria and badge types, and views every farm from the app, without SQL. Revoking a badge, releasing a stuck review, finding users, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
 - **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm. Exchanging tokens for a farm's products comes later ([Later volunteering work](#later-volunteering-work)).
 
-The audit log has its own plan, the [audit log plan](audit-log-plan.md), to be written last, once the database this plan produces is settled.
+The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was to be written last, but was started on 2026-11-17, alongside this plan's remaining screens.
 
 ## Where things stand
 
@@ -21,8 +21,8 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md), to be w
 | Revoke a badge | `revoke_badge()` exists ([api.md](../api.md) §6.7); called by SQL |
 | Release a stuck review | The database function and service exist ([evidence plan](evidence-review-plan.md)); no screen |
 | Find a user | Not built. Profiles are readable only by their owner, and invitations are server-only |
-| Home numbers, Needs attention, Recent activity | Sample data |
-| Audit log | Not built, and not in this plan ([audit log plan](audit-log-plan.md)) |
+| Home numbers, Needs attention | Sample data. Recent activity is live from the audit log ([audit log plan](audit-log-plan.md)) |
+| Audit log | Not in this plan. Built on the `audit-log` branch: the log, reading it as events, the Audit log tab, and Log Detail ([audit log plan](audit-log-plan.md)) |
 | Reports | Not built |
 
 Two of these block ordinary use. A new farm can do nothing until it's approved, and no badge can be earned outside local testing. The only criteria are the seed's six placeholders, one for each badge type (badges plan step 1.6), so a real database has none until they're added by SQL or, after step 2, by an administrator.
@@ -88,7 +88,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 **Admin home: decided 2026-11-15**
 - A real build never shows samples. Each part says what it's waiting for, or is hidden:
   - Tokens credited shows a dash until tokens exist (entry 6.1);
-  - Recent activity and `See audit log` keep "Recent activity will appear here" until the audit log exists ([audit log plan](audit-log-plan.md));
+  - Recent activity is live from the audit log, and `See audit log` opens it ([audit log plan](audit-log-plan.md) step 3);
   - Pilot feedback is hidden, since nothing stores feedback.
 
 **Navigation: decided 2026-11-15**
@@ -483,7 +483,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
 - **Real numbers on the admin home:**
   - One administrator-only function, and its service, return the counts: farms, farms awaiting approval, pending evidence, evidence waiting five or more days, badges issued, tokens credited, and invitations not accepted.
   - `useAdminHomeData()` calls it in place of the sample, and each Needs attention row opens its list.
-  - Recent activity keeps its "will appear here" line until the audit log exists, and Pilot feedback is hidden.
+  - Recent activity is already live from the audit log, and Pilot feedback is hidden.
   - Until then, the home keeps its sample figures in development builds and its "not connected" state in production, apart from 1.2's waiting-farms row.
 
 ## Later volunteering work

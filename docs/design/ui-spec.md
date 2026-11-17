@@ -283,7 +283,10 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2. Pl
 | Volunteer opportunity | Active | Green |
 | Volunteer opportunity | Full | Grey |
 | Evidence field type | Image Upload / Date / File Upload / Text | Blue / Orange / Purple / Grey |
-| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteer Approval | Blue / Green / Purple / Orange dot |
+| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteering | Blue / Green / Purple / Orange dot, as in the frame (#2196F3, #62A12F, #9C27B0, #E2B93B). Volunteering is the frame's Volunteer Approval |
+| Audit event type, added 2026-11-17 | Evidence / Criteria and badge types | A ring in its pair's color: blue for Evidence, green for Criteria and badge types |
+| Audit event type, added 2026-11-17 | Farms / Products | Warning text amber (#CA7816): a dot for Farms, a ring for Products |
+| Audit event type, added 2026-11-17 | Accounts / Invitations | Gray 3 (#828282): a dot for Accounts, a ring for Invitations |
 | Role | Authorized Reviewer | Solid green pill |
 | Role | Administrator (locked) | Grey chip with lock icon |
 

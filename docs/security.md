@@ -41,7 +41,7 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 | Badge | Verify any badge by its ID; see valid badges of listed farms | Read own; earned automatically when every criterion of a badge type is approved | — (their approvals issue badges) | Read all; revoke |
 | Volunteer Signup | Create and read own; withdraw own | Read signups for own opportunities; verify them | — | Read all |
 | Token Transaction | Read own | — | — | Read all (with the later admin work) |
-| Audit Log | — | — | — | Read all |
+| Audit Log | — | — | — | Read all, as events, with private values hidden ([api.md](api.md) §6.17) |
 
 Farm browsing ([api.md](api.md) §5.1) is for signed-in community members only, for now, and lists only approved, listed farms (decided 2026-11-11). An administrator approves a farm after checking that it actually exists. Until then, the farm can't start or submit evidence, post volunteer opportunities, or list itself. Once approved, a farm turns its own listing on or off. Anyone, signed in or out, can verify a badge by its public ID ([api.md](api.md) §5.2). For submissions they can see, reviewers get the submitting farm's name, city, and state through the submission, never its contact details or street address (team decision, 2026-11-04).
 

@@ -114,7 +114,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
 | `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
 | `invitations` | No | No | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
-| `audit_log` | Never | Never through public API | Never | Server-side triggers; approved administrative reporting through a separate restricted interface only |
+| `audit_log` | Never | Never through public API | Never | Written only by triggers ([data model](data-model.md#audit_log)); administrators read it as events through `admin_audit_events()` (§6.17), never the raw rows |
 
 ## 5. Public read interfaces
 
@@ -470,6 +470,29 @@ Administrators read every type, on or off, from `badge_types` directly.
 
 The admin service reads a selected farm's badges directly under the existing administrator badge policy, newest first. It presents each as valid, expired, or revoked without exposing the stored revocation reason.
 
+### 6.17 Read the audit log
+
+Administrators only (§8). Decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md) step 2): every change in the log is available, narrowed by filters.
+
+**RPC:** `admin_audit_events(p_types, p_search, p_from, p_to, p_limit, p_before_at, p_before_id, p_event_id)`
+- Returns events, newest first. An event is what one user did to one thing in one transaction. A review decision and the submission status it sets are one event; the badge it issues is another, at the same moment.
+- Each event has one type: `accounts`, `invitations`, `farms`, `products`, `criteria` (criteria, their evidence fields, and badge types), `evidence` (submissions and their answers, outside a review), `reviews`, `badges`, `volunteering` (opportunities and signups), or `tokens`.
+- Each event returns:
+  - its ID, type, and time;
+  - who acted: their ID, current name, and role. A change with no user has no ID, and a deleted account has no name, for the screen to show "Deleted user";
+  - what it's about: its kind, ID, and name, and its farm and volunteer where it has them. A deleted farm, product, or other record keeps the name the log last recorded;
+  - every row it changed, with each changed field before and after. IDs and the database's own timestamps are left out.
+- **Private values are never returned,** only that they changed: evidence answers, captions, file paths, and summaries; contact phone and email; street addresses; and invitees' emails.
+- Filters:
+  - `p_types`, one or more types; none, or an empty list, for every type, draft answer saves included;
+  - `p_search`, up to 100 characters, matched without regard to case against who acted, the subject, its farm, and its volunteer;
+  - `p_from`, included, and `p_to`, excluded.
+  - `p_event_id` gives one event, for Log Detail.
+- One page at a time (§2.3): `p_limit` is 1 to 101, 20 by default. For the next page, pass the last event's exact `occurred_at` and `event_id` as `p_before_at` and `p_before_id`, both or neither. `total_count` counts every event the filters match.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown type, a limit outside 1 to 101, a longer search, a range that ends before it starts, or half a cursor.
+
+The audit service words each event's title from what it changed, such as "Farm approved" or "Volunteer marked complete", and names its fields for people.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -623,6 +646,7 @@ Removing a file that's already gone returns the same response, even after the fa
 | Change own role | No | No | No | No | No |
 | Change another user's role | No | No | No | No | Yes |
 | Read raw audit schema | No | No | No | No | No public API access |
+| Read audit events | No | No | No | No | Yes, with private values hidden (§6.17) |
 
 ## 9. State transitions and invariants
 
@@ -653,6 +677,7 @@ Recommended client-service boundaries are:
 - `volunteerService`
 - `tokenService`
 - `adminService`, for administrator-only operations, starting with farm approval (§6.12)
+- `auditService`, for the administrator's audit log (§6.17)
 
 ## 11. Interface verification
 

@@ -1,8 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { auditRangeFrom, DEFAULT_AUDIT_DATE_RANGE } from '@/constants/audit-events';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { sampleAdminHome, sampleCommunityHome } from '@/constants/role-home-samples';
+import { listAuditEvents } from '@/services/audit-service';
 import { isAppError, mapError } from '@/services/errors';
 import {
   getStats,
@@ -10,6 +12,7 @@ import {
   listQueue,
   type ReviewQueueItem as QueueEntry,
 } from '@/services/review-service';
+import { auditActivitySummary } from '@/utils/audit-format';
 
 /**
  * Data for the community, reviewer, and administrator homes. Screens render
@@ -76,8 +79,6 @@ export interface AdminHomeData {
   pendingInvites: number;
   /** Pending submissions older than EVIDENCE_WAITING_DAYS. */
   waitingEvidence: number;
-  /** The latest three audit events, newest first. */
-  recentActivity: { id: string; summary: string; occurredAt: string }[];
   /** Average pilot feedback rating out of 5, or null with no responses. */
   feedbackAverage: number | null;
 }
@@ -162,8 +163,52 @@ export function useReviewerHomeData(): ReviewerHomeResult {
   return { state, refetch };
 }
 
-// TODO: needs an administrator-only aggregate interface; the audit log and
-// invitations aren't readable through the app API (api.md §4).
+// TODO: needs an administrator-only aggregate interface; invitations aren't
+// readable through the app API (api.md §4).
 export function useAdminHomeData(): HomeData<AdminHomeData> {
   return useSampleOrUnavailable(sampleAdminHome);
+}
+
+/** One line of the admin home's Recent activity. */
+export interface RecentActivityItem {
+  id: string;
+  summary: string;
+  occurredAt: string;
+}
+
+export const RECENT_ACTIVITY_COUNT = 3;
+
+/**
+ * The admin home's Recent activity: the newest audit events of the last 30
+ * days, from the audit log (audit log plan step 3). It loads whenever the home
+ * comes into view.
+ */
+export function useAdminRecentActivity(): HomeData<RecentActivityItem[]> {
+  const [state, setState] = useState<HomeData<RecentActivityItem[]>>({ status: 'loading' });
+
+  useFocusEffect(
+    useCallback(() => {
+      let current = true;
+      listAuditEvents({ from: auditRangeFrom(DEFAULT_AUDIT_DATE_RANGE) }).then(
+        (page) => {
+          if (!current) return;
+          setState({
+            status: 'ready',
+            sample: false,
+            data: page.events.slice(0, RECENT_ACTIVITY_COUNT).map((event) => ({
+              id: event.id,
+              summary: auditActivitySummary(event),
+              occurredAt: event.occurredAt,
+            })),
+          });
+        },
+        (error: unknown) => {
+          if (current) setState({ status: 'error', message: (isAppError(error) ? error : mapError(error)).message });
+        },
+      );
+      return () => { current = false; };
+    }, []),
+  );
+
+  return state;
 }
