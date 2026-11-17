@@ -23,6 +23,8 @@ export interface PublicFarmSummary {
   location: PublicFarmLocation;
   productCategories: ProductCategory[];
   badges: PublicFarmBadge[];
+  /** At least one upcoming opportunity accepting volunteers has a spot left (decided 2026-11-16). */
+  volunteersNeeded: boolean;
 }
 
 export interface PublicFarmProduct {
@@ -80,6 +82,7 @@ type PublicFarmSummaryRow = {
   public_location: PublicLocationRow;
   product_categories: ProductCategory[];
   badges: PublicFarmBadgeRow[];
+  volunteers_needed?: boolean;
 };
 
 type PublicFarmDetailRow = {
@@ -173,6 +176,7 @@ function toSummary(row: PublicFarmSummaryRow): PublicFarmSummary {
     location: row.public_location,
     productCategories: row.product_categories,
     badges: row.badges.map(toBadge),
+    volunteersNeeded: row.volunteers_needed === true,
   };
 }
 

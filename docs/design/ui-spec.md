@@ -560,7 +560,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Each card's farm carries its public ID for detail links (api.md §5.1).
     - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
     - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, and valid badges, but not "volunteers needed" or any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
+    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, and whether it needs volunteers, but not any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
     - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
@@ -666,8 +666,9 @@ The screen renders loading, empty, and error states from the same hook.
 - **On live data:** every farm and its valid badges, with each badge's medal
   chosen by its badge type's icon. Farm cards show only public fields: name,
   city, state, earned badges, the badge count, and whether volunteers are needed.
-- **Not connected:** the "volunteers needed" marker, which stays hidden until
-  volunteering exists, and the map, which still places farms in its five drawn
+- **"Volunteers needed"** shows on a farm with at least one upcoming
+  opportunity accepting volunteers that has a spot left (decided 2026-11-16).
+- **Not connected:** the map, which still places farms in its five drawn
   positions.
 - **Not designed:** see Section 9, item 18.
 

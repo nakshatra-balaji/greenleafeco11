@@ -180,12 +180,12 @@ Signed-in community members browse approved farms that have turned their listing
 
 **Built so far** (GLE-157's frames, on live data since 2026-11-16):
 1. Tap `Farms` in the community bottom bar.
-2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, and the badge count.
+2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, the badge count, and "Volunteers needed" when an upcoming opportunity has a spot left.
 3. Type in `Search farms` to narrow the list by farm name or city. No match shows "No farms found" with `Clear search`.
 4. Tap `Map` to see the same farms on a placeholder map, and `List` to return.
 
 **Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
-**Gaps:** the farm's page, the error and no-results states (built with fallbacks), the "volunteers needed" marker, which has no data until volunteering exists, and a real map.
+**Gaps:** the farm's page, the error and no-results states (built with fallbacks), and a real map.
 
 ---
 

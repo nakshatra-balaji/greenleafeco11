@@ -24,6 +24,7 @@ const summaryRow = {
   public_location: { city: 'Ithaca', state: 'New York' },
   product_categories: ['honey', 'vegetables'],
   badges: [badgeRow],
+  volunteers_needed: true,
 };
 
 describe('farmDiscoveryService', () => {
@@ -52,6 +53,7 @@ describe('farmDiscoveryService', () => {
             grantedAt: badgeRow.granted_at,
             expiresAt: badgeRow.expires_at,
           }],
+          volunteersNeeded: true,
         },
       ]);
       expect(page.nextAfter).toEqual(expect.any(String));

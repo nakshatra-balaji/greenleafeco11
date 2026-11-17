@@ -380,6 +380,75 @@ describe('volunteerService', () => {
     });
   });
 
+  describe('findOpportunities', () => {
+    const FARM_PUBLIC_ID = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
+    function found(index: number, extra: Record<string, unknown> = {}) {
+      return {
+        id: `${String(index).padStart(8, '0')}-5c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        title: `Workday ${index}`,
+        description: null,
+        start_at: '2099-01-01T16:00:00.123456+00:00',
+        end_at: '2099-01-01T19:00:00.123456+00:00',
+        token_amt: 20,
+        capacity: 2,
+        spots_left: 1,
+        is_full: false,
+        completion_requirements: null,
+        safety_info: 'Closed shoes.',
+        accessibility_features: ['wheelchair_accessible', 'unknown'],
+        accessibility_info: null,
+        farm_public_id: FARM_PUBLIC_ID,
+        farm_name: 'Fern Valley Farm',
+        farm_city: 'Salinas',
+        farm_state: 'California',
+        farm_time_zone: 'America/Los_Angeles',
+        my_signup_id: null,
+        ...extra,
+      };
+    }
+
+    it('maps each opportunity with its farm, the spots left, and the caller\'s own signup', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [found(1, { spots_left: 0, is_full: true, my_signup_id: 'signup-1' }), found(2)], error: null });
+
+      const page = await createVolunteerService(fake.client).findOpportunities();
+
+      expect(fake.rpc).toHaveBeenCalledWith('list_volunteer_opportunities', {
+        p_farm_public_id: undefined, p_limit: 21, p_after_start_at: undefined, p_after_id: undefined,
+      });
+      expect(page.nextAfter).toBeNull();
+      expect(page.opportunities[0]).toMatchObject({
+        title: 'Workday 1', tokenAmount: 20, capacity: 2, spotsLeft: 0, full: true, mySignupId: 'signup-1',
+        safetyInfo: 'Closed shoes.', accessibilityFeatures: ['wheelchair_accessible'],
+        farm: { publicId: FARM_PUBLIC_ID, name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
+      });
+      expect(page.opportunities[1]).toMatchObject({ spotsLeft: 1, full: false, mySignupId: null });
+    });
+
+    it('narrows to one farm, and pages with a cursor that resumes after the last opportunity', async () => {
+      const first = createFakeSupabaseClient();
+      first.rpc.mockResolvedValue({ data: Array.from({ length: 21 }, (_, i) => found(i + 1)), error: null });
+      const page = await createVolunteerService(first.client).findOpportunities({ farmPublicId: FARM_PUBLIC_ID.toUpperCase() });
+      expect(page.opportunities).toHaveLength(20);
+      expect(first.rpc).toHaveBeenCalledWith('list_volunteer_opportunities', expect.objectContaining({ p_farm_public_id: FARM_PUBLIC_ID }));
+
+      const second = createFakeSupabaseClient();
+      second.rpc.mockResolvedValue({ data: [], error: null });
+      await createVolunteerService(second.client).findOpportunities({ after: page.nextAfter! });
+      expect(second.rpc).toHaveBeenCalledWith('list_volunteer_opportunities', {
+        p_farm_public_id: undefined, p_limit: 21, p_after_start_at: found(20).start_at, p_after_id: found(20).id,
+      });
+    });
+
+    it('refuses a bad farm ID or cursor before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createVolunteerService(fake.client);
+      await expect(service.findOpportunities({ farmPublicId: 'farm-1' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(service.findOpportunities({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+  });
+
   describe('listOpportunityVolunteers', () => {
     it('lists each volunteer\'s name and status for the farm', async () => {
       const fake = createFakeSupabaseClient();

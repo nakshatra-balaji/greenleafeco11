@@ -109,7 +109,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
 | `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
 | `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
-| `volunteer_opportunities` | Public projection for published opportunities (planned, §5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up (§6.13) |
+| `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up (§6.13) |
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name and status through `opportunity_volunteers()` (§6.5) | No | Join (§6.4), withdraw (§6.5), and verify completion (§6.6) |
 | `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
 | `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
@@ -128,7 +128,7 @@ Only signed-in community members can browse farms, for now. Other roles and sign
 
 Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
 
-- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
+- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, valid badges, and `volunteers_needed`: whether it has at least one upcoming opportunity accepting volunteers with a spot left (decided 2026-11-16). It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
 
 The detail's response:
@@ -183,11 +183,17 @@ Returns a single badge verification result keyed only by `badges.public_id`. Any
 - Private evidence, the revocation reason, and the reviewer's and administrator's identities are never returned.
 - **Approval summary, left out for now** (decided 2026-11-11). An earlier draft included a public explanation of the approval. It's left out until someone decides what it says and who writes it: the reviewer's approval notes, or the farm's submission `summary`.
 
-### 5.3 Public volunteer opportunities
+### 5.3 Finding volunteer opportunities
 
-**Logical interface:** `public_volunteer_opportunities`
+**RPC:** `list_volunteer_opportunities(p_farm_public_id, p_limit, p_after_start_at, p_after_id)` (decided 2026-11-15)
 
-Returns published opportunities for approved/listed farms. Each row includes the approved public fields, a derived signup count or availability value, and a derived `is_full` value. The server computes capacity; the client must not infer that a later signup will succeed merely because a previous read showed availability.
+- Access: signed-in community members only, for now, as with farm browsing (§5.1). Other roles get nothing, and signed-out callers are refused. A farm reads its own opportunities through §6.13.
+- Returns upcoming opportunities that are accepting volunteers, from approved, listed farms. Full ones stay, marked full. A stopped or started opportunity leaves the list, but its volunteers still see it under My volunteering (§6.5).
+- Each row has the opportunity's public fields (title, description, schedule, token amount, capacity, completion requirements, safety information, and accessibility), the spots left and `is_full`, the farm's `public_id`, name, city, state, and time zone, and `my_signup_id`: the caller's active signup, for withdrawing, or null.
+- `p_farm_public_id` narrows the list to one farm, for farm detail.
+- Soonest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 20 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.
+- The server works out fullness when read; the client must not infer that a later signup will succeed because a read showed room. Joining checks again (§6.4).
+- Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 
 ## 6. Protected transactional interfaces
 
@@ -537,7 +543,7 @@ Removing a file that's already gone returns the same response, even after the fa
 |---|---:|---:|---:|---:|---:|
 | Verify a badge | Yes | Yes | Yes | Yes | Yes |
 | Browse approved, listed farms (for now) | No | Yes | No | No | No |
-| Read published opportunity views | Yes | Yes | Yes | Yes | Yes |
+| Find volunteer opportunities (for now) | No | Yes | Own only (§6.13) | No | No |
 | Read own profile and consent | No | Own | Own | Own | Own |
 | Edit own non-role profile fields | No | Own | Own | Own | Own |
 | Edit farm products | No | No | Own | No | Program-policy only |
