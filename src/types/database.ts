@@ -701,8 +701,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_badge_type":
+{ Args: { "p_badge_type_id": string,"p_description": string,"p_duration_months": number,"p_icon": string,"p_name": string }; Returns: string
+                           },
 "save_criterion":
 { Args: { "p_badge_type_id": string,"p_criterion_id": string,"p_description": string,"p_fields": Json,"p_name": string,"p_rubric": string }; Returns: string
+                           },
+"set_badge_type_active":
+{ Args: { "p_active": boolean,"p_badge_type_id": string }; Returns: string
                            },
 "set_criterion_active":
 { Args: { "p_active": boolean,"p_criterion_id": string }; Returns: string

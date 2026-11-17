@@ -190,7 +190,7 @@ One review decision on one evidence submission: one per review round, so a submi
 **Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
 
 ### badge_types
-One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them; administrators will manage them in the app later. A table rather than an enum, so adding one doesn't need a migration.
+One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them. Administrators add more, edit them, and turn them on or off only through `save_badge_type()` and `set_badge_type_active()` ([api.md](api.md) §6.15). A type they add goes last and starts turned off. Types are never deleted, and reordering comes later (simplified 2026-11-16). A table rather than an enum, so adding one doesn't need a migration.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
