@@ -182,12 +182,12 @@ One review decision on one evidence submission: one per review round, so a submi
 | evidence_submission_id | uuid | no | | FK → evidence_submissions.id, on delete cascade. Indexed |
 | reviewer_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
 | decision | review_decision_outcome | no | 'in_progress' | |
-| reason | text | yes | | Required for `rejected` and `requires_clarification`; optional notes for `approved` |
+| reason | text | yes | | The reviewer's rationale, required for every finished decision (iteration plan 2B, decided 2026-11-17). Approvals recorded before then may have none: they were optional notes |
 | submitted_at | timestamptz | yes | | Null while the review is in progress |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
+**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set; a finished decision has a non-blank `reason` (added `NOT VALID`, so approvals recorded without one before 2026-11-17 stay as they are).
 
 ### badge_types
 One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them. Administrators add more, edit them, and turn them on or off only through `save_badge_type()` and `set_badge_type_active()` ([api.md](api.md) §6.15). A type they add goes last and starts turned off. Types are never deleted, and reordering comes later (simplified 2026-11-16). A table rather than an enum, so adding one doesn't need a migration.

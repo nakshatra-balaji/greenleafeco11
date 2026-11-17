@@ -189,7 +189,7 @@ values (current_setting('ae.submission')::uuid, current_setting('ae.field')::uui
 select public.submit_evidence(current_setting('ae.submission')::uuid);
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000ae00e001", "role": "authenticated"}', true);
 select public.start_review(current_setting('ae.submission')::uuid);
-select public.record_review_decision(current_setting('ae.submission')::uuid, 'approved');
+select public.record_review_decision(current_setting('ae.submission')::uuid, 'approved', 'Meets the rubric.');
 reset role;
 
 select set_config('request.jwt.claims', '', true);

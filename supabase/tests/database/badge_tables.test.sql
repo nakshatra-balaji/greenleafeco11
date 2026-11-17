@@ -68,8 +68,8 @@ insert into public.evidence_submissions (id, farm_id, criteria_id) values
 update public.evidence_submissions set status = 'approved', submitted_at = now(), criteria_version = 1
 where id = '00000000-0000-0000-0000-00000bd50001';
 -- Its approval, by the reviewer (iteration plan 4B: a badge's link records it).
-insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, submitted_at) values
-  ('00000000-0000-0000-0000-00000bd50001', '00000000-0000-0000-0000-0000000bde01', 'approved', now());
+insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, submitted_at) values
+  ('00000000-0000-0000-0000-00000bd50001', '00000000-0000-0000-0000-0000000bde01', 'approved', 'Meets the rubric.', now());
 -- And one the farm hasn't had approved.
 insert into public.evidence_submissions (id, farm_id, criteria_id) values
   ('00000000-0000-0000-0000-00000bd50002', '00000000-0000-0000-0000-00000bdf0a01', '00000000-0000-0000-0000-00000bdc0001');

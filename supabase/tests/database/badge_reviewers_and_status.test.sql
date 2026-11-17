@@ -37,10 +37,10 @@ insert into public.evidence_submissions (id, farm_id, criteria_id, status, submi
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000196e1"}', true);
 select public.start_review('00000000-0000-0000-0000-000000196501');
-select public.record_review_decision('00000000-0000-0000-0000-000000196501', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-000000196501', 'approved', 'Meets the rubric.');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000196e2"}', true);
 select public.start_review('00000000-0000-0000-0000-000000196502');
-select public.record_review_decision('00000000-0000-0000-0000-000000196502', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-000000196502', 'approved', 'Meets the rubric.');
 reset role;
 select set_config('br.badge', (select id::text from public.badges where farm_id = '00000000-0000-0000-0000-000000196f01'), true);
 select set_config('br.public', (select public_id::text from public.badges where farm_id = '00000000-0000-0000-0000-000000196f01'), true);
@@ -151,9 +151,9 @@ insert into public.evidence_submissions (id, farm_id, criteria_id, status, submi
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000196e1"}', true);
 select public.start_review('00000000-0000-0000-0000-000000196511');
-select public.record_review_decision('00000000-0000-0000-0000-000000196511', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-000000196511', 'approved', 'Meets the rubric.');
 select public.start_review('00000000-0000-0000-0000-000000196512');
-select public.record_review_decision('00000000-0000-0000-0000-000000196512', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-000000196512', 'approved', 'Meets the rubric.');
 reset role;
 select set_config('br.other', (select id::text from public.badges where farm_id = '00000000-0000-0000-0000-000000196f02'), true);
 set local session_replication_role = replica;
@@ -182,7 +182,7 @@ select is(
 );
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000196e2"}', true);
 select public.start_review('00000000-0000-0000-0000-000000196513');
-select public.record_review_decision('00000000-0000-0000-0000-000000196513', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-000000196513', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::integer from public.badges where farm_id = '00000000-0000-0000-0000-000000196f02' and expires_at > now()),

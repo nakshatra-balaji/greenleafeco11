@@ -138,7 +138,7 @@ Ended dashboard opportunities show “N volunteers to confirm” while unmarked 
 2. Tap a submission card.
 3. **Review Submission:** read the approval rubric. Open each piece of submitted evidence (`View` on files).
 4. Choose a decision. Each is a full screen:
-   - **Approve:** add optional notes. Tap `CONFIRM APPROVAL`.
+   - **Approve:** write the rationale, which is required and which the farm sees. Tap `CONFIRM APPROVAL`, which stays disabled until there's text.
    - **Request clarification:** write the request (required). Tap `SEND REQUEST`.
    - **Reject:** write the reason (required). Tap `CONFIRM REJECTION`.
 5. `Cancel` returns to the review screen.
