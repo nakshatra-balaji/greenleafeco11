@@ -218,6 +218,8 @@ One badge earned by one farm for one badge type (decided 2026-11-11). `public_id
   - Before it expires, getting every criterion approved again, each after the approvals the badge was issued or last renewed from, renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
 - **Adding a criterion** to a type doesn't affect badges already issued. They stay valid until they expire, and the new criterion counts at renewal.
 - **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but approvals decided before the revocation don't count toward a new one, so it resubmits.
+- **Expiring early** (decided 2026-11-17): administrators only, with a reason. `expires_at` moves to the moment it's done, so the badge verifies as expired. As with revoking, approvals decided before it don't count toward the type again.
+- **Every manual change** (revoking or expiring early) is kept in [badge_status_changes](#badge_status_changes), with the administrator, the reason, and the date, which is when the administrator acted.
 - **Deleting a farm** deletes its badges, which then verify as not found.
 
 | Column | Type | Null | Default | Notes |
@@ -243,8 +245,27 @@ Junction between a badge and the approved submissions it was issued or last rene
 |---|---|---|---|---|
 | badge_id | uuid | no | | PK; FK → badges.id, on delete cascade |
 | evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade. Indexed |
+| review_decision_id | uuid | no | | FK → review_decisions.id, on delete cascade: the review that approved the submission (iteration plan 4B, decided 2026-11-17) |
+| approved_by | uuid | no | | FK → profiles.id, on delete restrict: that review's reviewer. Indexed. Not readable by farms directly; the farm and administrators read reviewers' names through `badge_approvals()` ([api.md](api.md) §6.7) |
+| approved_at | timestamptz | no | | When it was approved |
 
-**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type.
+**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type. A trigger fills the review, reviewer, and date from the submission's approved review, whatever the write gives, and refuses a submission with no approval, so a badge can't be linked to anything a reviewer didn't approve.
+
+### badge_status_changes
+The append-only history of manual changes to a badge's status (iteration plan 4C, decided 2026-11-17): revoking, and expiring early.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| badge_id | uuid | no | | FK → badges.id, on delete cascade. Indexed |
+| from_status | text | no | | `valid` or `expired`: what the badge showed before |
+| to_status | text | no | | `revoked` or `expired` |
+| reason | text | no | | The administrator's reason, not blank. Never shown publicly |
+| changed_by | uuid | yes | | FK → profiles.id, on delete restrict: the administrator. Indexed. Null only for revocations made by SQL before this table existed, filled in from the audit log where it had one |
+| effective_at | timestamptz | no | now() | When the change took effect: when the administrator made it |
+| created_at | timestamptz | no | now() | |
+
+**Constraints:** written only by `revoke_badge()` and `expire_badge()` ([api.md](api.md) §6.7). Rows are never changed, and are deleted only with their badge. Administrators read them; nobody else does.
 
 ### volunteer_opportunities
 One volunteer opportunity posted by a farm. Only approved farms post or change volunteer opportunities, and only their own (decided 2026-11-11). Posting publishes at once; there are no drafts (decided 2026-11-15).

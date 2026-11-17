@@ -119,7 +119,9 @@ const ROW_LABELS: Record<string, string> = {
   review_decisions: 'Review',
   badges: 'Badge',
   badge_submissions: 'Approval that earned it',
+  badge_status_changes: 'Status change',
   volunteer_opportunities: 'Opportunity',
+  volunteer_opportunity_terms: 'Terms version',
   volunteer_signups: 'Signup',
   token_transactions: 'Token record',
 };

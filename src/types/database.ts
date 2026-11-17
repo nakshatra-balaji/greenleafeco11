@@ -23,19 +23,51 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "badge_submissions": {
+            "badge_status_changes": {
                   Row: {
-                    "badge_id": string,"evidence_submission_id": string
+                    "badge_id": string,"changed_by": string | null,"created_at": string,"effective_at": string,"from_status": string,"id": string,"reason": string,"to_status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "badge_id": string,"evidence_submission_id": string
+                    "badge_id": string,"changed_by"?: string | null,"created_at"?: string,"effective_at"?: string,"from_status": string,"id"?: string,"reason": string,"to_status": string
                   }
                   Update: {
-                    "badge_id"?: string,"evidence_submission_id"?: string
+                    "badge_id"?: string,"changed_by"?: string | null,"created_at"?: string,"effective_at"?: string,"from_status"?: string,"id"?: string,"reason"?: string,"to_status"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "badge_status_changes_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badge_status_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"badge_submissions": {
+                  Row: {
+                    "approved_at": string,"approved_by": string,"badge_id": string,"evidence_submission_id": string,"review_decision_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at": string,"approved_by": string,"badge_id": string,"evidence_submission_id": string,"review_decision_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string,"approved_by"?: string,"badge_id"?: string,"evidence_submission_id"?: string,"review_decision_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "badge_submissions_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "badge_submissions_badge_id_fkey"
       columns: ["badge_id"]
 isOneToOne: false
@@ -46,6 +78,12 @@ isOneToOne: false
       columns: ["evidence_submission_id"]
 isOneToOne: false
       referencedRelation: "evidence_submissions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "badge_submissions_review_decision_id_fkey"
+      columns: ["review_decision_id"]
+isOneToOne: false
+      referencedRelation: "review_decisions"
       referencedColumns: ["id"]
     }
                   ]
@@ -516,6 +554,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"badge_approvals":
+{ Args: { "p_public_id": string }; Returns: {
+              "approved_at": string,"criteria_id": string,"criteria_version": number,"criterion_name": string,"reviewer_name": string
+            }[]
+                           },
+"badge_status_history":
+{ Args: { "p_public_id": string }; Returns: {
+              "changed_by_name": string,"effective_at": string,"from_status": string,"id": string,"reason": string,"to_status": string
+            }[]
+                           },
 "cancel_volunteer_opportunity":
 { Args: { "p_opportunity_id": string,"p_reason"?: string }; Returns: {
               "accessibility_features": (string)[],
@@ -598,6 +646,26 @@ isOneToOne: false
               "created_at": string,"evidence_field_id": string,"file_kind": string,"file_path": string,"size_bytes": number,"upload_id": string
             }[]
                            },
+"expire_badge":
+{ Args: { "p_badge_id": string,"p_reason": string }; Returns: {
+              "badge_type_id": string,
+"created_at": string,
+"expires_at": string,
+"farm_id": string,
+"granted_at": string,
+"id": string,
+"public_id": string,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"status": Database["public"]['Enums']["badge_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "badges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "expired_staging_uploads":
 { Args: { "p_limit"?: number }; Returns: {
               "file_path": string
@@ -664,6 +732,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"last_manual_badge_change":
+{ Args: { "p_badge_type_id": string,"p_farm_id": string }; Returns: string
+                           },
 "list_public_farms":
 { Args: { "p_after_name"?: string,"p_after_public_id"?: string,"p_badge_type_id"?: string,"p_limit"?: number,"p_product_category"?: Database["public"]['Enums']["product_category"],"p_search"?: string,"p_state"?: string }; Returns: Json
                            },

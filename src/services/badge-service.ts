@@ -89,6 +89,28 @@ export interface BadgeVerification {
   criteria: { name: string; version: number | null }[];
 }
 
+/**
+ * One criterion a badge was issued or last renewed for, with the review that
+ * approved it (iteration plan 4B). Only the owning farm and administrators
+ * read these; public verification names no reviewer.
+ */
+export interface BadgeApproval {
+  criterionId: string;
+  criterionName: string;
+  /** The criterion's version the approved submission answered. */
+  criteriaVersion: number | null;
+  approvedAt: string;
+  reviewerName: string;
+}
+
+type ApprovalRow = {
+  criteria_id: string;
+  criterion_name: string;
+  criteria_version: number | null;
+  approved_at: string;
+  reviewer_name: string;
+};
+
 const BADGE_TYPE_COLUMNS = 'id, name, description, icon, position, duration_months';
 
 type BadgeTypeRow = Pick<
@@ -287,6 +309,35 @@ export function createBadgeService(client: BadgeServiceClient) {
     return result.data ? toVerification(result.data as unknown as VerificationRow) : null;
   }
 
+  /**
+   * The approvals behind a badge, by criterion, with each approving reviewer
+   * (iteration plan 4B), for the badge's own farm and administrators. Anyone
+   * else gets `FORBIDDEN`.
+   */
+  async function getBadgeApprovals(publicId: string): Promise<BadgeApproval[]> {
+    const id = publicId.trim();
+    if (!UUID_PATTERN.test(id)) throw invalidBadgeId("That doesn't look like a badge ID. Check it and try again.");
+
+    let result;
+    try {
+      result = await client.rpc('badge_approvals', { p_public_id: id.toLowerCase() });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const mapped = mapError(result.error);
+      throw mapped.code === 'FORBIDDEN' ? { ...mapped, message: "This badge's approvals couldn't be found." } : mapped;
+    }
+    return ((result.data ?? []) as unknown as ApprovalRow[]).map((row) => ({
+      criterionId: row.criteria_id,
+      criterionName: row.criterion_name,
+      criteriaVersion: row.criteria_version,
+      approvedAt: row.approved_at,
+      reviewerName: row.reviewer_name,
+    }));
+  }
+
   async function readAdminBadgeType(id: string): Promise<AdminBadgeType> {
     let result;
     try {
@@ -364,7 +415,7 @@ export function createBadgeService(client: BadgeServiceClient) {
     return readAdminBadgeType(id);
   }
 
-  return { listBadgeTypes, getMyBadgeProgress, verifyBadge, listAllBadgeTypes, saveBadgeType, setBadgeTypeActive };
+  return { listBadgeTypes, getMyBadgeProgress, verifyBadge, getBadgeApprovals, listAllBadgeTypes, saveBadgeType, setBadgeTypeActive };
 }
 
 const defaultBadgeService = createBadgeService(supabase);
@@ -373,6 +424,7 @@ export const {
   listBadgeTypes,
   getMyBadgeProgress,
   verifyBadge,
+  getBadgeApprovals,
   listAllBadgeTypes,
   saveBadgeType,
   setBadgeTypeActive,

@@ -107,8 +107,9 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
 | `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
 | `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Added, edited, and turned on or off by administrators (§6.15); the first six are created by migration |
-| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
-| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
+| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked or expired early by administrators (§6.7) |
+| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators, except the approving reviewer's ID; reviewers' names through `badge_approvals()`, for the same two (§6.7) | No | Written only when a badge is issued or renewed (§6.3), each with its approving review |
+| `badge_status_changes` | No | Administrators only, directly and through `badge_status_history()` (§6.7) | Never | Written only by `revoke_badge()` and `expire_badge()`; append-only |
 | `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up; cancelling before the start, which is final, through `cancel_volunteer_opportunity()` (§6.13) |
 | `volunteer_opportunity_terms` | No | Through `volunteer_opportunity_terms_version()` only: any version, for the owning farm; the version their signup accepted, for a member (§6.4) | Never | Written only by a trigger when an opportunity is posted or a term changes; never changed |
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name, status, accepted terms version, and decision time through `opportunity_volunteers()` (§6.5) | No | Join, accepting a terms version (§6.4), withdraw (§6.5), and verify completion, which is final (§6.6) |
@@ -326,14 +327,28 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 `my_volunteer_signups()` (§6.5) also gives each completed signup's `tokens_earned`, from its credit.
 
-### 6.7 Revoke a badge
+### 6.7 Revoke or expire a badge, and its records
 
-**Proposed RPC:** `revoke_badge(p_badge_id, p_reason)`
+**RPC:** `revoke_badge(p_badge_id, p_reason)`
 
-- Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
-- Validates that the badge isn't already revoked, and that a reason is given.
+- Access: administrator only. There's no screen yet; the admin service's `revokeBadge()` calls it by the badge's public ID.
+- Validates that the badge isn't already revoked, and that a reason is given. An expired badge can still be revoked.
 - Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
+- Records the change in the badge's status history, with the administrator, the reason, and when (iteration plan 4C, decided 2026-11-17).
 - The farm can earn the badge type again, but approvals decided before the revocation don't count, so it resubmits.
+
+**RPC:** `expire_badge(p_badge_id, p_reason)` (decided 2026-11-17, for the iteration plan's 4C)
+
+- Access: administrator only, through the admin service's `expireBadge()`.
+- Ends a valid badge early, with a required reason: `expires_at` moves to now, so it verifies as expired, not revoked. Recorded in the status history like a revocation.
+- As with revoking, approvals decided before it don't count toward the type, so the farm resubmits.
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown badge; `VALIDATION_FAILED` without a reason; `INVALID_STATE_TRANSITION` for a revoked badge or one that has already expired.
+
+**A manual status change's date** is when the administrator makes it; there's no separate effective date to enter (decided 2026-11-17).
+
+**RPC:** `badge_status_history(p_public_id)`: a badge's manual changes, newest first, each with the status before and after, the reason, when it took effect, and the administrator's name. Administrators only; `FORBIDDEN` otherwise, also for an unknown badge.
+
+**RPC:** `badge_approvals(p_public_id)` (iteration plan 4B, decided 2026-11-17): each criterion a badge was issued or last renewed for, at the version approved, with when it was approved and the approving reviewer's name. For the badge's own farm and administrators only (`FORBIDDEN` otherwise). Public verification (§5.2) still names no reviewer.
 
 ### 6.8 Exchange tokens for a product
 
@@ -655,7 +670,9 @@ Removing a file that's already gone returns the same response, even after the fa
 | Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
 | Record review decision | No | No | No | Yes | No |
 | Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
-| Revoke a badge | No | No | No | No | Yes |
+| Revoke a badge, or expire one early | No | No | No | No | Yes |
+| Read a badge's approving reviewers | No | No | Own badges | No | Yes |
+| Read a badge's status history | No | No | No | No | Yes |
 | Manage badge types, criteria, and rubrics | No | No | No | No | Yes |
 | Join/withdraw from opportunity | No | Own | No | No | No |
 | Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
@@ -677,6 +694,8 @@ The exact enum vocabulary must be reconciled before migrations and client types 
 - a cancelled opportunity is final: it can't be edited, reopened, joined, withdrawn from, or marked, and its signups are kept;
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
 - revoked and expired badges remain verifiable as revoked or expired rather than being deleted. The exception: deleting a farm deletes its badges, which then verify as not found (decided 2026-11-11);
+- every manual badge status change is kept, append-only, with its administrator, reason, and date;
+- a badge's link to an approved submission always records the review that approved it, and its reviewer;
 - a completed signup cannot be credited more than once, and is credited the token amount of the terms version its member accepted;
 - a signup keeps the terms version its member accepted, and a version is never changed;
 - the farm's complete or incomplete decision is final;

@@ -75,6 +75,10 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 **Farms and badges: decided 2026-11-15**
 - **Revoking a badge** happens on the farm's page, reached from an administrator's list of all farms. A reason is required, and a confirm step says the farm must resubmit to earn the badge again.
+- **Badge records: decided 2026-11-17** (step 9, for the iteration plan's 4B and 4C):
+  - each criterion a badge was earned from records its approving reviewer. The farm and administrators see the reviewers' names; public verification doesn't;
+  - every manual status change is kept in an append-only history, with the administrator, the reason, and the date, which is when the administrator acts;
+  - administrators can also expire a valid badge early, with a reason. As with revoking, the farm's earlier approvals stop counting, so it resubmits; the badge verifies as expired, not revoked.
 - **Hiding a farm from browsing** is a separate administrator-only setting on the farm, since listing is the farm's own choice and removing approval would also block its evidence.
   - No reason is asked for or stored. The farm records when it was hidden and by whom.
   - A hidden farm is left out of farm browsing, farm detail, and volunteer opportunities. Its badges still verify by ID.
@@ -259,6 +263,10 @@ Each entry is either **database and services** work or **screens**, so each can 
 | 8.3 Revoking a pending invitation | Database, services, and the invite function | 8.1 |
 | 8.4 Turning a reviewer's access off and on | Database and services | 8.1 |
 | 8.5 Revoke and reviewer access on the Users tab | Screens | 8.2, 8.3, 8.4 |
+| **Badges** | | |
+| **9. Badge records** | | |
+| 9.1 Approving reviewers and status history | Database, services, and the farm's badge page | |
+| 9.2 Revoke and Expire early on the farm's page, with its history | Screens | 3.2, 9.1 |
 | **7. Docs and final check** | | Everything |
 
 ## Steps
@@ -575,6 +583,27 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - The Revoked and Disabled status chips.
 - A reviewer whose access is off sees a line on their home saying an administrator has turned off their reviewing, in place of the queue.
 
+### 9. Badge records
+
+Added 2026-11-17 by the project owner's decisions, under [Admin](#admin) above, to meet the iteration plan's 4B (a badge records its approving reviewer) and 4C (manual status changes recorded with the administrator, the reason, and the date, and an administrator can expire as well as revoke).
+
+**9.1 Approving reviewers and status history** · Database, services, and the farm's badge page · **Implemented (2026-11-17, GLE-196 and GLE-197).**
+- **Reviewers:** `badge_submissions` records each link's approving review, reviewer, and date, filled by a trigger from the submission's approved review ([data model](../data-model.md#badge_submissions)). Existing links got theirs.
+- **Who sees them:** `badge_approvals()` gives the badge's own farm and administrators each criterion's reviewer by name ([api.md](../api.md) §6.7); farms still can't read reviewer IDs. Public verification is unchanged.
+- **The farm's badge:** opening its own badge from the Badges tab shows "Approved by", each criterion with its reviewer and date, and says only the farm sees the names.
+- **History:** `badge_status_changes`, append-only. `revoke_badge()` now records each revocation there; existing revocations were added, with the administrator from the audit log where it had one.
+- **Expiring early:** `expire_badge()`. Issuing and the farm's progress now count only approvals after the farm's last revocation or early expiry of the type.
+- **Services:** the badge service's `getBadgeApprovals()`, and the admin service's `revokeBadge()`, `expireBadge()`, and `listBadgeStatusHistory()`, each by the badge's public ID. The audit log shows a status change as part of its badge's event, and an early expiry as "Badge expired early".
+- **As built:**
+  - Migration `20261117170000_badge_reviewers_and_status_history.sql`, tested by `badge_reviewers_and_status.test.sql` (35 checks). It redefines `revoke_badge()`, `issue_badge_if_complete()`, `my_badge_progress()`, and `admin_audit_events()`.
+  - `badge_tables.test.sql` now gives its linked submission a real approval, and checks that a link records the reviewer, refuses an unapproved submission, and hides the reviewer's ID from farms (3 more checks).
+  - The badge and admin services (8 more tests), the verification screen (3 more), and the audit wording (2 more).
+
+**9.2 Revoke and Expire early on the farm's page, with its history** · Screens, over 3.2 and 9.1. Not designed.
+- On an administrator's farm page, each valid badge gets `Revoke` and `Expire early`, each asking for a reason and confirming that the farm must resubmit to earn it again. A revoked badge shows its reason.
+- Each badge shows its history: what changed, when, by whom, and why.
+- It replaces the revoking item under [Later admin work](#later-admin-work).
+
 ## Later admin work
 
 Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, to be fleshed out once the entries above are done (project owner, 2026-11-16). Until then, each stays as it is today.
@@ -586,7 +615,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
 - **Badge types:** reordering, and deleting a type that has never issued a badge.
 - **Farms.**
   - Searching the Farms list.
-  - **Revoking a badge** on the farm's page: a required reason, a confirm step saying the farm must resubmit to earn it again, and the existing `revoke_badge()`. The badge then shows as revoked with its reason; verification never shows the reason. By SQL until then.
+  - **Revoking a badge** moved to step 9 on 2026-11-17, with expiring early and the status history (entry 9.2).
   - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's page gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
 - **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Farms and Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
 - **Users** moved into this plan as step 8 on 2026-11-17. The home's "invites not accepted" row opens the Users tab filtered to Invited, once the home's numbers are real.

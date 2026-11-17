@@ -176,6 +176,12 @@ const FIELD_LABELS: Record<string, string> = {
   terms_accepted_at: 'Terms accepted',
   decided_at: 'Decided',
   decided_by: 'Decided by',
+  from_status: 'From',
+  to_status: 'To',
+  changed_by: 'Changed by',
+  effective_at: 'Effective',
+  approved_at: 'Approved',
+  review_decision_id: 'Review',
   reason: 'Reason',
 };
 
@@ -308,6 +314,9 @@ function badgeTitle(changes: AuditRowChange[]): string {
   if (rows(changes, 'badges', 'create').length) return 'Badge issued';
   if (rows(changes, 'badges', 'delete').length) return 'Badge deleted';
   if (becomes(changes, 'badges', 'status') === 'revoked') return 'Badge revoked';
+  // An early expiry moves expires_at too, so it's checked before renewing.
+  if (rows(changes, 'badge_status_changes', 'create').some((change) =>
+    change.fields.some((field) => field.field === 'to_status' && field.after === 'expired'))) return 'Badge expired early';
   if (fieldIn(changes, 'badges', 'expires_at')) return 'Badge renewed';
   return 'Badge changed';
 }

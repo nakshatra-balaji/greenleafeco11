@@ -312,6 +312,8 @@ describe('auditEventTitle', () => {
     ['Badge issued', 'badges', [change('badges', 'create'), change('badge_submissions', 'create')], 'badge'],
     ['Badge renewed', 'badges', [change('badges', 'update', { expires_at: ['2026-11-01', '2027-11-17'] })], 'badge'],
     ['Badge revoked', 'badges', [change('badges', 'update', { status: ['valid', 'revoked'], revoked_reason: [null, 'Misleading'] })], 'badge'],
+    ['Badge revoked', 'badges', [change('badges', 'update', { status: ['valid', 'revoked'] }), change('badge_status_changes', 'create', { to_status: [null, 'revoked'] })], 'badge'],
+    ['Badge expired early', 'badges', [change('badges', 'update', { expires_at: ['2027-11-17', '2026-11-17'] }), change('badge_status_changes', 'create', { to_status: [null, 'expired'], reason: [null, 'Ended'] })], 'badge'],
     ['Opportunity posted', 'volunteering', [change('volunteer_opportunities', 'create')], 'opportunity'],
     ['Opportunity closed to volunteers', 'volunteering', [change('volunteer_opportunities', 'update', { status: ['accepting_volunteers', 'not_accepting_volunteers'] })], 'opportunity'],
     ['Opportunity cancelled', 'volunteering', [change('volunteer_opportunities', 'update', { status: ['accepting_volunteers', 'not_accepting_volunteers'], cancelled_at: [null, '2026-11-17T21:00:00+00:00'], cancelled_reason: [null, 'Rain all week.'] })], 'opportunity'],

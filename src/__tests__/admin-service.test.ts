@@ -293,12 +293,90 @@ describe('adminService', () => {
       expect(fake.query.order).toHaveBeenCalledWith('granted_at', { ascending: false });
     });
 
-    it('validates the farm ID before querying', async () => {
+    it('validates the farm ID before querying, as the badge actions do', async () => {
       const fake = createFakeSupabaseClient();
       await expect(createAdminService(fake.client).listFarmBadges('farm-one')).rejects.toMatchObject({
         code: 'VALIDATION_FAILED', fieldErrors: { farmId: expect.any(String) },
       });
       expect(fake.from).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('revokeBadge and expireBadge', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+    const BADGE_ID = '8b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a40';
+
+    it.each([
+      ['revokeBadge', 'revoke_badge'],
+      ['expireBadge', 'expire_badge'],
+    ] as const)('%s finds the badge by its public ID and sends the trimmed reason', async (method, fn) => {
+      const fake = createFakeSupabaseClient();
+      fake.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      fake.rpc.mockResolvedValue({ data: {}, error: null });
+
+      await createAdminService(fake.client)[method](PUBLIC_ID.toUpperCase(), '  Program rules changed.  ');
+
+      expect(fake.from).toHaveBeenCalledWith('badges');
+      expect(fake.query.eq).toHaveBeenCalledWith('public_id', PUBLIC_ID);
+      expect(fake.rpc).toHaveBeenCalledWith(fn, { p_badge_id: BADGE_ID, p_reason: 'Program rules changed.' });
+    });
+
+    it('needs a reason and a badge ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createAdminService(fake.client);
+      await expect(service.expireBadge(PUBLIC_ID, '   ')).rejects.toMatchObject({ fieldErrors: { reason: 'Give a reason.' } });
+      await expect(service.revokeBadge('badge-1', 'Misleading')).rejects.toMatchObject({ fieldErrors: { badgeId: expect.any(String) } });
+      expect(fake.from).not.toHaveBeenCalled();
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('reports a badge it can\'t find, and says which rule stops a change', async () => {
+      const missing = createFakeSupabaseClient();
+      missing.query.maybeSingle.mockResolvedValue({ data: null, error: null });
+      await expect(createAdminService(missing.client).revokeBadge(PUBLIC_ID, 'Misleading')).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge couldn't be found.",
+      });
+      expect(missing.rpc).not.toHaveBeenCalled();
+
+      const expired = createFakeSupabaseClient();
+      expired.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      expired.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'This badge has already expired' } });
+      await expect(createAdminService(expired.client).expireBadge(PUBLIC_ID, 'Ended')).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION', message: 'This badge has already expired.',
+      });
+
+      const notAdmin = createFakeSupabaseClient();
+      notAdmin.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      notAdmin.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+      await expect(createAdminService(notAdmin.client).expireBadge(PUBLIC_ID, 'Ended')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
+
+  describe('listBadgeStatusHistory', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+
+    it('maps each change with its administrator, newest first as the server gives them', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [
+          { id: 'h2', from_status: 'expired', to_status: 'revoked', reason: 'Misleading', effective_at: '2026-11-17T21:00:00Z', changed_by_name: 'Ada Admin' },
+          { id: 'h1', from_status: 'valid', to_status: 'revoked', reason: 'Old', effective_at: '2026-11-01T21:00:00Z', changed_by_name: null },
+        ],
+        error: null,
+      });
+      await expect(createAdminService(fake.client).listBadgeStatusHistory(PUBLIC_ID)).resolves.toEqual([
+        { id: 'h2', from: 'expired', to: 'revoked', reason: 'Misleading', effectiveAt: '2026-11-17T21:00:00Z', changedBy: 'Ada Admin' },
+        { id: 'h1', from: 'valid', to: 'revoked', reason: 'Old', effectiveAt: '2026-11-01T21:00:00Z', changedBy: null },
+      ]);
+      expect(fake.rpc).toHaveBeenCalledWith('badge_status_history', { p_public_id: PUBLIC_ID });
+    });
+
+    it('reports a badge it can\'t find', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Badge not found' } });
+      await expect(createAdminService(fake.client).listBadgeStatusHistory(PUBLIC_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge couldn't be found.",
+      });
     });
   });
 });
