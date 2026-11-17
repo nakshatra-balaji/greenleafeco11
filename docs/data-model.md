@@ -465,22 +465,34 @@ Used by `token_transactions.kind`.
 Badge types are a table, [badge_types](#badge_types), not an enum (decided 2026-11-11). The placeholder `badge_type` enum is dropped.
 
 ### audit_log
-**Append-only:** rows are never updated or deleted. Logs every create, update, and delete on any table, recording which user made the change. Kept to meet the business requirement to record all actions for accountability.
+**Append-only:** rows are never updated or deleted, by any role, including the rows of a farm or member that has since been deleted. Logs every create, update, and delete on the tables that hold user or farm data, recording which user made the change. Kept indefinitely, to meet the business requirement to record all actions for accountability. Shape decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md)).
 
-Lives in a separate schema that the public API cannot read. Every table that holds user or farm data fires a log trigger after each insert, update, and delete, so every table except `audit_log` itself is logged.
+Lives in the `audit` schema, which the public API doesn't expose and no application role can use. Each logged table fires `audit.log_change()` after every insert, update, and delete, in the same transaction as the change:
+- **Logged:** every table in `public` except `state_time_zones`, which is reference data set by migration. Supabase's own `auth` and `storage` tables aren't logged.
+- **Not recorded:** an update that changes nothing but `updated_at`, and anything that happened before the log existed, such as the six badge types created by migration.
+
+The data columns copy whole rows, so they hold private evidence answers, file paths, and contact details. Only `admin_audit_events()` reads them, for administrators, and it never returns private values ([api.md](api.md) §6.17).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| profile_id | uuid | no | | The user who made the change. Not a foreign key |
+| profile_id | uuid | yes | | The user who made the change (see below). Null when nobody is recorded. Not a foreign key, so a deleted account's rows stay |
 | table_name | text | no | | The table where the change took place |
+| record_id | uuid | no | | The changed row's `id`. An `evidence_submission_fields` row is recorded against its `evidence_submission_id`, and a `badge_submissions` row against its `badge_id` |
 | action | audit_action | no | | |
-| old_data | text | yes | | Null for create |
-| new_data | text | yes | | Null for delete |
-| changed_at | timestamptz | no | now() | |
+| old_data | jsonb | yes | | The whole row before the change. Null for create |
+| new_data | jsonb | yes | | The whole row after the change. Null for delete |
+| transaction_id | xid8 | no | pg_current_xact_id() | Groups the rows one action wrote, such as a review decision with the badge it issues |
+| changed_at | timestamptz | no | clock_timestamp() | The time of the change itself, not of its transaction's start, so one transaction's rows keep their order |
+
+**Who a change is recorded against:**
+- the signed-in user, whenever there is one, including through database functions;
+- for a public sign-up, or the first administrator's, the new account;
+- for an invitation, and the invitee's account it creates or updates, the administrator who sent it. Supabase's sign-up and the invite function run with nobody signed in, so `handle_new_user()` and `prepare_invitation()` name the user themselves;
+- otherwise nobody: SQL, Supabase Studio, the seed's own steps, scheduled jobs, and the invite function undoing an invitation it couldn't send.
 
 ### audit_action (enum)
-Used by `audit_log.action`.
+In the `audit` schema. Used by `audit_log.action`.
 
 | Value |
 |---|

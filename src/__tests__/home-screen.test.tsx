@@ -46,7 +46,8 @@ beforeEach(() => {
 
 it.each([
   ['community_member', 'Wallet'],
-  ['admin', 'Audit log'],
+  // Criteria and the Audit log are built for administrators; Users isn't yet.
+  ['admin', 'Users'],
 ] as const)('shows the %s home with its name and navigation', async (role, tab) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
@@ -55,7 +56,7 @@ it.each([
   expect(screen.getByText('Welcome back,')).toBeOnTheScreen();
   expect(screen.getByText('Ana')).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
-  // Only Home exists so far.
+  // A destination that isn't built yet is disabled.
   expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
 });
 

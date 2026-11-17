@@ -226,10 +226,10 @@ Signed-in community members browse approved farms that have turned their listing
 ### Flow 18: Investigate an audit event
 1. Open `Audit`. Search, filter by type or date range.
 2. Tap an event. Read Log Detail.
-3. Follow the farm or evidence link (destinations belong to other screens).
+3. Follow the farm or evidence link (destinations belong to other screens). Not built yet: Log Detail names the farm and evidence, and links come once those screens exist (decided 2026-11-17).
 4. `← Back to Audit Log`.
 
-**Event types:** Evidence Review, Badge Change, Token Transaction, Volunteer Approval.
+**Event types:** every change in the log is shown, narrowed by type, a person or farm, and a date range (decided 2026-11-17). The design's Evidence Review, Badge Change, and Token Transaction are three of the ten types; the others are Accounts, Invitations, Farms, Products, Criteria and badge types, Evidence, and Volunteering ([api.md](../api.md) §6.17).
 
 ### Flow 19: Check program health
 1. Land on **Dashboard**. Read Key Metrics. Scan Recent Activity and Needs Attention.
@@ -290,8 +290,8 @@ Reviewer home (bottom bar: Home · Criteria · Profile; History is available thr
  Criteria ─► Criterion detail, read-only
  Profile: name, email, role, Sign out
 
-Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► Activity Log
- Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log
+Create Admin Account ─► Admin home (bottom bar: Home · Users · Criteria · Audit log · More) ─► See audit log ─► Audit log
+ Users (─► Invite modal) · Criteria (─► Criterion detail ─► Delete modal, Add New Criterion) · Audit log (─► Log Detail)
  Reports [placement in the bottom bar: not designed]
 
 Verify a badge ─► Valid / Expired / Revoked   [placement in app: not designed]

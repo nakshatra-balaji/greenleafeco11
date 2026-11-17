@@ -437,7 +437,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_criteria":
+            "admin_audit_events":
+{ Args: { "p_before_at"?: string,"p_before_id"?: string,"p_event_id"?: string,"p_from"?: string,"p_limit"?: number,"p_search"?: string,"p_to"?: string,"p_types"?: (string)[] }; Returns: {
+              "actor_id": string,"actor_name": string,"actor_role": Database["public"]['Enums']["user_role"],"changes": Json,"event_id": string,"event_type": string,"farm_id": string,"farm_name": string,"member_id": string,"member_name": string,"occurred_at": string,"subject_id": string,"subject_kind": string,"subject_name": string,"total_count": number
+            }[]
+                           },
+"admin_criteria":
 { Args: { "p_criterion_id"?: string }; Returns: {
               "active": boolean,"badge_type_id": string,"created_at": string,"description": string,"fields": Json,"has_submissions": boolean,"id": string,"name": string,"rubric": string,"updated_at": string,"version": number
             }[]

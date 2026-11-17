@@ -13,7 +13,7 @@ export type AdminBadgeTypesState =
   | { status: 'error'; message: string }
   | { status: 'ready'; badgeTypes: AdminBadgeType[] };
 
-export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onHome }: {
+export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onHome, onAuditLog }: {
   state: AdminBadgeTypesState;
   busyId: string | null;
   onRetry: () => void;
@@ -21,13 +21,14 @@ export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onTog
   onEdit: (id: string) => void;
   onToggle: (badgeType: AdminBadgeType) => void;
   onHome: () => void;
+  onAuditLog?: () => void;
 }) {
   const theme = useTheme();
   const nav = [
     { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
     { label: 'Users', icon: <NavUsersIcon /> },
     { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, selected: true },
-    { label: 'Audit log', icon: <NavAuditIcon /> },
+    { label: 'Audit log', icon: <NavAuditIcon />, onPress: onAuditLog },
     { label: 'More', icon: <NavMoreIcon /> },
   ];
 

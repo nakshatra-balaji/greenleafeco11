@@ -42,5 +42,6 @@ export default function AdminCriteriaScreen() {
     onEdit={id => router.push({ pathname: '/badge-type', params: { id } })}
     onToggle={type => void toggle(type)}
     onHome={() => router.replace('/home')}
+    onAuditLog={() => router.replace('/audit')}
   />;
 }

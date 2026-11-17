@@ -283,7 +283,10 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2. Pl
 | Volunteer opportunity | Active | Green |
 | Volunteer opportunity | Full | Grey |
 | Evidence field type | Image Upload / Date / File Upload / Text | Blue / Orange / Purple / Grey |
-| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteer Approval | Blue / Green / Purple / Orange dot |
+| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteering | Blue / Green / Purple / Orange dot, as in the frame (#2196F3, #62A12F, #9C27B0, #E2B93B). Volunteering is the frame's Volunteer Approval |
+| Audit event type, added 2026-11-17 | Evidence / Criteria and badge types | A ring in its pair's color: blue for Evidence, green for Criteria and badge types |
+| Audit event type, added 2026-11-17 | Farms / Products | Warning text amber (#CA7816): a dot for Farms, a ring for Products |
+| Audit event type, added 2026-11-17 | Accounts / Invitations | Gray 3 (#828282): a dot for Accounts, a ring for Invitations |
 | Role | Authorized Reviewer | Solid green pill |
 | Role | Administrator (locked) | Grey chip with lock icon |
 
@@ -469,7 +472,8 @@ Not yet specified by our team. Adopt these as general requirements:
 | Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
 | Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
-| Admin: Users, Criteria, Audit, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Users, Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Audit log and Log Detail | Decided | Provisional ("No events", worded for a filter or for an empty date range) | Provisional (three skeleton cards, as on Criteria) | Provisional (an error banner with Try again; a failed Load more keeps the loaded events) | n/a |
 
 The style guide covers an upload-in-progress state (spinner and progress bar). Use it for file uploads.
 
@@ -542,7 +546,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - The success toast after a decision, and its copy. The frames end at the confirm screen; the app returns to the queue with a sample toast.
     - Where the earlier decisions and Start review sit relative to the decision buttons (user-flows Flow 11 gaps).
 17. **Review submission and decision frames disagree with the plan or this spec.**
-    - The notes placeholder says "(visible in audit trail)". The audit log is out of scope (evidence plan), so the app leaves it out.
+    - The notes placeholder says "(visible in audit trail)". The app left it out while the audit log didn't exist (evidence plan). The log now records a decision's notes and Log Detail shows them ([audit log plan](../plans/audit-log-plan.md)), so the wording is accurate again; putting it back is a copy change on the decision screen, not yet made.
     - Reject's explanation ends "They may resubmit with updated evidence." A rejection is final and the farm starts a new submission (evidence plan, Decisions), so the app leaves that sentence out.
     - §4.2 says destructive actions confirm in a modal; §3.7 and the frames use a full screen for Reject. The app follows §3.7.
     - Section labels are uppercase (`APPROVAL RUBRIC`, `CRITERION:`, `DECISION NOTES`); the app uses sentence case (§2 Typography).
@@ -624,18 +628,19 @@ are in the [data model](../data-model.md#products).
 `/home` shows each role's home from the Figma `community-home`, `reviewer-home`,
 and `admin-home` frames, chosen by the role on the signed-in profile. These are
 UI only. Apart from the account name, every number and list comes from
-`src/hooks/use-role-home-data.ts`. That file returns labeled sample data in
+`src/hooks/use-role-home-data.ts`. The admin home's Recent activity is live
+from the audit log ([audit log plan](../plans/audit-log-plan.md) step 3). That file returns labeled sample data in
 development builds (`SHOW_SAMPLE_HOME_DATA`) and a "not connected yet" state in
 production builds, until the services exist. Screens render loading, error,
 empty, and not-connected states from the same hook.
 
-- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`), and
-  Sign out. Sign out sits at the end of each page because the frames have no
+- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`),
+  the administrator's Manage criteria and See audit log, and Sign out. Sign out sits at the end of each page because the frames have no
   account section (`TODO(design)`).
 - **Disabled until their screens exist:** Find volunteer opportunities, Start
-  review, View criteria rubrics, Manage criteria, See audit log, the Needs
-  attention and Pilot feedback rows, notifications, and every bottom-nav item
-  except Home. Disabled buttons use the §3.1 disabled look.
+  review, View criteria rubrics, the Needs attention and Pilot feedback rows,
+  notifications, and every bottom-nav item except Home, and the
+  administrator's Criteria and Audit log. Disabled buttons use the §3.1 disabled look.
 - **Navigation:** every role uses the bottom bar from the frames, now the rule in
   §3.8 (team decision, 2026-11-04).
 - **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
