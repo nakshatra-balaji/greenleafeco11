@@ -266,12 +266,16 @@ Derived, not stored: an opportunity is full when its count of signups with statu
 | safety_info | text | yes | | At most 1,000 characters |
 | accessibility_features | text[] | no | '{}' | Any of `wheelchair_accessible`, `moderate_physical_activity`, and `outdoor_terrain`, the Create opportunity form's choices |
 | accessibility_info | text | yes | | Free text beside the choices. At most 1,000 characters |
+| cancelled_at | timestamptz | yes | | When the farm cancelled it, before its start; null if it hasn't. Final (decided 2026-11-17) |
+| cancelled_reason | text | yes | | The farm's optional reason for cancelling, shown to its volunteers. At most 500 characters |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (title is not blank and at most 100 characters), check (capacity from 1 to 500), check (end_at after start_at), check (token_amt >= 0), check (each long text at most 1,000 characters), check (accessibility_features only from the fixed list)
+**Constraints:** check (title is not blank and at most 100 characters), check (capacity from 1 to 500), check (end_at after start_at), check (token_amt >= 0), check (each long text at most 1,000 characters), check (accessibility_features only from the fixed list), check (cancelled_reason is set only with cancelled_at, not blank, at most 500 characters), check (a cancelled opportunity is `not_accepting_volunteers`)
 
 **While anyone is signed up** (any signup that isn't cancelled), a trigger keeps `token_amt`, `start_at`, `end_at`, and `completion_requirements` from changing, and `capacity` from going below the spots taken. The locks lift if everyone withdraws. **Deleting** an opportunity is refused once anyone has ever signed up, since signups are kept (decided 2026-11-15). Deleting the farm itself deletes all its opportunities and their signups (decided 2026-11-16), as it does its badges.
+
+**Cancelling** (decided 2026-11-17): the owning farm cancels an opportunity before it starts, through `cancel_volunteer_opportunity()` ([api.md](api.md) §6.13), which sets `cancelled_at`, the optional `cancelled_reason`, and `not_accepting_volunteers` together. The app can't write either column directly. A trigger refuses any later change to a cancelled opportunity, and cancelling one that has started, whichever way the row is changed. Its signups are kept as they were; nobody can join or withdraw, and none can be marked, so none is credited.
 
 ### volunteer_signups
 One volunteer's signup for one volunteer opportunity. Only community members can sign up for volunteer opportunities.
@@ -290,7 +294,7 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 
 **Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled), check (reason_incomplete is set exactly when status is incomplete, at most 500 characters)
 
-Signups aren't deleted on their own; a withdrawal is kept as cancelled. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
+Signups aren't deleted on their own; a withdrawal is kept as cancelled. A signup's `cancelled` means the member withdrew; when the farm cancels the opportunity, its signups keep their status, and the opportunity's `cancelled_at` says so. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
 
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:

@@ -96,7 +96,7 @@ export interface AuditEvent {
   member: { id: string; name: string | null } | null;
   /** Every row the event changed, in order. */
   changes: AuditRowChange[];
-  /** A reason the change recorded: a review's, an incomplete volunteer's, or a revoked badge's. */
+  /** A reason the change recorded: a review's, an incomplete volunteer's, a revoked badge's, or a cancelled opportunity's. */
   notes: string | null;
 }
 
@@ -169,6 +169,8 @@ const FIELD_LABELS: Record<string, string> = {
   duration_months: 'Duration (months)',
   reason_incomplete: 'Reason',
   revoked_reason: 'Reason',
+  cancelled_reason: 'Reason',
+  cancelled_at: 'Cancelled',
   reason: 'Reason',
 };
 
@@ -309,6 +311,8 @@ function volunteeringTitle(changes: AuditRowChange[], kind: AuditSubjectKind): s
   if (kind === 'opportunity') {
     if (rows(changes, 'volunteer_opportunities', 'create').length) return 'Opportunity posted';
     if (rows(changes, 'volunteer_opportunities', 'delete').length) return 'Opportunity deleted';
+    // Cancelling also stops it accepting volunteers, so it's checked first.
+    if (endsAs(changes, 'volunteer_opportunities', 'cancelled_at')) return 'Opportunity cancelled';
     const status = becomes(changes, 'volunteer_opportunities', 'status');
     if (status === 'accepting_volunteers') return 'Opportunity opened to volunteers';
     if (status === 'not_accepting_volunteers') return 'Opportunity closed to volunteers';
@@ -362,7 +366,7 @@ export function auditEventTitle(event: Pick<AuditEvent, 'type' | 'changes' | 'pe
   }
 }
 
-const NOTE_FIELDS = ['reason', 'reason_incomplete', 'revoked_reason'];
+const NOTE_FIELDS = ['reason', 'reason_incomplete', 'revoked_reason', 'cancelled_reason'];
 
 function notesOf(changes: AuditRowChange[]): string | null {
   for (const change of changes) {

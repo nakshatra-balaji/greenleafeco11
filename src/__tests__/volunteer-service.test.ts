@@ -1,5 +1,6 @@
 import {
   createVolunteerService,
+  MAX_CANCEL_REASON_LENGTH,
   MY_OPPORTUNITIES_PAGE_SIZE,
   type OpportunityInput,
 } from '@/services/volunteer-service';
@@ -79,6 +80,20 @@ describe('volunteerService', () => {
         spotsTaken: 10, full: true, termsLocked: true, deletable: false, accessibilityFeatures: ['outdoor_terrain'],
       });
       expect(page.opportunities[1]).toMatchObject({ status: 'not_accepting_volunteers', ended: true, full: false, deletable: true });
+      expect(page.opportunities[0]).toMatchObject({ cancelledAt: null, cancelledReason: null });
+    });
+
+    it('says when one was cancelled, and why', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [row(1, {
+          status: 'not_accepting_volunteers', cancelled_at: '2026-11-17T21:00:00+00:00', cancelled_reason: 'Rain all week.',
+          spots_taken: 2, terms_locked: true, deletable: false,
+        })],
+        error: null,
+      });
+      const [item] = (await createVolunteerService(fake.client).listMyOpportunities()).opportunities;
+      expect(item).toMatchObject({ cancelledAt: '2026-11-17T21:00:00+00:00', cancelledReason: 'Rain all week.', spotsTaken: 2 });
     });
 
     it('returns a full page with a cursor that resumes exactly after its last opportunity', async () => {
@@ -251,6 +266,65 @@ describe('volunteerService', () => {
     });
   });
 
+  describe('cancelOpportunity', () => {
+    it('cancels with the reason trimmed, and returns it cancelled', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: row(1, { status: 'not_accepting_volunteers', cancelled_at: '2026-11-17T21:00:00+00:00', cancelled_reason: 'Rain all week.' }),
+        error: null,
+      });
+
+      await expect(createVolunteerService(fake.client).cancelOpportunity(` ${OPPORTUNITY_ID.toUpperCase()} `, '  Rain all week.  '))
+        .resolves.toMatchObject({ status: 'not_accepting_volunteers', cancelledAt: '2026-11-17T21:00:00+00:00', cancelledReason: 'Rain all week.' });
+      expect(fake.rpc).toHaveBeenCalledWith('cancel_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID, p_reason: 'Rain all week.' });
+    });
+
+    it('sends no reason when none, or a blank one, is given', async () => {
+      for (const reason of [undefined, '   ']) {
+        const fake = createFakeSupabaseClient();
+        fake.rpc.mockResolvedValue({ data: row(1, { cancelled_at: '2026-11-17T21:00:00+00:00' }), error: null });
+        await createVolunteerService(fake.client).cancelOpportunity(OPPORTUNITY_ID, reason);
+        expect(fake.rpc).toHaveBeenCalledWith('cancel_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID });
+      }
+    });
+
+    it('refuses a long reason or a bad ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createVolunteerService(fake.client);
+      await expect(service.cancelOpportunity(OPPORTUNITY_ID, 'x'.repeat(MAX_CANCEL_REASON_LENGTH + 1))).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED', fieldErrors: { reason: 'The reason must be 500 characters or fewer.' },
+      });
+      await expect(service.cancelOpportunity('opportunity-1')).rejects.toMatchObject({ fieldErrors: { id: expect.any(String) } });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('says when it has started, or can\'t be found', async () => {
+      const cases: [string, string, string][] = [
+        ['55000', 'INVALID_STATE_TRANSITION', "This opportunity has already started, so it can't be cancelled."],
+        ['42501', 'FORBIDDEN', "This opportunity couldn't be found."],
+      ];
+      for (const [dbCode, code, message] of cases) {
+        const fake = createFakeSupabaseClient();
+        fake.rpc.mockResolvedValue({ data: null, error: { code: dbCode, message: 'from the database' } });
+        await expect(createVolunteerService(fake.client).cancelOpportunity(OPPORTUNITY_ID)).rejects.toMatchObject({ code, message });
+      }
+    });
+
+    it('explains that a cancelled opportunity can\'t be edited or reopened', async () => {
+      const refusal = { code: '55000', message: "This opportunity was cancelled, so it can't be changed" };
+      const edit = createFakeSupabaseClient();
+      edit.query.single.mockResolvedValue({ data: null, error: refusal });
+      await expect(createVolunteerService(edit.client).updateOpportunity(OPPORTUNITY_ID, input())).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION', message: "This opportunity was cancelled, so it can't be changed.",
+      });
+      const reopen = createFakeSupabaseClient();
+      reopen.query.single.mockResolvedValue({ data: null, error: refusal });
+      await expect(createVolunteerService(reopen.client).setAcceptingVolunteers(OPPORTUNITY_ID, true)).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION', message: "This opportunity was cancelled, so it can't be changed.",
+      });
+    });
+  });
+
   describe('joinOpportunity', () => {
     const signupRow = {
       id: 'signup-1', volunteer_opportunity_id: OPPORTUNITY_ID, profile_id: 'member-1', status: 'signed_up',
@@ -312,6 +386,13 @@ describe('volunteerService', () => {
         message: expect.stringMatching(/can't withdraw once the opportunity has started/),
       });
 
+      const cancelled = createFakeSupabaseClient();
+      cancelled.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'The farm cancelled this opportunity' } });
+      await expect(createVolunteerService(cancelled.client).withdrawSignup(SIGNUP_ID)).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION',
+        message: expect.stringMatching(/cancelled the opportunity/),
+      });
+
       const other = createFakeSupabaseClient();
       other.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Signup not found' } });
       await expect(createVolunteerService(other.client).withdrawSignup(SIGNUP_ID)).rejects.toMatchObject({
@@ -363,7 +444,31 @@ describe('volunteerService', () => {
         farm: { name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
       });
       expect(page.signups[3].reasonIncomplete).toBe('Left early.');
+      expect(page.signups[0].opportunity).toMatchObject({ cancelledAt: null, cancelledReason: null });
       expect(page.nextBefore).toBeNull();
+    });
+
+    it('shows a signup on an opportunity the farm cancelled as cancelled by the farm, with the reason', async () => {
+      const fake = createFakeSupabaseClient();
+      const cancelled = {
+        opportunity_status: 'not_accepting_volunteers',
+        opportunity_cancelled_at: '2026-11-17T21:00:00+00:00',
+        opportunity_cancelled_reason: 'Rain all week.',
+      };
+      fake.rpc.mockResolvedValue({
+        data: [
+          signup(1, cancelled),
+          // Its end passing doesn't make it awaiting confirmation.
+          signup(2, { ...cancelled, opportunity_cancelled_reason: null, start_at: '2020-01-01T16:00:00+00:00', end_at: '2020-01-01T19:00:00+00:00' }),
+        ],
+        error: null,
+      });
+
+      const page = await createVolunteerService(fake.client).listMySignups();
+
+      expect(page.signups.map((item) => item.standing)).toEqual(['cancelled_by_farm', 'cancelled_by_farm']);
+      expect(page.signups[0].opportunity).toMatchObject({ cancelledAt: '2026-11-17T21:00:00+00:00', cancelledReason: 'Rain all week.' });
+      expect(page.signups[1].opportunity.cancelledReason).toBeNull();
     });
 
     it('returns a cursor that resumes after the last signup on a full page', async () => {

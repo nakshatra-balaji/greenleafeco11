@@ -4,9 +4,11 @@ import { mapError } from '@/services/errors';
 import type { Enums } from '@/types/database';
 
 // A farm's own volunteer opportunities (admin and volunteering plan entry
-// 4.1; decisions 2026-11-15). The database enforces every rule here: only the
-// owning, approved farm posts or changes one, and the terms lock while anyone
-// is signed up. The checks below are for clearer messages.
+// 4.1; decisions 2026-11-15), and cancelling one (entry 4.3; decisions
+// 2026-11-17). The database enforces every rule here: only the owning,
+// approved farm posts, changes, or cancels one, the terms lock while anyone
+// is signed up, and a cancelled one can't change. The checks below are for
+// clearer messages.
 
 export type OpportunityStatus = Enums<'volunteer_opportunity_status'>;
 export type SignupStatus = Enums<'volunteer_signup_status'>;
@@ -32,6 +34,8 @@ export const MY_SIGNUPS_PAGE_SIZE = 50;
 export const FIND_OPPORTUNITIES_PAGE_SIZE = 20;
 /** The farm's reason for marking a volunteer incomplete (decided 2026-11-15). */
 export const MAX_INCOMPLETE_REASON_LENGTH = 500;
+/** The farm's optional reason for cancelling, which its volunteers see (decided 2026-11-17). */
+export const MAX_CANCEL_REASON_LENGTH = 500;
 
 // The token column is a 32-bit integer.
 const MAX_TOKEN_AMOUNT = 2147483647;
@@ -69,6 +73,10 @@ export interface VolunteerOpportunity {
   safetyInfo: string | null;
   accessibilityFeatures: AccessibilityFeature[];
   accessibilityInfo: string | null;
+  /** When the farm cancelled it, which is final; null if it hasn't. */
+  cancelledAt: string | null;
+  /** The farm's reason for cancelling, if it gave one. */
+  cancelledReason: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -103,9 +111,10 @@ export interface Signup {
 
 /**
  * Where a signup stands for the member (decided 2026-11-15), worked out from
- * its status and the opportunity's end, not stored.
+ * its status, the opportunity's end, and whether the farm cancelled it
+ * (decided 2026-11-17), not stored.
  */
-export type SignupStanding = 'upcoming' | 'awaiting_confirmation' | 'completed' | 'not_completed';
+export type SignupStanding = 'upcoming' | 'awaiting_confirmation' | 'completed' | 'not_completed' | 'cancelled_by_farm';
 
 /** One of the member's own signups, for My volunteering. Withdrawn ones aren't listed. */
 export interface MySignup {
@@ -124,6 +133,10 @@ export interface MySignup {
     endAt: string;
     status: OpportunityStatus;
     tokenAmount: number;
+    /** When the farm cancelled it; null if it hasn't. */
+    cancelledAt: string | null;
+    /** The farm's reason for cancelling, if it gave one. */
+    cancelledReason: string | null;
   };
   /** The farm's public details, and the zone its times are shown in. */
   farm: { name: string; city: string | null; state: string | null; timeZone: string | null };
@@ -202,6 +215,8 @@ type MySignupRow = {
   farm_state: string | null;
   farm_time_zone: string | null;
   tokens_earned: number | null;
+  opportunity_cancelled_at?: string | null;
+  opportunity_cancelled_reason?: string | null;
 };
 
 type VolunteerRow = { signup_id: string; name: string; status: SignupStatus; signed_up_at: string };
@@ -229,7 +244,7 @@ type FoundOpportunityRow = {
 };
 
 const OPPORTUNITY_COLUMNS =
-  'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, created_at, updated_at';
+  'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, cancelled_at, cancelled_reason, created_at, updated_at';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FEATURE_VALUES = new Set<string>(ACCESSIBILITY_FEATURES.map((feature) => feature.value));
@@ -247,6 +262,8 @@ type OpportunityRow = {
   safety_info: string | null;
   accessibility_features: string[];
   accessibility_info: string | null;
+  cancelled_at?: string | null;
+  cancelled_reason?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -278,6 +295,7 @@ const START_IN_FUTURE = 'The start must be in the future.';
 const LOCKED_TERMS =
   "People have signed up, so the tokens, date and times, and completion requirements can't change, and capacity can't go below the number signed up.";
 const NOT_FOUND = "This opportunity couldn't be found.";
+const CANCELLED = "This opportunity was cancelled, so it can't be changed.";
 
 function validationError(fieldErrors: Record<string, string>): AppError {
   const messages = Object.values(fieldErrors);
@@ -357,6 +375,8 @@ function toOpportunity(row: OpportunityRow): VolunteerOpportunity {
     safetyInfo: row.safety_info,
     accessibilityFeatures: row.accessibility_features.filter((value): value is AccessibilityFeature => FEATURE_VALUES.has(value)),
     accessibilityInfo: row.accessibility_info,
+    cancelledAt: row.cancelled_at ?? null,
+    cancelledReason: row.cancelled_reason ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -411,9 +431,10 @@ function toSignup(row: SignupRow): Signup {
   };
 }
 
-function standingOf(status: SignupStatus, endAt: string): SignupStanding {
+function standingOf(status: SignupStatus, endAt: string, cancelledAt: string | null): SignupStanding {
   if (status === 'complete') return 'completed';
   if (status === 'incomplete') return 'not_completed';
+  if (cancelledAt) return 'cancelled_by_farm';
   return Date.parse(endAt) <= Date.now() ? 'awaiting_confirmation' : 'upcoming';
 }
 
@@ -447,7 +468,7 @@ function toMySignup(row: MySignupRow): MySignup {
   return {
     id: row.id,
     status: row.status,
-    standing: standingOf(row.status, row.end_at),
+    standing: standingOf(row.status, row.end_at, row.opportunity_cancelled_at ?? null),
     signedUpAt: row.signed_up_at,
     reasonIncomplete: row.reason_incomplete,
     tokensEarned: row.tokens_earned ?? null,
@@ -458,6 +479,8 @@ function toMySignup(row: MySignupRow): MySignup {
       endAt: row.end_at,
       status: row.opportunity_status,
       tokenAmount: row.token_amt,
+      cancelledAt: row.opportunity_cancelled_at ?? null,
+      cancelledReason: row.opportunity_cancelled_reason ?? null,
     },
     farm: { name: row.farm_name, city: row.farm_city, state: row.farm_state, timeZone: row.farm_time_zone },
   };
@@ -468,6 +491,10 @@ function withMessages(error: unknown, messages: Partial<Record<AppError['code'],
   const mapped = mapError(error);
   if (mapped.code === 'VALIDATION_FAILED' && startField && (error as { code?: string } | null)?.code === '22023') {
     return validationError({ startAt: START_IN_FUTURE });
+  }
+  // Every change to a cancelled opportunity is refused with this one message.
+  if (mapped.code === 'INVALID_STATE_TRANSITION' && /was cancelled/.test((error as { message?: string } | null)?.message ?? '')) {
+    return { ...mapped, message: CANCELLED };
   }
   const message = messages[mapped.code];
   return message ? { ...mapped, message } : mapped;
@@ -585,6 +612,39 @@ export function createVolunteerService(client: VolunteerServiceClient) {
   }
 
   /**
+   * Cancels one of the farm's opportunities before it starts, with an
+   * optional reason its volunteers see (api.md §6.13). It's final: it stops
+   * accepting volunteers and can't be edited, reopened, or marked, and its
+   * signups are kept, shown to the volunteers as cancelled by the farm.
+   * Cancelling again returns it unchanged.
+   */
+  async function cancelOpportunity(id: string, reason?: string): Promise<VolunteerOpportunity> {
+    const opportunityId = validId(id);
+    const trimmed = reason?.trim() ?? '';
+    if (trimmed.length > MAX_CANCEL_REASON_LENGTH) {
+      throw validationError({ reason: `The reason must be ${MAX_CANCEL_REASON_LENGTH} characters or fewer.` });
+    }
+
+    let result;
+    try {
+      result = await client.rpc('cancel_volunteer_opportunity', {
+        p_opportunity_id: opportunityId,
+        ...(trimmed && { p_reason: trimmed }),
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw withMessages(result.error, {
+        FORBIDDEN: NOT_FOUND,
+        INVALID_STATE_TRANSITION: "This opportunity has already started, so it can't be cancelled.",
+      });
+    }
+    return toOpportunity(result.data as unknown as OpportunityRow);
+  }
+
+  /**
    * A community member joins an opportunity (api.md §6.4). Joining again
    * returns the same signup; after a withdrawal it reuses it, if there's room.
    */
@@ -621,7 +681,7 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     if (result.error) {
       throw withMessages(result.error, {
         FORBIDDEN: "This signup couldn't be found.",
-        INVALID_STATE_TRANSITION: "You can't withdraw once the opportunity has started or the farm has marked your signup.",
+        INVALID_STATE_TRANSITION: "You can't withdraw once the opportunity has started, or the farm has marked your signup or cancelled the opportunity.",
       });
     }
     return toSignup(result.data as unknown as SignupRow);
@@ -760,6 +820,7 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     updateOpportunity,
     setAcceptingVolunteers,
     deleteOpportunity,
+    cancelOpportunity,
     joinOpportunity,
     withdrawSignup,
     listMySignups,
@@ -778,6 +839,7 @@ export const {
   updateOpportunity,
   setAcceptingVolunteers,
   deleteOpportunity,
+  cancelOpportunity,
   joinOpportunity,
   withdrawSignup,
   listMySignups,
