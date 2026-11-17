@@ -30,9 +30,9 @@ insert into public.volunteer_opportunities (id, farm_id, title, capacity, start_
 alter table public.volunteer_opportunities enable trigger volunteer_opportunities_check;
 insert into public.volunteer_signups (id, volunteer_opportunity_id, profile_id) values
 ('00000000-0000-0000-0000-000000179d05', '00000000-0000-0000-0000-000000179c05', '00000000-0000-0000-0000-000000179b01');
-insert into public.volunteer_signups (id, volunteer_opportunity_id, profile_id, status) values
-('00000000-0000-0000-0000-000000179d06', '00000000-0000-0000-0000-000000179c06', '00000000-0000-0000-0000-000000179b01', 'complete'),
-('00000000-0000-0000-0000-000000179d07', '00000000-0000-0000-0000-000000179c06', '00000000-0000-0000-0000-000000179b02', 'incomplete');
+insert into public.volunteer_signups (id, volunteer_opportunity_id, profile_id, status, reason_incomplete) values
+('00000000-0000-0000-0000-000000179d06', '00000000-0000-0000-0000-000000179c06', '00000000-0000-0000-0000-000000179b01', 'complete', null),
+('00000000-0000-0000-0000-000000179d07', '00000000-0000-0000-0000-000000179c06', '00000000-0000-0000-0000-000000179b02', 'incomplete', 'Left early.');
 
 set local role authenticated;
 

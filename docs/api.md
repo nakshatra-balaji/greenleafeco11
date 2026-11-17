@@ -111,8 +111,8 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
 | `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up (§6.13) |
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name and status through `opportunity_volunteers()` (§6.5) | No | Join (§6.4), withdraw (§6.5), and verify completion (§6.6) |
-| `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
-| `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
+| `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
+| `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
 | `invitations` | No | No | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
 | `audit_log` | Never | Never through public API | Never | Server-side triggers; approved administrative reporting through a separate restricted interface only |
 
@@ -303,13 +303,22 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 ### 6.6 Verify volunteer completion
 
-**Proposed RPC:** `verify_volunteer_completion(p_signup_id, p_outcome, p_reason)`
+**RPC:** `verify_volunteer_completion(p_signup_id, p_outcome, p_reason)` (decided 2026-11-15 and 2026-11-16)
 
-- Access: the farm that owns the related opportunity.
-- Outcome is complete or incomplete; incomplete requires a reason.
-- A complete outcome updates the signup and inserts its token transaction atomically.
-- The credited amount comes from the server-side opportunity record, never the request body.
-- The unique ledger constraint makes repeated completion requests return the existing credit without double-crediting.
+- Access: the farm that owns the related opportunity, on an active signup, from the opportunity's start onward, with no deadline. Nothing completes or fails by itself.
+- Outcome is `complete` or `incomplete`. Incomplete requires a reason of at most 500 characters, which the volunteer sees.
+- Complete is final. It updates the signup and inserts its credit atomically, for the opportunity's token amount in the posting farm's tokens, even when that's zero. The amount comes from the server-side opportunity record, never the request body.
+- Incomplete can be changed to complete, which credits once, but to nothing else.
+- A repeated request returns the signup unchanged and never credits twice; the unique ledger constraint is the backstop. A different reason for a signup already marked incomplete is refused.
+- Two requests for the same signup are serialized by a row lock.
+- Returns the signup.
+- Errors: `VALIDATION_FAILED` for another outcome, or a missing or long reason; `FORBIDDEN` for anyone but the owning farm, also for an unknown signup; `INVALID_STATE_TRANSITION` before the start, for a withdrawn signup, and for one already marked. The error's message says which, and is written to be shown.
+
+**Reading tokens.** Members read their own ledger rows and balances directly. Two functions give the Wallet what the tables don't allow, since members can't read other farms' rows:
+- `my_token_balances()`: the member's balance at each farm they have tokens or history with, with the farm's public ID, name, city, and state, including farms that have since unlisted. By farm name; not paged, as there's one row per farm.
+- `my_token_history(p_limit, p_before_created_at, p_before_id)`: the member's ledger rows, newest first, each with its farm and, for a credit, its opportunity's title; for an exchange, its product and quantity. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `created_at` and `id`, both or neither. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+
+`my_volunteer_signups()` (§6.5) also gives each completed signup's `tokens_earned`, from its credit.
 
 ### 6.7 Revoke a badge
 

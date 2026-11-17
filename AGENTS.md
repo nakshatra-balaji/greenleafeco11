@@ -24,9 +24,10 @@ evidence submissions with their answers, review decisions with the submit and
 review functions, farm details and review holders for reviewers, the evidence storage buckets
 with their upload, viewing, and removal checks and hourly cleanup, and badge types and badges, with
 issuing on approval, revoking, and public verification, and farm time zones and volunteer
-opportunities with finding, joining, and withdrawing, with pgTAP tests. The `invite-user`,
+opportunities with finding, joining, and withdrawing, and the token ledger with confirming
+completion, with pgTAP tests. The `invite-user`,
 `evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
-and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, and volunteer services. Other parts of the schema, such as the audit log,
+and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, volunteer, and token services. Other parts of the schema, such as the audit log,
 are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 
@@ -39,7 +40,8 @@ planned components or commands exist.
   not only through navigation guards or client validation.
 - Use database constraints and transactions for workflows that must remain correct
   under concurrent requests or retries, including signups, badge awards, and token
-  credits. Preserve append-only audit and token history.
+  credits. Preserve append-only audit and token history; the one exception is that deleting a farm
+  or member deletes its ledger rows (decided 2026-11-16).
 - Follow the specified private evidence-storage workflow and deliberately limited
   public read interfaces. Never commit secrets, embed elevated credentials in the
   client, or log credentials, signed URLs, or private evidence.

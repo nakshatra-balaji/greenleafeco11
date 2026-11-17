@@ -30,6 +30,8 @@ export const MY_OPPORTUNITIES_PAGE_SIZE = 50;
 export const MY_SIGNUPS_PAGE_SIZE = 50;
 /** Opportunities per page when a member finds them. */
 export const FIND_OPPORTUNITIES_PAGE_SIZE = 20;
+/** The farm's reason for marking a volunteer incomplete (decided 2026-11-15). */
+export const MAX_INCOMPLETE_REASON_LENGTH = 500;
 
 // The token column is a 32-bit integer.
 const MAX_TOKEN_AMOUNT = 2147483647;
@@ -95,6 +97,8 @@ export interface Signup {
   status: SignupStatus;
   signedUpAt: string;
   cancelledAt: string | null;
+  /** The farm's reason, when it marked the signup incomplete. */
+  reasonIncomplete: string | null;
 }
 
 /**
@@ -111,6 +115,8 @@ export interface MySignup {
   signedUpAt: string;
   /** The farm's reason, when it marked the signup incomplete. */
   reasonIncomplete: string | null;
+  /** The tokens credited for a completed signup; null until then. */
+  tokensEarned: number | null;
   opportunity: {
     id: string;
     title: string;
@@ -177,6 +183,7 @@ type SignupRow = {
   status: SignupStatus;
   signed_up_at: string;
   cancelled_at: string | null;
+  reason_incomplete: string | null;
 };
 
 type MySignupRow = {
@@ -194,6 +201,7 @@ type MySignupRow = {
   farm_city: string | null;
   farm_state: string | null;
   farm_time_zone: string | null;
+  tokens_earned: number | null;
 };
 
 type VolunteerRow = { signup_id: string; name: string; status: SignupStatus; signed_up_at: string };
@@ -399,6 +407,7 @@ function toSignup(row: SignupRow): Signup {
     status: row.status,
     signedUpAt: row.signed_up_at,
     cancelledAt: row.cancelled_at,
+    reasonIncomplete: row.reason_incomplete ?? null,
   };
 }
 
@@ -441,6 +450,7 @@ function toMySignup(row: MySignupRow): MySignup {
     standing: standingOf(row.status, row.end_at),
     signedUpAt: row.signed_up_at,
     reasonIncomplete: row.reason_incomplete,
+    tokensEarned: row.tokens_earned ?? null,
     opportunity: {
       id: row.opportunity_id,
       title: row.title,
@@ -677,6 +687,53 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     };
   }
 
+  async function verifyCompletion(signupId: string, outcome: 'complete' | 'incomplete', reason?: string): Promise<Signup> {
+    const id = validId(signupId, 'Signup');
+
+    let result;
+    try {
+      result = await client.rpc('verify_volunteer_completion', {
+        p_signup_id: id,
+        p_outcome: outcome,
+        ...(reason !== undefined && { p_reason: reason }),
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const mapped = withMessages(result.error, { FORBIDDEN: "This signup couldn't be found." });
+      // The database's message says which rule applies: not started yet,
+      // withdrawn, or already marked. It's written to be shown.
+      const message = (result.error as { message?: string }).message;
+      if (mapped.code === 'INVALID_STATE_TRANSITION' && message) throw { ...mapped, message: `${message}.` };
+      throw mapped;
+    }
+    return toSignup(result.data as unknown as SignupRow);
+  }
+
+  /**
+   * The owning farm marks a volunteer complete, from the opportunity's start
+   * onward (api.md §6.6). It's final, and credits the opportunity's tokens
+   * once; completing again returns the signup unchanged.
+   */
+  async function completeSignup(signupId: string): Promise<Signup> {
+    return verifyCompletion(signupId, 'complete');
+  }
+
+  /**
+   * The owning farm marks a volunteer incomplete, with a reason the volunteer
+   * sees. It can later be changed to complete, and to nothing else.
+   */
+  async function markSignupIncomplete(signupId: string, reason: string): Promise<Signup> {
+    const trimmed = reason.trim();
+    if (!trimmed) throw validationError({ reason: 'Give a reason. The volunteer will see it.' });
+    if (trimmed.length > MAX_INCOMPLETE_REASON_LENGTH) {
+      throw validationError({ reason: `The reason must be ${MAX_INCOMPLETE_REASON_LENGTH} characters or fewer.` });
+    }
+    return verifyCompletion(signupId, 'incomplete', trimmed);
+  }
+
   /** The volunteers on one of the farm's own opportunities, in sign-up order. */
   async function listOpportunityVolunteers(opportunityId: string): Promise<OpportunityVolunteer[]> {
     const id = validId(opportunityId);
@@ -708,6 +765,8 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     listMySignups,
     findOpportunities,
     listOpportunityVolunteers,
+    completeSignup,
+    markSignupIncomplete,
   };
 }
 
@@ -724,4 +783,6 @@ export const {
   listMySignups,
   findOpportunities,
   listOpportunityVolunteers,
+  completeSignup,
+  markSignupIncomplete,
 } = defaultVolunteerService;

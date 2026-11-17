@@ -288,7 +288,7 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled)
+**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled), check (reason_incomplete is set exactly when status is incomplete, at most 500 characters)
 
 Signups aren't deleted on their own; a withdrawal is kept as cancelled. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
 
@@ -298,24 +298,26 @@ Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
 - **Exchange:** a member's tokens spent on a quantity of one product, recorded by the farm that offers it as a negative entry. `product_id` and `quantity` are set and `amount` is the negative of the product's `token_value` at the time of the exchange times `quantity`, so later price changes don't alter past exchanges.
 - **Correction:** an adjustment that fixes an earlier row, made only by an administrator. `corrects_transaction_id` points to the row being fixed and `amount` is the positive or negative adjustment. A row can be corrected more than once.
 
-**Append-only:** rows are never updated or deleted. Mistakes are fixed only by adding correction rows. Token balances are not stored on profiles or farms; they are calculated from this ledger.
+**Append-only:** rows are never updated or deleted, enforced by a trigger. Mistakes are fixed only by adding correction rows. The one exception: deleting a farm deletes its ledger rows, and deleting a member deletes theirs, since a farm's tokens can be spent nowhere else (decided 2026-11-16). Token balances are not stored on profiles or farms; they are calculated from this ledger.
 
 **Tokens are per farm:** each farm issues its own tokens, and they aren't interchangeable between farms. `farm_id` records whose tokens a row moves: for a credit, the farm that posted the opportunity; for an exchange, the farm that offers the product; for a correction, the same farm as the corrected row. A profile's tokens from one farm can be exchanged only for that farm's products.
 
 The server function that writes a row sets `profile_id` and `farm_id` from the server-side signup, opportunity, product, or corrected-row records, never from the request, and they must match those records. Credit and exchange amounts also come from those records; only a correction's amount is supplied by the administrator. An exchange or correction must lock the profile's balance at that farm and is rejected if it would bring the balance below zero, so concurrent requests can't overspend.
 
-Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile and farm. One row per profile and farm the profile has transactions with. Columns: `profile_id`, `farm_id`, `token_balance`. A balance is never negative.
+A trigger refuses any row whose member, farm, or credit or exchange amount doesn't match the records behind it, however the row is written.
+
+Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile and farm. It reads the ledger as the caller (`security_invoker`), so a member sees only their own balances. One row per profile and farm the profile has transactions with. Columns: `profile_id`, `farm_id`, `token_balance`. A balance is never negative.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | kind | token_transaction_kind | no | | |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. The farm whose tokens are moved |
-| volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete restrict. Unique (a signup is credited at most once). Set on credits only |
-| product_id | uuid | yes | | FK → products.id, on delete restrict. Indexed. Set on exchanges only. One product per exchange |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade (decided 2026-11-16). The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (decided 2026-11-16). Indexed. The farm whose tokens are moved |
+| volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete cascade, which happens only when its farm or member is deleted. Unique (a signup is credited at most once). Set on credits only |
+| product_id | uuid | yes | | FK → products.id, checked at the end of the statement, so a farm's deletion can take its products with these rows. Indexed. Set on exchanges only. One product per exchange |
 | quantity | integer | yes | | Set on exchanges only: how many units of the product were exchanged. Must be greater than zero (check constraint) |
-| corrects_transaction_id | uuid | yes | | FK → token_transactions.id, on delete restrict. Indexed. Set on corrections only: the row being fixed |
+| corrects_transaction_id | uuid | yes | | FK → token_transactions.id, checked at the end of the statement. Indexed. Set on corrections only: the row being fixed |
 | request_id | uuid | yes | | Unique. Set on exchanges and corrections: the client generates one per attempt, so a retried request returns the existing row instead of applying it again |
 | amount | integer | no | | Zero or greater for a credit, less than zero for an exchange, not zero for a correction (check constraint) |
 | created_at | timestamptz | no | now() | |
@@ -511,9 +513,9 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | volunteer_opportunities.farm_id | farms | N:1 | Deleted with the farm |
 | volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | Deleted with the opportunity, which happens only when its farm is deleted |
 | volunteer_signups.profile_id | profiles | N:1 | Deleted with the member |
-| token_transactions.profile_id | profiles | N:1 | |
-| token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved |
-| token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |
+| token_transactions.profile_id | profiles | N:1 | Deleted with the member |
+| token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved. Deleted with the farm |
+| token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only. Deleted with the signup, which goes only with its farm or member |
 | token_transactions.product_id | products | N:1, nullable | Exchanges only |
 | token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
 | invitations.invited_by | profiles | N:1, nullable | Set to null if the sending administrator's account is deleted |

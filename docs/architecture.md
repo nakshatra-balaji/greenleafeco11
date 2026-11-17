@@ -150,7 +150,7 @@ The database, rather than the client, must enforce:
 - token balances that never go negative, even under concurrent exchanges;
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
-- append-only token and audit records; and
+- append-only token and audit records, except that deleting a farm or member deletes its ledger rows; and
 - at most one valid badge per farm and badge type at a time.
 
 Multi-table operations use database functions and transactions. Client retries must be safe: functions should either be naturally idempotent or accept/deduce a stable record identifier and return the existing result when the requested transition has already completed.

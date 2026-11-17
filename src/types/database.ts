@@ -321,6 +321,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"token_transactions": {
+                  Row: {
+                    "amount": number,"corrects_transaction_id": string | null,"created_at": string,"farm_id": string,"id": string,"kind": Database["public"]['Enums']["token_transaction_kind"],"product_id": string | null,"profile_id": string,"quantity": number | null,"request_id": string | null,"volunteer_signup_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"corrects_transaction_id"?: string | null,"created_at"?: string,"farm_id": string,"id"?: string,"kind": Database["public"]['Enums']["token_transaction_kind"],"product_id"?: string | null,"profile_id": string,"quantity"?: number | null,"request_id"?: string | null,"volunteer_signup_id"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"corrects_transaction_id"?: string | null,"created_at"?: string,"farm_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["token_transaction_kind"],"product_id"?: string | null,"profile_id"?: string,"quantity"?: number | null,"request_id"?: string | null,"volunteer_signup_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "token_transactions_corrects_transaction_id_fkey"
+      columns: ["corrects_transaction_id"]
+isOneToOne: false
+      referencedRelation: "token_transactions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_transactions_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_transactions_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_transactions_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_transactions_volunteer_signup_id_fkey"
+      columns: ["volunteer_signup_id"]
+isOneToOne: true
+      referencedRelation: "volunteer_signups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"volunteer_opportunities": {
                   Row: {
                     "accessibility_features": (string)[],"accessibility_info": string | null,"capacity": number,"completion_requirements": string | null,"created_at": string,"description": string | null,"end_at": string,"farm_id": string,"id": string,"safety_info": string | null,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at": string
@@ -370,7 +414,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "profile_token_balances": {
+                  Row: {
+                    "farm_id": string,"profile_id": string,"token_balance": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "token_transactions_farm_id_fkey"
+      columns: ["farm_id"]
+isOneToOne: false
+      referencedRelation: "farms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_transactions_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "admin_exists":
@@ -530,6 +594,16 @@ isOneToOne: false
 "my_badge_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_token_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "farm_city": string,"farm_name": string,"farm_public_id": string,"farm_state": string,"token_balance": number
+            }[]
+                           },
+"my_token_history":
+{ Args: { "p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number }; Returns: {
+              "amount": number,"created_at": string,"farm_name": string,"farm_public_id": string,"id": string,"kind": Database["public"]['Enums']["token_transaction_kind"],"opportunity_title": string,"product_name": string,"quantity": number
+            }[]
+                           },
 "my_volunteer_opportunities":
 { Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
               "accessibility_features": (string)[],"accessibility_info": string,"capacity": number,"completion_requirements": string,"created_at": string,"deletable": boolean,"description": string,"end_at": string,"id": string,"safety_info": string,"spots_taken": number,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"terms_locked": boolean,"title": string,"token_amt": number,"updated_at": string
@@ -537,7 +611,7 @@ isOneToOne: false
                            },
 "my_volunteer_signups":
 { Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
-              "end_at": string,"farm_city": string,"farm_name": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"title": string,"token_amt": number
+              "end_at": string,"farm_city": string,"farm_name": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"title": string,"token_amt": number,"tokens_earned": number
             }[]
                            },
 "opportunity_volunteers":
@@ -662,6 +736,24 @@ isOneToOne: false
 "time_zone_for_state":
 { Args: { "p_state": string }; Returns: string
                            },
+"verify_volunteer_completion":
+{ Args: { "p_outcome": Database["public"]['Enums']["volunteer_signup_status"],"p_reason"?: string,"p_signup_id": string }; Returns: {
+              "cancelled_at": string | null,
+"created_at": string,
+"id": string,
+"profile_id": string,
+"reason_incomplete": string | null,
+"signed_up_at": string,
+"status": Database["public"]['Enums']["volunteer_signup_status"],
+"updated_at": string,
+"volunteer_opportunity_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "volunteer_signups"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "withdraw_volunteer_signup":
 { Args: { "p_signup_id": string }; Returns: {
               "cancelled_at": string | null,
@@ -682,7 +774,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","token_transaction_kind": "credit"|"exchange"|"correction","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -802,7 +894,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"token_transaction_kind": ["credit", "exchange", "correction"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
           }
         }
 } as const

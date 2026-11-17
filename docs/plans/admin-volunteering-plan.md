@@ -385,7 +385,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 ### 6. Completion and tokens
 
-**6.1 The ledger, balances, and confirming completion** · Database and services.
+**6.1 The ledger, balances, and confirming completion** · Database and services · **Done (2026-11-16, GLE-182).**
 - `token_transactions` and the `profile_token_balances` view, as in the [data model](../data-model.md#token_transactions): append-only, with each row's columns matching its kind.
 - `verify_volunteer_completion()` ([api.md](../api.md) §6.6): the owning farm marks an active signup complete or incomplete, once the opportunity has started. Incomplete needs a reason of at most 500 characters.
 - Complete is final. Incomplete can be changed to complete, and to nothing else.
@@ -394,7 +394,19 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - **Access:** members read their own ledger rows and balances; farms read neither ([api.md](../api.md) §6.8).
 - **Services:** a new token service with the member's balances per farm and their history, a page at a time, and completion in the volunteer service.
 - Tests: each role; before the start; a withdrawn signup; complete can't be changed; incomplete changed to complete credits once; a double request; two sessions completing the same signup.
-- **Open: deleting a farm, or a member, once tokens are credited.** Deleting a farm deletes its opportunities and signups, and deleting a member deletes their signups (decided 2026-11-16). The data model has `token_transactions` restrict deletes of its farm, profile, and signup, so the first credit would stop the farm being deleted again. Decide before building this entry whether the ledger rows go with the farm or member, as an exception to the append-only ledger. A farm's tokens can't be spent anywhere else.
+- **Deleting a farm, or a member, once tokens are credited** (project owner, 2026-11-16): their ledger rows go with them, the one exception to the append-only ledger, since a farm's tokens can be spent nowhere else.
+- **As built:**
+  - Migration `20261116235000_token_ledger.sql`, tested by `token_ledger.test.sql` (46 checks); `src/services/token-service.ts` (5 tests) and the volunteer service's `completeSignup()` and `markSignupIncomplete()` (4 more).
+  - **The whole ledger table,** with its exchange and correction columns and rules, as the data model has it (confirmed 2026-11-16). Only credits are written for now.
+  - **A trigger checks each row against the records behind it:** the member, the farm, and a credit's or exchange's amount. A trigger also keeps rows from being changed, or deleted except with their farm or member.
+  - **The balance view reads as the caller** (`security_invoker`), so its row rules apply.
+  - **A zero-token opportunity** records a credit of 0 (confirmed 2026-11-16).
+  - **A different reason** for a signup already marked incomplete is refused (confirmed 2026-11-16).
+  - **Administrators** get no ledger access until the later admin work (confirmed 2026-11-16).
+  - **For the Wallet,** `my_token_balances()` and `my_token_history()` give each farm's public details, which members can't read from the farms table. `my_volunteer_signups()` gains `tokens_earned` ([api.md](../api.md) §6.6).
+  - **Checked:**
+    - with two database sessions completing the same signup at once: the second waited, then returned it, with one credit;
+    - through the services on a throwaway seeded stack, as the seeded farm and member.
 
 **6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. Not designed.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
