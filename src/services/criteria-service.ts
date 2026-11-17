@@ -202,6 +202,12 @@ export function createCriteriaService(client: CriteriaServiceClient) {
     return readAdminCriteria();
   }
 
+  async function getAdminCriterion(criterionId: string): Promise<AdminCriterion | null> {
+    const id = validId(criterionId, 'id', 'Criterion ID');
+    const [criterion] = await readAdminCriteria(id);
+    return criterion ?? null;
+  }
+
   /**
    * Saves a criterion and its fields together. Leave out `criterionId` to add
    * one, which starts as a draft until it's turned on. A criterion can be
@@ -264,9 +270,9 @@ export function createCriteriaService(client: CriteriaServiceClient) {
     return saved;
   }
 
-  return { listActiveCriteria, listAllCriteria, saveCriterion, setCriterionActive };
+  return { listActiveCriteria, listAllCriteria, getAdminCriterion, saveCriterion, setCriterionActive };
 }
 
 const defaultCriteriaService = createCriteriaService(supabase);
 
-export const { listActiveCriteria, listAllCriteria, saveCriterion, setCriterionActive } = defaultCriteriaService;
+export const { listActiveCriteria, listAllCriteria, getAdminCriterion, saveCriterion, setCriterionActive } = defaultCriteriaService;

@@ -329,12 +329,12 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - **`admin_criteria()`** gives each criterion's `has_submissions`, for the Draft and Inactive labels and for knowing when editing is locked, since administrators can't read farms' drafts.
   - Checked through the service on a throwaway seeded stack, as the seeded administrator, reviewer, and farm.
 
-**2.2 Criteria tab, criterion page, and Add New Criterion** · Screens, over 2.1. From the Figma frames (`regenerative-criteria-list`, `-detail`, and the creation frames).
+**2.2 Criteria tab, criterion page, and Add New Criterion** · Screens, over 2.1 · **Implemented (GLE-172).** From the Figma frames (`regenerative-criteria-list`, `-detail`, and the creation frames).
 - The list groups criteria by badge type and shows which are drafts (inactive and never submitted) and which are inactive.
 - Add New Criterion edits the name, description, rubric, badge type, and fields. The criterion page edits the same until the criterion's first submission; after that it's read-only, with a way to turn it on or off.
 - Turning a criterion on shows the administrator a note that farms working toward that badge will need it too.
 - The frames' `Delete` isn't offered yet; turning a criterion off stands in for it.
-- The Add Evidence Field interaction and validation aren't designed (`TODO(design)`).
+- Add Evidence Field opens an inline editor for the name, type, help text, and required setting, with inline validation for a missing name or type. The form saves new criteria as drafts, and status changes apply to the saved version.
 - The home's `Manage criteria` button opens the tab.
 - The reviewer's read-only Criteria screen (GLE-160) may share its list and detail views.
 
@@ -354,7 +354,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 **2.4 Badge types in the Criteria tab** · Screens, over 2.3 · **Done (2026-11-17, GLE-174).** Not designed.
 - The Criteria tab lists the badge types, with a way to add one and an edit page for each.
 - Saving a changed duration asks the administrator to confirm that farms' progress toward the badge may change.
-- **As built:** `criteria.tsx`, `badge-type.tsx`, and their presentation components list active and inactive types, add and edit each field, select one of the six icons, turn a type on or off, and show loading, empty, retry, validation, and saving states. `admin-badge-types.test.tsx` covers the list, actions, states, fields, icons, and duration confirmation. The admin home's Manage criteria action opens the tab. The criterion-list part remains entry 2.2 and can share this route when it is built.
+- **As built:** `criteria.tsx`, `badge-type.tsx`, and their presentation components list active and inactive types, add and edit each field, select one of the six icons, turn a type on or off, and show loading, empty, retry, validation, and saving states. `admin-badge-types.test.tsx` covers the list, actions, states, fields, icons, and duration confirmation. The admin home's Manage criteria action opens the tab. The Criteria tab links to the badge-type list and editor alongside the criterion groups.
 
 ### 3. Viewing farms
 

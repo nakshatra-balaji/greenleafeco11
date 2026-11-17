@@ -47,6 +47,7 @@ export function HomeShell({
   sticky,
   toast,
   aboveNav,
+  keyboardShouldPersistTaps,
 }: {
   variant: HomeVariant;
   name: string;
@@ -61,6 +62,7 @@ export function HomeShell({
   toast?: ReactNode;
   /** A control that sits right-aligned above the nav, like the discovery Map pill. */
   aboveNav?: ReactNode;
+  keyboardShouldPersistTaps?: 'never' | 'always' | 'handled';
 }) {
   const theme = useTheme();
   const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} bell={!!pageTitle} />;
@@ -91,6 +93,7 @@ export function HomeShell({
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
       {fixedHeader && <View style={[styles.column, styles.fixedHeader]}>{header}</View>}
       <ScrollView
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         // ScrollView wraps a sticky child in its own view, so sections stretch
         // and center themselves rather than relying on alignItems.
         contentContainerStyle={sticky ? styles.stickyScroll : styles.scroll}
