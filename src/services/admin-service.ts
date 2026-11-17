@@ -43,12 +43,51 @@ export interface ApprovedFarm {
   approvedAt: string | null;
 }
 
+/** A farm as shown to administrators (admin plan entry 3.1). */
+export interface AdminFarm {
+  id: string;
+  publicId: string;
+  name: string;
+  description: string | null;
+  setupAt: string | null;
+  listed: boolean;
+  approved: boolean;
+  approvedAt: string | null;
+  contactPerson: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  address: {
+    street: string | null;
+    city: string | null;
+    state: string | null;
+    zip: string | null;
+  };
+  timeZone: string | null;
+  signedUpAt: string;
+}
+
+export interface AdminFarmBadge {
+  publicId: string;
+  badgeType: string;
+  status: 'valid' | 'expired' | 'revoked';
+  grantedAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface AdminFarmsPage {
+  farms: AdminFarm[];
+  /** Pass as `after` for the next page; null after the last page. */
+  nextAfter: string | null;
+}
+
 /** Farms per page of the waiting list. */
 export const FARMS_AWAITING_PAGE_SIZE = 50;
+export const ADMIN_FARMS_PAGE_SIZE = 50;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type AdminServiceClient = Pick<typeof supabase, 'rpc'>;
+type AdminServiceClient = Pick<typeof supabase, 'from' | 'rpc'>;
 
 // The table's columns may be null even though setup requires most of them, so
 // these aren't taken from the generated types, which mark every column present.
@@ -73,9 +112,39 @@ type ApprovedFarmRow = {
   approved_at: string | null;
 };
 
+type AdminFarmRow = {
+  id: string;
+  public_id: string;
+  farm_name: string;
+  description: string | null;
+  setup_at: string | null;
+  listed_status: boolean;
+  approval_status: boolean;
+  approved_at: string | null;
+  contact_person: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  address_street: string | null;
+  address_city: string | null;
+  address_state: string | null;
+  address_zip: string | null;
+  time_zone: string | null;
+  signed_up_at: string;
+};
+
+type AdminFarmBadgeRow = {
+  public_id: string;
+  status: 'valid' | 'revoked';
+  granted_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  badge_types: { name: string } | { name: string }[];
+};
+
 // `setup_at` stays the database's own text, never a Date, so its microseconds
 // survive and the next page starts exactly after the last row.
 type WaitingCursor = { setup_at: string; id: string };
+type AdminFarmsCursor = { farm_name: string; id: string };
 
 function validationError(field: string, message: string): AppError {
   return { code: 'VALIDATION_FAILED', message, fieldErrors: { [field]: message }, retryable: false };
@@ -119,6 +188,47 @@ function toFarmAwaitingApproval(row: FarmAwaitingApprovalRow): FarmAwaitingAppro
     description: row.description,
     signedUpAt: row.signed_up_at,
     setupAt: row.setup_at,
+  };
+}
+
+function encodeAdminFarmsCursor(row: AdminFarmRow): string {
+  const cursor: AdminFarmsCursor = { farm_name: row.farm_name, id: row.id };
+  return encodeURIComponent(JSON.stringify(cursor));
+}
+
+function decodeAdminFarmsCursor(value: string): AdminFarmsCursor {
+  try {
+    const cursor = JSON.parse(decodeURIComponent(value)) as Partial<AdminFarmsCursor>;
+    if (typeof cursor.farm_name !== 'string' || !cursor.farm_name || typeof cursor.id !== 'string' || !UUID_PATTERN.test(cursor.id)) {
+      throw new Error('Invalid cursor');
+    }
+    return { farm_name: cursor.farm_name, id: cursor.id.toLowerCase() };
+  } catch {
+    throw validationError('after', 'That page of farms is no longer valid. Start again.');
+  }
+}
+
+function toAdminFarm(row: AdminFarmRow): AdminFarm {
+  return {
+    id: row.id,
+    publicId: row.public_id,
+    name: row.farm_name,
+    description: row.description,
+    setupAt: row.setup_at,
+    listed: row.listed_status,
+    approved: row.approval_status,
+    approvedAt: row.approved_at,
+    contactPerson: row.contact_person,
+    contactPhone: row.contact_phone,
+    contactEmail: row.contact_email,
+    address: {
+      street: row.address_street,
+      city: row.address_city,
+      state: row.address_state,
+      zip: row.address_zip,
+    },
+    timeZone: row.time_zone,
+    signedUpAt: row.signed_up_at,
   };
 }
 
@@ -186,9 +296,57 @@ export function createAdminService(client: AdminServiceClient) {
     return { id: row.id, name: row.farm_name, approvedAt: row.approved_at };
   }
 
-  return { listFarmsAwaitingApproval, approveFarm };
+  /** Lists every farm by name for administrators, one stable page at a time. */
+  async function listFarms(options: { after?: string } = {}): Promise<AdminFarmsPage> {
+    const cursor = options.after ? decodeAdminFarmsCursor(options.after) : undefined;
+    let result;
+    try {
+      result = await client.rpc('admin_farms', {
+        p_limit: ADMIN_FARMS_PAGE_SIZE + 1,
+        p_after_name: cursor?.farm_name,
+        p_after_id: cursor?.id,
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as unknown as AdminFarmRow[];
+    const shown = rows.slice(0, ADMIN_FARMS_PAGE_SIZE);
+    return {
+      farms: shown.map(toAdminFarm),
+      nextAfter: rows.length > ADMIN_FARMS_PAGE_SIZE ? encodeAdminFarmsCursor(shown[shown.length - 1]) : null,
+    };
+  }
+
+  /** All badges held by one farm, including expired and revoked ones. */
+  async function listFarmBadges(farmId: string): Promise<AdminFarmBadge[]> {
+    const id = farmId.trim();
+    if (!UUID_PATTERN.test(id)) throw validationError('farmId', 'Farm ID is not valid.');
+    let result;
+    try {
+      result = await client
+        .from('badges')
+        .select('public_id, status, granted_at, expires_at, revoked_at, badge_types(name)')
+        .eq('farm_id', id.toLowerCase())
+        .order('granted_at', { ascending: false });
+    } catch (error) {
+      throw mapError(error);
+    }
+    if (result.error) throw mapError(result.error);
+    const now = Date.now();
+    return ((result.data ?? []) as unknown as AdminFarmBadgeRow[]).map((row) => ({
+      publicId: row.public_id,
+      badgeType: (Array.isArray(row.badge_types) ? row.badge_types[0] : row.badge_types)?.name ?? 'Badge',
+      status: row.status === 'revoked' ? 'revoked' : Date.parse(row.expires_at) <= now ? 'expired' : 'valid',
+      grantedAt: row.granted_at,
+      expiresAt: row.expires_at,
+      revokedAt: row.revoked_at,
+    }));
+  }
+
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges };
 }
 
 const defaultAdminService = createAdminService(supabase);
 
-export const { listFarmsAwaitingApproval, approveFarm } = defaultAdminService;
+export const { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges } = defaultAdminService;

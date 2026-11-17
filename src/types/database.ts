@@ -416,7 +416,7 @@ isOneToOne: false
           Views: {
             "profile_token_balances": {
                   Row: {
-                    "farm_id": string,"profile_id": string,"token_balance": number | null
+                    "farm_id": string | null,"profile_id": string | null,"token_balance": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -444,6 +444,11 @@ isOneToOne: false
                            },
 "admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"admin_farms":
+{ Args: { "p_after_id"?: string,"p_after_name"?: string,"p_limit"?: number }; Returns: {
+              "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"approval_status": boolean,"approved_at": string,"contact_email": string,"contact_person": string,"contact_phone": string,"description": string,"farm_name": string,"id": string,"listed_status": boolean,"public_id": string,"setup_at": string,"signed_up_at": string,"time_zone": string
+            }[]
                            },
 "approve_farm":
 { Args: { "p_farm_id": string }; Returns: {

@@ -1,4 +1,4 @@
-import { createAdminService, FARMS_AWAITING_PAGE_SIZE } from '@/services/admin-service';
+import { ADMIN_FARMS_PAGE_SIZE, createAdminService, FARMS_AWAITING_PAGE_SIZE } from '@/services/admin-service';
 import { createFakeSupabaseClient } from '@/test-utils/fake-supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -177,6 +177,128 @@ describe('adminService', () => {
         code: 'UNAVAILABLE',
         retryable: true,
       });
+    });
+  });
+
+  describe('listFarms', () => {
+    const adminRow = (index: number) => ({
+      id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+      public_id: `${String(index).padStart(8, '0')}-4c1d-4e6f-9a7b-2d5c8e1f0a34`,
+      farm_name: `Farm ${String(index).padStart(2, '0')}`,
+      description: index === 1 ? 'A working farm.' : null,
+      setup_at: index === 1 ? '2026-11-02T10:00:00Z' : null,
+      listed_status: index === 1,
+      approval_status: index === 1,
+      approved_at: index === 1 ? '2026-11-03T10:00:00Z' : null,
+      contact_person: 'Farmer One',
+      contact_phone: null,
+      contact_email: 'farm@example.com',
+      address_street: '1 Main Street',
+      address_city: 'Albany',
+      address_state: 'New York',
+      address_zip: '12207',
+      time_zone: 'America/New_York',
+      signed_up_at: '2026-11-01T10:00:00Z',
+    });
+
+    it('maps all farm details and asks for one extra row', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [adminRow(1), adminRow(2)], error: null });
+
+      await expect(createAdminService(fake.client).listFarms()).resolves.toEqual({
+        farms: [
+          {
+            id: adminRow(1).id,
+            publicId: adminRow(1).public_id,
+            name: 'Farm 01',
+            description: 'A working farm.',
+            setupAt: '2026-11-02T10:00:00Z',
+            listed: true,
+            approved: true,
+            approvedAt: '2026-11-03T10:00:00Z',
+            contactPerson: 'Farmer One',
+            contactPhone: null,
+            contactEmail: 'farm@example.com',
+            address: { street: '1 Main Street', city: 'Albany', state: 'New York', zip: '12207' },
+            timeZone: 'America/New_York',
+            signedUpAt: '2026-11-01T10:00:00Z',
+          },
+          expect.objectContaining({ name: 'Farm 02', approved: false, listed: false, setupAt: null }),
+        ],
+        nextAfter: null,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('admin_farms', {
+        p_limit: ADMIN_FARMS_PAGE_SIZE + 1,
+        p_after_name: undefined,
+        p_after_id: undefined,
+      });
+    });
+
+    it('makes and consumes a stable name-and-ID cursor', async () => {
+      const first = createFakeSupabaseClient();
+      first.rpc.mockResolvedValue({
+        data: Array.from({ length: ADMIN_FARMS_PAGE_SIZE + 1 }, (_, index) => adminRow(index + 1)),
+        error: null,
+      });
+      const page = await createAdminService(first.client).listFarms();
+      expect(page.farms).toHaveLength(ADMIN_FARMS_PAGE_SIZE);
+      expect(page.nextAfter).toEqual(expect.any(String));
+
+      const second = createFakeSupabaseClient();
+      second.rpc.mockResolvedValue({ data: [], error: null });
+      await createAdminService(second.client).listFarms({ after: page.nextAfter! });
+      expect(second.rpc).toHaveBeenCalledWith('admin_farms', {
+        p_limit: ADMIN_FARMS_PAGE_SIZE + 1,
+        p_after_name: adminRow(ADMIN_FARMS_PAGE_SIZE).farm_name,
+        p_after_id: adminRow(ADMIN_FARMS_PAGE_SIZE).id,
+      });
+    });
+
+    it('rejects a bad cursor and maps access and network errors', async () => {
+      const invalid = createFakeSupabaseClient();
+      await expect(createAdminService(invalid.client).listFarms({ after: 'wrong' })).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED', fieldErrors: { after: expect.any(String) },
+      });
+      expect(invalid.rpc).not.toHaveBeenCalled();
+
+      const refused = createFakeSupabaseClient();
+      refused.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+      await expect(createAdminService(refused.client).listFarms()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+      const offline = createFakeSupabaseClient();
+      offline.rpc.mockRejectedValue(new TypeError('Failed to fetch'));
+      await expect(createAdminService(offline.client).listFarms()).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    });
+  });
+
+  describe('listFarmBadges', () => {
+    it('maps valid, expired, and revoked badges newest first', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.order.mockResolvedValue({
+        data: [
+          { public_id: FARM_ID, status: 'valid', granted_at: '2099-01-01', expires_at: '2099-12-01', revoked_at: null, badge_types: { name: 'Soil Health' } },
+          { public_id: FARM_ID, status: 'valid', granted_at: '2020-01-01', expires_at: '2021-01-01', revoked_at: null, badge_types: [{ name: 'Water Care' }] },
+          { public_id: FARM_ID, status: 'revoked', granted_at: '2099-01-01', expires_at: '2099-12-01', revoked_at: '2099-02-01', badge_types: { name: 'Community' } },
+        ],
+        error: null,
+      });
+
+      await expect(createAdminService(fake.client).listFarmBadges(FARM_ID)).resolves.toEqual([
+        expect.objectContaining({ badgeType: 'Soil Health', status: 'valid' }),
+        expect.objectContaining({ badgeType: 'Water Care', status: 'expired' }),
+        expect.objectContaining({ badgeType: 'Community', status: 'revoked' }),
+      ]);
+      expect(fake.from).toHaveBeenCalledWith('badges');
+      expect(fake.query.eq).toHaveBeenCalledWith('farm_id', FARM_ID);
+      expect(fake.query.order).toHaveBeenCalledWith('granted_at', { ascending: false });
+    });
+
+    it('validates the farm ID before querying', async () => {
+      const fake = createFakeSupabaseClient();
+      await expect(createAdminService(fake.client).listFarmBadges('farm-one')).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED', fieldErrors: { farmId: expect.any(String) },
+      });
+      expect(fake.from).not.toHaveBeenCalled();
     });
   });
 });
