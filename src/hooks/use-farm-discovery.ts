@@ -29,7 +29,7 @@ export interface DiscoveryFarm {
   badges: { practice: FarmPractice }[];
   /** Every valid badge, including any whose type has no medal. */
   badgeCount: number;
-  /** TODO: nothing supplies this until volunteering exists, so it's always false for real farms. */
+  /** An upcoming opportunity accepting volunteers has a spot left (decided 2026-11-16). */
   volunteersNeeded: boolean;
 }
 
@@ -66,7 +66,7 @@ function toDiscoveryFarm(farm: PublicFarmSummary, practices: ReadonlyMap<string,
       return practice ? [{ practice }] : [];
     }),
     badgeCount: farm.badges.length,
-    volunteersNeeded: false,
+    volunteersNeeded: farm.volunteersNeeded,
   };
 }
 

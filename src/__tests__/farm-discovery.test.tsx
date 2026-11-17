@@ -51,6 +51,8 @@ const fernValley: PublicFarmSummary = {
     // Its type is no longer active, so it has no medal.
     publicBadge('Retired Practice', '2026-09-01T12:00:00Z'),
   ],
+  // An upcoming opportunity of its has a spot left.
+  volunteersNeeded: true,
 };
 
 const willowCreek: PublicFarmSummary = {
@@ -59,6 +61,7 @@ const willowCreek: PublicFarmSummary = {
   location: { city: 'Hood River', state: 'Oregon' },
   productCategories: ['eggs', 'fruits', 'honey'],
   badges: [publicBadge('Soil Health', '2026-10-17T12:00:00Z')],
+  volunteersNeeded: false,
 };
 
 function page(farms: PublicFarmSummary[], nextAfter: string | null = null): PublicFarmPage {
@@ -274,11 +277,13 @@ describe('farms route', () => {
   it('shows the listed farms, unlabeled, and searches them by name or city', async () => {
     await render(<FarmsScreen />);
 
-    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Salinas, California, 3 badges' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Salinas, California, 3 badges, volunteers needed' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Willow Creek Orchard, Hood River, Oregon, 1 badge' })).toBeOnTheScreen();
     expect(screen.getByText('Salinas, California')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Fern Valley Farm', 'Willow Creek Orchard']);
     expect(screen.queryByText(/Sample data/)).toBeNull();
-    expect(screen.queryByText('Volunteers needed')).toBeNull();
+    // Only the farm with an open spot shows the marker.
+    expect(screen.getAllByText('Volunteers needed')).toHaveLength(1);
 
     await fireEvent.changeText(screen.getByLabelText('Search farms'), 'hood river');
     expect(cardNames()).toEqual(['Willow Creek Orchard']);
@@ -352,7 +357,7 @@ describe('useFarmDiscovery', () => {
             state: 'California',
             badges: [{ practice: 'biodiversity' }, { practice: 'soil-health' }],
             badgeCount: 3,
-            volunteersNeeded: false,
+            volunteersNeeded: true,
           },
           {
             id: 'public-farm-2',

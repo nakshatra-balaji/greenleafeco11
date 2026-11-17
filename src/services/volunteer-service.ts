@@ -28,6 +28,8 @@ export const MAX_OPPORTUNITY_CAPACITY = 500;
 export const MY_OPPORTUNITIES_PAGE_SIZE = 50;
 /** Signups per page of the member's list. */
 export const MY_SIGNUPS_PAGE_SIZE = 50;
+/** Opportunities per page when a member finds them. */
+export const FIND_OPPORTUNITIES_PAGE_SIZE = 20;
 
 // The token column is a 32-bit integer.
 const MAX_TOKEN_AMOUNT = 2147483647;
@@ -127,6 +129,38 @@ export interface MySignupsPage {
   nextBefore: string | null;
 }
 
+/**
+ * An opportunity a community member can find (entry 5.2): upcoming and
+ * accepting volunteers, from an approved, listed farm. Full ones are listed
+ * too. Public fields only.
+ */
+export interface FoundOpportunity {
+  id: string;
+  title: string;
+  description: string | null;
+  startAt: string;
+  endAt: string;
+  tokenAmount: number;
+  capacity: number;
+  spotsLeft: number;
+  /** Worked out by the server when read; joining checks again. */
+  full: boolean;
+  completionRequirements: string | null;
+  safetyInfo: string | null;
+  accessibilityFeatures: AccessibilityFeature[];
+  accessibilityInfo: string | null;
+  /** The farm's public details, and the zone its times are shown in. */
+  farm: { publicId: string; name: string; city: string | null; state: string | null; timeZone: string | null };
+  /** The caller's active signup, for Withdraw; null when they aren't signed up. */
+  mySignupId: string | null;
+}
+
+export interface FoundOpportunitiesPage {
+  opportunities: FoundOpportunity[];
+  /** Pass as `after` for the next page; null when there are no more. */
+  nextAfter: string | null;
+}
+
 /** One volunteer on a farm's own opportunity: the name and status only (decided 2026-11-15). */
 export interface OpportunityVolunteer {
   signupId: string;
@@ -163,6 +197,28 @@ type MySignupRow = {
 };
 
 type VolunteerRow = { signup_id: string; name: string; status: SignupStatus; signed_up_at: string };
+
+type FoundOpportunityRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  start_at: string;
+  end_at: string;
+  token_amt: number;
+  capacity: number;
+  spots_left: number;
+  is_full: boolean;
+  completion_requirements: string | null;
+  safety_info: string | null;
+  accessibility_features: string[];
+  accessibility_info: string | null;
+  farm_public_id: string;
+  farm_name: string;
+  farm_city: string | null;
+  farm_state: string | null;
+  farm_time_zone: string | null;
+  my_signup_id: string | null;
+};
 
 const OPPORTUNITY_COLUMNS =
   'id, title, description, capacity, start_at, end_at, status, token_amt, completion_requirements, safety_info, accessibility_features, accessibility_info, created_at, updated_at';
@@ -313,7 +369,11 @@ function encodeCursor(row: { start_at: string; id: string }): string {
   return encodeURIComponent(JSON.stringify(cursor));
 }
 
-function decodeCursor(value: string, message = 'That page of opportunities is no longer valid. Start again.'): ListCursor {
+function decodeCursor(
+  value: string,
+  message = 'That page of opportunities is no longer valid. Start again.',
+  field: 'before' | 'after' = 'before',
+): ListCursor {
   try {
     const cursor = JSON.parse(decodeURIComponent(value)) as Partial<ListCursor>;
     if (typeof cursor.start_at !== 'string' || Number.isNaN(Date.parse(cursor.start_at))
@@ -322,7 +382,7 @@ function decodeCursor(value: string, message = 'That page of opportunities is no
     }
     return { start_at: cursor.start_at, id: cursor.id.toLowerCase() };
   } catch {
-    throw validationError({ before: message });
+    throw validationError({ [field]: message });
   }
 }
 
@@ -346,6 +406,32 @@ function standingOf(status: SignupStatus, endAt: string): SignupStanding {
   if (status === 'complete') return 'completed';
   if (status === 'incomplete') return 'not_completed';
   return Date.parse(endAt) <= Date.now() ? 'awaiting_confirmation' : 'upcoming';
+}
+
+function toFoundOpportunity(row: FoundOpportunityRow): FoundOpportunity {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    tokenAmount: row.token_amt,
+    capacity: row.capacity,
+    spotsLeft: row.spots_left,
+    full: row.is_full,
+    completionRequirements: row.completion_requirements,
+    safetyInfo: row.safety_info,
+    accessibilityFeatures: row.accessibility_features.filter((value): value is AccessibilityFeature => FEATURE_VALUES.has(value)),
+    accessibilityInfo: row.accessibility_info,
+    farm: {
+      publicId: row.farm_public_id,
+      name: row.farm_name,
+      city: row.farm_city,
+      state: row.farm_state,
+      timeZone: row.farm_time_zone,
+    },
+    mySignupId: row.my_signup_id,
+  };
 }
 
 function toMySignup(row: MySignupRow): MySignup {
@@ -558,6 +644,39 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     };
   }
 
+  /**
+   * Opportunities a community member can join, soonest first, a page at a
+   * time (api.md §5.3). `farmPublicId` narrows them to one farm, for farm
+   * detail. Other roles get none.
+   */
+  async function findOpportunities(options: { farmPublicId?: string; after?: string } = {}): Promise<FoundOpportunitiesPage> {
+    const farmPublicId = options.farmPublicId ? validId(options.farmPublicId, 'Farm') : undefined;
+    const cursor = options.after
+      ? decodeCursor(options.after, 'That page of opportunities is no longer valid. Start again.', 'after')
+      : undefined;
+
+    let result;
+    try {
+      result = await client.rpc('list_volunteer_opportunities', {
+        p_farm_public_id: farmPublicId,
+        p_limit: FIND_OPPORTUNITIES_PAGE_SIZE + 1,
+        p_after_start_at: cursor?.start_at,
+        p_after_id: cursor?.id,
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as unknown as FoundOpportunityRow[];
+    const shown = rows.slice(0, FIND_OPPORTUNITIES_PAGE_SIZE);
+    const last = shown[shown.length - 1];
+    return {
+      opportunities: shown.map(toFoundOpportunity),
+      nextAfter: rows.length > FIND_OPPORTUNITIES_PAGE_SIZE ? encodeCursor({ start_at: last.start_at, id: last.id }) : null,
+    };
+  }
+
   /** The volunteers on one of the farm's own opportunities, in sign-up order. */
   async function listOpportunityVolunteers(opportunityId: string): Promise<OpportunityVolunteer[]> {
     const id = validId(opportunityId);
@@ -587,6 +706,7 @@ export function createVolunteerService(client: VolunteerServiceClient) {
     joinOpportunity,
     withdrawSignup,
     listMySignups,
+    findOpportunities,
     listOpportunityVolunteers,
   };
 }
@@ -602,5 +722,6 @@ export const {
   joinOpportunity,
   withdrawSignup,
   listMySignups,
+  findOpportunities,
   listOpportunityVolunteers,
 } = defaultVolunteerService;

@@ -35,7 +35,7 @@ Two of these block ordinary use. A new farm can do nothing until it's approved, 
 | The farm's opportunities and `Manage` | Sample rows on the dashboard; Manage isn't designed |
 | Find and join opportunities | The community home's `Find volunteer opportunities` and the Volunteer tab are disabled. Nothing is designed |
 | My volunteering and the token figure on the community home | Sample data |
-| "Volunteers needed" on the Farms tab's cards | Never shown. The Farms tab lists real farms (badges plan 3.5, 2026-11-16), but nothing supplies the marker |
+| "Volunteers needed" on the Farms tab's cards | Shown since entry 5.2: on a farm with an upcoming opportunity that has a spot left |
 | Wallet | Tab disabled. Not designed |
 | Tokens | No ledger. Products already have token values |
 | Exchanges and corrections | Not built. Not designed |
@@ -365,18 +365,23 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
     - with two database sessions on a throwaway stack: two members taking the last spot at once, where the second waited for the first, then was told it was full; and one member joining twice at once, which left one signup;
     - through the service, as the seeded farm and member.
 
-**5.2 Finding opportunities** · Database and services.
+**5.2 Finding opportunities** · Database and services · **Done (2026-11-16, GLE-180).**
 - A function in the style of farm browsing (GLE-150), and its service: upcoming opportunities of approved, listed farms, for signed-in community members, a page at a time.
 - Each row has the farm's name, city, and state, the schedule, the token amount, the spots left, whether it's full, and whether the caller has signed up. The server works out fullness; joining still checks it again.
 - Farm detail's list of a farm's upcoming opportunities (5.3) needs them by farm: a farm filter here, or `get_public_farm()` carrying them.
 - The Farms tab's "volunteers needed" marker would need farm browsing's results to carry it. Needs a decision first: what counts, such as an upcoming opportunity with spots left.
+- **As built:**
+  - Migration `20261116230000_find_volunteer_opportunities.sql`, tested by `find_volunteer_opportunities.test.sql` (24 checks); the volunteer service's `findOpportunities()` (3 more tests).
+  - `list_volunteer_opportunities()` ([api.md](../api.md) §5.3): soonest first, 20 a page, with each opportunity's public details, the spots left, full, the farm and its zone, and the caller's own active signup, for Withdraw.
+  - **Farm detail** uses its farm filter (`p_farm_public_id`), rather than `get_public_farm()` carrying opportunities, so one function and one paging scheme serve both.
+  - **"Volunteers needed"** (project owner, 2026-11-16): a farm has at least one upcoming opportunity accepting volunteers with a spot left. Farm browsing carries it as `volunteers_needed`, and the Farms tab's cards show it.
+  - Checked through the services on a throwaway seeded stack: the marker came and went as spots filled, a member withdrew, and an opportunity stopped.
 
 **5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
 - My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, or not completed with the farm's reason. The last two arrive with entry 6.1.
 - Farm detail (badges plan 3.5) lists the farm's upcoming opportunities.
-- The Farms tab's cards (GLE-157) show their "volunteers needed" marker, once 5.2's decision is made.
 
 ### 6. Completion and tokens
 

@@ -522,6 +522,11 @@ isOneToOne: false
 "list_public_farms":
 { Args: { "p_after_name"?: string,"p_after_public_id"?: string,"p_badge_type_id"?: string,"p_limit"?: number,"p_product_category"?: Database["public"]['Enums']["product_category"],"p_search"?: string,"p_state"?: string }; Returns: Json
                            },
+"list_volunteer_opportunities":
+{ Args: { "p_after_id"?: string,"p_after_start_at"?: string,"p_farm_public_id"?: string,"p_limit"?: number }; Returns: {
+              "accessibility_features": (string)[],"accessibility_info": string,"capacity": number,"completion_requirements": string,"description": string,"end_at": string,"farm_city": string,"farm_name": string,"farm_public_id": string,"farm_state": string,"farm_time_zone": string,"id": string,"is_full": boolean,"my_signup_id": string,"safety_info": string,"spots_left": number,"start_at": string,"title": string,"token_amt": number
+            }[]
+                           },
 "my_badge_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
