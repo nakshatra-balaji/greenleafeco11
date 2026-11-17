@@ -844,3 +844,41 @@ const medalCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style=
 export function MedalCheck() {
   return <SvgXml xml={medalCheckXml} />;
 }
+
+// Farm detail: icons from the community-farm-detail frames.
+
+const farmBackXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Navigation">
+<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
+</g>
+</svg>
+`;
+
+export function FarmBackIcon() {
+  return <SvgXml xml={farmBackXml} />;
+}
+
+const farmErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon 24 x24">
+<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#EB5757" stroke-width="2" stroke="#EB5757"/>
+<path id="Rectangle 31" d="M10.095 4.63763L11.9175 11.4394L14.0204 19.2875" stroke-width="2" stroke="#0F2318"/>
+<path id="Rectangle 32" d="M4.73269 13.9254L11.5344 12.1029L19.3826 9.99999" stroke-width="2" stroke="#0F2318"/>
+</g>
+</svg>
+`;
+
+export function FarmErrorIcon() {
+  return <SvgXml xml={farmErrorXml} />;
+}
+
+const farmRetryXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="rotate-ccw">
+<path id="Vector" d="M2.25 9C2.25 10.335 2.64588 11.6401 3.38758 12.7501C4.12928 13.8601 5.18349 14.7253 6.41689 15.2362C7.65029 15.7471 9.00749 15.8808 10.3169 15.6203C11.6262 15.3599 12.829 14.717 13.773 13.773C14.717 12.829 15.3599 11.6262 15.6203 10.3169C15.8808 9.00749 15.7471 7.65029 15.2362 6.41689C14.7253 5.18349 13.8601 4.12928 12.7501 3.38758C11.6401 2.64588 10.335 2.25 9 2.25C7.11296 2.2571 5.30173 2.99342 3.945 4.305L2.25 6M6 6H2.25V2.25" stroke-width="1.8" stroke-linecap="round" stroke="#0F2318"/>
+</g>
+</svg>
+`;
+
+export function FarmRetryIcon() {
+  return <SvgXml xml={farmRetryXml} />;
+}

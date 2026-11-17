@@ -1,10 +1,10 @@
 # Implementation Plan: Admin and Volunteering
 
-**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list.
+**Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list. On 2026-11-17 the project owner brought cancelling an opportunity that has signups into the plan, as entry 4.3, to meet the iteration plan's 3A.
 
 ## Goal
 
-- **Admin:** an administrator approves farms, adds criteria and badge types, and views every farm from the app, without SQL. Revoking a badge, releasing a stuck review, finding users, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
+- **Admin:** an administrator approves farms, adds criteria and badge types, views every farm, and finds and manages users from the app, without SQL. Managing users means re-sending and revoking invitations, and turning a reviewer's access off and on. Revoking a badge, releasing a stuck review, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
 - **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm. Exchanging tokens for a farm's products comes later ([Later volunteering work](#later-volunteering-work)).
 
 The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was to be written last, but was built on 2026-11-17, alongside this plan's remaining screens.
@@ -20,7 +20,8 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was 
 | Add or edit badge types | Migration only. Administrators can read every badge type |
 | Revoke a badge | `revoke_badge()` exists ([api.md](../api.md) §6.7); called by SQL |
 | Release a stuck review | The database function and service exist ([evidence plan](evidence-review-plan.md)); no screen |
-| Find a user | Not built. Profiles are readable only by their owner, and invitations are server-only |
+| Find a user | Not built. Profiles are readable only by their owner, invitations are server-only, and email addresses are in Supabase's own account table |
+| Revoke an invitation, or turn a reviewer's access off | Not possible. An invitation can only expire, and a reviewer can only be removed by deleting the account, which their decisions prevent |
 | Home numbers, Needs attention | Sample data. Recent activity is live from the audit log ([audit log plan](audit-log-plan.md)) |
 | Audit log | Not in this plan. Built on the `audit-log` branch: the log, reading it as events, the Audit log tab, and Log Detail ([audit log plan](audit-log-plan.md)) |
 | Reports | Not built |
@@ -50,7 +51,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - A criterion can be edited until its first submission, then only turned on or off. So versions, the answered-field rules, the badge type lock, and `Delete` wait.
 - Badge types can be added, edited, and turned on or off. Reordering waits.
 - Farms are view only. Revoking a badge and hiding a farm wait.
-- Users, reviews in progress, corrections, and the admin home's numbers wait, apart from the waiting-farms row.
+- Reviews in progress, corrections, and the admin home's numbers wait, apart from the waiting-farms row. Users waited too, until 2026-11-17 (step 8).
 - The More tab holds Farms and Sign out for now.
 
 **Criteria: decided 2026-11-15** (user-flows Flows 16 and 17; the Figma `[ADMIN] regen criteria creation` frames)
@@ -80,10 +81,22 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - The farm sees a line in Farm settings saying it isn't shown in browsing and to contact the program.
   - An administrator can unhide it at any time.
 
-**Users: decided 2026-11-15** (Flow 15)
-- **The `•••` menu** has one action, "Re-send invitation", on an expired invitation only.
-- Changing a user's role, deleting an account, and cancelling a pending invitation are left out.
+**Users: decided 2026-11-15** (Flow 15), **widened 2026-11-17**
 - A user card shows the name, email, role, and status, for every role, to administrators only.
+- Changing a user's role and deleting an account are left out. [api.md](../api.md) §3 lets administrators change another user's role, but nothing builds it.
+- **Revoking a pending invitation** was left out on 2026-11-15 and is in from 2026-11-17, for the iteration plan ("only admins send, revoke, or resend invitations"; "revoked invitations grant nothing").
+  - Sending an invitation already creates the invitee's login and profile, so revoking deletes that unused login, and its link stops working. The invitation is kept and shows as Revoked.
+  - The email can be invited again later.
+- **Turning a reviewer's access off** is in from 2026-11-17, for the iteration plan ("an admin can disable a reviewer").
+  - The reviewer can still sign in, but can't start or decide a review. An administrator can turn their access back on.
+  - Their past decisions are kept, since reviews record who made them.
+  - Only reviewers can be turned off, not administrators or other roles.
+- **One role per account** (iteration plan, reworded 2026-11-17). An administrator who also wants to review uses a second, reviewer account, invited to a different email address. Administrators can't review.
+- **Statuses:** Active, Invited, Invitation expired, Revoked, and Disabled.
+- **The `•••` menu:**
+  - "Re-send invitation" on an expired or revoked invitation;
+  - "Revoke invitation" on a pending one;
+  - "Turn off reviewing", or "Turn on reviewing", on a reviewer.
 
 **Admin home: decided 2026-11-15**
 - A real build never shows samples. Each part says what it's waiting for, or is hidden:
@@ -118,7 +131,12 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - **No drafts.** Posting publishes at once. If the farm isn't listed, the confirmation says volunteers can't see it yet.
 - **Two stored states:** accepting volunteers and not accepting volunteers, which the farm switches between. Ended is worked out from the end time, so `ended` stops being a stored state.
 - **Deleting** is allowed only while nobody has ever signed up.
-- **Cancelling an opportunity that has signups** is left out. The farm stops signups and marks each volunteer incomplete with a reason.
+- **Cancelling an opportunity that has signups** was left out on 2026-11-15 and is in from 2026-11-17 (entry 4.3), for the iteration plan's 3A:
+  - only before it starts. Once it has started, the farm marks each volunteer instead;
+  - the reason is optional, at most 500 characters, and shown to the volunteers;
+  - it's final, with no undo: it stops accepting volunteers, and can't be edited or reopened;
+  - its signups are kept, and the volunteers see it as cancelled by the farm. Nobody can join or withdraw, and nobody is marked or credited for it;
+  - deleting is unchanged: only while nobody has ever signed up.
 - **Editing while anyone is signed up:**
   - the token amount, the date and times, and the completion requirements are locked;
   - capacity can go up, but not below the number signed up;
@@ -131,7 +149,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 **Signing up: decided 2026-11-15**
 - **Withdrawing.** A member can withdraw any time before the opportunity starts, with no earlier cutoff, penalty, or limit. The spot reopens at once. The signup is kept as cancelled, with the time. This defines the "approved withdrawal window" in [api.md](../api.md) §6.5.
-- **Signups close** when the opportunity starts, when the farm stops accepting volunteers, or when every spot is taken. This is checked when joining, not only when the list loads.
+- **Signups close** when the opportunity starts, when the farm stops accepting volunteers or cancels it, or when every spot is taken. This is checked when joining, not only when the list loads.
 - **No other limits.** A member can sign up at several farms, even for overlapping times.
 - **Joining again after withdrawing** is allowed while there's room. It reuses the member's one signup: back to signed up, with the cancelled time cleared and a new sign-up time. A member the farm has marked complete or incomplete can't join again.
 - **What a farm sees of its volunteers:** each one's name and signup status, and nothing else. The community [consent disclosure](../design/consent-disclosures.md) already covers this. Volunteers who withdrew aren't listed.
@@ -148,7 +166,8 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - Upcoming: signed up, and the opportunity hasn't ended;
   - Awaiting confirmation: the opportunity has ended and the farm hasn't marked the signup;
   - Completed, with the tokens earned;
-  - Not completed, with the farm's reason.
+  - Not completed, with the farm's reason;
+  - Cancelled by the farm, with its reason if it gave one (decided 2026-11-17, entry 4.3).
 - Withdrawn signups aren't shown on the home.
 
 **Tokens: decided 2026-11-15**
@@ -171,13 +190,13 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 
 ## Out of scope
 
-- Changing another user's role, deleting users or farms, and cancelling a pending invitation. A farm that shouldn't be in the program is still deleted outside the app.
-- [Later admin work](#later-admin-work), until it's fleshed out: revoking badges, hiding farms, reviews in progress, users, corrections, the admin home's numbers, and the fuller criteria and badge type rules.
+- Changing another user's role, and deleting users or farms. A farm that shouldn't be in the program is still deleted outside the app.
+- [Later admin work](#later-admin-work), until it's fleshed out: revoking badges, hiding farms, reviews in progress, corrections, the admin home's numbers, and the fuller criteria and badge type rules.
 - [Later volunteering work](#later-volunteering-work): exchanging tokens for a farm's products.
 - The audit log, including the admin home's Recent activity ([audit log plan](audit-log-plan.md)).
 - Reports and export (Flow 20), and pilot feedback.
 - Notifications, including reminders before an opportunity.
-- Recurring opportunities, saved drafts of an opportunity, and cancelling an opportunity that has signups.
+- Recurring opportunities, and saved drafts of an opportunity.
 - QR codes, and member codes for exchanges.
 - Browsing farms or opportunities while signed out.
 
@@ -218,6 +237,7 @@ Each entry is either **database and services** work or **screens**, so each can 
 | **4. Opportunities** | | |
 | 4.1 Opportunities and posting rules | Database and services | |
 | 4.2 Create opportunity, the dashboard's list, and Manage | Screens | 4.1 |
+| 4.3 Cancelling an opportunity that has signups | Database, services, and screens | 4.1, 4.2 |
 | **5. Signing up** | | |
 | 5.1 Joining and withdrawing | Database and services | 4.1 |
 | 5.2 Finding opportunities | Database and services | 4.1 |
@@ -226,6 +246,13 @@ Each entry is either **database and services** work or **screens**, so each can 
 | 6.1 The ledger, balances, and confirming completion | Database and services | 5.1 |
 | 6.2 The farm's volunteers on Manage | Screens | 4.2, 6.1 |
 | 6.3 Wallet and the community home's token figures | Screens | 6.1 |
+| **Users** | | |
+| **8. Users** | | |
+| 8.1 Listing users | Database and services | |
+| 8.2 The Users tab (designed) | Screens | 8.1 |
+| 8.3 Revoking a pending invitation | Database, services, and the invite function | 8.1 |
+| 8.4 Turning a reviewer's access off and on | Database and services | 8.1 |
+| 8.5 Revoke and reviewer access on the Users tab | Screens | 8.2, 8.3, 8.4 |
 | **7. Docs and final check** | | Everything |
 
 ## Steps
@@ -364,6 +391,18 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - **As built:** the `create-opportunity.tsx` route posts and edits opportunities by ID; the dashboard now opens a separate `manage-opportunity.tsx` saved-detail page with an Edit opportunity action and volunteer management; `farm-opportunities.tsx` lists real paged records and reloads on focus. Farm settings saves the selected US zone. `opportunity-time.ts` converts wall-clock input independently of device zone, rejects invalid/repeated daylight-saving times, and preserves unchanged event instants through the form. Manage uses existing farmer styles pending final designs; GLE-183's volunteer actions remain separate.
 - **Verification:** screen tests cover posting, unlisted feedback, validation/retry, approval restrictions, locked edits, status changes, confirmed deletion, dashboard paging/navigation, and time-zone settings. Time conversion tests cover seasonal offsets, Arizona, invalid dates, and daylight-saving transitions. Browser/device visual testing remains a manual follow-up. The initial local database run found missing repository migrations. Applied the pending migrations with `supabase migration up --local --include-all` without resetting local data; all 37 database test files (954 checks) then passed.
 
+**4.3 Cancelling an opportunity that has signups** · Database, services, and screens, over 4.1 and 4.2 · **Implemented (2026-11-17, GLE-190).** Added by the project owner's decisions of 2026-11-17, under [Volunteering](#volunteering) above, for the iteration plan's 3A. One ticket, since it's small.
+- **Database:** `cancelled_at` and an optional `cancelled_reason` on `volunteer_opportunities`, and `cancel_volunteer_opportunity()` ([api.md](../api.md) §6.13) for the owning, approved farm, before the start. Cancelling again returns it unchanged.
+- **Final:** a trigger refuses any change to a cancelled opportunity, whichever way the row is changed. Joining, withdrawing, and marking are refused on it, so nothing is credited.
+- **Its signups** keep their status. `my_volunteer_signups()` says when the farm cancelled and why, and `my_volunteer_opportunities()` gives the farm the same.
+- Finding opportunities and "volunteers needed" already show only opportunities accepting volunteers, and cancelling stops that, so they're unchanged.
+- **Services:** the volunteer service's `cancelOpportunity()`, a cancelled opportunity's fields, and a "cancelled by the farm" standing for My volunteering. The audit log reads it as "Opportunity cancelled", with the reason as its notes.
+- **Screens:** Manage gets `Cancel opportunity` where Delete isn't allowed, before the start, with an optional reason and a confirm step. A cancelled one opens read-only, marked Cancelled, with the date and reason, and its dashboard row says Cancelled. Members see the standing once entry 5.3 builds My volunteering.
+- **As built:**
+  - Migration `20261117150000_cancel_volunteer_opportunities.sql`, tested by `cancel_volunteer_opportunities.test.sql` (38 checks). It redefines `check_volunteer_opportunity()`, `withdraw_volunteer_signup()`, and `verify_volunteer_completion()`, and drops and recreates `my_volunteer_opportunities()` and `my_volunteer_signups()` with the new columns.
+  - The volunteer service (7 more tests), the audit wording (2 more), and Manage and the dashboard's list (5 more screen tests).
+  - **Checked** with two database sessions on a throwaway stack: a cancel that arrived during a join waited, then cancelled with the signup kept; a join that arrived during a cancel waited, then was refused.
+
 ### 5. Signing up
 
 **5.1 Joining and withdrawing** · Database and services · **Done (2026-11-16, GLE-179).** `volunteer_signups` as in the [data model](../data-model.md#volunteer_signups), with `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](../api.md) §6.4 and §6.5). Entry 4.1 already created the table, with no access from the app; this entry adds the functions and who reads it.
@@ -399,7 +438,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 **5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
-- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, or not completed with the farm's reason. The last two arrive with entry 6.1.
+- My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason (entry 4.3).
 - Farm detail (badges plan 3.5) lists the farm's upcoming opportunities.
 
 ### 6. Completion and tokens
@@ -447,6 +486,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - new flows for approving a farm, viewing farms, finding and joining an opportunity, confirming volunteers, and the Wallet.
 - [ui-spec.md](../design/ui-spec.md), the [codebase guide](../codebase-guide.md), and [dev-env-setup.md](../dev-env-setup.md), whose SQL for approving a farm can go.
 - The seed: an opportunity with signups, and a completed signup with its credit.
+- For step 8: [api.md](../api.md) sections for listing users, revoking an invitation, and turning a reviewer's access off, and §6.10, §6.11, and §8 where they change; the new columns in [data-model.md](../data-model.md); [security.md](../security.md)'s role table; and user-flows Flows 14 and 15.
 
 **By hand:**
 - Register a farm and finish setup. As an administrator, see it under Needs attention, open it, and approve it. The farm can then submit evidence without signing out.
@@ -455,9 +495,64 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Open Farms from More, and see an approved farm's and a waiting farm's details and badges.
 - As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
 - After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason.
+- Post another with a signup, and cancel it from Manage before it starts, with a reason. It's read-only and says Cancelled; the member sees it as cancelled by the farm, with the reason, and can't withdraw; nobody can join it.
 - As each other role, and signed out, none of the admin screens or functions can be reached, and farms, reviewers, and administrators can't join opportunities.
+- Open Users and find people by name and by email, and by role and status.
+  - Re-send an expired invitation.
+  - Revoke a pending one: its link stops working, it shows as Revoked, and the email can be invited again.
+  - Turn a reviewer's access off: they can sign in, but can't start a review or see submissions. Turn it back on, and they can.
 
 Then `npm run verify` and CI pass. Update this plan's status.
+
+### 8. Users
+
+Added 2026-11-17 by the project owner's decision, to meet the iteration plan: only administrators send, revoke, or re-send invitations (Global); revoked invitations grant nothing (1C); an administrator can turn off a reviewer (1D). The decisions are under [Users](#admin) above. Its docs and by-hand checks are part of step 7.
+
+**8.1 Listing users** · Database and services.
+- An administrator-only function returns every account and every invitation not yet accepted, one row each: name, email, role, status, and when they joined or were invited.
+  - Statuses: Active, Invited (pending), and Invitation expired. Entries 8.3 and 8.4 add Revoked and Disabled.
+  - An invitation that hasn't been accepted is one row, whether or not its unused login exists. An accepted one is just the account.
+  - Search by name or email, without regard to case; filter by role and by status; ordered by name, a page at a time, with the total the filters match.
+- It reads email addresses from Supabase's account table and the invitations themselves, so neither becomes readable from the app.
+- **Services:** the admin service's `listUsers()`, with the filters and a cursor.
+- Tests: each role and signed-out callers; each status; search by name and by email; each filter; paging and the total; no other data leaks, such as a farm's private details.
+
+**8.2 The Users tab** · Screens, over 8.1. From the Figma `admin-user-management` frame.
+- The Users tab on the admin bottom bar, from every admin screen.
+- `+ INVITE USER` opens the existing invite screen, which keeps its name field; the frame's invite modal doesn't have one.
+- Search by name or email, and `All Roles` and `All Statuses` pills that open the same choice sheet as the audit log's filters.
+- Cards with the name, email, role chip, and status chip.
+- "Showing 1–10 of N users" and Load more, as on the audit log, in place of the frame's numbered pages. The frame's "View All" goes.
+- The `•••` menu with "Re-send invitation", on an expired invitation, through the existing `sendInvitation()`. Entry 8.5 adds the rest.
+- The app's bottom bar, not the frame's top tabs. Loading, empty, and error states.
+
+**8.3 Revoking a pending invitation** · Database, services, and the invite function, over 8.1.
+- `invitations` gets `revoked_at`. A revoked invitation grants nothing:
+  - the sign-up trigger and accepting refuse it;
+  - inviting the same email again starts a new invitation and clears `revoked_at`.
+- The `invite-user` Edge Function gains a revoke action, administrators only. It deletes the invitation's unused login first, so its link stops working, then marks the invitation revoked. Repeating it is safe.
+- Only a pending invitation can be revoked; an expired one already grants nothing. If the unused login has already done something that has to be kept, such as a review decision, revoking is refused.
+- The audit log records the revocation against the administrator.
+- **Services:** the invitation service's `revokeInvitation()`.
+- Tests: each role; pending versus expired, accepted, or already revoked; the link no longer works; the email can be invited again; repeating it.
+
+**8.4 Turning a reviewer's access off and on** · Database and services, over 8.1.
+- `profiles` gets `disabled_at`, set only through an administrator-only function that turns a reviewer's access off or on. Other roles are refused.
+- A reviewer whose access is off:
+  - can't start or decide a review;
+  - doesn't read submissions, their evidence, or the queue;
+  - has their in-progress reviews released, so those submissions go back to the queue for others.
+- Their past decisions are untouched.
+- Turning access back on restores all of that. The audit log records both against the administrator.
+- **Services:** the admin service's `setReviewerAccess()`, and the profile service reports when the signed-in reviewer's access is off.
+- Tests: each role; only reviewers; each review function refused while off; submissions and evidence unreadable while off; in-progress reviews released; back on restores access; repeating either.
+
+**8.5 Revoke and reviewer access on the Users tab** · Screens, over 8.2, 8.3, and 8.4.
+- The `•••` menu gains "Revoke invitation" on a pending one, and "Turn off reviewing" or "Turn on reviewing" on a reviewer, each with a confirm step.
+  - Revoking says the link will stop working.
+  - Turning off says the reviewer can still sign in but can't review, and that their in-progress reviews go back to the queue.
+- The Revoked and Disabled status chips.
+- A reviewer whose access is off sees a line on their home saying an administrator has turned off their reviewing, in place of the queue.
 
 ## Later admin work
 
@@ -473,11 +568,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
   - **Revoking a badge** on the farm's page: a required reason, a confirm step saying the farm must resubmit to earn it again, and the existing `revoke_badge()`. The badge then shows as revoked with its reason; verification never shows the reason. By SQL until then.
   - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's page gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
 - **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Farms and Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
-- **Users:**
-  - An administrator-only function, and its service, return each account's name, email, role, and status (Active, Invited, or Invitation expired), with search and filters. Invitations stay server-only; the function reads them.
-  - The Users tab from the Figma frame: search, role and status filters, user cards, and `+ INVITE USER`, which opens the existing invite screen.
-  - A card's `•••` menu has "Re-send invitation" on an expired invitation only, through the existing `sendInvitation()`.
-  - The home's "invites not accepted" row opens the tab filtered to Invited.
+- **Users** moved into this plan as step 8 on 2026-11-17. The home's "invites not accepted" row opens the Users tab filtered to Invited, once the home's numbers are real.
 - **Corrections:**
   - `correct_token_transaction()` ([api.md](../api.md) §6.9), for administrators only, with the same balance lock and retry rules as exchanges ([Later volunteering work](#later-volunteering-work)). It points to the row it fixes, and the profile and farm come from that row.
   - Administrators read a member's balances and ledger rows for it. [api.md](../api.md) §8 allows them aggregate figures only today.

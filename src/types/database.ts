@@ -367,14 +367,14 @@ isOneToOne: true
                   ]
                 },"volunteer_opportunities": {
                   Row: {
-                    "accessibility_features": (string)[],"accessibility_info": string | null,"capacity": number,"completion_requirements": string | null,"created_at": string,"description": string | null,"end_at": string,"farm_id": string,"id": string,"safety_info": string | null,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at": string
+                    "accessibility_features": (string)[],"accessibility_info": string | null,"cancelled_at": string | null,"cancelled_reason": string | null,"capacity": number,"completion_requirements": string | null,"created_at": string,"description": string | null,"end_at": string,"farm_id": string,"id": string,"safety_info": string | null,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"capacity": number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at": string,"farm_id": string,"id"?: string,"safety_info"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at"?: string
+                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"cancelled_at"?: string | null,"cancelled_reason"?: string | null,"capacity": number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at": string,"farm_id": string,"id"?: string,"safety_info"?: string | null,"start_at": string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title": string,"token_amt": number,"updated_at"?: string
                   }
                   Update: {
-                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"capacity"?: number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at"?: string,"farm_id"?: string,"id"?: string,"safety_info"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title"?: string,"token_amt"?: number,"updated_at"?: string
+                    "accessibility_features"?: (string)[],"accessibility_info"?: string | null,"cancelled_at"?: string | null,"cancelled_reason"?: string | null,"capacity"?: number,"completion_requirements"?: string | null,"created_at"?: string,"description"?: string | null,"end_at"?: string,"farm_id"?: string,"id"?: string,"safety_info"?: string | null,"start_at"?: string,"status"?: Database["public"]['Enums']["volunteer_opportunity_status"],"title"?: string,"token_amt"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -481,6 +481,32 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "farms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"cancel_volunteer_opportunity":
+{ Args: { "p_opportunity_id": string,"p_reason"?: string }; Returns: {
+              "accessibility_features": (string)[],
+"accessibility_info": string | null,
+"cancelled_at": string | null,
+"cancelled_reason": string | null,
+"capacity": number,
+"completion_requirements": string | null,
+"created_at": string,
+"description": string | null,
+"end_at": string,
+"farm_id": string,
+"id": string,
+"safety_info": string | null,
+"start_at": string,
+"status": Database["public"]['Enums']["volunteer_opportunity_status"],
+"title": string,
+"token_amt": number,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "volunteer_opportunities"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -624,12 +650,12 @@ isOneToOne: false
                            },
 "my_volunteer_opportunities":
 { Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
-              "accessibility_features": (string)[],"accessibility_info": string,"capacity": number,"completion_requirements": string,"created_at": string,"deletable": boolean,"description": string,"end_at": string,"id": string,"safety_info": string,"spots_taken": number,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"terms_locked": boolean,"title": string,"token_amt": number,"updated_at": string
+              "accessibility_features": (string)[],"accessibility_info": string,"cancelled_at": string,"cancelled_reason": string,"capacity": number,"completion_requirements": string,"created_at": string,"deletable": boolean,"description": string,"end_at": string,"id": string,"safety_info": string,"spots_taken": number,"start_at": string,"status": Database["public"]['Enums']["volunteer_opportunity_status"],"terms_locked": boolean,"title": string,"token_amt": number,"updated_at": string
             }[]
                            },
 "my_volunteer_signups":
 { Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
-              "end_at": string,"farm_city": string,"farm_name": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"title": string,"token_amt": number,"tokens_earned": number
+              "end_at": string,"farm_city": string,"farm_name": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_cancelled_at": string,"opportunity_cancelled_reason": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"title": string,"token_amt": number,"tokens_earned": number
             }[]
                            },
 "opportunity_volunteers":

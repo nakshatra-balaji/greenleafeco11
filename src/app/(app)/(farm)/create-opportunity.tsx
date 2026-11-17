@@ -61,6 +61,9 @@ export default function CreateOpportunityScreen() {
     return () => { active = false; };
   }, [id, zone, attempt]);
   const locked = !!existing?.termsLocked;
+  // Cancelling is final (decided 2026-11-17), so a cancelled one is read-only.
+  const cancelled = !!existing?.cancelledAt;
+  const readOnly = busy || cancelled;
   const allowed = !!farm?.approval_status && !!zone && (!id || !!existing);
   async function perform(action: () => Promise<void>) {
     if (busy) return;
@@ -69,7 +72,7 @@ export default function CreateOpportunityScreen() {
     finally { setBusy(false); }
   }
   async function save() {
-    if (!allowed || !zone) return;
+    if (!allowed || !zone || cancelled) return;
     await perform(async () => {
       if (!title.trim() || title.length > 100) throw new Error('Enter an activity title of 1–100 characters.');
       if ([description, completion, safety, access].some(value => value.length > 1000)) throw new Error('Descriptions and details must be at most 1,000 characters each.');
@@ -113,38 +116,39 @@ export default function CreateOpportunityScreen() {
     {existing && zone && <Text style={ui.muted}>Saved schedule: {opportunitySchedule(existing.startAt, existing.endAt, zone)}</Text>}
     <Card title="Opportunity basics" icon="soil">
       <View style={[ui.chip, { alignSelf: 'flex-start', backgroundColor: Colors.light.accent }]}><Text style={ui.body}>Required</Text></View>
-      <Field label="Activity title" editable={!busy} placeholder="Activity title" value={title} onChangeText={setTitle} />
-      <Field label="Short description" editable={!busy} value={description} onChangeText={setDescription} multiline placeholder="Help prepare garden beds and plant fall seedlings with our farm team." />
-      <Field label="Volunteer capacity" editable={!busy} value={capacity} onChangeText={setCapacity} numeric placeholder="Number of spots" />
+      <Field label="Activity title" editable={!readOnly} placeholder="Activity title" value={title} onChangeText={setTitle} />
+      <Field label="Short description" editable={!readOnly} value={description} onChangeText={setDescription} multiline placeholder="Help prepare garden beds and plant fall seedlings with our farm team." />
+      <Field label="Volunteer capacity" editable={!readOnly} value={capacity} onChangeText={setCapacity} numeric placeholder="Number of spots" />
     </Card>
     <Card title="Schedule" icon="calendar">
       <Text style={ui.muted}>All times in {zone ?? 'your farm time zone (set it in Farm settings)'}. Select times in 15-minute increments (24-hour format).</Text>
-      {locked && <Text style={ui.muted}>Schedule, tokens, and completion requirements are locked while volunteers are signed up.</Text>}
-      <Field label="Date" editable={!busy && !locked} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
-      <View style={ui.row}><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Starts" disabled={busy || locked} value={starts} onChange={setStarts} /></View><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Ends" disabled={busy || locked} value={ends} onChange={setEnds} /></View></View>
-      <Field label="Completion requirements" editable={!busy && !locked}  value={completion} onChangeText={setCompletion} placeholder="Example: complete assigned planting row" multiline />
+      {locked && !cancelled && <Text style={ui.muted}>Schedule, tokens, and completion requirements are locked while volunteers are signed up.</Text>}
+      <Field label="Date" editable={!readOnly && !locked} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+      <View style={ui.row}><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Starts" disabled={readOnly || locked} value={starts} onChange={setStarts} /></View><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Ends" disabled={readOnly || locked} value={ends} onChange={setEnds} /></View></View>
+      <Field label="Completion requirements" editable={!readOnly && !locked}  value={completion} onChangeText={setCompletion} placeholder="Example: complete assigned planting row" multiline />
     </Card>
     <Card title="Safety & access" icon="shield">
-      <Field label="Safety information" editable={!busy} value={safety} onChangeText={setSafety} multiline placeholder="What should volunteers know before arriving?" />
+      <Field label="Safety information" editable={!readOnly} value={safety} onChangeText={setSafety} multiline placeholder="What should volunteers know before arriving?" />
       <Text style={ui.label}>Accessibility information</Text>
       <View style={ui.row}>
         {['Wheelchair accessible', 'Moderate physical activity', 'Outdoor terrain'].map(label => {
           const selected = accessTags.includes(label);
-          return <Pressable key={label} disabled={busy} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: selected }} onPress={() => setAccessTags(current => selected ? current.filter(tag => tag !== label) : [...current, label])} style={[ui.chip, { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: selected ? Colors.light.primary : Colors.light.gray5, backgroundColor: selected ? Colors.light.mist : Colors.light.white }]}>
+          return <Pressable key={label} disabled={readOnly} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled: readOnly }} onPress={() => setAccessTags(current => selected ? current.filter(tag => tag !== label) : [...current, label])} style={[ui.chip, { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: selected ? Colors.light.primary : Colors.light.gray5, backgroundColor: selected ? Colors.light.mist : Colors.light.white }]}>
             <Text style={ui.body}>{selected ? '✓ ' : ''}{label}</Text>
           </Pressable>;
         })}
       </View>
-      <Field label="Additional accessibility details" editable={!busy}  value={access} onChangeText={setAccess} multiline placeholder="Describe terrain, physical activity, and wheelchair access." />
+      <Field label="Additional accessibility details" editable={!readOnly}  value={access} onChangeText={setAccess} multiline placeholder="Describe terrain, physical activity, and wheelchair access." />
     </Card>
-    <Card title="Token terms" icon="badge"><Field label="Activity value" editable={!busy && !locked} value={tokens} onChangeText={setTokens} numeric placeholder="Tokens per completed signup" /><Text style={ui.muted}>Volunteers receive this farm’s tokens after completion is confirmed.</Text></Card>
+    <Card title="Token terms" icon="badge"><Field label="Activity value" editable={!readOnly && !locked} value={tokens} onChangeText={setTokens} numeric placeholder="Tokens per completed signup" /><Text style={ui.muted}>Volunteers receive this farm’s tokens after completion is confirmed.</Text></Card>
     <Text accessibilityRole="header" style={ui.heading}>Live preview</Text>
     <Card><View style={ui.row}><View style={ui.chip}><Text style={ui.green}>Community view · Preview</Text></View></View><Text style={ui.cardTitle}>{title.trim() || 'Activity title'}</Text><Text style={ui.body}>{description.trim() || 'Your description will appear here.'}</Text><Text style={ui.muted}>{date || 'Date'} · {starts || 'Start'}–{ends || 'End'} · {zone ?? 'Farm time zone'}</Text>
     {accessTags.length > 0 && <Text style={ui.muted}>{accessTags.join(' · ')}</Text>}<Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'} · {capacity || '—'} spots · {tokens || '0'} tokens</Text></Card>
     {!farm?.approval_status && <Text style={ui.muted}>An administrator must approve your farm before you can post or manage opportunities.</Text>}
     {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
     {!!notice && <Text accessibilityRole="alert" style={ui.green}>{notice}</Text>}
-    <FarmButton label={busy ? 'Saving…' : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />
+    {!cancelled && <FarmButton label={busy ? 'Saving…' : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />}
+    {cancelled && <Card title="Cancelled"><Text style={ui.body}>Your farm cancelled this opportunity. It can no longer be changed.</Text>{!!existing?.cancelledReason && <Text style={ui.muted}>Reason given: {existing.cancelledReason}</Text>}</Card>}
     {existing && <FarmButton label="Back to opportunity" disabled={busy} onPress={() => router.replace({ pathname: '/manage-opportunity', params: { id: existing.id } })} />}
     <FarmButton label="Back to dashboard" disabled={busy} onPress={() => router.replace('/home')} />
   </FarmPage>;

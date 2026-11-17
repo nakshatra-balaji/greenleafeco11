@@ -2,12 +2,12 @@ import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import ManageOpportunity from '@/app/(app)/(farm)/manage-opportunity';
-import { listMyOpportunities, listOpportunityVolunteers, completeSignup, markSignupIncomplete, deleteOpportunity, setAcceptingVolunteers, type MyOpportunity, type Signup } from '@/services/volunteer-service';
+import { listMyOpportunities, listOpportunityVolunteers, completeSignup, markSignupIncomplete, deleteOpportunity, setAcceptingVolunteers, cancelOpportunity, type MyOpportunity, type Signup } from '@/services/volunteer-service';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: { time_zone: 'America/New_York', approval_status: true } }) }));
-jest.mock('@/services/volunteer-service', () => ({ ...jest.requireActual('@/services/volunteer-service'), listMyOpportunities: jest.fn(), listOpportunityVolunteers: jest.fn(), completeSignup: jest.fn(), markSignupIncomplete: jest.fn(), deleteOpportunity: jest.fn(), setAcceptingVolunteers: jest.fn() }));
-const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: 'Prepare the beds', capacity: 8, startAt: '2020-07-01T13:00:00Z', endAt: '2020-07-01T16:00:00Z', status: 'accepting_volunteers', ended: true, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: 'Bring gloves', accessibilityInfo: 'Flat paths', accessibilityFeatures: ['outdoor_terrain'], createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
+jest.mock('@/services/volunteer-service', () => ({ ...jest.requireActual('@/services/volunteer-service'), listMyOpportunities: jest.fn(), listOpportunityVolunteers: jest.fn(), completeSignup: jest.fn(), markSignupIncomplete: jest.fn(), deleteOpportunity: jest.fn(), setAcceptingVolunteers: jest.fn(), cancelOpportunity: jest.fn() }));
+const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: 'Prepare the beds', capacity: 8, startAt: '2020-07-01T13:00:00Z', endAt: '2020-07-01T16:00:00Z', status: 'accepting_volunteers', ended: true, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: 'Bring gloves', accessibilityInfo: 'Flat paths', accessibilityFeatures: ['outdoor_terrain'], cancelledAt: null, cancelledReason: null, createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [item], nextBefore: null });
@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 async function open() {
   await renderRouter({ 'manage-opportunity': ManageOpportunity, 'create-opportunity': () => <Text>Edit form</Text>, home: () => <Text>Dashboard</Text> }, { initialUrl: '/manage-opportunity?id=opp-1' });
-  await screen.findByRole('button', { name: 'Edit opportunity' });
+  await screen.findByText('Prepare the beds');
 }
 it('shows saved details and volunteers before opening a separate edit page', async () => {
   await open();
@@ -85,4 +85,41 @@ it('stops and restarts signups from the detail page', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Stop accepting volunteers' }));
   expect(setAcceptingVolunteers).toHaveBeenCalledWith('opp-1', false);
   expect(await screen.findByRole('button', { name: 'Start accepting volunteers' })).toBeEnabled();
+});
+
+it('preserves cancellation with a reason on the new detail page', async () => {
+  const upcoming = { ...item, ended: false, startAt: '2090-07-01T13:00:00Z' };
+  jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [upcoming], nextBefore: null });
+  jest.mocked(cancelOpportunity).mockResolvedValue({ ...upcoming, status: 'not_accepting_volunteers', cancelledAt: '2090-06-20T15:00:00Z', cancelledReason: 'Rain all week.' });
+  await open();
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel opportunity' }));
+  expect(cancelOpportunity).not.toHaveBeenCalled();
+  expect(screen.getByText(/This is final and can’t be undone/)).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Reason for cancelling (optional)'), 'Rain all week.');
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirm cancellation' }));
+  expect(cancelOpportunity).toHaveBeenCalledWith('opp-1', 'Rain all week.');
+  expect(await screen.findByText('Opportunity cancelled.')).toBeOnTheScreen();
+  expect(screen.getByText('Reason given: Rain all week.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Edit opportunity' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Cancel opportunity' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Complete Ana' })).toBeNull();
+});
+it('allows backing out of cancellation and retrying a failed cancellation', async () => {
+  jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [{ ...item, ended: false, startAt: '2090-07-01T13:00:00Z' }], nextBefore: null });
+  await open();
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel opportunity' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep opportunity' }));
+  expect(cancelOpportunity).not.toHaveBeenCalled();
+  jest.mocked(cancelOpportunity).mockRejectedValueOnce({ code: 'INVALID_STATE_TRANSITION', message: 'Already started.', retryable: false });
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel opportunity' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirm cancellation' }));
+  expect(await screen.findByText('Already started.')).toBeOnTheScreen();
+});
+it('opens cancelled opportunities read-only and does not offer cancellation after the start', async () => {
+  jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [{ ...item, cancelledAt: '2020-06-20T15:00:00Z' }], nextBefore: null });
+  await open();
+  expect(screen.getByText('Cancelled')).toBeOnTheScreen();
+  expect(screen.queryByText(/Reason given/)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Edit opportunity' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Cancel opportunity' })).toBeNull();
 });
