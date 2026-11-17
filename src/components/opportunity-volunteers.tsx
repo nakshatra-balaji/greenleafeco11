@@ -5,8 +5,8 @@ import { Card, Field, FarmButton, ui } from '@/components/farm-dashboard-ui';
 import { listOpportunityVolunteers, completeSignup, markSignupIncomplete, MAX_INCOMPLETE_REASON_LENGTH, type OpportunityVolunteer } from '@/services/volunteer-service';
 import { isAppError } from '@/services/errors';
 
-export function OpportunityVolunteers({ opportunityId, startAt, tokenAmount, approved, onStatusChange }: {
-  opportunityId: string; startAt: string; tokenAmount: number; approved: boolean; onStatusChange?: (before: OpportunityVolunteer['status'], after: OpportunityVolunteer['status']) => void;
+export function OpportunityVolunteers({ opportunityId, startAt, tokenAmount, approved, onStatusChange, timeZone }: {
+  opportunityId: string; startAt: string; tokenAmount: number; approved: boolean; timeZone?: string | null; onStatusChange?: (before: OpportunityVolunteer['status'], after: OpportunityVolunteer['status']) => void;
 }) {
   const [volunteers, setVolunteers] = useState<OpportunityVolunteer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +44,7 @@ export function OpportunityVolunteers({ opportunityId, startAt, tokenAmount, app
       const result = decision.outcome === 'complete'
         ? await completeSignup(decision.volunteer.signupId)
         : await markSignupIncomplete(decision.volunteer.signupId, reason);
-      setVolunteers(rows => rows.map(row => row.signupId === result.id ? { ...row, status: result.status } : row));
+      setVolunteers(rows => rows.map(row => row.signupId === result.id ? { ...row, status: result.status, decidedAt: result.decidedAt } : row));
       onStatusChange?.(decision.volunteer.status, result.status);
       setNotice(decision.outcome === 'complete' ? 'Completion confirmed. Tokens credited once.' : 'Volunteer marked incomplete.');
       setDecision(null); setReason('');
@@ -59,7 +59,9 @@ export function OpportunityVolunteers({ opportunityId, startAt, tokenAmount, app
       {!started && !!volunteers.length && <Text style={ui.muted}>You can confirm completion once the opportunity starts.</Text>}
       {volunteers.map(volunteer => <Card key={volunteer.signupId} title={volunteer.name}>
         <View style={[ui.chip, { alignSelf: 'flex-start' }]}><Text style={ui.body}>{volunteer.status === 'complete' ? 'Completed' : volunteer.status === 'incomplete' ? 'Not completed' : 'Signed up'}</Text></View>
-        {volunteer.status !== 'complete' && <>
+        {!!volunteer.decidedAt && <Text style={ui.muted}>Decided: {new Intl.DateTimeFormat('en-US', { ...(timeZone ? { timeZone } : {}), dateStyle: 'medium', timeStyle: 'short' }).format(new Date(volunteer.decidedAt))}{timeZone ? ` · ${timeZone}` : ''}</Text>}
+        <Text style={ui.muted}>Accepted terms version {volunteer.termsVersion}</Text>
+        {volunteer.status === 'signed_up' && <>
           <FarmButton label="Complete" accessibilityLabel={`Complete ${volunteer.name}`} disabled={busy || !started || !approved} onPress={() => { setDecision({ volunteer, outcome: 'complete' }); setReason(''); setError(''); }} />
           {volunteer.status === 'signed_up' && <FarmButton label="Incomplete" secondary accessibilityLabel={`Incomplete ${volunteer.name}`} disabled={busy || !started || !approved} onPress={() => { setDecision({ volunteer, outcome: 'incomplete' }); setReason(''); setError(''); }} />}
         </>}
@@ -71,7 +73,7 @@ export function OpportunityVolunteers({ opportunityId, startAt, tokenAmount, app
     {decision && <Card title={`${decision.outcome === 'complete' ? 'Complete' : 'Incomplete'}: ${decision.volunteer.name}`}>
       {decision.outcome === 'complete'
         ? <Text style={ui.body}>Confirm completion? This awards {tokenAmount} of your farm’s tokens. Completion is final.</Text>
-        : <><Text style={ui.body}>Give a reason. The volunteer will see it. You can later change this to Complete.</Text><Field label="Incomplete reason" value={reason} onChangeText={setReason} multiline editable={!busy} maxLength={MAX_INCOMPLETE_REASON_LENGTH} /></>}
+        : <><Text style={ui.body}>Give a reason. The volunteer will see it. This decision is final.</Text><Field label="Incomplete reason" value={reason} onChangeText={setReason} multiline editable={!busy} maxLength={MAX_INCOMPLETE_REASON_LENGTH} /></>}
       <FarmButton label={busy ? 'Confirming…' : decision.outcome === 'complete' ? 'Confirm completion' : 'Confirm incomplete'} disabled={busy || (decision.outcome === 'incomplete' && !reason.trim())} onPress={() => void confirm()} />
       <FarmButton label="Cancel decision" secondary disabled={busy} onPress={() => { setDecision(null); setError(''); }} />
     </Card>}

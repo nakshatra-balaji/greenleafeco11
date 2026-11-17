@@ -71,7 +71,7 @@ export default function ManageOpportunityScreen() {
         {!!item.description && <Text style={ui.body}>{item.description}</Text>}
         {!item.cancelledAt && <FarmButton accent label="Edit opportunity" disabled={busy || !farm?.approval_status} onPress={() => router.push({ pathname: '/create-opportunity', params: { id: item.id } })} />}
       </Card>
-      {!item.cancelledAt && <OpportunityVolunteers opportunityId={item.id} startAt={item.startAt} tokenAmount={item.tokenAmount} approved={!!farm?.approval_status} onStatusChange={(before, after) => {
+      {!item.cancelledAt && <OpportunityVolunteers opportunityId={item.id} startAt={item.startAt} tokenAmount={item.tokenAmount} approved={!!farm?.approval_status} timeZone={farm?.time_zone} onStatusChange={(before, after) => {
         const occupied = (status: string) => status === 'signed_up' || status === 'complete' ? 1 : 0;
         setItem(current => {
           if (!current) return current;

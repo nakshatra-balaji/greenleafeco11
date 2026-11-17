@@ -38,10 +38,10 @@ it('retries a failed list request and shows the real empty state', async () => {
 it('counts only unmarked volunteers on ended opportunities', async () => {
   jest.mocked(listMyOpportunities).mockReset().mockResolvedValue({ opportunities: [{ ...item, ended: true }], nextBefore: null });
   jest.mocked(listOpportunityVolunteers).mockResolvedValue([
-    { signupId: 'a', name: 'Ana', status: 'signed_up', signedUpAt: '' },
-    { signupId: 'b', name: 'Ben', status: 'complete', signedUpAt: '' },
-    { signupId: 'c', name: 'Cam', status: 'incomplete', signedUpAt: '' },
-    { signupId: 'd', name: 'Dee', status: 'cancelled', signedUpAt: '' },
+    { signupId: 'a', name: 'Ana', status: 'signed_up', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null },
+    { signupId: 'b', name: 'Ben', status: 'complete', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null },
+    { signupId: 'c', name: 'Cam', status: 'incomplete', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null },
+    { signupId: 'd', name: 'Dee', status: 'cancelled', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null },
   ]);
   await renderRouter({ home: FarmOpportunities }, { initialUrl: '/home' });
   expect(await screen.findByText('1 volunteer to confirm')).toBeOnTheScreen();
@@ -49,7 +49,7 @@ it('counts only unmarked volunteers on ended opportunities', async () => {
 });
 it('hides the reminder when all volunteers are marked and does not read upcoming rosters', async () => {
   jest.mocked(listMyOpportunities).mockReset().mockResolvedValue({ opportunities: [item, { ...item, id: 'past', ended: true }], nextBefore: null });
-  jest.mocked(listOpportunityVolunteers).mockResolvedValue([{ signupId: 'a', name: 'Ana', status: 'complete', signedUpAt: '' }]);
+  jest.mocked(listOpportunityVolunteers).mockResolvedValue([{ signupId: 'a', name: 'Ana', status: 'complete', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null }]);
   await renderRouter({ home: FarmOpportunities }, { initialUrl: '/home' });
   await screen.findByText('Ended');
   expect(listOpportunityVolunteers).toHaveBeenCalledTimes(1);

@@ -7,12 +7,12 @@ import { listMyOpportunities, listOpportunityVolunteers, completeSignup, markSig
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: { time_zone: 'America/New_York', approval_status: true } }) }));
 jest.mock('@/services/volunteer-service', () => ({ ...jest.requireActual('@/services/volunteer-service'), listMyOpportunities: jest.fn(), listOpportunityVolunteers: jest.fn(), completeSignup: jest.fn(), markSignupIncomplete: jest.fn(), deleteOpportunity: jest.fn(), setAcceptingVolunteers: jest.fn(), cancelOpportunity: jest.fn() }));
-const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: 'Prepare the beds', capacity: 8, startAt: '2020-07-01T13:00:00Z', endAt: '2020-07-01T16:00:00Z', status: 'accepting_volunteers', ended: true, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: 'Bring gloves', accessibilityInfo: 'Flat paths', accessibilityFeatures: ['outdoor_terrain'], cancelledAt: null, cancelledReason: null, createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
+const item: MyOpportunity = { id: 'opp-1', title: 'Plant seedlings', description: 'Prepare the beds', capacity: 8, startAt: '2020-07-01T13:00:00Z', endAt: '2020-07-01T16:00:00Z', status: 'accepting_volunteers', ended: true, tokenAmount: 15, completionRequirements: 'Finish a row', safetyInfo: 'Bring gloves', accessibilityInfo: 'Flat paths', accessibilityFeatures: ['outdoor_terrain'], cancelledAt: null, cancelledReason: null, termsVersion: 1, createdAt: '', updatedAt: '', spotsTaken: 2, full: false, termsLocked: true, deletable: false };
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [item], nextBefore: null });
-  jest.mocked(listOpportunityVolunteers).mockResolvedValue([{ signupId: 'signup-1', name: 'Ana', status: 'signed_up', signedUpAt: '' }]);
-  jest.mocked(completeSignup).mockResolvedValue({ id: 'signup-1', status: 'complete' } as Signup);
+  jest.mocked(listOpportunityVolunteers).mockResolvedValue([{ signupId: 'signup-1', name: 'Ana', status: 'signed_up', signedUpAt: '', termsVersion: 1, termsAcceptedAt: '', decidedAt: null }]);
+  jest.mocked(completeSignup).mockResolvedValue({ id: 'signup-1', status: 'complete', decidedAt: '2026-11-17T15:00:00Z' } as Signup);
   jest.mocked(markSignupIncomplete).mockResolvedValue({ id: 'signup-1', status: 'incomplete' } as Signup);
 });
 async function open() {
@@ -38,7 +38,7 @@ it('confirms completion and removes the actions once completed', async () => {
   expect(await screen.findByText('Completed')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Complete Ana' })).toBeNull();
 });
-it('requires a visible-to-volunteer reason and lets incomplete become complete', async () => {
+it('requires a visible-to-volunteer reason and treats incomplete as final', async () => {
   await open();
   await fireEvent.press(await screen.findByRole('button', { name: 'Incomplete Ana' }));
   expect(screen.getByText(/The volunteer will see it/)).toBeOnTheScreen();
@@ -48,7 +48,7 @@ it('requires a visible-to-volunteer reason and lets incomplete become complete',
   expect(markSignupIncomplete).toHaveBeenCalledWith('signup-1', 'Left before finishing');
   expect(await screen.findByText('Not completed')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Incomplete Ana' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Complete Ana' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Complete Ana' })).toBeNull();
 });
 it('keeps completion disabled before the start', async () => {
   jest.mocked(listMyOpportunities).mockResolvedValue({ opportunities: [{ ...item, startAt: '2090-07-01T13:00:00Z' }], nextBefore: null });

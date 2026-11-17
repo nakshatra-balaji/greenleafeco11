@@ -939,3 +939,8 @@ the volunteer cards once completion can be confirmed. Ended opportunities show
 “Sign-ups closed — opportunity ended.” Wireframe dimensions, annotations, sample
 people, and the notification bell are omitted; the page uses saved data and the
 existing farm navigation. Decision confirmations retain existing fallback styling.
+
+After integrating GLE-194/GLE-195, both volunteer decisions are final. Not-completed
+volunteers no longer retain Complete; marked cards show the decision time, and
+volunteer cards identify the accepted terms version. This supersedes that action
+in the supplied reference.
