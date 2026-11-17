@@ -909,3 +909,22 @@ use a neutral white input with validation borders; decision-specific colors
 remain on the icon and confirmation action. Queue errors use the same white
 card treatment as Criteria errors. Criteria and Profile use compact body and
 field typography matching the farmer cards. No workflow or permission changes.
+
+
+### Opportunity publishing and management (GLE-178, 2026-11-17)
+
+The existing farmer creation form now publishes through the volunteer service and
+also serves Manage when opened with an opportunity ID. Weekly repeat, Save as
+draft, and the temporary-preview notice are removed; the live community preview
+remains. Start and end times use dropdowns in 15-minute increments (24-hour format). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
+service errors retain entered values, and posting confirms success and warns
+unlisted farms about discoverability.
+
+Manage uses existing cards and buttons (`TODO(design)` for final frames), with
+locked terms, capacity feedback, availability actions and conditional
+delete with inline confirmation. The dashboard displays real paged opportunities,
+with loading, empty, retry, status, occupied spots, and zone-labeled schedules.
+Sample Manage remains disabled. Farm settings includes the supported US zones
+and a warning about checking existing opportunity times after a zone change.
+[Flows 9 and 10](user-flows.md#flow-9-post-a-volunteer-opportunity) describe the flow;
+[API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) defines permissions.

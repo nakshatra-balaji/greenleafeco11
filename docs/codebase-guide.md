@@ -313,3 +313,11 @@ Reviewer presentation uses shared spacing and radii from
 configuration in [`use-reviewer-nav.tsx`](../src/hooks/use-reviewer-nav.tsx).
 [`review-page-ui.tsx`](../src/components/review-page-ui.tsx) applies the same
 reviewer header and surface treatment to submission and decision details.
+
+### Farm opportunity screens (GLE-178)
+
+`src/app/(app)/(farm)/create-opportunity.tsx` posts opportunities and reuses the
+form for Manage via its `id` parameter. `src/components/farm-opportunities.tsx`
+loads the dashboard's real paged list on focus. `farm-settings.tsx` saves the US
+time-zone selection. `src/utils/opportunity-time.ts` converts and formats farm-zone
+times without relying on the device's zone. See [Flows 9 and 10](design/user-flows.md#flow-9-post-a-volunteer-opportunity).

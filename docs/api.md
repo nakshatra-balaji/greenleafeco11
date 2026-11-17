@@ -415,6 +415,8 @@ An approved farm posts, edits, stops and restarts, and deletes its own opportuni
 - While anyone is signed up, the database refuses changing the token amount, the date and times, or the completion requirements, and bringing capacity below the spots taken (`INVALID_STATE_TRANSITION`). The title, description, safety information, accessibility details, and status stay editable.
 - Deleting is refused once anyone has ever signed up (`INVALID_STATE_TRANSITION`); the farm stops accepting volunteers instead.
 
+The farm screens (GLE-178) call these services from the dashboard and shared Create/Manage form. Schedule input uses the farm's saved zone; unchanged instants survive edits. See [Flows 9 and 10](design/user-flows.md#flow-9-post-a-volunteer-opportunity) for UI behavior.
+
 **RPC:** `my_volunteer_opportunities(p_limit, p_before_start_at, p_before_id)`
 - Access: the signed-in farm's own opportunities. Other signed-in callers get none, and signed-out callers are refused.
 - Latest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.

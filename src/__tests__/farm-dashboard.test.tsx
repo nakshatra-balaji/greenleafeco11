@@ -12,7 +12,7 @@ let mockApproved = true;
 beforeEach(() => { mockApproved = true; });
 
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({
-  farm: { farm_name: 'Maple Farm', approval_status: mockApproved },
+  farm: { farm_name: 'Maple Farm', time_zone: 'America/New_York', approval_status: mockApproved },
   profile: { name: 'Ana', role: 'farm' },
   signOut: jest.fn(),
 }) }));
@@ -23,6 +23,8 @@ jest.mock('@/services/product-service', () => ({
   ...jest.requireActual('@/services/product-service'),
   listMyProducts: jest.fn(() => Promise.resolve([])),
 }));
+
+jest.mock('@/services/volunteer-service', () => ({ listMyOpportunities: jest.fn(() => Promise.resolve({ opportunities: [], nextBefore: null })) }));
 
 jest.mock('@/services/badge-service', () => ({ getMyBadgeProgress: jest.fn() }));
 
@@ -302,11 +304,10 @@ it.each([
 
 it('updates opportunity preview options and opens Settings from its navigation', async () => {
   await renderRouter({ 'create-opportunity': CreateOpportunityScreen, home: HomeScreen }, { initialUrl: '/create-opportunity' });
-  await fireEvent.press(screen.getByRole('switch', { name: 'Repeat weekly' }));
-  expect(screen.getByRole('switch', { name: 'Repeat weekly', checked: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Repeat weekly' })).toBeNull();
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Wheelchair accessible' }));
   expect(screen.getByRole('checkbox', { name: 'Wheelchair accessible', checked: true })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Save as draft' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Farm settings' }));
   expect(await screen.findByRole('tab', { name: 'Farm settings', selected: true })).toBeOnTheScreen();
 });
