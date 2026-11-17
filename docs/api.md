@@ -106,7 +106,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
 | `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
 | `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
-| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
+| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Added, edited, and turned on or off by administrators (§6.15); the first six are created by migration |
 | `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
 | `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
 | `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up (§6.13) |
@@ -442,6 +442,22 @@ Administrators only (§8); reviewers have the read-only Criteria screen. Decided
 - The list shows "Draft" for an inactive criterion without submissions and "Inactive" for one with.
 - `p_criterion_id` gives one criterion. By badge type, then name. Not paged, since there's a handful per badge type.
 - Errors: `FORBIDDEN` for anyone but an administrator.
+
+### 6.15 Manage badge types
+
+Administrators only (§8). Decided 2026-11-15 and simplified 2026-11-16: reordering and deleting come later, and a type is turned off, never deleted.
+
+**RPC:** `save_badge_type(p_badge_type_id, p_name, p_description, p_icon, p_duration_months)`
+- With no ID, it adds a badge type, after the others, turned off until it's turned on, like a new criterion. With an ID, it edits that type's name, description, icon, and duration. Returns the badge type's ID.
+- Adds are serialized, so two administrators adding at once can't take the same position.
+- A changed duration applies from the next issue or renewal: badges already issued keep their expiry date. The duration also decides how recent an approval must be to count, so a change can alter farms' progress straight away; the screen asks the administrator to confirm (entry 2.4).
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown type; `CONFLICT` for a name another type has; `VALIDATION_FAILED` for a blank name, an icon other than `soil`, `cover`, `leaf`, `water`, `flower`, or `community`, or a duration under a month.
+
+**RPC:** `set_badge_type_active(p_badge_type_id, p_active)`
+- Turns a badge type on or off. An inactive type can't be earned and isn't shown to farms; its issued badges still verify (§5.2). Repeating it changes nothing. Returns the badge type's ID.
+- Errors: `FORBIDDEN` as above.
+
+Administrators read every type, on or off, from `badge_types` directly.
 
 ## 7. Evidence upload interface
 

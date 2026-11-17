@@ -294,12 +294,18 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - The home's `Manage criteria` button opens the tab.
 - The reviewer's read-only Criteria screen (GLE-160) may share its list and detail views.
 
-**2.3 Saving badge types** · Database and services. Today badge types change only by migration.
+**2.3 Saving badge types** · Database and services · **Done (2026-11-17, GLE-173).** Today badge types change only by migration.
 - Administrators add a badge type, edit its name, description, icon, and duration, and turn it on or off, through the badge service. The icon is one of the six the app has.
 - A new type goes after the others. Reordering waits.
 - Badge types aren't deleted, only turned off.
 - A changed duration applies from the next issue or renewal; badges already issued keep their expiry date.
 - Tests: each role; a duplicate name; an icon outside the six; an issued badge's expiry after its type's duration changes.
+- **As built:**
+  - Migration `20261117110000_badge_type_management.sql`, tested by `badge_type_management.test.sql` (29 checks); the badge service's `listAllBadgeTypes()`, `saveBadgeType()`, and `setBadgeTypeActive()` (7 more tests).
+  - `save_badge_type()` and `set_badge_type_active()` ([api.md](../api.md) §6.15).
+  - **A new type starts turned off,** like a new criterion, so its criteria can be added before farms see it.
+  - **Adds are serialized,** so two administrators adding at once can't take the same position.
+  - Checked through the badge and criteria services on a throwaway seeded stack: a new type, given a criterion and turned on, reached farms' Badges tab; Willow Creek's Soil Health badge still verified while Soil Health was off.
 
 **2.4 Badge types in the Criteria tab** · Screens, over 2.3. Not designed.
 - The Criteria tab lists the badge types, with a way to add one and an edit page for each.
