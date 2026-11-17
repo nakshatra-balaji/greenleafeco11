@@ -30,9 +30,8 @@ export default function FarmsScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
-      // TODO(design): the farm's own page isn't designed or built, and farms have
-      // no public identifier yet (api.md §5.1), so cards and pins are disabled.
-      onOpenFarm={undefined}
+      // Cards and map pins open the farm's page (Figma community-farm-detail).
+      onOpenFarm={(id) => router.push({ pathname: '/farm-detail', params: { id } })}
     />
   );
 }

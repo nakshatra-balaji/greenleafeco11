@@ -224,11 +224,11 @@ describe('bottom bar', () => {
 });
 
 describe('farms route', () => {
-  it('goes home from the nav, and doesn\'t navigate from a farm card', async () => {
+  it('opens a farm\'s page from its card, and goes home from the nav', async () => {
     await render(<FarmsScreen />);
     await fireEvent.press(screen.getByRole('button', { name: /Clover Creek Farm/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/farm-detail', params: { id: 'sample-farm-clover-creek' } });
     expect(mockRouter.navigate).not.toHaveBeenCalled();
-    expect(mockRouter.push).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/home');
