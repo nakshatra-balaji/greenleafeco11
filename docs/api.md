@@ -101,8 +101,8 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
 | `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); farms waiting for approval, for administrators (§6.12) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
-| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
-| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
+| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators; inactive ones too, and whether farms have submitted, for administrators through `admin_criteria()` (§6.14) | No | Saved and turned on or off by administrators (§6.14); versioning later |
+| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Saved with their criterion by administrators (§6.14); versioning later (seeded until then) |
 | `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
 | `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
 | `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
@@ -420,6 +420,28 @@ An approved farm posts, edits, stops and restarts, and deletes its own opportuni
 - Latest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.
 - Each row has the opportunity's columns and, from the signups the farm can't read itself: `spots_taken` (signed up or complete), `terms_locked` (anyone signed up), and `deletable` (nobody ever signed up).
 - Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+
+### 6.14 Manage criteria
+
+Administrators only (§8); reviewers have the read-only Criteria screen. Decided 2026-11-15 and simplified 2026-11-16: a criterion can be edited until a farm starts a submission for it, counting an unsubmitted draft, since a draft already holds answers to its fields. After that it can only be turned on or off. Versions, the answered-field rules, the badge type lock, and deleting come later.
+
+**RPC:** `save_criterion(p_criterion_id, p_badge_type_id, p_name, p_description, p_rubric, p_fields)`
+- Saves a criterion and its fields together, so it's never left half-saved. Returns the criterion's ID.
+- With no ID, it adds a criterion, inactive until it's turned on: a draft. With an ID, it replaces that criterion's details and fields.
+- `p_fields` is a JSON list of `{label, field_type, required, help_text}`, in display order; positions come from the order. `required` defaults to true, and blank text is saved as empty.
+- An active criterion keeps a rubric and at least one field.
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown criterion; `VALIDATION_FAILED` for an unknown badge type, a blank name or label, a field without a type or with one other than image, file, date, or text, fields that aren't a list, or an active criterion left without a rubric or field; `INVALID_STATE_TRANSITION` once a farm has started a submission for it.
+
+**RPC:** `set_criterion_active(p_criterion_id, p_active)`
+- Turns a criterion on or off, whether or not farms have submitted for it. Turning on needs a rubric and at least one evidence field. Repeating it changes nothing, and the version doesn't change. Returns the criterion's ID.
+- Turning a criterion off keeps farms' drafts, which can't be submitted (§6.2); submissions waiting for review can still be decided (§6.3); and its approvals stop counting toward a badge.
+- Errors: `FORBIDDEN` as above; `VALIDATION_FAILED` when turning on without a rubric or field, with a message that says which.
+
+**RPC:** `admin_criteria(p_criterion_id)`
+- Every criterion, active or not, with its fields in order and `has_submissions`: whether any farm has started a submission for it. Administrators can't read farms' drafts, so they can't work this out themselves.
+- The list shows "Draft" for an inactive criterion without submissions and "Inactive" for one with.
+- `p_criterion_id` gives one criterion. By badge type, then name. Not paged, since there's a handful per badge type.
+- Errors: `FORBIDDEN` for anyone but an administrator.
 
 ## 7. Evidence upload interface
 

@@ -96,7 +96,7 @@ One product, offered by exactly one farm, and managed by that farm from its dash
 **Constraints:** check (token_value > 0), check (name is not blank)
 
 ### criteria
-One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Until administrators can manage criteria in the app, criteria are seeded.
+One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Administrators add and edit criteria with their fields, and turn them on or off, only through `save_criterion()` and `set_criterion_active()` ([api.md](api.md) §6.14). A criterion they add starts inactive, as a draft. It can be edited until a farm starts a submission for it, counting an unsubmitted draft; after that it can only be turned on or off (simplified 2026-11-16). The local seed adds placeholder criteria.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|

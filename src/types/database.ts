@@ -437,7 +437,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_exists":
+            "admin_criteria":
+{ Args: { "p_criterion_id"?: string }; Returns: {
+              "active": boolean,"badge_type_id": string,"created_at": string,"description": string,"fields": Json,"has_submissions": boolean,"id": string,"name": string,"rubric": string,"updated_at": string,"version": number
+            }[]
+                           },
+"admin_exists":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "approve_farm":
@@ -515,6 +520,9 @@ isOneToOne: false
 { Args: { "p_after": string,"p_badge_type_id": string,"p_farm_id": string }; Returns: {
               "criteria_id": string,"decided_at": string,"submission_id": string
             }[]
+                           },
+"criterion_has_submissions":
+{ Args: { "p_criterion_id": string }; Returns: boolean
                            },
 "evidence_files":
 { Args: { "p_submission_id": string }; Returns: {
@@ -693,6 +701,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_criterion":
+{ Args: { "p_badge_type_id": string,"p_criterion_id": string,"p_description": string,"p_fields": Json,"p_name": string,"p_rubric": string }; Returns: string
+                           },
+"set_criterion_active":
+{ Args: { "p_active": boolean,"p_criterion_id": string }; Returns: string
+                           },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {
               "created_at": string,
