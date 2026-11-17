@@ -1,6 +1,6 @@
 # Implementation Plan: Audit Log
 
-**Status:** In progress on branch `audit-log`, cut from `admin-volunteering`. Steps 1 to 3 are done; step 4, the final docs and by-hand check, is left. It was split out of the [admin and volunteering plan](admin-volunteering-plan.md) on 2026-11-15 to be built last; on 2026-11-17 the project owner decided to start it now, alongside the remaining admin and volunteering screens.
+**Status:** Done (2026-11-17) on branch `audit-log`, cut from `admin-volunteering`, to be merged back into it. Follow-ups are listed under [Later](#later). It was split out of the [admin and volunteering plan](admin-volunteering-plan.md) on 2026-11-15 to be built last; on 2026-11-17 the project owner decided to start it now, alongside the remaining admin and volunteering screens.
 
 ## Goal
 
@@ -111,6 +111,32 @@ From the Figma frames. The admin home's Recent activity and `See audit log` use 
   - **Recent activity** on the admin home is live: the three newest events of the last 30 days, through `useAdminRecentActivity()`. It loads, and can fail, separately from the home's other parts, which stay sample data.
   - **Checked** in the web app on a throwaway seeded stack, signed in as the seeded administrator. The home showed live Recent activity. The tab showed "Showing 1–10 of 47 events", and the type sheet and a Token Transaction filter worked. Log Detail opened for a token credit and an approval and went back. A search for "willow" found 9 events. The page reported no errors.
 
-### 4. Docs and final check
+### 4. Docs and final check · **Done (2026-11-17)**
 
 [data-model.md](../data-model.md), [api.md](../api.md), [security.md](../security.md), user-flows Flow 18, and a by-hand check that each action in the admin and volunteering plan's checklist appears in the log.
+
+- **As built:**
+  - **Docs:** besides those updated with each step, the docs pass covered several more.
+    - [architecture.md](../architecture.md) §7.4: the log is a protected record that only reaches administrators as events.
+    - [security.md](../security.md): the audit log under data integrity.
+    - [ui-spec.md](../design/ui-spec.md): the screens' states, the home's working buttons, and the review notes placeholder, whose "(visible in audit trail)" is accurate again.
+    - [user-flows.md](../design/user-flows.md): Flow 18's links, and the admin screen map.
+    - [dev-env-setup.md](../dev-env-setup.md): a new table needs an audit trigger, and how to read the raw log locally.
+  - **The Figma activity-log frame** isn't built on its own. It's a broad feed of the same events, which the Audit log tab with all types already is.
+  - **By hand,** through the app's own services on a throwaway seeded stack, signed in as each role. Every action in the admin and volunteering plan's checklist was done:
+    - registering a farm and finishing its setup, approving it, and its evidence for a new No-Till criterion, reviewed and approved;
+    - the criterion locking once submitted for;
+    - a new badge type with a criterion, turned on;
+    - viewing farms;
+    - an opportunity with two spots: two joins, a refused third, a withdrawal, and the third joining;
+    - one volunteer marked complete and one incomplete with a reason;
+    - refused attempts by other roles;
+    - an invitation.
+  - **Result:** the log held 29 events, each with the right type, title, and person: the farm's own steps against the farm, the approval and criteria against Ada Admin, the review against Riley Reviewer, each join and withdrawal against its member, and the SQL time change with no user. The incomplete reason showed as the event's notes, the evidence answer never left the database, and viewing farms and the refused attempts left no events. 34 checks passed.
+
+## Later
+
+- **Links** from Log Detail to the admin's farm page, a submission, and a member's ledger, once those screens exist.
+- **The review notes placeholder:** putting "(visible in audit trail)" back on the decision screen, now that it's true.
+- **The admin home's "Sample data" label** sits above the whole home, though Recent activity is now live; it could move to the numbers it describes.
+- **Speed:** each request reads every log row in its date range. If the log grows past pilot size, store events as they happen instead.

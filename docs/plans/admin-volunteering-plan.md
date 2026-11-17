@@ -7,7 +7,7 @@
 - **Admin:** an administrator approves farms, adds criteria and badge types, and views every farm from the app, without SQL. Revoking a badge, releasing a stuck review, finding users, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
 - **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm. Exchanging tokens for a farm's products comes later ([Later volunteering work](#later-volunteering-work)).
 
-The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was to be written last, but was started on 2026-11-17, alongside this plan's remaining screens.
+The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was to be written last, but was built on 2026-11-17, alongside this plan's remaining screens.
 
 ## Where things stand
 

@@ -138,6 +138,8 @@ Sensitive data includes names, email addresses, volunteer history, farm contact 
 
 Database triggers record create, update, and delete activity on protected application tables. Application roles cannot update or delete audit rows or query the isolated audit schema directly. Audit recording must occur in the same transaction as the change it describes.
 
+The audit log is a protected record, not an operational log. It copies whole rows, so it holds private evidence and contact details, and nobody reads it directly: administrators see it only as events through `admin_audit_events()`, which leaves private values out ([api.md](api.md) §6.17). Each row records who made the change, and a signed-in user is always the one recorded ([data model](data-model.md#audit_log)).
+
 ## 8. Data integrity and concurrency
 
 The database, rather than the client, must enforce:
