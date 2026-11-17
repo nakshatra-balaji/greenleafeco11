@@ -1,21 +1,29 @@
-import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { sampleFarmDetail } from '@/constants/farm-detail-samples';
-import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import type { FarmPractice } from '@/hooks/use-farm-discovery';
+import { type FarmPractice, PRACTICE_BY_ICON } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import { listBadgeTypes } from '@/services/badge-service';
+import { isAppError, mapError } from '@/services/errors';
+import { getFarm } from '@/services/farm-discovery-service';
+import { findOpportunities, type FoundOpportunity } from '@/services/volunteer-service';
+import { opportunityParts } from '@/utils/opportunity-time';
 
 /**
- * A farm's own page for community members (Figma community-farm-detail). Like
- * farm discovery, the screen renders whatever this hook returns: labeled sample
- * data in development builds and a "not connected yet" state in production.
+ * A farm's own page for community members (Figma community-farm-detail). The
+ * screen renders whatever this hook returns: the farm and its valid badges
+ * from the farm discovery service (api.md §5.1), and its open volunteer
+ * opportunities from the volunteer service (api.md §5.3). The discovery
+ * screen's labeled sample farms (`?preview=sample`) open labeled sample pages.
  */
 
 export interface FarmDetailBadge {
   /** The public badge ID shown on the row and used to verify it. */
   id: string;
-  practice: FarmPractice;
-  /** As shown on the row, such as "Soil health". */
+  /** The medal; null for a badge whose type has none, such as one turned off since. */
+  practice: FarmPractice | null;
+  /** The badge type's name, such as Soil Health. */
   name: string;
   issuedAt: string;
 }
@@ -23,7 +31,7 @@ export interface FarmDetailBadge {
 export interface FarmVolunteerOpportunity {
   id: string;
   title: string;
-  /** YYYY-MM-DD. */
+  /** YYYY-MM-DD, in the farm's time zone. */
   date: string;
   spotsFilled: number;
   spotsTotal: number;
@@ -31,17 +39,17 @@ export interface FarmVolunteerOpportunity {
 
 /**
  * Public fields only: no contact details and no street address. `id` is the
- * same farm `id` the discovery card carries.
+ * same farm `id` the discovery card carries: the farm's public ID.
  */
 export interface FarmDetail {
   id: string;
   name: string;
   city: string;
-  /** Two-letter US state code. */
+  /** As the farm entered it, such as California. The samples use two-letter codes. */
   state: string;
   /** Valid badges, newest first. */
   badges: FarmDetailBadge[];
-  /** Open opportunities, soonest first. The page shows up to two. */
+  /** Upcoming opportunities accepting volunteers, soonest first, full ones included. The page shows up to two. */
   opportunities: FarmVolunteerOpportunity[];
 }
 
@@ -51,23 +59,92 @@ export interface FarmDetailResult {
   refetch: () => void;
 }
 
+const SAMPLE_PREFIX = 'sample-farm-';
+const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // An unknown farm is an error, like a failed load: the page has no separate
 // not-found state (project owner, 2026-11-17).
-function load(id: string | undefined): HomeData<FarmDetail> {
-  if (!SHOW_SAMPLE_HOME_DATA) return { status: 'unavailable' };
-  const data = id ? sampleFarmDetail(id) : null;
-  return data ? { status: 'ready', data, sample: true } : { status: 'error', message: 'That farm could not be found.' };
+const NOT_FOUND: HomeData<FarmDetail> = { status: 'error', message: 'That farm could not be found.' };
+
+/** What the page shows before anything loads: a sample farm, a farm ID that can't be one, or loading. */
+function initial(id: string | undefined): HomeData<FarmDetail> {
+  if (id?.startsWith(SAMPLE_PREFIX)) {
+    const data = sampleFarmDetail(id);
+    return data ? { status: 'ready', data, sample: true } : NOT_FOUND;
+  }
+  return id && PUBLIC_ID.test(id) ? { status: 'loading' } : NOT_FOUND;
 }
 
-// TODO: replace the body with a service once farm detail has a public source
-// for badges and volunteer opportunities. Frontend only, like GLE-157.
+function toOpportunity(opportunity: FoundOpportunity): FarmVolunteerOpportunity {
+  return {
+    id: opportunity.id,
+    title: opportunity.title,
+    date: opportunity.farm.timeZone
+      ? opportunityParts(opportunity.startAt, opportunity.farm.timeZone).date
+      : opportunity.startAt.slice(0, 10),
+    spotsFilled: opportunity.capacity - opportunity.spotsLeft,
+    spotsTotal: opportunity.capacity,
+  };
+}
+
+/** The farm, or null if no listed farm has that public ID. */
+async function loadFarmDetail(id: string): Promise<FarmDetail | null> {
+  // The first page of opportunities is plenty: the page shows two.
+  const [farm, types, found] = await Promise.all([getFarm(id), listBadgeTypes(), findOpportunities({ farmPublicId: id })]);
+  if (!farm) return null;
+  const practices = new Map(types.map((type) => [type.name, PRACTICE_BY_ICON[type.icon]]));
+  return {
+    id: farm.publicId,
+    name: farm.name,
+    city: farm.location.city ?? '',
+    state: farm.location.state ?? '',
+    badges: [...farm.badges]
+      .sort((a, b) => Date.parse(b.grantedAt) - Date.parse(a.grantedAt))
+      .map((badge) => ({
+        id: badge.publicId,
+        practice: practices.get(badge.badgeType) ?? null,
+        name: badge.badgeType,
+        issuedAt: badge.grantedAt,
+      })),
+    opportunities: found.opportunities.map(toOpportunity),
+  };
+}
+
+/** Loads the farm whenever its page comes into view, so its badges and spots are current. */
 export function useFarmDetail(id: string | undefined): FarmDetailResult {
-  const [state, setState] = useState<HomeData<FarmDetail>>(() => load(id));
+  const [state, setState] = useState<HomeData<FarmDetail>>(() => initial(id));
   const [loadedId, setLoadedId] = useState(id);
   if (loadedId !== id) {
     setLoadedId(id);
-    setState(load(id));
+    setState(initial(id));
   }
-  const refetch = useCallback(() => setState(load(id)), [id]);
+  // Only the latest load may set the state, so a slower, older one can't
+  // replace it. Leaving the page cancels the load in flight.
+  const latest = useRef(0);
+
+  const run = useCallback(() => {
+    if (!id || initial(id).status !== 'loading') return undefined;
+    const request = ++latest.current;
+    loadFarmDetail(id).then(
+      (data) => {
+        if (latest.current === request) setState(data ? { status: 'ready', data, sample: false } : NOT_FOUND);
+      },
+      (error: unknown) => {
+        if (latest.current === request) {
+          setState({ status: 'error', message: (isAppError(error) ? error : mapError(error)).message });
+        }
+      },
+    );
+    return () => {
+      if (latest.current === request) latest.current++;
+    };
+  }, [id]);
+
+  useFocusEffect(run);
+
+  const refetch = useCallback(() => {
+    setState(initial(id));
+    run();
+  }, [id, run]);
+
   return { state, refetch };
 }

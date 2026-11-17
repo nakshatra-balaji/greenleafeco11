@@ -25,9 +25,9 @@ export function FarmBadgeRow({ badge, onVerify }: FarmBadgeRowProps) {
     <View style={[styles.row, { backgroundColor: theme.white }]}>
       {/* The medal and facts read as one label; Verify stays its own control. */}
       <View accessible accessibilityLabel={`${badge.name}, badge ${badge.id}, issued ${issued}`} style={styles.summary}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {badge.practice && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <FarmMedal practice={badge.practice} />
-        </View>
+        </View>}
         <View style={styles.facts}>
           <Text style={[Typography.homeTitle, { color: theme.forest }]}>{badge.name}</Text>
           <Text style={[Typography.monoCaption, { color: theme.forest }]}>{badge.id}</Text>

@@ -266,6 +266,9 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 | `src/components/farm-discovery-map.tsx` | The drawn placeholder map with a labeled pin per farm. No map library and no real locations. |
 | `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its medal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID, and "volunteers needed" comes from farm browsing. |
 | `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames, for `preview=sample` and the tests. |
+| `src/app/(app)/(community)/farm-detail.tsx` | Route `/farm-detail?id={farm public ID}`, opened from a farm card or map pin. Back returns to `/farms`; a badge's Verify opens `/verify-badge?id=` with it looked up. `preview=loading` or `error` shows those states. |
+| `src/components/farm-detail-view.tsx`, `farm-badge-row.tsx`, `farm-volunteer-row.tsx` | The farm's page (Figma `community-farm-detail`): name and place, badge count and "Volunteers needed" (an open spot), its valid badges with Verify, and up to two opportunities. Opportunity rows and "See all" stay disabled until the opportunity page (plan entry 5.3). |
+| `src/hooks/use-farm-detail.ts` | `useFarmDetail(id)`: the farm and its valid badges from `getFarm()`, medals from `listBadgeTypes()`, and its open opportunities from `findOpportunities({ farmPublicId })`, dated in the farm's zone, reloaded whenever the page comes into view. A sample farm's ID opens its labeled sample (`farm-detail-samples.ts`); any other ID that isn't a public ID, or a farm that isn't listed, shows the error state. |
 | `src/utils/farm-discovery.ts` | Search by name or city, the badge wording, the "+N" count, and the card's accessible label. |
 
 `HomeNavItem` takes an `onPress`: an unselected item without one is disabled and

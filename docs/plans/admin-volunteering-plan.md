@@ -439,7 +439,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`.
 - My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason (entry 4.3).
-- Farm detail (badges plan 3.5) lists the farm's upcoming opportunities.
+- Farm detail (badges plan 3.5) lists the farm's upcoming opportunities. **Done 2026-11-17:** the community farm page (from GLE-157-farm-discovery) shows the farm, its valid badges, and its first two opportunities from `getFarm()` and `findOpportunities({ farmPublicId })`; its opportunity rows and "See all" wait for the opportunity page.
 
 ### 6. Completion and tokens
 
