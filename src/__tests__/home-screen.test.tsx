@@ -30,6 +30,7 @@ async function renderHome() {
       home: HomeScreen,
       invite: () => <Text>Invite stub</Text>,
       'verify-badge': () => <Text>Verify stub</Text>,
+      '(community)/community-profile': () => <Text>Community profile stub</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -57,6 +58,14 @@ it.each([
   expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
   // Only Home exists so far.
   expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
+});
+
+it('opens the profile editor from Community Home', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
+  await renderHome();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+  expect(await screen.findByText('Community profile stub')).toBeOnTheScreen();
 });
 
 it.each(['community_member', 'reviewer'] as const)('hides Invite user from the %s home', async (role) => {

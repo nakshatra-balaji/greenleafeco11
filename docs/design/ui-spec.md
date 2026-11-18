@@ -345,6 +345,10 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 | Reviewer | Home, Criteria, Profile |
 | Admin | Home, Users, Criteria, Audit log, More |
 
+Community Home has an **Edit profile** action. The form prefills the member's name.
+Save updates the name and returns to Home, where the updated name appears. Cancel
+returns to Home without saving.
+
 The reviewer bottom navigation is Home, Criteria, and Profile. Home returns to Queue; review history remains accessible through the Queue/History toggle inside Home (updated decision, 2026-11-15). The Home navigation item remains selected because both lists belong to Home. Criteria follows the supplied 2026-11-15 read-only reference screens; Profile follows the supplied 2026-11-15 account screen ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
 
 - The bar floats above the content as a rounded pill with a soft shadow.

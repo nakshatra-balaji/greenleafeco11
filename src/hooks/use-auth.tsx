@@ -68,6 +68,7 @@ export interface AuthContextValue {
   justSignedUp: boolean;
   error: AppError | null;
   reload(): Promise<void>;
+  setProfile(profile: CurrentProfile): void;
   /** Replaces the farm after a save, without reloading (and so leaving) the screen. */
   setFarm(farm: Farm): void;
   signOut(): Promise<void>;
@@ -95,6 +96,7 @@ const initialValue: AuthContextValue = {
   justSignedUp: false,
   error: null,
   reload: async () => {},
+  setProfile: () => {},
   setFarm: () => {},
   signOut: async () => {},
   markJustSignedUp: () => {},
@@ -252,6 +254,11 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
     () => ({
       ...value,
       reload,
+      setProfile: (profile: CurrentProfile) => setValue((current) =>
+        current.profile?.id === profile.id && current.profile.role === profile.role
+          ? { ...current, profile }
+          : current
+      ),
       setFarm: (farm: Farm) => setValue((current) => {
         if (current.profile && current.profile.id !== farm.profile_id) return current;
         return { ...current, farm, profile: current.profile && farm.contact_person
