@@ -41,6 +41,7 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 | Review Decision | — | Read finished decisions on own submissions | Start, release, and finish own reviews; read all | Read all; release a stuck review |
 | Badge | Verify any badge by its ID; see valid badges of listed farms | Read own; earned automatically when every criterion of a badge type is approved | — (their approvals issue badges) | Read all; revoke |
 | Volunteer Signup | Create and read own; withdraw own | Read signups for own opportunities; verify them | — | Read all |
+| Notification | Read and mark own only | — | — | — |
 | Token Transaction | Read own | — | — | Read all (with the later admin work) |
 | User | Own profile | Own profile | Own profile, including whether their access is turned off | Every account's and open invitation's name, email, role, and status, through `admin_users()` ([api.md](api.md) §6.18), for the Users tab; turn a reviewer's access off or on ([api.md](api.md) §6.19) |
 | Audit Log | — | — | — | Read all, as events, with private values hidden ([api.md](api.md) §6.17) |

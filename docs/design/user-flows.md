@@ -198,6 +198,11 @@ Signed-in community members browse approved farms that have turned their listing
 **Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
 **Gaps:** the farm's page, the error and no-results states (built with fallbacks), and a real map.
 
+### Volunteer change notifications (GLE-191)
+1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.
+2. Opening `Notifications` lists the changed fields or cancellation reason, newest first.
+3. Tapping an unread notice marks it read. `Mark all read` marks every notice read, and `Load more` retrieves older notices.
+
 ---
 
 ## Part 5: Admin flows

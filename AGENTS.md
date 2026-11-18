@@ -28,7 +28,7 @@ opportunities with finding, joining with an accepted terms version, withdrawing,
 completion, administrators saving criteria and badge types and turning them on or off, and the audit log with
 reading it as events, with pgTAP tests. The `invite-user`,
 `evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
-and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, audit, volunteer, and token services. Other parts, such as token
+and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token
 exchanges, are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 

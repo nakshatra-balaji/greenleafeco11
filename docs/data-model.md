@@ -343,6 +343,23 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 
 Signups aren't deleted on their own; a withdrawal is kept as cancelled. A signup's `cancelled` means the member withdrew; when the farm cancels the opportunity, its signups keep their status, and the opportunity's `cancelled_at` says so. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
 
+### notifications
+Durable in-app notices for community members who are signed up when a farm changes or cancels an opportunity (GLE-191). One farm save creates at most one notice per active signup, naming every user-facing field changed. Withdrawn volunteers receive none.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade. The recipient; indexed with created_at and id |
+| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade; indexed |
+| kind | notification_kind | no | | Changed or cancelled |
+| title | text | no | | Nonblank, safe display title |
+| message | text | no | | Nonblank description of the changed fields or cancellation reason |
+| changed_fields | text[] | no | | At least one user-facing field |
+| created_at | timestamptz | no | now() | |
+| read_at | timestamptz | yes | | Set through the read RPCs; never before created_at |
+
+Only the recipient can select a row. The app cannot insert, update, or delete notifications directly: an opportunity trigger creates them and the protected functions in [api.md](api.md) §6.19 mark them read.
+
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
 - **Credit:** tokens earned for a completed volunteer signup, one per signup. `volunteer_signup_id` is set and `amount` is zero or greater.
@@ -486,6 +503,14 @@ Used by `volunteer_signups.status`.
 | cancelled |
 | complete |
 | incomplete |
+
+### notification_kind (enum)
+Used by `notifications.kind`.
+
+| Value |
+|---|
+| volunteer_opportunity_changed |
+| volunteer_opportunity_cancelled |
 
 ### review_decision_outcome (enum)
 Used by `review_decisions.decision`. `in_progress` is a review a reviewer has started and not finished; the others are final.

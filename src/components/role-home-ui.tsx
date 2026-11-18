@@ -31,6 +31,11 @@ export interface HomeNavItem {
   onPress?: () => void;
 }
 
+export interface NotificationControl {
+  unreadCount: number;
+  onPress: () => void;
+}
+
 /**
  * `fixedHeader` keeps the app bar above the scrolling content. `sticky` splits
  * the content into what scrolls away (`above`), a region that sticks under the
@@ -48,6 +53,7 @@ export function HomeShell({
   toast,
   aboveNav,
   keyboardShouldPersistTaps,
+  notifications,
 }: {
   variant: HomeVariant;
   name: string;
@@ -63,9 +69,11 @@ export function HomeShell({
   /** A control that sits right-aligned above the nav, like the discovery Map pill. */
   aboveNav?: ReactNode;
   keyboardShouldPersistTaps?: 'never' | 'always' | 'handled';
+  /** Enables the app-bar bell and shows its unread count. */
+  notifications?: NotificationControl;
 }) {
   const theme = useTheme();
-  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} bell={!!pageTitle} />;
+  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} notifications={notifications} />;
 
   // ScrollView's stickyHeaderIndices count its direct children, so the
   // sections are an array rather than a fragment.
@@ -110,22 +118,21 @@ export function HomeShell({
 
 /**
  * The app bar. With `pageTitle` it shows the page title instead of the welcome
- * line and leaves out the bell, as the reviewer detail frames do (Figma
- * evidence-review-detail and the confirm screens).
+ * line. The notification bell is opt-in so it appears only on a home screen
+ * that supplies a working notification control.
  */
 export function HomeHeader({
   variant,
   name,
   pageTitle,
   pageCaption,
-  bell = false,
+  notifications,
 }: {
   variant: HomeVariant;
   name?: string;
   pageTitle?: string;
   pageCaption?: string;
-  /** With `pageTitle`, also show the bell (the discovery frames do; the review frames don't). */
-  bell?: boolean;
+  notifications?: NotificationControl;
 }) {
   const theme = useTheme();
   const radius = radiusFor(variant);
@@ -158,7 +165,7 @@ export function HomeHeader({
             <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{pageTitle === 'Profile' ? 'Your account' : pageTitle === 'Criteria' || pageTitle === 'Criterion details' ? 'Review reference' : 'Evidence review'}</Text>
             <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>{pageTitle}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}><BellIcon /></Pressable>
+          {notifications && <NotificationsButton notifications={notifications} />}
         </View>
       ) : pageTitle ? (
         // TODO(design): ui-spec §3.11 gives Calm headers a "Your workspace" line and a
@@ -170,7 +177,7 @@ export function HomeHeader({
               {pageTitle}
             </Text>
           </View>
-          {bell && <NotificationsButton />}
+          {notifications && <NotificationsButton notifications={notifications} />}
         </View>
       ) : (
         <View style={styles.identity}>
@@ -178,18 +185,24 @@ export function HomeHeader({
             <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Welcome back,</Text>
             <Text style={[Typography.homeTitle, { color: theme.forest }]}>{name}</Text>
           </View>
-          <NotificationsButton />
+          {notifications && <NotificationsButton notifications={notifications} />}
         </View>
       )}
     </View>
   );
 }
 
-// TODO(design): notifications aren't designed or built.
-function NotificationsButton() {
+function NotificationsButton({ notifications }: { notifications?: NotificationControl }) {
+  const theme = useTheme();
+  const count = Math.max(0, notifications?.unreadCount ?? 0);
+  const label = count > 0 ? `Notifications, ${count} unread` : 'Notifications';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Notifications" disabled accessibilityState={{ disabled: true }} style={styles.iconBox}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!notifications}
+      accessibilityState={{ disabled: !notifications }} onPress={notifications?.onPress} style={styles.iconBox}>
       <BellIcon />
+      {count > 0 && <View style={[styles.notificationBadge, { backgroundColor: theme.danger }]}>
+        <Text style={[styles.notificationBadgeText, { color: theme.white }]}>{count > 99 ? '99+' : count}</Text>
+      </View>}
     </Pressable>
   );
 }
@@ -456,6 +469,8 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   grow: { flex: 1, minWidth: 0 },
   iconBox: { width: Sizes.homeIcon, height: Sizes.homeIcon, alignItems: 'center', justifyContent: 'center' },
+  notificationBadge: { position: 'absolute', top: -8, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  notificationBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
   content: {
     paddingHorizontal: MobileLayout.pagePadding,
     paddingVertical: HomeLayout.contentPaddingY,

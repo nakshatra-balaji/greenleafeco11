@@ -35,10 +35,11 @@ export interface CommunityHomeViewProps {
   onEditProfile?: () => void;
   /** Undefined until the opportunity list exists. */
   onFindOpportunities?: () => void;
+  notifications?: { unreadCount: number; onPress: () => void };
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onEditProfile, onFindOpportunities, signOut }: CommunityHomeViewProps) {
+export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onEditProfile, onFindOpportunities, notifications, signOut }: CommunityHomeViewProps) {
   const theme = useTheme();
   // Volunteer and Wallet have no screens yet, so they're disabled.
   const nav = [
@@ -49,7 +50,7 @@ export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onE
   ];
 
   return (
-    <HomeShell variant="community" name={name} nav={nav}>
+    <HomeShell variant="community" name={name} nav={nav} notifications={notifications}>
       <HomeDataState
         variant="community"
         state={state}

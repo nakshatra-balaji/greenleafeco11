@@ -687,8 +687,11 @@ The screen renders loading, empty, and error states from the same hook.
   a drawn placeholder map with a labeled pin per farm; Check again and Retry,
   which load the list again; and the bottom bar's Home and Farms items, now on
   the community home too.
-- **Disabled:** opening a farm (cards and pins), Volunteer and Wallet in the
-  bottom bar, and notifications.
+- **Disabled:** Volunteer and Wallet in the bottom bar. The notification bell is
+  shown only on the community Home screen and opens the GLE-191 in-app
+  notification center; inner pages and other roles do not show it. When no real
+  notices exist, the empty state offers a labeled `Show demo notification`
+  preview for demonstrations; it is local-only and does not create database data.
 - **On live data:** every farm and its valid badges, with each badge's medal
   chosen by its badge type's icon. Farm cards show only public fields: name,
   city, state, earned badges, the badge count, and whether volunteers are needed.

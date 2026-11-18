@@ -35,3 +35,5 @@ Each developer installs these; [dev-env-setup.md](dev-env-setup.md) has the vers
 ## Deferred integrations
 
 The optional farm-setup map pin is deferred. Setup collects address fields only; no map provider, geocoding service, or coordinate storage is introduced.
+
+GLE-191 uses durable in-app notifications stored in Supabase. Push, SMS, and email delivery for volunteer-opportunity changes, and notification preferences, are deferred; no outside notification provider is required for the current feature.
