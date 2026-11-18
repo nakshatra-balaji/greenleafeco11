@@ -502,7 +502,7 @@ The plan for this step:
   Edge Function, migration, or dependency.
 - Connected (`reviewer-screens`, 2026-11-09): `useReviewSubmission(id)` loads `getSubmissionForReview()` and `listEvidenceFiles()`. Every field is listed; files are named "Photo 1", "PDF 1", and so on in upload order. A submission that isn't `submitted` (already decided, or back with the farm) or can't be found shows the not-found state. Start review and Release review call the service and reload; a refusal, such as another reviewer starting first, shows its message and then who holds it. `View` opens the file's five-minute link, fetched again if it's about to expire (`TODO(design)`: no in-app viewer).
 
-**4.7 Decision screens** (`evidence-review-approve-confirm`, `-reject-confirm`, `-clarify-confirm`, `-reject-default`, `-clarify-filled`): full screens with a context card, notes (optional for approval, required otherwise), the confirm button, and `Cancel`. Confirming returns to the queue.
+**4.7 Decision screens** (`evidence-review-approve-confirm`, `-reject-confirm`, `-clarify-confirm`, `-reject-default`, `-clarify-filled`): full screens with a context card, notes (optional for approval, required otherwise; since 2026-11-17 required for approval too, [admin and volunteering plan](admin-volunteering-plan.md) step 10), the confirm button, and `Cancel`. Confirming returns to the queue.
 - GLE-141 progress (frontend only): one `ReviewDecisionView` with three modes at
   `/review-decision?id={submission}&mode=approve|reject|clarify`, following the
   approve, reject, and clarify frames. Approve's notes are optional; Reject and

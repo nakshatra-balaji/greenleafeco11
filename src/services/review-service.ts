@@ -480,8 +480,9 @@ export function createReviewService(
       throw validationError('Choose approve, reject, or request clarification.');
     }
 
+    // Every decision needs a rationale, approval included (iteration plan 2B).
     const reason = input.reason?.trim() || null;
-    if (input.outcome !== 'approved' && !reason) {
+    if (!reason) {
       throw validationError('Add a reason before recording this decision.');
     }
 
@@ -493,7 +494,7 @@ export function createReviewService(
       p_submission_id: submissionId,
       p_decision: input.outcome,
     };
-    if (reason) args.p_reason = reason;
+    args.p_reason = reason;
 
     let result;
     try {

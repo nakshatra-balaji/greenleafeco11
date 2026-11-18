@@ -35,7 +35,7 @@ insert into public.review_decisions (id, evidence_submission_id, reviewer_id, de
   ('00000000-0000-0000-0000-00000f0d0001', '00000000-0000-0000-0000-00000f050001', '00000000-0000-0000-0000-0000000f0e02',
    'requires_clarification', 'Add a photo', now() - interval '1 day'),
   ('00000000-0000-0000-0000-00000f0d0003', '00000000-0000-0000-0000-00000f050003', '00000000-0000-0000-0000-0000000f0e01',
-   'approved', null, now());
+   'approved', 'Meets the rubric.', now());
 insert into public.review_decisions (id, evidence_submission_id, reviewer_id) values
   ('00000000-0000-0000-0000-00000f0d0002', '00000000-0000-0000-0000-00000f050001', '00000000-0000-0000-0000-0000000f0e01');
 

@@ -30,6 +30,7 @@ async function renderHome() {
       home: HomeScreen,
       invite: () => <Text>Invite stub</Text>,
       'verify-badge': () => <Text>Verify stub</Text>,
+      '(community)/community-profile': () => <Text>Community profile stub</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -47,8 +48,8 @@ beforeEach(() => {
 it.each([
   // Every community destination is built; the Wallet item is checked as one that was disabled before.
   ['community_member', 'Wallet', true],
-  // Criteria and the Audit log are built for administrators; Users isn't yet.
-  ['admin', 'Users', false],
+  // Users, Criteria, and the Audit log are built for administrators; More isn't yet.
+  ['admin', 'More', false],
 ] as const)('shows the %s home with its name and navigation', async (role, tab, built) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
@@ -60,6 +61,14 @@ it.each([
   // A destination that isn't built yet is disabled.
   if (built) expect(screen.getByRole('tab', { name: tab })).toBeEnabled();
   else expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
+});
+
+it('opens the profile editor from Community Home', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
+  await renderHome();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+  expect(await screen.findByText('Community profile stub')).toBeOnTheScreen();
 });
 
 it.each(['community_member', 'reviewer'] as const)('hides Invite user from the %s home', async (role) => {

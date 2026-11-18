@@ -36,9 +36,8 @@ export default function FarmsScreen() {
       onHome={() => router.navigate('/home')}
       onVolunteer={() => router.navigate('/volunteer')}
       onWallet={() => router.navigate('/wallet')}
-      // TODO(design): the farm's own page isn't designed or built yet, so cards
-      // and pins are disabled. Each farm's `id` is its public ID, for getFarm().
-      onOpenFarm={undefined}
+      // Cards and map pins open the farm's page (Figma community-farm-detail).
+      onOpenFarm={(id) => router.push({ pathname: '/farm-detail', params: { id } })}
     />
   );
 }

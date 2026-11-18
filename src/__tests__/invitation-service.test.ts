@@ -6,6 +6,39 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 describe('invitationService', () => {
+  describe('revokeInvitation', () => {
+    const INVITATION_ID = '0f8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34';
+
+    it('asks the invite function to revoke it', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({ data: { status: 'revoked' }, error: null });
+      await expect(createInvitationService(fake.client).revokeInvitation(` ${INVITATION_ID.toUpperCase()} `)).resolves.toBeUndefined();
+      expect(fake.functions.invoke).toHaveBeenCalledWith('invite-user', { body: { action: 'revoke', invitationId: INVITATION_ID } });
+    });
+
+    it("passes on the function's reason it can't be revoked", async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({
+        data: null,
+        error: { context: { json: jest.fn().mockResolvedValue({ error: {
+          code: 'INVALID_STATE_TRANSITION', message: "This invitation has expired, so it already grants nothing.", retryable: false,
+        } }) } },
+      });
+      await expect(createInvitationService(fake.client).revokeInvitation(INVITATION_ID)).rejects.toEqual({
+        code: 'INVALID_STATE_TRANSITION', message: 'This invitation has expired, so it already grants nothing.', retryable: false,
+      });
+    });
+
+    it('refuses a bad ID before calling, and an unexpected answer after', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createInvitationService(fake.client);
+      await expect(service.revokeInvitation('invitation-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.functions.invoke).not.toHaveBeenCalled();
+      fake.functions.invoke.mockResolvedValue({ data: { status: 'sent' }, error: null });
+      await expect(service.revokeInvitation(INVITATION_ID)).rejects.toMatchObject({ code: 'UNKNOWN' });
+    });
+  });
+
   it('has the server email an invitation', async () => {
     const fake = createFakeSupabaseClient();
     fake.functions.invoke.mockResolvedValue({

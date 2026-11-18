@@ -369,8 +369,29 @@ describe('reviewService', () => {
       await expect(
         createReviewService(fake.client).recordDecision('submission-id', {
           outcome: 'approved',
+          reason: 'Meets the rubric.',
         })
       ).rejects.toMatchObject({ code: 'INVALID_STATE_TRANSITION' });
+    });
+
+    it('needs a rationale for an approval too, before calling Supabase (iteration plan 2B)', async () => {
+      const fake = signedInFake();
+      const service = createReviewService(fake.client);
+      for (const reason of [undefined, null, '   ']) {
+        await expect(service.recordDecision('submission-id', { outcome: 'approved', reason })).rejects.toMatchObject({
+          code: 'VALIDATION_FAILED',
+        });
+      }
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it("sends an approval's trimmed rationale", async () => {
+      const fake = signedInFake();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'start a review first' } });
+      await createReviewService(fake.client).recordDecision('submission-id', { outcome: 'approved', reason: '  Meets the rubric.  ' }).catch(() => undefined);
+      expect(fake.rpc).toHaveBeenCalledWith('record_review_decision', {
+        p_submission_id: 'submission-id', p_decision: 'approved', p_reason: 'Meets the rubric.',
+      });
     });
   });
 

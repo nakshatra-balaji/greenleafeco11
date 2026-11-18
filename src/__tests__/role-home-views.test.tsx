@@ -25,6 +25,23 @@ describe('community home', () => {
     expect(screen.getByRole('button', { name: 'Find volunteer opportunities' })).toBeDisabled();
   });
 
+  it('opens the notification center and announces the unread count', async () => {
+    const onPress = jest.fn();
+    await render(
+      <CommunityHomeView
+        name="Alex"
+        state={ready(sampleCommunityHome())}
+        onVerifyBadge={jest.fn()}
+        notifications={{ unreadCount: 3, onPress }}
+        signOut={signOut}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Notifications, 3 unread' }));
+    expect(screen.getByText('3')).toBeOnTheScreen();
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('labels sample data', async () => {
     await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} onVerifyBadge={jest.fn()} signOut={signOut} />);
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();

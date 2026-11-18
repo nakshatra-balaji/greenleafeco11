@@ -1,18 +1,14 @@
 // Administrator home (Figma admin-home). Presentation only; data comes from
 // admin-home.tsx through use-role-home-data.ts. Recent activity is live from
-// the audit log; the rest is sample data until reporting is connected.
+// the audit log, and the farm approval queue is live.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { adminHomeNav } from '@/components/admin-home-nav';
 import {
   ArrowRightIcon,
   ChevronLeftSmallIcon,
   ClockSmallIcon,
-  NavAuditIcon,
-  NavCriteriaBadgeIcon,
-  NavHomeIcon,
-  NavMoreIcon,
-  NavUsersIcon,
   PendingRingIcon,
 } from '@/components/icons';
 import {
@@ -26,6 +22,7 @@ import {
 } from '@/components/role-home-ui';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import type { FarmApprovalQueue } from '@/hooks/use-farms-awaiting-approval';
 import type { AdminHomeData, HomeData, RecentActivityItem } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatActivityTime, formatCount } from '@/utils/home-format';
@@ -39,21 +36,17 @@ export interface AdminHomeViewProps {
   state: HomeData<AdminHomeData>;
   /** The newest audit events, from the audit log. */
   recentActivity: HomeData<RecentActivityItem[]>;
+  farmApproval?: { queue: FarmApprovalQueue; onPress: () => void };
   onInviteUser: () => void;
   /** Undefined until each destination exists. */
   onManageCriteria?: () => void;
   onOpenAuditLog?: () => void;
+  onOpenUsers?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function AdminHomeView({ name, state, recentActivity, onInviteUser, onManageCriteria, onOpenAuditLog, signOut }: AdminHomeViewProps) {
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, selected: true },
-    { label: 'Users', icon: <NavUsersIcon /> },
-    { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onManageCriteria },
-    { label: 'Audit log', icon: <NavAuditIcon />, onPress: onOpenAuditLog },
-    { label: 'More', icon: <NavMoreIcon /> },
-  ];
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, signOut }: AdminHomeViewProps) {
+  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog });
 
   return (
     <HomeShell variant="staff" name={name} nav={nav}>
@@ -65,7 +58,9 @@ export function AdminHomeView({ name, state, recentActivity, onInviteUser, onMan
         {(data) => <Metrics data={data} />}
       </HomeDataState>
 
-      {state.status === 'ready' && <NeedsAttention data={state.data} />}
+      {(farmApproval || state.status === 'ready') && (
+        <NeedsAttention data={state.status === 'ready' ? state.data : undefined} farmApproval={farmApproval} />
+      )}
 
       <View style={styles.actions}>
         <HomeActionButton variant="staff" label="Invite user" onPress={onInviteUser} style={styles.action} />
@@ -114,13 +109,30 @@ function Metrics({ data }: { data: AdminHomeData }) {
   );
 }
 
-function NeedsAttention({ data }: { data: AdminHomeData }) {
+function NeedsAttention({ data, farmApproval }: {
+  data?: AdminHomeData;
+  farmApproval?: AdminHomeViewProps['farmApproval'];
+}) {
   const theme = useTheme();
-  const items = [
-    data.pendingInvites > 0 && plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'),
-    data.waitingEvidence > 0 &&
+  const sampleLabels = [
+    data && data.pendingInvites > 0 && plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'),
+    data && data.waitingEvidence > 0 &&
       `${plural(data.waitingEvidence, 'evidence submission', 'evidence submissions')} waiting ${EVIDENCE_WAITING_DAYS}+ days`,
   ].filter((item): item is string => !!item);
+  const items: { label: string; onPress?: () => void }[] = sampleLabels.map(label => ({ label }));
+
+  if (farmApproval) {
+    const { queue, onPress } = farmApproval;
+    let label = 'Loading farms awaiting approval…';
+    if (queue.status === 'error') label = 'Farms awaiting approval · Tap to retry';
+    if (queue.status === 'ready') {
+      const count = queue.page.farms.length;
+      label = queue.page.nextAfter
+        ? `${formatCount(count)}+ farms awaiting approval`
+        : plural(count, 'farm awaiting approval', 'farms awaiting approval');
+    }
+    items.unshift({ label, onPress });
+  }
 
   return (
     <View style={styles.section}>
@@ -128,14 +140,14 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
       {items.length === 0 ? (
         <HomeMutedText>Nothing needs attention.</HomeMutedText>
       ) : (
-        items.map((item) => (
-          // TODO: the Users screen and evidence list these rows open aren't built yet.
+        items.map(({ label, onPress }) => (
           <Pressable
-            key={item}
+            key={label}
             accessibilityRole="button"
-            accessibilityLabel={item}
-            accessibilityState={{ disabled: true }}
-            disabled
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: !onPress }}
+            disabled={!onPress}
+            onPress={onPress}
             style={[styles.attention, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
           >
             <View style={styles.status}>
@@ -146,7 +158,7 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
                 <ClockSmallIcon />
               </View>
             </View>
-            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>{item}</Text>
+            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>{label}</Text>
             <View style={styles.smallChevron}>
               <ChevronLeftSmallIcon />
             </View>

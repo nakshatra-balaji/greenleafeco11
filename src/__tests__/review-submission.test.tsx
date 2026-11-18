@@ -156,17 +156,17 @@ describe('Review Submission', () => {
 });
 
 describe('decision screens', () => {
-  it('approves with empty notes', async () => {
-    const onConfirm = jest.fn();
-    await render(<ReviewDecisionView mode="approve" state={ready()} onCancel={jest.fn()} onConfirm={onConfirm} />);
-    expect(screen.getByText('(Optional)')).toBeOnTheScreen();
+  it('says the approval rationale is required and visible to the farm (iteration plan 2B)', async () => {
+    await render(<ReviewDecisionView mode="approve" state={ready()} onCancel={jest.fn()} onConfirm={jest.fn()} />);
+    expect(screen.getByText('(Required)')).toBeOnTheScreen();
+    expect(screen.queryByText('(Optional)')).toBeNull();
     expect(screen.getByLabelText('Farm: Sun Valley Farm')).toBeOnTheScreen();
+    expect(screen.getByText('Your rationale will be visible to the farm owner.')).toBeOnTheScreen();
     expect(screen.queryByText(/audit trail/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm approval' }));
-    expect(onConfirm).toHaveBeenCalledWith('');
   });
 
   it.each([
+    ['approve', 'Confirm approval', 'Write your rationale before approving.'],
     ['reject', 'Confirm rejection', 'Write a reason before confirming.'],
     ['clarify', 'Send request', 'Write your request before sending.'],
   ] as const)('%s stays disabled until the notes have non-blank text', async (mode, confirm, blankError) => {
@@ -198,7 +198,8 @@ describe('decision screens', () => {
   });
 
   it('checks required notes', () => {
-    expect(canConfirmDecision('approve', '')).toBe(true);
+    expect(canConfirmDecision('approve', '')).toBe(false);
+    expect(canConfirmDecision('approve', 'Meets the rubric.')).toBe(true);
     expect(canConfirmDecision('reject', ' \n ')).toBe(false);
     expect(canConfirmDecision('clarify', 'More photos')).toBe(true);
   });
@@ -309,9 +310,11 @@ describe('review routes', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
     expect(mockRouter.back).toHaveBeenCalled();
 
+    expect(screen.getByRole('button', { name: 'Confirm approval' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Decision notes, required'), ' Meets the rubric. ');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm approval' }));
     expect(startReview).toHaveBeenCalledWith('submission-3');
-    expect(recordDecision).toHaveBeenCalledWith('submission-3', { outcome: 'approved', reason: null });
+    expect(recordDecision).toHaveBeenCalledWith('submission-3', { outcome: 'approved', reason: 'Meets the rubric.' });
     expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: '/home', params: { reviewResult: 'approve', reviewFarm: 'Meadow Ridge Farm' } });
   });
 

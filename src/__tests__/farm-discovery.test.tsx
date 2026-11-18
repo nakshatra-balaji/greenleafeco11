@@ -175,6 +175,7 @@ describe('farm discovery screen', () => {
   it('shows the labeled sample list under "Discover farms"', async () => {
     await renderView();
     expect(screen.getByText('Discover farms')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Clover Creek Farm', 'Sunbeam Acres', 'Willow Bend Farm', 'Meadow Roots', 'Fern Hollow Farm']);
   });
@@ -289,11 +290,11 @@ describe('farms route', () => {
     expect(cardNames()).toEqual(['Willow Creek Orchard']);
   });
 
-  it('goes home from the nav, and doesn\'t navigate from a farm card', async () => {
+  it("opens a farm's page from its card, and goes home from the nav", async () => {
     await render(<FarmsScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: /Fern Valley Farm/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/farm-detail', params: { id: 'public-farm-1' } });
     expect(mockRouter.navigate).not.toHaveBeenCalled();
-    expect(mockRouter.push).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/home');

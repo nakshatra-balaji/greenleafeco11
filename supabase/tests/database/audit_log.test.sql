@@ -214,7 +214,7 @@ values (current_setting('al.submission')::uuid, current_setting('al.field')::uui
 select public.submit_evidence(current_setting('al.submission')::uuid);
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000a0d1e001", "role": "authenticated"}', true);
 select public.start_review(current_setting('al.submission')::uuid);
-select public.record_review_decision(current_setting('al.submission')::uuid, 'approved');
+select public.record_review_decision(current_setting('al.submission')::uuid, 'approved', 'Meets the rubric.');
 reset role;
 
 select results_eq(
@@ -285,7 +285,7 @@ select results_eq(
     order by 1$$,
   $$values ('badge_submissions'), ('badges'), ('consents'), ('evidence_submission_fields'),
     ('evidence_submissions'), ('farms'), ('profiles'), ('review_decisions'), ('token_transactions'),
-    ('volunteer_opportunities'), ('volunteer_signups')$$,
+    ('volunteer_opportunities'), ('volunteer_opportunity_terms'), ('volunteer_signups')$$,
   'deleting a farm''s account records each row it removes, with no user'
 );
 select ok(

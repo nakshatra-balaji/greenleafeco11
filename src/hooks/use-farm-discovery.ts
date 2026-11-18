@@ -44,7 +44,7 @@ export interface FarmDiscoveryResult {
 }
 
 /** A badge type's icon gives its medal, so renaming a type keeps its medal. */
-const PRACTICE_BY_ICON: Record<BadgeIcon, FarmPractice> = {
+export const PRACTICE_BY_ICON: Record<BadgeIcon, FarmPractice> = {
   soil: 'soil-health',
   cover: 'cover-cropping',
   leaf: 'no-till',

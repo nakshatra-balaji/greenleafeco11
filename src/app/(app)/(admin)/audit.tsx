@@ -19,6 +19,7 @@ export default function AdminAuditLogScreen() {
       onOpenEvent={(id) => router.push({ pathname: '/audit-event', params: { id } })}
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
+      onUsers={() => router.replace('/users')}
     />
   );
 }

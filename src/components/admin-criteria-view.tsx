@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NavAuditIcon, NavCriteriaBadgeIcon, NavHomeIcon, NavMoreIcon, NavUsersIcon } from '@/components/icons';
+import { AdminCriteriaShell, criteriaActionStyle } from '@/components/admin-criteria-ui';
 import { PracticeIcon } from '@/components/practice-icon';
 import { ErrorBanner } from '@/components/error-banner';
-import { HomeActionButton, HomeCard, HomeMutedText, HomeSectionTitle, HomeShell } from '@/components/role-home-ui';
-import { Typography } from '@/constants/theme';
+import { HomeActionButton, HomeCard, HomeMutedText, HomeSectionTitle } from '@/components/role-home-ui';
+import { HomeLayout, Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { AdminBadgeType } from '@/services/badge-service';
 
@@ -13,33 +13,22 @@ export type AdminBadgeTypesState =
   | { status: 'error'; message: string }
   | { status: 'ready'; badgeTypes: AdminBadgeType[] };
 
-export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onHome, onAuditLog }: {
+export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onBack, onHome, onUsers, onAuditLog }: {
   state: AdminBadgeTypesState;
   busyId: string | null;
   onRetry: () => void;
   onAdd: () => void;
   onEdit: (id: string) => void;
   onToggle: (badgeType: AdminBadgeType) => void;
+  onBack?: () => void;
   onHome: () => void;
   onAuditLog?: () => void;
+  onUsers?: () => void;
 }) {
   const theme = useTheme();
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
-    { label: 'Users', icon: <NavUsersIcon /> },
-    { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, selected: true },
-    { label: 'Audit log', icon: <NavAuditIcon />, onPress: onAuditLog },
-    { label: 'More', icon: <NavMoreIcon /> },
-  ];
-
-  return <HomeShell variant="staff" name="" pageTitle="Criteria" nav={nav} fixedHeader>
-    <View style={styles.headingRow}>
-      <View style={styles.grow}>
-        <HomeSectionTitle>Badge types</HomeSectionTitle>
-        <HomeMutedText>Manage the practices that group program criteria.</HomeMutedText>
-      </View>
-      <HomeActionButton variant="staff" label="Add badge type" onPress={onAdd} style={styles.addButton} />
-    </View>
+  return <AdminCriteriaShell title="Badge types" onHome={onHome} onUsers={onUsers} onAuditLog={onAuditLog} onCriteria={onBack} onBack={onBack}>
+    <HomeSectionTitle>Manage badge types</HomeSectionTitle>
+    <HomeActionButton variant="staff" label="Add badge type" onPress={onAdd} style={criteriaActionStyle} />
 
     {state.status === 'loading' ? <>
       <HomeMutedText>Loading badge types…</HomeMutedText>
@@ -48,7 +37,7 @@ export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onTog
       </HomeCard>)}
     </> : state.status === 'error' ? <>
       <ErrorBanner message={state.message} />
-      <HomeActionButton variant="staff" tone="secondary" label="Try again" onPress={onRetry} />
+      <HomeActionButton variant="staff" tone="secondary" style={criteriaActionStyle} label="Try again" onPress={onRetry} />
     </> : state.badgeTypes.length === 0 ? <HomeCard variant="staff" style={styles.card}>
       <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>No badge types yet</Text>
       <HomeMutedText>Add the first badge type before creating criteria.</HomeMutedText>
@@ -67,18 +56,17 @@ export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onTog
       <HomeActionButton
         variant="staff"
         tone="secondary"
+        style={criteriaActionStyle}
         label={busyId === type.id ? 'Saving…' : type.active ? 'Turn off' : 'Turn on'}
         onPress={busyId === null ? () => onToggle(type) : undefined}
       />
     </HomeCard>)}
-  </HomeShell>;
+  </AdminCriteriaShell>;
 }
 
 const styles = StyleSheet.create({
-  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   grow: { flex: 1, minWidth: 0, gap: 4 },
-  addButton: { width: 150 },
-  card: { padding: 18, gap: 14 },
+  card: { padding: Spacing.three, gap: HomeLayout.itemGap, borderRadius: Radii.homeCommunity },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   textButton: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },

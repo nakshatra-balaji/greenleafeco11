@@ -32,14 +32,16 @@ export interface CommunityHomeViewProps {
   onVerifyBadge: () => void;
   /** Opens farm discovery (the Farms item in the bottom bar). */
   onOpenFarms?: () => void;
+  onEditProfile?: () => void;
   /** Opens the Volunteer tab (the button and the Volunteer item in the bottom bar). */
   onFindOpportunities?: () => void;
   /** Opens the Wallet (the Wallet item in the bottom bar). */
   onOpenWallet?: () => void;
+  notifications?: { unreadCount: number; onPress: () => void };
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onFindOpportunities, onOpenWallet, signOut }: CommunityHomeViewProps) {
+export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onEditProfile, onFindOpportunities, onOpenWallet, notifications, signOut }: CommunityHomeViewProps) {
   const theme = useTheme();
   const nav = [
     { label: 'Home', icon: <NavHomeIcon />, selected: true },
@@ -49,7 +51,7 @@ export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onF
   ];
 
   return (
-    <HomeShell variant="community" name={name} nav={nav}>
+    <HomeShell variant="community" name={name} nav={nav} notifications={notifications}>
       <HomeDataState
         variant="community"
         state={state}
@@ -98,6 +100,7 @@ export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onF
         {state.status !== 'ready' && <HomeMutedText>Your signups will appear here.</HomeMutedText>}
       </View>
 
+      {onEditProfile && <HomeActionButton variant="community" label="Edit profile" tone="secondary" onPress={onEditProfile} />}
       <HomeSignOut {...signOut} />
     </HomeShell>
   );

@@ -1,4 +1,4 @@
-import { ADMIN_FARMS_PAGE_SIZE, createAdminService, FARMS_AWAITING_PAGE_SIZE } from '@/services/admin-service';
+import { ADMIN_FARMS_PAGE_SIZE, ADMIN_USERS_PAGE_SIZE, createAdminService, FARMS_AWAITING_PAGE_SIZE, type UserRole, type UserStatus } from '@/services/admin-service';
 import { createFakeSupabaseClient } from '@/test-utils/fake-supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -293,12 +293,213 @@ describe('adminService', () => {
       expect(fake.query.order).toHaveBeenCalledWith('granted_at', { ascending: false });
     });
 
-    it('validates the farm ID before querying', async () => {
+    it('validates the farm ID before querying, as the badge actions do', async () => {
       const fake = createFakeSupabaseClient();
       await expect(createAdminService(fake.client).listFarmBadges('farm-one')).rejects.toMatchObject({
         code: 'VALIDATION_FAILED', fieldErrors: { farmId: expect.any(String) },
       });
       expect(fake.from).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('revokeBadge and expireBadge', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+    const BADGE_ID = '8b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a40';
+
+    it.each([
+      ['revokeBadge', 'revoke_badge'],
+      ['expireBadge', 'expire_badge'],
+    ] as const)('%s finds the badge by its public ID and sends the trimmed reason', async (method, fn) => {
+      const fake = createFakeSupabaseClient();
+      fake.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      fake.rpc.mockResolvedValue({ data: {}, error: null });
+
+      await createAdminService(fake.client)[method](PUBLIC_ID.toUpperCase(), '  Program rules changed.  ');
+
+      expect(fake.from).toHaveBeenCalledWith('badges');
+      expect(fake.query.eq).toHaveBeenCalledWith('public_id', PUBLIC_ID);
+      expect(fake.rpc).toHaveBeenCalledWith(fn, { p_badge_id: BADGE_ID, p_reason: 'Program rules changed.' });
+    });
+
+    it('needs a reason and a badge ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createAdminService(fake.client);
+      await expect(service.expireBadge(PUBLIC_ID, '   ')).rejects.toMatchObject({ fieldErrors: { reason: 'Give a reason.' } });
+      await expect(service.revokeBadge('badge-1', 'Misleading')).rejects.toMatchObject({ fieldErrors: { badgeId: expect.any(String) } });
+      expect(fake.from).not.toHaveBeenCalled();
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('reports a badge it can\'t find, and says which rule stops a change', async () => {
+      const missing = createFakeSupabaseClient();
+      missing.query.maybeSingle.mockResolvedValue({ data: null, error: null });
+      await expect(createAdminService(missing.client).revokeBadge(PUBLIC_ID, 'Misleading')).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge couldn't be found.",
+      });
+      expect(missing.rpc).not.toHaveBeenCalled();
+
+      const expired = createFakeSupabaseClient();
+      expired.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      expired.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'This badge has already expired' } });
+      await expect(createAdminService(expired.client).expireBadge(PUBLIC_ID, 'Ended')).rejects.toMatchObject({
+        code: 'INVALID_STATE_TRANSITION', message: 'This badge has already expired.',
+      });
+
+      const notAdmin = createFakeSupabaseClient();
+      notAdmin.query.maybeSingle.mockResolvedValue({ data: { id: BADGE_ID }, error: null });
+      notAdmin.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+      await expect(createAdminService(notAdmin.client).expireBadge(PUBLIC_ID, 'Ended')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
+
+  describe('listBadgeStatusHistory', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+
+    it('maps each change with its administrator, newest first as the server gives them', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [
+          { id: 'h2', from_status: 'expired', to_status: 'revoked', reason: 'Misleading', effective_at: '2026-11-17T21:00:00Z', changed_by_name: 'Ada Admin' },
+          { id: 'h1', from_status: 'valid', to_status: 'revoked', reason: 'Old', effective_at: '2026-11-01T21:00:00Z', changed_by_name: null },
+        ],
+        error: null,
+      });
+      await expect(createAdminService(fake.client).listBadgeStatusHistory(PUBLIC_ID)).resolves.toEqual([
+        { id: 'h2', from: 'expired', to: 'revoked', reason: 'Misleading', effectiveAt: '2026-11-17T21:00:00Z', changedBy: 'Ada Admin' },
+        { id: 'h1', from: 'valid', to: 'revoked', reason: 'Old', effectiveAt: '2026-11-01T21:00:00Z', changedBy: null },
+      ]);
+      expect(fake.rpc).toHaveBeenCalledWith('badge_status_history', { p_public_id: PUBLIC_ID });
+    });
+
+    it('reports a badge it can\'t find', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Badge not found' } });
+      await expect(createAdminService(fake.client).listBadgeStatusHistory(PUBLIC_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge couldn't be found.",
+      });
+    });
+  });
+
+  describe('listUsers', () => {
+    function user(index: number, extra: Record<string, unknown> = {}) {
+      return {
+        id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        profile_id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        invitation_id: null,
+        name: `User ${String(index).padStart(2, '0')}`,
+        person_name: `User ${String(index).padStart(2, '0')}`,
+        farm_name: null,
+        email: `user${index}@example.com`,
+        role: 'community_member',
+        status: 'active',
+        since: '2026-11-01T12:00:00+00:00',
+        total_count: 23,
+        ...extra,
+      };
+    }
+
+    it('maps each user, with a farm account named after its farm, and the total', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [
+          user(1, { name: 'Fern Valley Farm', person_name: 'Maria Lopez', farm_name: 'Fern Valley Farm', role: 'farm' }),
+          user(2, { profile_id: null, invitation_id: 'inv-2', role: 'reviewer', status: 'invited' }),
+        ],
+        error: null,
+      });
+
+      const page = await createAdminService(fake.client).listUsers();
+
+      expect(fake.rpc).toHaveBeenCalledWith('admin_users', {
+        p_search: undefined, p_role: undefined, p_status: undefined, p_limit: ADMIN_USERS_PAGE_SIZE + 1, p_after_name: undefined, p_after_id: undefined,
+      });
+      expect(page.total).toBe(23);
+      expect(page.nextAfter).toBeNull();
+      expect(page.users[0]).toEqual({
+        id: user(1).id, profileId: user(1).id, invitationId: null, name: 'Fern Valley Farm', personName: 'Maria Lopez',
+        farmName: 'Fern Valley Farm', email: 'user1@example.com', role: 'farm', status: 'active', since: '2026-11-01T12:00:00+00:00',
+      });
+      expect(page.users[1]).toMatchObject({ profileId: null, invitationId: 'inv-2', status: 'invited' });
+    });
+
+    it('passes the trimmed search and the filters', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [], error: null });
+      await expect(createAdminService(fake.client).listUsers({ search: '  fern ', role: 'farm', status: 'active' })).resolves.toEqual({
+        users: [], total: 0, nextAfter: null,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('admin_users', expect.objectContaining({ p_search: 'fern', p_role: 'farm', p_status: 'active' }));
+    });
+
+    it('returns a full page with a cursor that resumes after its last user', async () => {
+      const first = createFakeSupabaseClient();
+      first.rpc.mockResolvedValue({ data: Array.from({ length: ADMIN_USERS_PAGE_SIZE + 1 }, (_, i) => user(i + 1)), error: null });
+      const page = await createAdminService(first.client).listUsers({ search: 'user' });
+      expect(page.users).toHaveLength(ADMIN_USERS_PAGE_SIZE);
+
+      const second = createFakeSupabaseClient();
+      second.rpc.mockResolvedValue({ data: [], error: null });
+      await createAdminService(second.client).listUsers({ search: 'user', after: page.nextAfter! });
+      const last = user(ADMIN_USERS_PAGE_SIZE);
+      expect(second.rpc).toHaveBeenCalledWith('admin_users', expect.objectContaining({
+        p_search: 'user', p_after_name: last.name, p_after_id: last.id,
+      }));
+    });
+
+    it('refuses a long search, an unknown role or status, and a bad cursor before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createAdminService(fake.client);
+      await expect(service.listUsers({ search: 'x'.repeat(101) })).rejects.toMatchObject({ fieldErrors: { search: expect.any(String) } });
+      await expect(service.listUsers({ role: 'owner' as UserRole })).rejects.toMatchObject({ fieldErrors: { role: expect.any(String) } });
+      await expect(service.listUsers({ status: 'deleted' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
+      await expect(service.listUsers({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('passes on a refusal for anyone but an administrator', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+      await expect(createAdminService(fake.client).listUsers()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
+
+  describe('setReviewerAccess', () => {
+    const PROFILE_ID = '9c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a41';
+
+    it('turns a reviewer off, with the reviews it released', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [{ disabled_at: '2026-11-17T21:00:00Z', released_reviews: 2 }], error: null });
+      await expect(createAdminService(fake.client).setReviewerAccess(` ${PROFILE_ID.toUpperCase()} `, false)).resolves.toEqual({
+        disabledAt: '2026-11-17T21:00:00Z', releasedReviews: 2,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('set_reviewer_access', { p_profile_id: PROFILE_ID, p_enabled: false });
+    });
+
+    it('turns a reviewer back on', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [{ disabled_at: null, released_reviews: 0 }], error: null });
+      await expect(createAdminService(fake.client).setReviewerAccess(PROFILE_ID, true)).resolves.toEqual({ disabledAt: null, releasedReviews: 0 });
+      expect(fake.rpc).toHaveBeenCalledWith('set_reviewer_access', { p_profile_id: PROFILE_ID, p_enabled: true });
+    });
+
+    it.each([
+      ['P0002', 'Account not found', 'NOT_FOUND', "This account couldn't be found."],
+      ['22023', 'Only a reviewer', 'VALIDATION_FAILED', "Only a reviewer's access can be turned off or on."],
+      ['55000', "This reviewer hasn't accepted their invitation yet; revoke it instead", 'INVALID_STATE_TRANSITION',
+        "This reviewer hasn't accepted their invitation yet; revoke it instead."],
+      ['42501', 'Administrator account required', 'FORBIDDEN', expect.any(String)],
+    ])('maps the database\u2019s %s', async (dbCode, dbMessage, code, message) => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: dbCode, message: dbMessage } });
+      await expect(createAdminService(fake.client).setReviewerAccess(PROFILE_ID, false)).rejects.toMatchObject({ code, message });
+    });
+
+    it('refuses a bad account ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      await expect(createAdminService(fake.client).setReviewerAccess('reviewer-1', false)).rejects.toMatchObject({
+        fieldErrors: { profileId: expect.any(String) },
+      });
+      expect(fake.rpc).not.toHaveBeenCalled();
     });
   });
 });
