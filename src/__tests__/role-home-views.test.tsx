@@ -137,23 +137,31 @@ describe('reviewer home', () => {
 });
 
 describe('admin home', () => {
-  it('shows aggregate metrics, attention items, recent activity, and feedback', async () => {
+  it('shows aggregate metrics, attention items, and recent activity, with no pilot feedback', async () => {
     const onOpenAuditLog = jest.fn();
+    const onOpenInvites = jest.fn();
     await render(
       <AdminHomeView
         name="James"
-        state={ready(sampleAdminHome())}
+        state={ready({ metrics: { farms: 24, pendingEvidence: 12, badgesIssued: 68, tokensCredited: null }, pendingInvites: 1, waitingEvidence: 3 }, false)}
         recentActivity={ready([{ id: 'event-1', summary: 'Badge issued · Soil Health', occurredAt: '2026-11-17T10:42:00Z' }])}
         onInviteUser={jest.fn()}
         onOpenAuditLog={onOpenAuditLog}
+        onOpenInvites={onOpenInvites}
       />,
     );
 
-    expect(screen.getByLabelText('1,240 Tokens credited')).toBeOnTheScreen();
-    expect(screen.getByText('1 invite not accepted')).toBeOnTheScreen();
-    expect(screen.getByText('3 evidence submissions waiting 5+ days')).toBeOnTheScreen();
+    expect(screen.getByLabelText('24 Farms')).toBeOnTheScreen();
+    expect(screen.getByLabelText('68 Badges issued')).toBeOnTheScreen();
+    // Not connected yet: a dash, never a made-up figure.
+    expect(screen.getByLabelText('Tokens credited, not connected yet')).toBeOnTheScreen();
+    expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '1 invite not accepted' }));
+    expect(onOpenInvites).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '3 evidence submissions waiting 5+ days' })).toBeDisabled();
     expect(screen.getByText(/Badge issued · Soil Health/)).toBeOnTheScreen();
-    expect(screen.getByText('4.6 / 5 avg.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Pilot feedback/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage criteria' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('link', { name: 'See audit log' }));
     await fireEvent.press(screen.getByRole('tab', { name: 'Audit log' }));
@@ -177,15 +185,14 @@ describe('admin home', () => {
     expect(screen.getByRole('link', { name: 'See audit log' })).toBeDisabled();
   });
 
-  it('shows empty attention, activity, and feedback', async () => {
+  it('shows empty attention and activity', async () => {
     await render(
       <AdminHomeView
         name="James"
         state={ready({
-          metrics: { farms: 0, pendingEvidence: 0, badgesIssued: 0, tokensCredited: 0 },
+          metrics: { farms: 0, pendingEvidence: 0, badgesIssued: 0, tokensCredited: null },
           pendingInvites: 0,
           waitingEvidence: 0,
-          feedbackAverage: null,
         })}
         recentActivity={ready([])}
         onInviteUser={jest.fn()}
@@ -193,7 +200,6 @@ describe('admin home', () => {
     );
     expect(screen.getByText('Nothing needs attention.')).toBeOnTheScreen();
     expect(screen.getByText('No activity in the last 30 days.')).toBeOnTheScreen();
-    expect(screen.getByText('No responses yet')).toBeOnTheScreen();
   });
 
   it('keeps Invite user available while metrics are not connected', async () => {

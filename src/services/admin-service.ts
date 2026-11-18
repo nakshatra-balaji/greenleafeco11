@@ -175,6 +175,28 @@ export interface AdminFarmsPage {
 export const FARMS_AWAITING_PAGE_SIZE = 50;
 export const ADMIN_FARMS_PAGE_SIZE = 50;
 
+/**
+ * The admin home's counts that administrators can already read (plan, Later
+ * admin work: real numbers on the admin home). Tokens credited isn't here:
+ * administrators can't read the ledger, so it waits on the administrator-only
+ * aggregate function the plan describes.
+ */
+export interface AdminHomeCounts {
+  /** Every farm, approved or not. */
+  farms: number;
+  /** Submissions waiting for a reviewer. */
+  pendingEvidence: number;
+  /** Of those, the ones submitted at least `waitingDays` ago. */
+  waitingEvidence: number;
+  /** Every badge ever issued, whatever its status now. */
+  badgesIssued: number;
+  /** Invitations still open, not accepted yet. */
+  pendingInvites: number;
+}
+
+/** Pages of farms read for the count; plenty for the pilot. */
+const MAX_FARM_PAGES = 40;
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type AdminServiceClient = Pick<typeof supabase, 'from' | 'rpc'>;
@@ -457,6 +479,51 @@ export function createAdminService(client: AdminServiceClient) {
   }
 
   /**
+   * The admin home's counts (AdminHomeCounts). Submitted evidence and badges
+   * are read directly, as administrators may; farms are counted from
+   * `listFarms()`, and open invitations come from `listUsers()`'s total.
+   */
+  async function getHomeCounts(options: { waitingDays: number; now?: Date }): Promise<AdminHomeCounts> {
+    const now = options.now ?? new Date();
+    const waitingSince = new Date(now.getTime() - options.waitingDays * 24 * 60 * 60 * 1000).getTime();
+
+    async function countFarms(): Promise<number> {
+      let count = 0;
+      let after: string | undefined;
+      for (let page = 0; page < MAX_FARM_PAGES; page += 1) {
+        const result = await listFarms({ after });
+        count += result.farms.length;
+        if (!result.nextAfter) break;
+        after = result.nextAfter;
+      }
+      return count;
+    }
+
+    let submissions;
+    let badges;
+    try {
+      [submissions, badges] = await Promise.all([
+        client.from('evidence_submissions').select('submitted_at').eq('status', 'submitted'),
+        client.from('badges').select('id'),
+      ]);
+    } catch (error) {
+      throw mapError(error);
+    }
+    if (submissions.error) throw mapError(submissions.error);
+    if (badges.error) throw mapError(badges.error);
+
+    const [farms, invited] = await Promise.all([countFarms(), listUsers({ status: 'invited' })]);
+    const submittedAt = ((submissions.data ?? []) as { submitted_at: string | null }[]).map((row) => row.submitted_at);
+    return {
+      farms,
+      pendingEvidence: submittedAt.length,
+      waitingEvidence: submittedAt.filter((at) => at !== null && Date.parse(at) <= waitingSince).length,
+      badgesIssued: (badges.data ?? []).length,
+      pendingInvites: invited.total,
+    };
+  }
+
+  /**
    * Every account and every invitation not yet accepted, by name, 10 a page,
    * with the total the search and filters match (api.md §6.18). The search,
    * filters, and cursor are checked before any call. Administrators only.
@@ -632,7 +699,7 @@ export function createAdminService(client: AdminServiceClient) {
     }));
   }
 
-  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers, setReviewerAccess };
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers, setReviewerAccess, getHomeCounts };
 }
 
 const defaultAdminService = createAdminService(supabase);
@@ -646,5 +713,6 @@ export const {
   expireBadge,
   listBadgeStatusHistory,
   listUsers,
+  getHomeCounts,
   setReviewerAccess,
 } = defaultAdminService;

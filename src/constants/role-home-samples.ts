@@ -72,6 +72,5 @@ export function sampleAdminHome(): AdminHomeData {
     metrics: { farms: 24, pendingEvidence: 12, badgesIssued: 68, tokensCredited: 1240 },
     pendingInvites: 1,
     waitingEvidence: 3,
-    feedbackAverage: 4.6,
   };
 }

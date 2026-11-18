@@ -1,3 +1,4 @@
+import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { Colors } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -151,10 +152,11 @@ export function FarmBadges({ state, onRetry }: { state: Loadable<BadgeProgress[]
       </View>}
     </>}
     <Text style={styles.caption}>New evidence is reviewed before badges update.</Text>
-    <View style={styles.preview}>
+    {/* The labeled sample is a development preview, never shown to real farms. */}
+    {SHOW_SAMPLE_HOME_DATA && <View style={styles.preview}>
       {example && <Text style={ui.muted}>Sample badge progress · not your farm’s records.</Text>}
       <Pressable accessibilityRole="button" onPress={() => setExample(!example)} style={styles.link}><Text style={ui.green}>{example ? 'Close sample' : 'Preview sample badges'}</Text></Pressable>
-    </View>
+    </View>}
 
     <FarmButton label="Lookup existing badges" onPress={() => router.push({ pathname: '/verify-badge', params: { audience: 'farm' } })} />
   </>;

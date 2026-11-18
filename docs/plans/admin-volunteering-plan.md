@@ -691,7 +691,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
   - One administrator-only function, and its service, return the counts: farms, farms awaiting approval, pending evidence, evidence waiting five or more days, badges issued, tokens credited, and invitations not accepted.
   - `useAdminHomeData()` calls it in place of the sample, and each Needs attention row opens its list.
   - Recent activity is already live from the audit log, and Pilot feedback is hidden.
-  - Until then, the home keeps its sample figures in development builds and its "not connected" state in production, apart from 1.2's waiting-farms row.
+  - **Mostly real since 2026-11-18:** the admin service's `getHomeCounts()` gives farms (from `listFarms()`), pending evidence and evidence waiting five or more days (administrators read submitted submissions), badges issued (administrators read every badge), and open invitations (`listUsers()`'s total for Invited). The "invites not accepted" row opens the Users tab filtered to Invited (`/users?status=invited`); the waiting-evidence row has no list to open yet. Tokens credited shows a dash ("not connected yet") until this function exists, since administrators can't read the ledger. The sample figures and Pilot feedback row are gone.
 
 ## Later volunteering work
 

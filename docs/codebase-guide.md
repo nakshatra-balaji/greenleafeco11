@@ -222,8 +222,11 @@ container (`community-home.tsx`, `reviewer-home.tsx`, `admin-home.tsx`) that
 reads the profile and `use-role-home-data.ts`, plus a `*-view.tsx` that only
 renders props. The reviewer home's hook reads the review service, and the
 community home's reads the token and volunteer services (plan entries 5.3 and
-6.3); the admin home's numbers return sample data in development builds until
-their service exists. The admin
+6.3), and the admin home's figures come from the admin service's
+`getHomeCounts()`, apart from Tokens credited, which shows a dash until an
+administrator-only aggregate exists. Labeled samples, such as the farm
+dashboard's and Badges tab's "Preview sample" links, appear only in
+development builds (`SHOW_SAMPLE_HOME_DATA`). The admin
 home's Recent activity is already live: `useAdminRecentActivity()` reads the
 newest audit events of the last 30 days. The
 "waiting 5+ days" threshold is `EVIDENCE_WAITING_DAYS` in

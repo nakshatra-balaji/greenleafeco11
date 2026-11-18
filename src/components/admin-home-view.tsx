@@ -42,9 +42,11 @@ export interface AdminHomeViewProps {
   onOpenAuditLog?: () => void;
   onOpenUsers?: () => void;
   onOpenMore?: () => void;
+  /** Opens the Users tab filtered to Invited, from the "invites not accepted" row. */
+  onOpenInvites?: () => void;
 }
 
-export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenMore }: AdminHomeViewProps) {
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenMore, onOpenInvites }: AdminHomeViewProps) {
   const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog, onMore: onOpenMore });
 
   return (
@@ -58,7 +60,7 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
       </HomeDataState>
 
       {(farmApproval || state.status === 'ready') && (
-        <NeedsAttention data={state.status === 'ready' ? state.data : undefined} farmApproval={farmApproval} />
+        <NeedsAttention data={state.status === 'ready' ? state.data : undefined} farmApproval={farmApproval} onOpenInvites={onOpenInvites} />
       )}
 
       <View style={styles.actions}>
@@ -71,8 +73,7 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
         <RecentActivity state={recentActivity} />
         <HomeTextLink label="See audit log" onPress={onOpenAuditLog} />
       </View>
-
-      {state.status === 'ready' && <PilotFeedback average={state.data.feedbackAverage} />}
+      {/* Pilot feedback stays hidden until it exists (plan, Later admin work). Sign out is on the More tab. */}
     </HomeShell>
   );
 }
@@ -93,10 +94,11 @@ function Metrics({ data }: { data: AdminHomeData }) {
             <View
               key={tile.label}
               accessible
-              accessibilityLabel={`${formatCount(tile.value)} ${tile.label}`}
+              accessibilityLabel={tile.value === null ? `${tile.label}, not connected yet` : `${formatCount(tile.value)} ${tile.label}`}
               style={[styles.tile, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
             >
-              <Text style={[Typography.heading3, { color: theme.primary }]}>{formatCount(tile.value)}</Text>
+              {/* TODO(design): no frame for a figure that isn't connected; a dash. */}
+              <Text style={[Typography.heading3, { color: theme.primary }]}>{tile.value === null ? '—' : formatCount(tile.value)}</Text>
               <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{tile.label}</Text>
             </View>
           ))}
@@ -106,17 +108,20 @@ function Metrics({ data }: { data: AdminHomeData }) {
   );
 }
 
-function NeedsAttention({ data, farmApproval }: {
+function NeedsAttention({ data, farmApproval, onOpenInvites }: {
   data?: AdminHomeData;
   farmApproval?: AdminHomeViewProps['farmApproval'];
+  onOpenInvites?: () => void;
 }) {
   const theme = useTheme();
-  const sampleLabels = [
-    data && data.pendingInvites > 0 && plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'),
-    data && data.waitingEvidence > 0 &&
-      `${plural(data.waitingEvidence, 'evidence submission', 'evidence submissions')} waiting ${EVIDENCE_WAITING_DAYS}+ days`,
-  ].filter((item): item is string => !!item);
-  const items: { label: string; onPress?: () => void }[] = sampleLabels.map(label => ({ label }));
+  const items: { label: string; onPress?: () => void }[] = [];
+  if (data && data.pendingInvites > 0) {
+    items.push({ label: plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'), onPress: onOpenInvites });
+  }
+  if (data && data.waitingEvidence > 0) {
+    // There's no administrator list of submissions to open yet.
+    items.push({ label: `${plural(data.waitingEvidence, 'evidence submission', 'evidence submissions')} waiting ${EVIDENCE_WAITING_DAYS}+ days` });
+  }
 
   if (farmApproval) {
     const { queue, onPress } = farmApproval;
@@ -189,27 +194,6 @@ function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
   );
 }
 
-function PilotFeedback({ average }: { average: number | null }) {
-  const theme = useTheme();
-  const value = average === null ? 'No responses yet' : `${average.toFixed(1)} / 5 avg.`;
-  return (
-    // TODO: the feedback detail screen isn't built yet.
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Pilot feedback, ${value}`}
-      accessibilityState={{ disabled: true }}
-      disabled
-      style={[styles.feedback, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
-    >
-      <Text style={[Typography.homeSmallBold, styles.grow, { color: theme.forest }]}>Pilot feedback</Text>
-      <Text style={[Typography.homeSmall, { color: theme.primary }]}>{value}</Text>
-      <View style={styles.smallChevron}>
-        <ChevronLeftSmallIcon />
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   metrics: { gap: HomeLayout.itemGap },
   metricRow: { flexDirection: 'row', gap: HomeLayout.itemGap },
@@ -242,12 +226,4 @@ const styles = StyleSheet.create({
   entries: { gap: HomeLayout.entryGap },
   entry: { flexDirection: 'row', alignItems: 'flex-start', gap: HomeLayout.entryGap },
   arrow: { width: Sizes.homeIcon, height: Sizes.homeIcon },
-  feedback: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: HomeLayout.itemGap,
-    padding: HomeLayout.tilePaddingX,
-    borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
-  },
 });

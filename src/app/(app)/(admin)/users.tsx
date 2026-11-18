@@ -1,17 +1,22 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AdminUsersView } from '@/components/admin-users-view';
 import { useAdminUsers } from '@/hooks/use-admin-users';
-import { setReviewerAccess, type AdminUser } from '@/services/admin-service';
+import { setReviewerAccess, type AdminUser, type UserStatus } from '@/services/admin-service';
 import { revokeInvitation, sendInvitation } from '@/services/invitation-service';
 import { userActionNotice, type UserActionKey } from '@/utils/admin-users';
 
+const STATUSES: UserStatus[] = ['active', 'disabled', 'invited', 'invitation_expired', 'revoked'];
+
 // The administrator's Users tab (admin and volunteering plan entries 8.2 and
 // 8.5): every account and open invitation, and the ••• menu's actions.
+// `status` starts it filtered, as the admin home's "invites not accepted" does.
 export default function AdminUsersScreen() {
   const router = useRouter();
-  const { filters, state, setRole, setStatus, setQuery, reload, loadMore } = useAdminUsers();
+  const { status: startStatus } = useLocalSearchParams<{ status?: string }>();
+  const initialStatus = STATUSES.find((status) => status === startStatus);
+  const { filters, state, setRole, setStatus, setQuery, reload, loadMore } = useAdminUsers(initialStatus);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function act(user: AdminUser, action: UserActionKey) {

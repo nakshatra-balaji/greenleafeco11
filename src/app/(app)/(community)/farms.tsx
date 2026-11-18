@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FarmDiscoveryView } from '@/components/farm-discovery-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
+import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { useAuth } from '@/hooks/use-auth';
 import { type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
@@ -19,7 +20,7 @@ export default function FarmsScreen() {
       ? { status: 'loading' }
       : preview === 'error'
         ? { status: 'error', message: 'Unable to load farms.' }
-        : preview === 'sample'
+        : preview === 'sample' && SHOW_SAMPLE_HOME_DATA
           ? { status: 'ready', data: { farms: sampleDiscoveryFarms() }, sample: true }
           : preview === 'empty' && state.status === 'ready'
             ? { ...state, data: { farms: [] } }
