@@ -1,4 +1,4 @@
-import { OpportunityTimeSelect } from '@/components/opportunity-time-select';
+import { formatTime12, OpportunityTimeSelect } from '@/components/opportunity-time-select';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -142,7 +142,7 @@ export default function CreateOpportunityScreen() {
     </Card>
     <Card title="Token terms" icon="badge"><Field label="Activity value" editable={!readOnly && !locked} value={tokens} onChangeText={setTokens} numeric placeholder="Tokens per completed signup" /><Text style={ui.muted}>Volunteers receive this farm’s tokens after completion is confirmed.</Text></Card>
     <Text accessibilityRole="header" style={ui.heading}>Live preview</Text>
-    <Card><View style={ui.row}><View style={ui.chip}><Text style={ui.green}>Community view · Preview</Text></View></View><Text style={ui.cardTitle}>{title.trim() || 'Activity title'}</Text><Text style={ui.body}>{description.trim() || 'Your description will appear here.'}</Text><Text style={ui.muted}>{date || 'Date'} · {starts || 'Start'}–{ends || 'End'} · {zone ?? 'Farm time zone'}</Text>
+    <Card><View style={ui.row}><View style={ui.chip}><Text style={ui.green}>Community view · Preview</Text></View></View><Text style={ui.cardTitle}>{title.trim() || 'Activity title'}</Text><Text style={ui.body}>{description.trim() || 'Your description will appear here.'}</Text><Text style={ui.muted}>{date || 'Date'} · {starts ? formatTime12(starts) : 'Start'}–{ends ? formatTime12(ends) : 'End'} · {zone ?? 'Farm time zone'}</Text>
     {accessTags.length > 0 && <Text style={ui.muted}>{accessTags.join(' · ')}</Text>}<Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'} · {capacity || '—'} spots · {tokens || '0'} tokens</Text></Card>
     {!farm?.approval_status && <Text style={ui.muted}>An administrator must approve your farm before you can post or manage opportunities.</Text>}
     {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}

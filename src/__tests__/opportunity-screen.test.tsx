@@ -20,7 +20,8 @@ async function open(url = '/create-opportunity') {
 }
 async function fill() {
   for (const [label, value] of [['Activity title', 'Plant seedlings'], ['Volunteer capacity', '8'], ['Date', '2090-07-01'], ['Activity value', '15']]) await fireEvent.changeText(screen.getByLabelText(label), value);
-  for (const [label, time] of [['Starts', '09:00'], ['Ends', '12:00']]) {
+  // Shown in 12-hour time; the form keeps 09:00 and 12:00.
+  for (const [label, time] of [['Starts', '9:00 AM'], ['Ends', '12:00 PM']]) {
     await fireEvent.press(screen.getByRole('button', { name: label }));
     await fireEvent.press(screen.getByRole('radio', { name: `${label} ${time}` }));
   }

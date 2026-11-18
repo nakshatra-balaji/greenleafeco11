@@ -956,7 +956,7 @@ field typography matching the farmer cards. No workflow or permission changes.
 The existing farmer creation form now publishes through the volunteer service and
 serves the separate editing view when opened with an opportunity ID. The dashboard Manage action opens `manage-opportunity.tsx`, a read-only summary with an Edit opportunity button and volunteer management. Weekly repeat, Save as
 draft, and the temporary-preview notice are removed; the live community preview
-remains. Start and end times use dropdowns in 15-minute increments (24-hour format). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
+remains. Start and end times use dropdowns in 5-minute increments, shown in 12-hour format (for example, 9:05 AM), matching how saved opportunities show their times (changed 2026-11-18). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
 service errors retain entered values, and posting confirms success and warns
 unlisted farms about discoverability.
 
