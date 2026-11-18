@@ -640,8 +640,8 @@ production builds, until the services exist. Screens render loading, error,
 empty, and not-connected states from the same hook.
 
 - **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`),
-  the administrator's Manage criteria and See audit log, and Sign out. Sign out sits at the end of each page because the frames have no
-  account section (`TODO(design)`).
+  the administrator's Manage criteria and See audit log, and Sign out. Sign out sits at the end of the community home because the frames have no
+  account section (`TODO(design)`); the administrator's is in the More tab ([admin volunteering plan](../plans/admin-volunteering-plan.md) 3.2).
 - **Disabled until their screens exist:** Find volunteer opportunities, Start
   review, View criteria rubrics, the Needs attention and Pilot feedback rows,
   notifications, and every bottom-nav item except Home, and the

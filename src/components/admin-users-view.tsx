@@ -45,6 +45,7 @@ export interface AdminUsersViewProps {
   onHome: () => void;
   onCriteria: () => void;
   onAuditLog: () => void;
+  onMore?: () => void;
 }
 
 export function AdminUsersView({
@@ -62,6 +63,7 @@ export function AdminUsersView({
   onHome,
   onCriteria,
   onAuditLog,
+  onMore,
 }: AdminUsersViewProps) {
   const theme = useTheme();
   const [sheet, setSheet] = useState<'role' | 'status' | null>(null);
@@ -70,7 +72,7 @@ export function AdminUsersView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const nav = adminHomeNav({ selected: 'Users', onHome: busy ? undefined : onHome, onCriteria: busy ? undefined : onCriteria, onAuditLog: busy ? undefined : onAuditLog });
+  const nav = adminHomeNav({ selected: 'Users', onHome: busy ? undefined : onHome, onCriteria: busy ? undefined : onCriteria, onAuditLog: busy ? undefined : onAuditLog, onMore: busy ? undefined : onMore });
   const roleLabel = filters.role === 'all' ? 'All roles' : USER_ROLE_LABELS[filters.role];
   const statusLabel = filters.status === 'all' ? 'All statuses' : USER_STATUS_LABELS[filters.status];
   const filtered = filters.role !== 'all' || filters.status !== 'all' || filters.query.trim() !== '';

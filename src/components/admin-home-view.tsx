@@ -17,7 +17,6 @@ import {
   HomeMutedText,
   HomeSectionTitle,
   HomeShell,
-  HomeSignOut,
   HomeTextLink,
 } from '@/components/role-home-ui';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
@@ -42,13 +41,13 @@ export interface AdminHomeViewProps {
   onManageCriteria?: () => void;
   onOpenAuditLog?: () => void;
   onOpenUsers?: () => void;
+  onOpenMore?: () => void;
   /** Opens the Users tab filtered to Invited, from the "invites not accepted" row. */
   onOpenInvites?: () => void;
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenInvites, signOut }: AdminHomeViewProps) {
-  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog });
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenMore, onOpenInvites }: AdminHomeViewProps) {
+  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog, onMore: onOpenMore });
 
   return (
     <HomeShell variant="staff" name={name} nav={nav}>
@@ -74,9 +73,7 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
         <RecentActivity state={recentActivity} />
         <HomeTextLink label="See audit log" onPress={onOpenAuditLog} />
       </View>
-      {/* Pilot feedback stays hidden until it exists (plan, Later admin work). */}
-
-      <HomeSignOut {...signOut} />
+      {/* Pilot feedback stays hidden until it exists (plan, Later admin work). Sign out is on the More tab. */}
     </HomeShell>
   );
 }

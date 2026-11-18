@@ -48,8 +48,8 @@ beforeEach(() => {
 it.each([
   // Every community destination is built; the Wallet item is checked as one that was disabled before.
   ['community_member', 'Wallet', true],
-  // Users, Criteria, and the Audit log are built for administrators; More isn't yet.
-  ['admin', 'More', false],
+  // Every administrator destination is built; More holds the account details and Sign out.
+  ['admin', 'More', true],
 ] as const)('shows the %s home with its name and navigation', async (role, tab, built) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
@@ -79,6 +79,14 @@ it.each(['community_member', 'reviewer'] as const)('hides Invite user from the %
   expect(screen.queryByRole('button', { name: 'Invite user' })).toBeNull();
 });
 
+it('keeps Sign out off the admin home', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
+  await renderHome();
+
+  expect(await screen.findByText('Ana')).toBeOnTheScreen();
+  expect(screen.queryByRole('link', { name: 'Sign out' })).toBeNull();
+});
+
 it('opens the invite screen from the admin home', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
   const { router } = await renderHome();
@@ -98,8 +106,8 @@ it('opens badge verification from the community home', async () => {
   expect(router.getPathname()).toBe('/verify-badge');
 });
 
-it.each(['community_member', 'admin'] as const)('signs out from the %s home', async (role) => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role };
+it('signs out from the community home', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
   await renderHome();
 
   await fireEvent.press(await screen.findByRole('link', { name: 'Sign out' }));
@@ -108,7 +116,7 @@ it.each(['community_member', 'admin'] as const)('signs out from the %s home', as
 });
 
 it('keeps the home and allows retrying a failed sign-out', async () => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
   mockAuth.signOut.mockRejectedValueOnce(new Error('private backend detail'));
   await renderHome();
 

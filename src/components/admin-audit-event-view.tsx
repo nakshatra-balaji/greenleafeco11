@@ -8,8 +8,8 @@ import { Fragment, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AuditTypeDot } from '@/components/admin-audit-log-view';
+import { adminHomeNav } from '@/components/admin-home-nav';
 import { ErrorBanner } from '@/components/error-banner';
-import { NavAuditIcon, NavCriteriaBadgeIcon, NavHomeIcon, NavMoreIcon, NavUsersIcon } from '@/components/icons';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { AuditEventState } from '@/hooks/use-audit-log';
@@ -35,17 +35,12 @@ export interface AdminAuditEventViewProps {
   onHome: () => void;
   onCriteria: () => void;
   onUsers?: () => void;
+  onMore?: () => void;
 }
 
-export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria, onUsers }: AdminAuditEventViewProps) {
+export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria, onUsers, onMore }: AdminAuditEventViewProps) {
   const theme = useTheme();
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
-    { label: 'Users', icon: <NavUsersIcon />, onPress: onUsers },
-    { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onCriteria },
-    { label: 'Audit log', icon: <NavAuditIcon />, selected: true, onPress: onBack },
-    { label: 'More', icon: <NavMoreIcon /> },
-  ];
+  const nav = adminHomeNav({ selected: 'Audit log', onHome, onUsers, onCriteria, onAuditLog: onBack, onMore });
 
   return (
     <HomeShell variant="staff" name="" pageTitle="Log detail" nav={nav} fixedHeader>

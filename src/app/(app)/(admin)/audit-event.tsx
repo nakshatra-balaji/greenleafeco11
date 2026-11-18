@@ -16,6 +16,7 @@ export default function AdminAuditEventScreen() {
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
       onUsers={() => router.replace('/users')}
+      onMore={() => router.replace('/admin-more')}
     />
   );
 }
