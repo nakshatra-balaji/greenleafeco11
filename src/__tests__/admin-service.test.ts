@@ -451,7 +451,7 @@ describe('adminService', () => {
       const service = createAdminService(fake.client);
       await expect(service.listUsers({ search: 'x'.repeat(101) })).rejects.toMatchObject({ fieldErrors: { search: expect.any(String) } });
       await expect(service.listUsers({ role: 'owner' as UserRole })).rejects.toMatchObject({ fieldErrors: { role: expect.any(String) } });
-      await expect(service.listUsers({ status: 'disabled' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
+      await expect(service.listUsers({ status: 'deleted' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
       await expect(service.listUsers({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
       expect(fake.rpc).not.toHaveBeenCalled();
     });
@@ -460,6 +460,46 @@ describe('adminService', () => {
       const fake = createFakeSupabaseClient();
       fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
       await expect(createAdminService(fake.client).listUsers()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
+
+  describe('setReviewerAccess', () => {
+    const PROFILE_ID = '9c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a41';
+
+    it('turns a reviewer off, with the reviews it released', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [{ disabled_at: '2026-11-17T21:00:00Z', released_reviews: 2 }], error: null });
+      await expect(createAdminService(fake.client).setReviewerAccess(` ${PROFILE_ID.toUpperCase()} `, false)).resolves.toEqual({
+        disabledAt: '2026-11-17T21:00:00Z', releasedReviews: 2,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('set_reviewer_access', { p_profile_id: PROFILE_ID, p_enabled: false });
+    });
+
+    it('turns a reviewer back on', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [{ disabled_at: null, released_reviews: 0 }], error: null });
+      await expect(createAdminService(fake.client).setReviewerAccess(PROFILE_ID, true)).resolves.toEqual({ disabledAt: null, releasedReviews: 0 });
+      expect(fake.rpc).toHaveBeenCalledWith('set_reviewer_access', { p_profile_id: PROFILE_ID, p_enabled: true });
+    });
+
+    it.each([
+      ['P0002', 'Account not found', 'NOT_FOUND', "This account couldn't be found."],
+      ['22023', 'Only a reviewer', 'VALIDATION_FAILED', "Only a reviewer's access can be turned off or on."],
+      ['55000', "This reviewer hasn't accepted their invitation yet; revoke it instead", 'INVALID_STATE_TRANSITION',
+        "This reviewer hasn't accepted their invitation yet; revoke it instead."],
+      ['42501', 'Administrator account required', 'FORBIDDEN', expect.any(String)],
+    ])('maps the database\u2019s %s', async (dbCode, dbMessage, code, message) => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: dbCode, message: dbMessage } });
+      await expect(createAdminService(fake.client).setReviewerAccess(PROFILE_ID, false)).rejects.toMatchObject({ code, message });
+    });
+
+    it('refuses a bad account ID before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      await expect(createAdminService(fake.client).setReviewerAccess('reviewer-1', false)).rejects.toMatchObject({
+        fieldErrors: { profileId: expect.any(String) },
+      });
+      expect(fake.rpc).not.toHaveBeenCalled();
     });
   });
 });

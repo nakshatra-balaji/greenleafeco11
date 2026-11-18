@@ -241,7 +241,7 @@ A farm builds a submission as a draft over as many sessions as it likes: it crea
 
 ### 6.3 Review a submission
 
-Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
+Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. A reviewer whose access an administrator has turned off (§6.19) can't start, release, or decide a review, and reads no submissions, answers, files, decisions, or holders. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
 
 **Proposed RPC:** `start_review(p_submission_id)`
 
@@ -545,13 +545,27 @@ Administrators only (§8), for the Users tab (admin and volunteering plan entry 
 - Each row has:
   - `id`: the profile's ID, or the invitation's when it has no login; `profile_id`, null in that case; and `invitation_id`, the account's invitation if it had one;
   - `name`: the farm's name for a farm account (decided 2026-11-17), otherwise the person's; `person_name`, the person's own name, a farm account's contact person; and `farm_name`;
-  - `email`, in lowercase; `role`; and `status`: `active`, `invited`, `invitation_expired`, or `revoked` (entry 8.3; a revoked invitation has no account, since revoking deleted it). Entry 8.4 adds disabled;
+  - `email`, in lowercase; `role`; and `status`: `active`, `disabled` (a reviewer whose access is turned off, entry 8.4), `invited`, `invitation_expired`, or `revoked` (entry 8.3; a revoked invitation has no account, since revoking deleted it);
   - `since`: when the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked;
   - `total_count`: how many rows the search and filters match, whatever the page.
 - Nothing else about anyone: no farm address, contact details, or other private fields.
 - Filters: `p_search`, up to 100 characters, matched without regard to case against the person's name, the farm's name, and the email; `p_role`; and `p_status`.
 - By `name`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 101, 11 by default. For the next page, pass the last row's `name` and `id`, both or neither. The admin service's `listUsers()` shows 10 a page.
 - Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown status, a longer search, a limit outside 1 to 101, or half a cursor.
+
+### 6.19 Turn a reviewer's access off or on
+
+Administrators only (§8), for the Users tab (admin and volunteering plan entry 8.4; iteration plan 1D, "an administrator can disable reviewer access", and 2B, "only an active reviewer"; decided 2026-11-15 and 2026-11-17).
+
+**RPC:** `set_reviewer_access(p_profile_id, p_enabled)`
+- **Off:** sets `profiles.disabled_at`. The reviewer can still sign in, but can't start, release, or decide a review, and reads no submissions, their answers or files, review decisions, farm details, or review holders (§6.3), so they have no queue. Their reviews in progress are released in the same transaction, back to the queue; their finished decisions are untouched.
+- **On:** clears `disabled_at`, restoring all of that.
+- Only an accepted reviewer: other roles are refused, and a reviewer whose invitation is still open is revoked instead (§6.10).
+- Repeating either changes nothing. The audit log records both, and each review released, against the administrator.
+- Returns `disabled_at` (null once on) and `released_reviews`, how many reviews in progress turning access off released.
+- A reviewer starting or deciding a review at that moment holds their profile, so turning them off waits, then releases what they started.
+- The admin service's `setReviewerAccess()` wraps it; the profile service's `getMyReviewerAccess()` tells the signed-in reviewer whether their access is off, from their own profile.
+- Errors: `FORBIDDEN` for anyone but an administrator; `NOT_FOUND` for an unknown account; `VALIDATION_FAILED` for an account that isn't a reviewer; `INVALID_STATE_TRANSITION` for a reviewer who hasn't accepted their invitation, with the reason.
 
 ## 7. Evidence upload interface
 
@@ -693,8 +707,9 @@ Removing a file that's already gone returns the same response, even after the fa
 | Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
 | Post a volunteer opportunity | No | No | Own, once approved | No | No |
 | Cancel a volunteer opportunity | No | No | Own, once approved, before it starts | No | No |
-| Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
-| Record review decision | No | No | No | Yes | No |
+| Read private evidence | No | No | Own | Yes, for review, while their access is on | Yes, for program management |
+| Record review decision | No | No | No | Yes, while their access is on | No |
+| Turn a reviewer's access off or on | No | No | No | No | Yes (§6.19) |
 | Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
 | Revoke a badge, or expire one early | No | No | No | No | Yes |
 | Read a badge's approving reviewers | No | No | Own badges | No | Yes |

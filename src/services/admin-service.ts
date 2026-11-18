@@ -103,11 +103,19 @@ type BadgeStatusChangeRow = {
 export type UserRole = Enums<'user_role'>;
 
 /**
- * Where an account or invitation stands (plan entries 8.1 and 8.3): active,
- * or an invitation not yet accepted that's still open, has expired, or was
- * revoked. Entry 8.4 adds disabled.
+ * Where an account or invitation stands (plan entries 8.1, 8.3, and 8.4):
+ * active; a reviewer whose access is turned off; or an invitation not yet
+ * accepted that's still open, has expired, or was revoked.
  */
-export type UserStatus = 'active' | 'invited' | 'invitation_expired' | 'revoked';
+export type UserStatus = 'active' | 'disabled' | 'invited' | 'invitation_expired' | 'revoked';
+
+/** The result of turning a reviewer's access off or on (plan entry 8.4). */
+export interface ReviewerAccess {
+  /** When it was turned off; null when it's on. */
+  disabledAt: string | null;
+  /** How many reviews in progress turning it off released back to the queue. */
+  releasedReviews: number;
+}
 
 /**
  * One account, or one invitation not yet accepted, as administrators see it
@@ -155,7 +163,7 @@ export const ADMIN_USERS_PAGE_SIZE = 10;
 export const MAX_USER_SEARCH_LENGTH = 100;
 
 const USER_ROLES: UserRole[] = ['community_member', 'farm', 'reviewer', 'admin'];
-const USER_STATUSES: UserStatus[] = ['active', 'invited', 'invitation_expired', 'revoked'];
+const USER_STATUSES: UserStatus[] = ['active', 'disabled', 'invited', 'invitation_expired', 'revoked'];
 
 export interface AdminFarmsPage {
   farms: AdminFarm[];
@@ -489,6 +497,38 @@ export function createAdminService(client: AdminServiceClient) {
     };
   }
 
+  /**
+   * Turns a reviewer's access off or on (plan entry 8.4, api.md §6.19). Off,
+   * they can still sign in but can't review or read submissions, and their
+   * reviews in progress go back to the queue; on restores everything. Only an
+   * accepted reviewer: a pending invitation is revoked instead. Repeating
+   * either changes nothing. Administrators only.
+   */
+  async function setReviewerAccess(profileId: string, enabled: boolean): Promise<ReviewerAccess> {
+    const id = profileId.trim();
+    if (!UUID_PATTERN.test(id)) throw validationError('profileId', 'Account ID is not valid.');
+
+    let result;
+    try {
+      result = await client.rpc('set_reviewer_access', { p_profile_id: id.toLowerCase(), p_enabled: enabled });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const code = (result.error as { code?: string }).code;
+      const mapped = mapError(result.error);
+      if (code === 'P0002') throw { code: 'NOT_FOUND', message: "This account couldn't be found.", retryable: false } satisfies AppError;
+      if (code === '22023') throw { ...mapped, message: "Only a reviewer's access can be turned off or on." };
+      // Not yet accepted: written to be shown.
+      const message = (result.error as { message?: string }).message;
+      if (mapped.code === 'INVALID_STATE_TRANSITION' && message) throw { ...mapped, message: `${message}.` };
+      throw mapped;
+    }
+    const [row] = (result.data ?? []) as unknown as { disabled_at: string | null; released_reviews: number }[];
+    return { disabledAt: row?.disabled_at ?? null, releasedReviews: row?.released_reviews ?? 0 };
+  }
+
   /** All badges held by one farm, including expired and revoked ones. */
   async function listFarmBadges(farmId: string): Promise<AdminFarmBadge[]> {
     const id = farmId.trim();
@@ -592,7 +632,7 @@ export function createAdminService(client: AdminServiceClient) {
     }));
   }
 
-  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers };
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers, setReviewerAccess };
 }
 
 const defaultAdminService = createAdminService(supabase);
@@ -606,4 +646,5 @@ export const {
   expireBadge,
   listBadgeStatusHistory,
   listUsers,
+  setReviewerAccess,
 } = defaultAdminService;

@@ -307,14 +307,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "created_at": string,"disabled_at": string | null,"id": string,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "created_at"?: string,"disabled_at"?: string | null,"id": string,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "created_at"?: string,"disabled_at"?: string | null,"id"?: string,"name"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -568,6 +568,9 @@ isOneToOne: false
 { Args: { "p_public_id": string }; Returns: {
               "changed_by_name": string,"effective_at": string,"from_status": string,"id": string,"reason": string,"to_status": string
             }[]
+                           },
+"can_read_submitted_evidence":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "cancel_volunteer_opportunity":
 { Args: { "p_opportunity_id": string,"p_reason"?: string }; Returns: {
@@ -865,6 +868,11 @@ isOneToOne: false
                            },
 "set_criterion_active":
 { Args: { "p_active": boolean,"p_criterion_id": string }; Returns: string
+                           },
+"set_reviewer_access":
+{ Args: { "p_enabled": boolean,"p_profile_id": string }; Returns: {
+              "disabled_at": string,"released_reviews": number
+            }[]
                            },
 "start_review":
 { Args: { "p_submission_id": string }; Returns: {

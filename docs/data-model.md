@@ -20,6 +20,7 @@ One row per user profile. Created by a database trigger when the Auth user is cr
 | id | uuid | no | | PK; FK → auth.users.id, on delete cascade. Same value as the auth user's id |
 | name | text | no | | |
 | role | user_role | no | | |
+| disabled_at | timestamptz | yes | | When an administrator turned this reviewer's access off; null while it's on. Reviewers only (check constraint). Set and cleared only through `set_reviewer_access()` ([api.md](api.md) §6.19) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 

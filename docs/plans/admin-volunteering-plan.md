@@ -579,7 +579,7 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
   - The `invite-user` Edge Function's `{ action: 'revoke', invitationId }` (9 more handler tests), the invitation service's `revokeInvitation()` (3 more), the Revoked status in the admin service, and "Invitation revoked" in the audit log.
   - **Checked:** with two database sessions, a revoke and an acceptance at the same moment: whichever came first won, and the other changed nothing or was refused. Through the real Edge Function on a throwaway stack: a revoked link stopped working while another invitation's still worked, revoking again was fine, an accepted invitation was refused with the reason, and the email could be invited again.
 
-**8.4 Turning a reviewer's access off and on** · Database and services, over 8.1.
+**8.4 Turning a reviewer's access off and on** · Database and services, over 8.1 · **Implemented (2026-11-17, GLE-202).**
 - `profiles` gets `disabled_at`, set only through an administrator-only function that turns a reviewer's access off or on. Other roles are refused.
 - A reviewer whose access is off:
   - can't start or decide a review;
@@ -589,6 +589,12 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - Turning access back on restores all of that. The audit log records both against the administrator.
 - **Services:** the admin service's `setReviewerAccess()`, and the profile service reports when the signed-in reviewer's access is off.
 - Tests: each role; only reviewers; each review function refused while off; submissions and evidence unreadable while off; in-progress reviews released; back on restores access; repeating either.
+- **As built:**
+  - Migration `20261117210000_reviewer_access.sql`: `profiles.disabled_at`, `set_reviewer_access()` ([api.md](../api.md) §6.19), and `can_read_submitted_evidence()`, which the submissions and review decisions read rules, `submission_farm_details()`, and `review_holders()` now use in place of a bare role check. Answers, files, and the evidence storage rule read submissions as the caller, so they follow. `start_review()`, `release_review()`, and `record_review_decision()` refuse a reviewer whose access is off, and `admin_users()` shows them as disabled. Tested by `reviewer_access.test.sql` (37 checks).
+  - A reviewer still invited can't be turned off; their invitation is revoked instead (8.3).
+  - Starting and deciding a review hold the reviewer's profile, so turning them off at that moment waits, then releases what they started.
+  - The admin service's `setReviewerAccess()` (6 more tests), the profile service's `getMyReviewerAccess()` (3 more), and "Reviewing turned off" and "Reviewing turned on" in the audit log.
+  - **Checked:** with two database sessions, turning a reviewer off while they started a review, both ways round: either the review was released or the start was refused. Through the API with the seeded accounts: the reviewer read 7 submissions, none while off, was refused a review, and read 7 again once back on.
 
 **8.5 Revoke and reviewer access on the Users tab** · Screens, over 8.2, 8.3, and 8.4.
 - The `•••` menu gains "Revoke invitation" on a pending one, and "Turn off reviewing" or "Turn on reviewing" on a reviewer, each with a confirm step.
