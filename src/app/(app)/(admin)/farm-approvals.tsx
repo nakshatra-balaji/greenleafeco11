@@ -73,6 +73,7 @@ export default function FarmApprovalsScreen() {
     onHome: goHome,
     onCriteria: () => router.replace('/criteria'),
     onAuditLog: () => router.replace('/audit'),
+    onUsers: () => router.replace('/users'),
   });
 
   return (

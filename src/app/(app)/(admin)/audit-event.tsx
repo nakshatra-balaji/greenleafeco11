@@ -15,6 +15,7 @@ export default function AdminAuditEventScreen() {
       onRetry={retry}
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
+      onUsers={() => router.replace('/users')}
     />
   );
 }

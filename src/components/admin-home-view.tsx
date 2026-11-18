@@ -41,11 +41,12 @@ export interface AdminHomeViewProps {
   /** Undefined until each destination exists. */
   onManageCriteria?: () => void;
   onOpenAuditLog?: () => void;
+  onOpenUsers?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
-export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, signOut }: AdminHomeViewProps) {
-  const nav = adminHomeNav({ onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog });
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, signOut }: AdminHomeViewProps) {
+  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog });
 
   return (
     <HomeShell variant="staff" name={name} nav={nav}>

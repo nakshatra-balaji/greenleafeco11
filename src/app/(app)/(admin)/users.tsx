@@ -1,0 +1,57 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+
+import { AdminUsersView } from '@/components/admin-users-view';
+import { useAdminUsers } from '@/hooks/use-admin-users';
+import { setReviewerAccess, type AdminUser } from '@/services/admin-service';
+import { revokeInvitation, sendInvitation } from '@/services/invitation-service';
+import { userActionNotice, type UserActionKey } from '@/utils/admin-users';
+
+// The administrator's Users tab (admin and volunteering plan entries 8.2 and
+// 8.5): every account and open invitation, and the ••• menu's actions.
+export default function AdminUsersScreen() {
+  const router = useRouter();
+  const { filters, state, setRole, setStatus, setQuery, reload, loadMore } = useAdminUsers();
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function act(user: AdminUser, action: UserActionKey) {
+    let released = 0;
+    switch (action) {
+      case 'resend':
+        // Re-sent by email, to the name and role it had (decided 2026-11-15).
+        // Inviting again from + Invite user offers a link instead.
+        await sendInvitation({ email: user.email, name: user.personName, role: user.role === 'admin' ? 'admin' : 'reviewer', delivery: 'email' });
+        break;
+      case 'revoke':
+        if (!user.invitationId) return;
+        await revokeInvitation(user.invitationId);
+        break;
+      case 'access_off':
+      case 'access_on':
+        if (!user.profileId) return;
+        released = (await setReviewerAccess(user.profileId, action === 'access_on')).releasedReviews;
+        break;
+    }
+    setNotice(userActionNotice(action, user, released));
+    reload();
+  }
+
+  return (
+    <AdminUsersView
+      filters={filters}
+      state={state}
+      notice={notice}
+      onDismissNotice={() => setNotice(null)}
+      onRoleChange={setRole}
+      onStatusChange={setStatus}
+      onQueryChange={setQuery}
+      onRetry={reload}
+      onLoadMore={loadMore}
+      onInvite={() => router.push('/invite')}
+      onAction={act}
+      onHome={() => router.replace('/home')}
+      onCriteria={() => router.replace('/criteria')}
+      onAuditLog={() => router.replace('/audit')}
+    />
+  );
+}

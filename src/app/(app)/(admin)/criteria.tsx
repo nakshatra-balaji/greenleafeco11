@@ -34,7 +34,7 @@ export default function AdminCriteriaScreen() {
   }, [attempt]));
 
   return (
-    <AdminCriteriaShell title="Regenerative Criteria" onHome={() => router.dismissTo('/home')} onAuditLog={() => router.replace('/audit')}>
+    <AdminCriteriaShell title="Regenerative Criteria" onHome={() => router.dismissTo('/home')} onUsers={() => router.replace('/users')} onAuditLog={() => router.replace('/audit')}>
       <HomeMutedText>Define the practices farms must demonstrate to earn sustainability badges.</HomeMutedText>
       <HomeActionButton variant="staff" style={criteriaActionStyle} label="+ Add criterion"
         onPress={state.status === 'ready' && state.types.length > 0 ? () => router.push('/criterion') : undefined} />

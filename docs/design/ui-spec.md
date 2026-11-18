@@ -476,7 +476,8 @@ Not yet specified by our team. Adopt these as general requirements:
 | Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
 | Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
-| Admin: Users, Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Users | Decided | Provisional ("No users", worded for filters or for nobody yet) | Provisional (three skeleton cards) | Provisional (an error banner with Try again; a failed Load more keeps the loaded users; an action's refusal shows in its confirm sheet) | Provisional (a notice above the list) |
+| Admin: Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
 | Admin: Audit log and Log Detail | Decided | Provisional ("No events", worded for a filter or for an empty date range) | Provisional (three skeleton cards, as on Criteria) | Provisional (an error banner with Try again; a failed Load more keeps the loaded events) | n/a |
 
 The style guide covers an upload-in-progress state (spinner and progress bar). Use it for file uploads.
@@ -655,6 +656,22 @@ empty, and not-connected states from the same hook.
   (Section 2). Check that the values in `src/constants/theme.ts` match.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
+
+### Admin Users tab (GLE-203, 2026-11-17)
+
+`/users` follows the Figma `admin-user-management` frame, with the changes in
+[admin and volunteering plan](../plans/admin-volunteering-plan.md) entry 8.2: the
+app's bottom bar in place of the frame's top tabs, "Showing 1–10 of N users" with
+Load more in place of numbered pages, no "View All", and `+ Invite user` opening
+the existing invite screen. A farm account's card shows its farm's name with
+"Contact:" and its contact person. Status chips: Active, Disabled, Invited,
+Invitation expired, and Revoked.
+
+The `•••` menu and its confirm steps aren't in the frame (`TODO(design)`). Both are
+bottom sheets; each confirm says in plain language what will happen (§4.2), with
+the danger tone for Revoke and Turn off reviewing. The reviewer home shows a "Reviewing turned off" card in place of the
+queue while an administrator has turned their reviewing off (entry 8.5), also
+`TODO(design)`.
 
 ### Farm discovery UI (GLE-157, 2026-11-15)
 

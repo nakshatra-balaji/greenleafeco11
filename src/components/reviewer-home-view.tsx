@@ -68,6 +68,8 @@ export interface ReviewerHomeViewProps {
   /** The sample result of a decision screen (GLE-141); nothing was recorded. */
   result?: { mode: ReviewDecisionMode; farm: string } | null;
   onDismissResult?: () => void;
+  /** An administrator has turned this reviewer's access off (plan entry 8.4): the home explains, in place of the queue. */
+  accessOff?: boolean;
 }
 
 export function ReviewerHomeView({
@@ -81,7 +83,9 @@ export function ReviewerHomeView({
   initialTab = 'Queue',
   result,
   onDismissResult,
+  accessOff = false,
 }: ReviewerHomeViewProps) {
+  const theme = useTheme();
   const [tab, setTab] = useState<Tab>(initialTab);
   const nav = useReviewerNav('Home', { onHome: () => setTab('Queue'), onCriteria: onViewRubrics, onProfile: onOpenProfile });
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
@@ -107,6 +111,21 @@ export function ReviewerHomeView({
       <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />
     </>
   );
+
+  // TODO(design): not in the frames (plan entry 8.5).
+  if (accessOff) {
+    return (
+      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader>
+        <HomeCard variant="reviewer" style={styles.cardPadding}>
+          <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.forest }]}>Reviewing turned off</Text>
+          <HomeMutedText>
+            An administrator has turned off your reviewing. You can still sign in, but you can’t see or review submissions. If you think this is a mistake, contact an administrator.
+          </HomeMutedText>
+        </HomeCard>
+        {footer}
+      </HomeShell>
+    );
+  }
 
   if (state.status === 'unavailable') {
     return (

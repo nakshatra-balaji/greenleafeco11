@@ -8,7 +8,7 @@ import { Radii, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { BADGE_ICONS, type BadgeIcon, type BadgeTypeInput } from '@/services/badge-service';
 
-export function AdminBadgeTypeEditor({ value, existing, saving, error, fieldErrors, confirmDuration, onChange, onSave, onConfirmDuration, onCancelDuration, onBack, backLabel, onCriteria, onHome, onAuditLog }: {
+export function AdminBadgeTypeEditor({ value, existing, saving, error, fieldErrors, confirmDuration, onChange, onSave, onConfirmDuration, onCancelDuration, onBack, backLabel, onCriteria, onHome, onAuditLog, onUsers }: {
   value: BadgeTypeInput & { durationText: string };
   existing: boolean;
   saving: boolean;
@@ -24,10 +24,11 @@ export function AdminBadgeTypeEditor({ value, existing, saving, error, fieldErro
   onCriteria?: () => void;
   onHome?: () => void;
   onAuditLog?: () => void;
+  onUsers?: () => void;
 }) {
   const theme = useTheme();
   return <AdminCriteriaShell title={existing ? 'Edit badge type' : 'Add badge type'} onBack={onBack}
-    backLabel={backLabel} onCriteria={onCriteria} onHome={onHome} onAuditLog={onAuditLog} busy={saving}>
+    backLabel={backLabel} onCriteria={onCriteria} onHome={onHome} onUsers={onUsers} onAuditLog={onAuditLog} busy={saving}>
     {!existing && <HomeMutedText>New badge types start inactive so criteria can be added first.</HomeMutedText>}
     {error && <ErrorBanner message={error} />}
     <CriteriaInput label="Name" value={value.name} placeholder="e.g. Soil Health"

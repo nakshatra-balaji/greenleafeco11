@@ -47,8 +47,8 @@ beforeEach(() => {
 
 it.each([
   ['community_member', 'Wallet'],
-  // Criteria and the Audit log are built for administrators; Users isn't yet.
-  ['admin', 'Users'],
+  // Users, Criteria, and the Audit log are built for administrators; More isn't yet.
+  ['admin', 'More'],
 ] as const)('shows the %s home with its name and navigation', async (role, tab) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
