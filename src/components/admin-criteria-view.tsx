@@ -13,7 +13,7 @@ export type AdminBadgeTypesState =
   | { status: 'error'; message: string }
   | { status: 'ready'; badgeTypes: AdminBadgeType[] };
 
-export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onBack, onHome, onUsers, onAuditLog }: {
+export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onToggle, onBack, onHome, onUsers, onAuditLog, onMore }: {
   state: AdminBadgeTypesState;
   busyId: string | null;
   onRetry: () => void;
@@ -24,9 +24,10 @@ export function AdminCriteriaView({ state, busyId, onRetry, onAdd, onEdit, onTog
   onHome: () => void;
   onAuditLog?: () => void;
   onUsers?: () => void;
+  onMore?: () => void;
 }) {
   const theme = useTheme();
-  return <AdminCriteriaShell title="Badge types" onHome={onHome} onUsers={onUsers} onAuditLog={onAuditLog} onCriteria={onBack} onBack={onBack}>
+  return <AdminCriteriaShell title="Badge types" onHome={onHome} onUsers={onUsers} onAuditLog={onAuditLog} onMore={onMore} onCriteria={onBack} onBack={onBack}>
     <HomeSectionTitle>Manage badge types</HomeSectionTitle>
     <HomeActionButton variant="staff" label="Add badge type" onPress={onAdd} style={criteriaActionStyle} />
 

@@ -5,15 +5,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { adminHomeNav } from '@/components/admin-home-nav';
 import { ErrorBanner } from '@/components/error-banner';
 import {
   FarmSearchIcon,
   FilterChevronDownIcon,
-  NavAuditIcon,
-  NavCriteriaBadgeIcon,
-  NavHomeIcon,
-  NavMoreIcon,
-  NavUsersIcon,
 } from '@/components/icons';
 import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell } from '@/components/role-home-ui';
@@ -52,6 +48,7 @@ export interface AdminAuditLogViewProps {
   onHome: () => void;
   onCriteria: () => void;
   onUsers?: () => void;
+  onMore?: () => void;
 }
 
 export function AdminAuditLogView({
@@ -66,16 +63,11 @@ export function AdminAuditLogView({
   onHome,
   onCriteria,
   onUsers,
+  onMore,
 }: AdminAuditLogViewProps) {
   const theme = useTheme();
   const [sheet, setSheet] = useState<'type' | 'range' | null>(null);
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
-    { label: 'Users', icon: <NavUsersIcon />, onPress: onUsers },
-    { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onCriteria },
-    { label: 'Audit log', icon: <NavAuditIcon />, selected: true },
-    { label: 'More', icon: <NavMoreIcon /> },
-  ];
+  const nav = adminHomeNav({ selected: 'Audit log', onHome, onUsers, onCriteria, onMore });
   const typeLabel = filters.type === 'all' ? 'All types' : AUDIT_EVENT_TYPE_LABELS[filters.type];
   const rangeLabel = auditDateRangeLabel(filters.range);
   const filtered = filters.type !== 'all' || filters.query.trim() !== '';

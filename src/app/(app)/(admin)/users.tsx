@@ -52,6 +52,7 @@ export default function AdminUsersScreen() {
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
       onAuditLog={() => router.replace('/audit')}
+      onMore={() => router.replace('/admin-more')}
     />
   );
 }

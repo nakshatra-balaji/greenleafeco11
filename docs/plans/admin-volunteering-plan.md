@@ -366,6 +366,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 
 **3.2 More menu, Farms list, and the farm's page** · Screens, over 1.2 and 3.1.
 - The More tab becomes a menu with Farms and Sign out, which moves there from the end of the home page.
+- **Started (2026-11-18):** the More tab opens `admin-more.tsx` from every admin page, and Sign out has moved there from the admin home (`admin-more.test.tsx`). Farms is still to come.
 - Farms lists every farm by name, with its city and state, and whether it's approved and listed. It's view only.
 - A farm opens 1.2's page, which adds the farm's badges with their status. A waiting farm's page keeps `Approve`.
 
