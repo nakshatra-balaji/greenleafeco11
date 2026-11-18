@@ -51,7 +51,7 @@ describe('community home', () => {
     await render(
       <CommunityHomeView
         name="Alex"
-        state={ready({ tokenBalance: 0, recentLedger: [], signups: [] })}
+        state={ready({ tokenBalance: 0, farmCount: 0, recentLedger: [], signups: [] })}
         onVerifyBadge={jest.fn()}
         signOut={signOut}
       />,

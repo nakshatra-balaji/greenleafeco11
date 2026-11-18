@@ -687,7 +687,9 @@ The screen renders loading, empty, and error states from the same hook.
   a drawn placeholder map with a labeled pin per farm; Check again and Retry,
   which load the list again; and the bottom bar's Home and Farms items, now on
   the community home too.
-- **Disabled:** Volunteer and Wallet in the bottom bar. The notification bell is
+- **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
+  signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
+  and 6.3, which record what's built and the open Redeem question). The notification bell is
   shown only on the community Home screen and opens the GLE-191 in-app
   notification center; inner pages and other roles do not show it. When no real
   notices exist, the empty state offers a labeled `Show demo notification`

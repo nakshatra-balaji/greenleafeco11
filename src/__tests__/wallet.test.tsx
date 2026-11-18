@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 
 import FarmWalletScreen from '@/app/(app)/(community)/farm-wallet';
 import WalletScreen from '@/app/(app)/(community)/wallet';
@@ -13,19 +13,34 @@ import {
   SAMPLE_WILLOW_BEND,
   sampleFarmWallets,
 } from '@/constants/wallet-samples';
-import { useFarmWallet, useWallet } from '@/hooks/use-wallet';
-import { balanceAfter, rewardState, tokenRowLabel, walletCardLabel } from '@/utils/wallet';
+import { historyTitle, useFarmWallet } from '@/hooks/use-wallet';
+import { balanceAfter, rewardState, tokenRowLabel, walletCardLabel, walletLocation } from '@/utils/wallet';
 
-// The community Wallet screens (Figma community-wallet*), over labeled sample
-// data held in memory. Tokens are per farm. Nothing calls Supabase.
+// The community Wallet screens (Figma community-wallet*; plan entry 6.3): the
+// member's real balances and history from the token service, which is
+// mocked, and the frames' labeled samples, kept as previews. Tokens are per farm.
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn(), canGoBack: () => true };
 let mockParams: Record<string, string | undefined> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ profile: { name: 'Jordan Lee' } }) }));
+
+const mockBalances = jest.fn();
+const mockHistory = jest.fn();
+jest.mock('@/services/token-service', () => ({
+  listMyBalances: () => mockBalances(),
+  listMyHistory: (...args: unknown[]) => mockHistory(...args),
+}));
+
+const FERN = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
+const OAK = '7d1e2f30-3c1d-4e6f-9a7b-2d5c8e1f0a37';
+function entry(id: string, farm: string, kind: string, amount: number, createdAt: string, extra: Record<string, unknown> = {}) {
+  return { id, kind, amount, createdAt, farm: { publicId: farm, name: farm === FERN ? 'Fern Valley Farm' : 'Oak Hollow' }, opportunityTitle: null, productName: null, quantity: null, ...extra };
+}
 
 // Redeemed rows take today's date; the tests never read the real clock.
 jest.mock('@/utils/volunteer', () => ({ ...jest.requireActual('@/utils/volunteer'), localToday: () => '2026-11-17' }));
@@ -43,6 +58,20 @@ beforeEach(() => {
   mockParams = {};
   mockShowSample = true;
   resetSampleWallet();
+  mockBalances.mockResolvedValue([
+    { farm: { publicId: FERN, name: 'Fern Valley Farm', city: 'Asheville', state: 'NC' }, balance: 7 },
+    { farm: { publicId: OAK, name: 'Oak Hollow', city: null, state: null }, balance: 0 },
+  ]);
+  // Newest first, as the service returns them. Noon UTC keeps the day the same in any zone.
+  mockHistory.mockResolvedValue({
+    entries: [
+      entry('h4', FERN, 'exchange', -3, '2026-11-10T12:00:00Z', { productName: 'Dozen eggs', quantity: 1 }),
+      entry('h3', FERN, 'credit', 5, '2026-11-08T12:00:00Z', { opportunityTitle: 'Harvest squash' }),
+      entry('h2', OAK, 'correction', -1, '2026-11-05T12:00:00Z'),
+      entry('h1', FERN, 'credit', 5, '2026-11-01T12:00:00Z', { opportunityTitle: 'Fence repair' }),
+    ],
+    nextBefore: null,
+  });
 });
 
 const CLOVER_LABEL = 'Clover Creek Farm, Asheville, North Carolina, 11 tokens, last earned October 12';
@@ -51,7 +80,73 @@ function balances() {
   return Object.fromEntries(getSampleWallet().map((entry) => [entry.wallet.farmId, entry.wallet.balance]));
 }
 
+describe('real wallet', () => {
+  it('shows a card per farm from the token service, with when tokens were last earned', async () => {
+    await render(<WalletScreen />);
+    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Asheville, North Carolina, 7 tokens, last earned November 8' })).toBeOnTheScreen();
+    // No place given, and nothing earned there.
+    expect(screen.getByRole('button', { name: 'Oak Hollow, 0 tokens' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Fern Valley Farm/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/farm-wallet', params: { id: FERN } });
+  });
+
+  it('reads every page of history', async () => {
+    mockHistory
+      .mockResolvedValueOnce({ entries: [entry('h9', OAK, 'credit', 2, '2026-11-12T12:00:00Z', { opportunityTitle: 'Mulch' })], nextBefore: 'page-2' })
+      .mockResolvedValueOnce({ entries: [entry('h1', FERN, 'credit', 5, '2026-11-01T12:00:00Z', { opportunityTitle: 'Fence repair' })], nextBefore: null });
+    await render(<WalletScreen />);
+    expect(await screen.findByRole('button', { name: /^Fern Valley Farm, .*last earned November 1$/ })).toBeOnTheScreen();
+    expect(mockHistory).toHaveBeenLastCalledWith({ before: 'page-2' });
+  });
+
+  it('shows the empty state for a member with no tokens, and the error card whose Retry loads again', async () => {
+    mockBalances.mockResolvedValueOnce([]);
+    await render(<WalletScreen />);
+    expect(await screen.findByRole('header', { name: 'Your first tokens start here' })).toBeOnTheScreen();
+
+    mockBalances.mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Network down.', retryable: true });
+    await render(<WalletScreen />);
+    expect(await screen.findByText('Couldn’t load your wallet')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: /^Fern Valley Farm/ })).toBeOnTheScreen();
+  });
+
+  it("shows one farm's balance and activity, with no Redeem: exchanges aren't in the app yet", async () => {
+    mockParams = { id: FERN };
+    await render(<FarmWalletScreen />);
+    expect(await screen.findByLabelText('Fern Valley Farm, Asheville, North Carolina, 7 tokens, last earned November 8')).toBeOnTheScreen();
+    const rows = screen.getAllByLabelText(/, (earned|redeemed) \d+ tokens?$/);
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      'Dozen eggs, November 10, redeemed 3 tokens',
+      'Harvest squash, November 8, earned 5 tokens',
+      'Fence repair, November 1, earned 5 tokens',
+    ]);
+    expect(screen.queryByText('Redeem')).toBeNull();
+    expect(screen.queryAllByRole('button', { name: /^Redeem/ })).toHaveLength(0);
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+  });
+
+  it("shows the error card for a farm the member has no tokens at", async () => {
+    mockParams = { id: '00000000-3c1d-4e6f-9a7b-2d5c8e1f0a37' };
+    await render(<FarmWalletScreen />);
+    expect(await screen.findByText('That wallet could not be found.')).toBeOnTheScreen();
+  });
+
+  it('names each kind of history row', () => {
+    expect(historyTitle(entry('a', FERN, 'credit', 5, '2026-11-01T12:00:00Z', { opportunityTitle: 'Harvest squash' }) as never)).toBe('Harvest squash');
+    expect(historyTitle(entry('b', FERN, 'exchange', -6, '2026-11-01T12:00:00Z', { productName: 'Dozen eggs', quantity: 2 }) as never)).toBe('Dozen eggs × 2');
+    expect(historyTitle(entry('c', FERN, 'correction', 1, '2026-11-01T12:00:00Z') as never)).toBe('Adjustment by Green Leaf');
+    expect(walletLocation({ city: '', state: 'NC' })).toBe('NC');
+  });
+});
+
 describe('Wallet tab', () => {
+  beforeEach(() => {
+    mockParams = { preview: 'sample' };
+  });
+
   it('shows one card per farm with its own balance and no total', async () => {
     await render(<WalletScreen />);
 
@@ -88,7 +183,7 @@ describe('Wallet tab', () => {
   it('shows the empty state, whose button opens the Volunteer tab', async () => {
     mockParams = { preview: 'empty' };
     await render(<WalletScreen />);
-    expect(screen.getByRole('header', { name: 'Your first tokens start here' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Your first tokens start here' })).toBeOnTheScreen();
     expect(screen.queryAllByRole('button', { name: /tokens, last earned/ })).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Find volunteer opportunities' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
@@ -104,16 +199,11 @@ describe('Wallet tab', () => {
     expect(screen.getByText('Couldn’t load your wallet')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ preview: undefined });
-
-    const { result } = await renderHook(() => useWallet());
-    const first = result.current.state;
-    await act(async () => result.current.refetch());
-    expect(result.current.state).not.toBe(first);
-    expect(result.current.state).toEqual(first);
   });
 
   it('shows "not connected" and no sample in production builds', async () => {
     mockShowSample = false;
+    mockParams = { preview: 'sample' };
     await render(<WalletScreen />);
     expect(screen.getByText('Your wallet will appear here once it’s connected.')).toBeOnTheScreen();
     expect(screen.queryByText(/Sample data/)).toBeNull();
@@ -248,12 +338,8 @@ describe('farm wallet', () => {
     expect(screen.getByText('Couldn’t load this wallet')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ preview: undefined });
-
-    const { result } = await renderHook(() => useFarmWallet(SAMPLE_CLOVER_CREEK));
-    const first = result.current.state;
-    await act(async () => result.current.refetch());
-    expect(result.current.state).not.toBe(first);
-    expect(result.current.state).toEqual(first);
+    // Samples are in memory: nothing is fetched.
+    expect(mockBalances).not.toHaveBeenCalled();
   });
 
   it('goes back, keeps Wallet selected, and returns to the Wallet tab', async () => {
@@ -298,6 +384,7 @@ describe('farm wallet', () => {
 describe('public data only', () => {
   it('shows no contact details or street address, and the types hold none', async () => {
     const pattern = /@|phone|street|address|\(\d{3}\)|\b\d{5}\b/i;
+    mockParams = { preview: 'sample' };
     await render(<WalletScreen />);
     expect(screen.queryAllByText(pattern, { includeHiddenElements: true })).toHaveLength(0);
     mockParams = { id: SAMPLE_CLOVER_CREEK };

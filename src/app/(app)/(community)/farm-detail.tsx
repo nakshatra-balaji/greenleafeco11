@@ -39,12 +39,18 @@ export default function FarmDetailScreen() {
         shown.status === 'ready' && shown.sample
           ? router.push('/verify-badge')
           : router.push({ pathname: '/verify-badge', params: { id: badgeId } })}
-      // TODO: the opportunity page (GLE-181) reads only its sample opportunities,
-      // so a real one would open as not found. The rows open it once
-      // use-volunteer.ts reads the volunteer service.
-      onOpenOpportunity={undefined}
-      // The Volunteer tab doesn't filter by farm yet, so this opens the whole list.
-      onSeeAllOpportunities={() => router.navigate('/volunteer')}
+      // A real row opens its opportunity, looked up among this farm's. The
+      // samples' rows aren't real opportunities, so they stay disabled.
+      onOpenOpportunity={
+        shown.status === 'ready' && !shown.sample && id
+          ? (opportunityId) => router.push({ pathname: '/opportunity', params: { id: opportunityId, farm: id } })
+          : undefined
+      }
+      // The Volunteer tab, narrowed to this farm; a sample farm opens the samples.
+      onSeeAllOpportunities={() =>
+        shown.status === 'ready' && !shown.sample && id
+          ? router.navigate({ pathname: '/volunteer', params: { farm: id, farmName: shown.data.name } })
+          : router.navigate({ pathname: '/volunteer', params: { preview: 'sample' } })}
     />
   );
 }

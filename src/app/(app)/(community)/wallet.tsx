@@ -5,13 +5,14 @@ import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type FarmWallet, useWallet } from '@/hooks/use-wallet';
 
-// The community bottom bar's Wallet destination. `preview` shows the loading,
-// empty, or error state, like the volunteer previews.
+// The community bottom bar's Wallet destination (plan entry 6.3). `preview`
+// shows the loading, empty, or error state, like the volunteer previews, or
+// `preview=sample` the frames' labeled samples.
 export default function WalletScreen() {
   const router = useRouter();
   const { profile } = useAuth();
-  const { state, refetch } = useWallet();
   const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const { state, refetch } = useWallet({ sample: preview === 'sample' });
   const shown: HomeData<FarmWallet[]> =
     preview === 'loading'
       ? { status: 'loading' }

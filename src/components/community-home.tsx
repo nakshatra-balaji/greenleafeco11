@@ -10,7 +10,7 @@ import { getUnreadNotificationCount } from '@/services/notification-service';
 export function CommunityHome() {
   const router = useRouter();
   const { profile } = useAuth();
-  const state = useCommunityHomeData();
+  const { state, refetch } = useCommunityHomeData();
   const { signingOut, error, signOut } = useSignOut();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
@@ -27,6 +27,7 @@ export function CommunityHome() {
     <CommunityHomeView
       name={profile?.name ?? ''}
       state={state}
+      onRetry={refetch}
       onVerifyBadge={() => router.push('/verify-badge')}
       onOpenFarms={() => router.navigate('/farms')}
       onEditProfile={() => router.push('/community-profile')}

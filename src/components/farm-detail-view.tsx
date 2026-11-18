@@ -41,9 +41,9 @@ export interface FarmDetailViewProps {
   onWallet?: () => void;
   /** Opens Verify a badge. */
   onVerifyBadge?: (badgeId: string) => void;
-  /** Opens an opportunity's page. Undefined until that page reads real opportunities. */
+  /** Opens an opportunity's page. Undefined for the samples, whose rows aren't real opportunities. */
   onOpenOpportunity?: (opportunityId: string) => void;
-  /** Opens the Volunteer tab. */
+  /** Opens the Volunteer tab, narrowed to this farm. */
   onSeeAllOpportunities?: () => void;
 }
 

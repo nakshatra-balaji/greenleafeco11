@@ -61,25 +61,36 @@ export function VolunteerBackButton({ label, onPress }: { label: string; onPress
   );
 }
 
-/** Signed up and Completed on Mist, Today on Lime; each has its own icon and words, never color alone. */
+/**
+ * Signed up and Completed on Mist, Today on Lime; each has its own icon and
+ * words, never color alone. TODO(design): the frames have no Awaiting
+ * confirmation, Not completed, or Cancelled by the farm chip; they're Mist
+ * with words only, since a check would read as done.
+ */
 export function VolunteerStatusChip({ status }: { status: CurrentStatus }) {
   const theme = useTheme();
+  let icon: ReactNode = null;
+  if (status === 'today') {
+    icon = (
+      <View style={styles.todayIcon}>
+        <View style={[StyleSheet.absoluteFill, styles.todayRing]}>
+          <VolunteerTodayRingIcon />
+        </View>
+        <VolunteerTodayClockIcon />
+      </View>
+    );
+  } else if (status === 'completed') {
+    icon = <View style={styles.icon}><VolunteerApprovalIcon /></View>;
+  } else if (status === 'signed_up') {
+    icon = <View style={styles.icon}><VolunteerCheckIcon /></View>;
+  }
   return (
     <View
       accessible
       accessibilityLabel={`Status: ${STATUS_LABELS[status]}`}
       style={[styles.chip, { backgroundColor: status === 'today' ? theme.accent : theme.mist }]}
     >
-      {status === 'today' ? (
-        <View style={styles.todayIcon}>
-          <View style={[StyleSheet.absoluteFill, styles.todayRing]}>
-            <VolunteerTodayRingIcon />
-          </View>
-          <VolunteerTodayClockIcon />
-        </View>
-      ) : (
-        <View style={styles.icon}>{status === 'completed' ? <VolunteerApprovalIcon /> : <VolunteerCheckIcon />}</View>
-      )}
+      {icon}
       <Text style={[Typography.homeSmall, { color: theme.forest }]}>{STATUS_LABELS[status]}</Text>
     </View>
   );

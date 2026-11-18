@@ -1,18 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { CurrentOpportunityView } from '@/components/opportunity-detail-view';
+import { isSampleId } from '@/constants/volunteer-samples';
 import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type CurrentOpportunity, useCurrentOpportunity } from '@/hooks/use-volunteer';
 
-// The member's current opportunity (Figma community-volunteer-current, -today,
-// -completed), opened from "Your current opportunity" on /volunteer. There's
-// one at a time, so it takes no id. `preview` shows the loading or error state.
+// One of the member's signups (Figma community-volunteer-current, -today,
+// -completed), opened from its card on /volunteer. The signup comes through
+// the route's `id`. `preview` shows the loading or error state.
 export default function CurrentOpportunityScreen() {
   const router = useRouter();
   const { profile } = useAuth();
-  const { preview } = useLocalSearchParams<{ preview?: string }>();
-  const { state, refetch, cancel } = useCurrentOpportunity();
+  const { id, preview } = useLocalSearchParams<{ id?: string; preview?: string }>();
+  const { state, refetch, cancel, message, cancelling } = useCurrentOpportunity(id);
   const shown: HomeData<CurrentOpportunity> =
     preview === 'loading' ? { status: 'loading' } : preview === 'error' ? { status: 'error', message: 'Unable to load your opportunity.' } : state;
 
@@ -25,6 +26,8 @@ export default function CurrentOpportunityScreen() {
     <CurrentOpportunityView
       name={profile?.name ?? ''}
       state={shown}
+      message={message}
+      busy={cancelling}
       onBack={backToVolunteer}
       onRetry={() => {
         router.setParams({ preview: undefined });
@@ -34,12 +37,15 @@ export default function CurrentOpportunityScreen() {
       onFarms={() => router.navigate('/farms')}
       onWallet={() => router.navigate('/wallet')}
       onVolunteer={() => router.navigate('/volunteer')}
-      // Sample state only: cancelling returns to the Volunteer tab, with no current card.
+      // Cancelling returns to the Volunteer tab, where the card is gone.
       onCancel={
         cancel &&
         (() => {
-          router.navigate('/volunteer');
-          cancel();
+          void cancel().then((done) => {
+            if (!done) return;
+            if (isSampleId(id)) router.navigate({ pathname: '/volunteer', params: { preview: 'sample' } });
+            else router.navigate('/volunteer');
+          });
         })
       }
     />

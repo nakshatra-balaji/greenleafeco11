@@ -27,7 +27,7 @@ import type { CurrentOpportunity, OpportunityItem, OpportunityPageData } from '@
 import { useTheme } from '@/hooks/use-theme';
 import {
   ACCESSIBILITY_FEATURE_LABELS,
-  BLOCKED_REASON,
+  canWithdraw,
   farmLine,
   longDate,
   spokenTimeRange,
@@ -44,17 +44,27 @@ interface DetailViewProps extends VolunteerNavProps {
 
 export interface OpportunityPageViewProps extends DetailViewProps {
   state: HomeData<OpportunityPageData>;
-  /** Confirms the sign-up. Undefined when it isn't possible, and in production builds. */
+  /** Confirms the sign-up. Undefined when it isn't possible, or while one is being sent. */
   onSignUp?: () => void;
+  /** Why the last sign-up didn't go through, such as terms the farm has changed since. */
+  message?: string | null;
+  /** A sign-up is being sent. */
+  busy?: boolean;
 }
 
-export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, ...nav }: OpportunityPageViewProps) {
+export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, message, busy = false, ...nav }: OpportunityPageViewProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<View>(null);
   const ready = state.status === 'ready' ? state.data : null;
 
   const action = ready && (
-    <SignUpAction availability={ready.availability} onPress={onSignUp ? () => setSheetOpen(true) : undefined} triggerRef={trigger} />
+    <SignUpAction
+      availability={ready.availability}
+      busy={busy}
+      message={message ?? null}
+      onPress={onSignUp ? () => setSheetOpen(true) : undefined}
+      triggerRef={trigger}
+    />
   );
 
   return (
@@ -78,13 +88,17 @@ export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, ..
   );
 }
 
-/** Sign up, Full, Blocked (with its reason under the button), or already signed up. */
+/** Sign up, Full, or already signed up, with why the last sign-up didn't go through above it. */
 function SignUpAction({
   availability,
+  busy,
+  message,
   onPress,
   triggerRef,
 }: {
   availability: SignUpAvailability;
+  busy: boolean;
+  message: string | null;
   onPress?: () => void;
   triggerRef: RefObject<View | null>;
 }) {
@@ -93,14 +107,10 @@ function SignUpAction({
   let reason: string | null = null;
   switch (availability.kind) {
     case 'open':
-      button = <VolunteerButton ref={triggerRef} label="Sign up" tone="lime" onPress={onPress} />;
+      button = <VolunteerButton ref={triggerRef} label={busy ? 'Signing up…' : 'Sign up'} tone="lime" onPress={busy ? undefined : onPress} />;
       break;
     case 'full':
       button = <VolunteerButton label="Full" tone="lime" accessibilityLabel="Full, no spots left" />;
-      break;
-    case 'blocked':
-      reason = BLOCKED_REASON;
-      button = <VolunteerButton label="Sign up" tone="lime" accessibilityLabel={`Sign up, ${BLOCKED_REASON}`} />;
       break;
     case 'signed_up':
       // TODO(design): no frame for an opportunity's own page once you've signed up for it.
@@ -110,6 +120,12 @@ function SignUpAction({
   }
   return (
     <View style={[styles.bottomAction, { backgroundColor: theme.canvas }]}>
+      {/* TODO(design): no frame for a refused sign-up; ui-spec §8's inline message above the button. */}
+      {message && (
+        <Text accessibilityRole="alert" style={[Typography.homeSmall, styles.centered, { color: theme.forest }]}>
+          {message}
+        </Text>
+      )}
       {button}
       {reason && (
         <Text style={[Typography.homeSmall, styles.centered, { color: theme.gray2 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -122,21 +138,35 @@ function SignUpAction({
 
 export interface CurrentOpportunityViewProps extends DetailViewProps {
   state: HomeData<CurrentOpportunity>;
-  /** Confirms the cancel. Undefined once it's Completed, and in production builds. */
+  /** Confirms the cancel. Undefined once it has started or the farm has decided, or while one is being sent. */
   onCancel?: () => void;
+  /** Why the last cancel didn't go through. */
+  message?: string | null;
+  /** A cancel is being sent. */
+  busy?: boolean;
 }
 
-export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel, ...nav }: CurrentOpportunityViewProps) {
+export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel, message, busy = false, ...nav }: CurrentOpportunityViewProps) {
   const theme = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<View>(null);
   const ready = state.status === 'ready' ? state.data : null;
-  // Completed has no button (Figma community-volunteer-current-completed).
-  const showCancel = ready && ready.status !== 'completed';
+  // Only an upcoming signup has the button (Figma community-volunteer-current-completed has none).
+  const showCancel = ready && canWithdraw(ready.status);
 
   const action = showCancel ? (
     <View style={[styles.bottomAction, { backgroundColor: theme.canvas }]}>
-      <VolunteerButton ref={trigger} label="Cancel sign-up" tone="mist" onPress={onCancel ? () => setSheetOpen(true) : undefined} />
+      {message && (
+        <Text accessibilityRole="alert" style={[Typography.homeSmall, styles.centered, { color: theme.forest }]}>
+          {message}
+        </Text>
+      )}
+      <VolunteerButton
+        ref={trigger}
+        label={busy ? 'Cancelling…' : 'Cancel sign-up'}
+        tone="mist"
+        onPress={onCancel && !busy ? () => setSheetOpen(true) : undefined}
+      />
     </View>
   ) : undefined;
 
@@ -144,8 +174,10 @@ export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel,
     <HomeShell variant="community" name={name} pageTitle="Your opportunity" nav={volunteerNav(nav)} aboveNav={action}>
       <DetailBody state={state} onBack={onBack} onRetry={onRetry} loadingLabel="Loading your opportunity" errorTitle="Couldn’t load your opportunity">
         {(data) => (
-          // TODO(design): a token line for Completed is left out; amounts aren't shown yet.
-          <OpportunityDetails opportunity={data.opportunity} status={<VolunteerStatusChip status={data.status} />} />
+          <>
+            <OpportunityDetails opportunity={data.opportunity} status={<VolunteerStatusChip status={data.status} />} />
+            <SignupOutcome current={data} />
+          </>
         )}
       </DetailBody>
       {ready && onCancel && (
@@ -161,6 +193,30 @@ export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel,
         />
       )}
     </HomeShell>
+  );
+}
+
+/**
+ * What came of a decided signup: the tokens earned, or the farm's reason.
+ * TODO(design): no frame shows these; a section in the page's style.
+ */
+function SignupOutcome({ current }: { current: CurrentOpportunity }) {
+  const theme = useTheme();
+  let text: string | null = null;
+  if (current.status === 'completed' && current.tokensEarned !== null) {
+    text = `You earned ${current.tokensEarned} ${current.tokensEarned === 1 ? 'token' : 'tokens'} from ${current.opportunity.farm.name}.`;
+  } else if (current.status === 'awaiting_confirmation') {
+    text = 'The farm will confirm whether you completed it.';
+  } else if (current.status === 'not_completed') {
+    text = current.reason ? `The farm marked this not completed: ${current.reason}` : 'The farm marked this not completed.';
+  } else if (current.status === 'cancelled_by_farm') {
+    text = current.reason ? `The farm cancelled this opportunity: ${current.reason}` : 'The farm cancelled this opportunity.';
+  }
+  if (!text) return null;
+  return (
+    <VolunteerSection title="Outcome">
+      <Text style={[Typography.homeBody, { color: theme.forest }]}>{text}</Text>
+    </VolunteerSection>
   );
 }
 

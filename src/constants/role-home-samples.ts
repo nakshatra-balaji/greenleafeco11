@@ -30,6 +30,7 @@ function queueItem(
 export function sampleCommunityHome(): CommunityHomeData {
   return {
     tokenBalance: 40,
+    farmCount: 2,
     recentLedger: [
       { id: 'sample-ledger-1', label: 'Garden workday', date: '2026-10-05T16:00:00Z', amount: 25 },
       { id: 'sample-ledger-2', label: 'Streambank planting', date: '2026-09-28T16:00:00Z', amount: 15 },

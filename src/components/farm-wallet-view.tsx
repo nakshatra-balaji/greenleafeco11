@@ -77,7 +77,8 @@ export function FarmWalletView({ name, state, heading, onBack, onRetry, onRedeem
           {state.sample && <HomeSampleLabel />}
           <View style={styles.sections}>
             <WalletHeaderCard wallet={wallet} />
-            <WalletSection title="Redeem">
+            {/* A real farm has no items yet: exchanges aren't in the app (plan, Later volunteering work). */}
+            {items && <WalletSection title="Redeem">
               {items.length === 0 ? (
                 <View style={[styles.noRewards, { backgroundColor: theme.mist }]}>
                   <Text style={[Typography.homeSmall, { color: theme.forest }]}>Nothing to redeem just yet. Check back for more from this farm.</Text>
@@ -101,7 +102,7 @@ export function FarmWalletView({ name, state, heading, onBack, onRetry, onRedeem
                   />
                 ))
               )}
-            </WalletSection>
+            </WalletSection>}
             <WalletSection title="Activity">
               {activity.length === 0 ? (
                 // TODO(design): no frame for a farm with no activity; ui-spec §8's muted line.

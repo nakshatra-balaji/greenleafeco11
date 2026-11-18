@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CurrentOpportunityCard } from '@/components/current-opportunity-card';
 import { QueueEmptyLeafIcon } from '@/components/icons';
 import { OpportunityCard, OpportunityCardLoading } from '@/components/opportunity-card';
-import { HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
+import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { SkeletonBar, VolunteerErrorCard, type VolunteerNavProps, volunteerNav } from '@/components/volunteer-ui';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import { VolunteerLayout } from '@/constants/volunteer-layout';
@@ -21,10 +21,17 @@ export interface VolunteerTabViewProps extends Omit<VolunteerNavProps, 'onVolunt
   state: HomeData<VolunteerTabData>;
   onRetry: () => void;
   onOpenOpportunity?: (id: string) => void;
-  onOpenCurrent?: () => void;
+  /** Opens one of the member's signups by its ID. */
+  onOpenCurrent?: (signupId: string) => void;
+  /** Loads the next page of open opportunities. */
+  onLoadMore?: () => void;
+  /** The farm the list is narrowed to, from its page's "See all"; undefined for every farm. */
+  farmName?: string;
+  /** Clears the farm, showing every farm's opportunities. */
+  onShowAllFarms?: () => void;
 }
 
-export function VolunteerTabView({ name, state, onRetry, onOpenOpportunity, onOpenCurrent, ...nav }: VolunteerTabViewProps) {
+export function VolunteerTabView({ name, state, onRetry, onOpenOpportunity, onOpenCurrent, onLoadMore, farmName, onShowAllFarms, ...nav }: VolunteerTabViewProps) {
   const theme = useTheme();
   let body: ReactNode;
   switch (state.status) {
@@ -50,11 +57,20 @@ export function VolunteerTabView({ name, state, onRetry, onOpenOpportunity, onOp
       );
       break;
     case 'ready': {
-      const { current, opportunities } = state.data;
+      const { mine, opportunities, nextAfter, loadingMore, loadMoreError } = state.data;
       body = (
         <>
           {state.sample && <HomeSampleLabel />}
-          {current && <CurrentOpportunityCard current={current} onOpen={onOpenCurrent} />}
+          {mine.map((current) => (
+            <CurrentOpportunityCard key={current.signupId} current={current} onOpen={onOpenCurrent && (() => onOpenCurrent(current.signupId))} />
+          ))}
+          {farmName && (
+            // TODO(design): no frame for one farm's list; a line naming it, with a link back to every farm.
+            <View style={styles.filter}>
+              <HomeMutedText>{`Showing opportunities at ${farmName}.`}</HomeMutedText>
+              {onShowAllFarms && <HomeTextLink label="Show every farm" onPress={onShowAllFarms} />}
+            </View>
+          )}
           {opportunities.length === 0 ? (
             <EmptyOpportunities />
           ) : (
@@ -65,6 +81,16 @@ export function VolunteerTabView({ name, state, onRetry, onOpenOpportunity, onOp
               {opportunities.map((opportunity) => (
                 <OpportunityCard key={opportunity.id} opportunity={opportunity} onOpen={onOpenOpportunity} />
               ))}
+              {/* TODO(design): no frame for paging; a secondary button under the list, as on the admin lists. */}
+              {nextAfter && onLoadMore && (
+                <HomeActionButton
+                  variant="community"
+                  tone="secondary"
+                  label={loadingMore ? 'Loading…' : 'Show more'}
+                  onPress={loadingMore ? undefined : onLoadMore}
+                />
+              )}
+              {loadMoreError && <HomeMutedText>{loadMoreError}</HomeMutedText>}
             </View>
           )}
         </>
@@ -103,6 +129,7 @@ function EmptyOpportunities() {
 const styles = StyleSheet.create({
   cardPadding: { padding: HomeLayout.cardPadding },
   list: { gap: VolunteerLayout.listGap },
+  filter: { gap: VolunteerLayout.textGap },
   empty: { alignItems: 'center', padding: HomeLayout.emptyPadding, gap: HomeLayout.emptyGap },
   emblem: { width: Sizes.queueEmblem, height: Sizes.queueEmblem, borderRadius: Radii.round, alignItems: 'center', justifyContent: 'center' },
   emblemIcon: { width: Sizes.queueEmblemIcon, height: Sizes.queueEmblemIcon },
