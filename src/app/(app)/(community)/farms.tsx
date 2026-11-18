@@ -34,6 +34,7 @@ export default function FarmsScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
+      onVolunteer={() => router.navigate('/volunteer')}
       // TODO(design): the farm's own page isn't designed or built yet, so cards
       // and pins are disabled. Each farm's `id` is its public ID, for getFarm().
       onOpenFarm={undefined}

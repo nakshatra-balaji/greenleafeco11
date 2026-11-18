@@ -32,18 +32,18 @@ export interface CommunityHomeViewProps {
   onVerifyBadge: () => void;
   /** Opens farm discovery (the Farms item in the bottom bar). */
   onOpenFarms?: () => void;
-  /** Undefined until the opportunity list exists. */
+  /** Opens the Volunteer tab (the button and the Volunteer item in the bottom bar). */
   onFindOpportunities?: () => void;
   signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
 }
 
 export function CommunityHomeView({ name, state, onVerifyBadge, onOpenFarms, onFindOpportunities, signOut }: CommunityHomeViewProps) {
   const theme = useTheme();
-  // Volunteer and Wallet have no screens yet, so they're disabled.
+  // Wallet has no screen yet, so it's disabled.
   const nav = [
     { label: 'Home', icon: <NavHomeIcon />, selected: true },
     { label: 'Farms', icon: <NavFarmsIcon />, onPress: onOpenFarms },
-    { label: 'Volunteer', icon: <NavVolunteerIcon /> },
+    { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onFindOpportunities },
     { label: 'Wallet', icon: <NavWalletIcon /> },
   ];
 

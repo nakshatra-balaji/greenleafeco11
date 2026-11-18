@@ -32,13 +32,15 @@ export interface FarmDiscoveryViewProps {
   onRefetch: () => void;
   /** The Home item in the bottom bar. */
   onHome: () => void;
+  /** The Volunteer item in the bottom bar. */
+  onVolunteer?: () => void;
   /** Opens a farm's page. Undefined until that page is designed and built. */
   onOpenFarm?: (farmId: string) => void;
 }
 
 type Mode = 'list' | 'map';
 
-export function FarmDiscoveryView({ name, state, onRefetch, onHome, onOpenFarm }: FarmDiscoveryViewProps) {
+export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer, onOpenFarm }: FarmDiscoveryViewProps) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('list');
@@ -49,8 +51,8 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onOpenFarm }
   const nav = [
     { label: 'Home', icon: <NavHomeOutlineIcon />, onPress: onHome },
     { label: 'Farms', icon: <NavFarmsSelectedIcon />, selected: true },
-    // Volunteer and Wallet have no screens yet, so they're disabled.
-    { label: 'Volunteer', icon: <NavVolunteerIcon /> },
+    // Wallet has no screen yet, so it's disabled.
+    { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onVolunteer },
     { label: 'Wallet', icon: <NavWalletIcon /> },
   ];
 

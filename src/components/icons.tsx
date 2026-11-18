@@ -1,4 +1,20 @@
+import { useId } from 'react';
 import { SvgXml } from 'react-native-svg';
+
+/**
+ * Gives an SVG's ids (and the url(#…) and href="#…" references to them) a
+ * suffix unique to this copy. On web every copy of an icon shares the page, so
+ * two copies with the same mask id make the browser use the first one; when it
+ * sits on a screen hidden in the stack, the mask doesn't apply and the stroke
+ * draws twice as thick.
+ */
+function useUniqueSvgIds(xml: string): string {
+  const suffix = useId().replace(/[^A-Za-z0-9_-]/g, '');
+  return xml
+    .replace(/id="([^"]+)"/g, `id="$1-${suffix}"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#$1-${suffix})`)
+    .replace(/href="#([^"]+)"/g, `href="#$1-${suffix}"`);
+}
 
 const sproutXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="sprout">
@@ -523,7 +539,8 @@ export function ArrowRightIcon() {
 }
 
 export function NavHomeIcon({ color }: { color?: string } = {}) {
-  return <SvgXml xml={color ? navHomeXml.replace(/#C4F548/gi, color).replace(/stroke="[^"]*"/g, `stroke="${color}"`) : navHomeXml} />;
+  const xml = useUniqueSvgIds(navHomeXml);
+  return <SvgXml xml={color ? xml.replace(/#C4F548/gi, color).replace(/stroke="[^"]*"/g, `stroke="${color}"`) : xml} />;
 }
 
 export function NavFarmsIcon() {
@@ -725,7 +742,7 @@ const navHomeOutlineXml = `<svg preserveAspectRatio="none" overflow="visible" st
 `;
 
 export function NavHomeOutlineIcon() {
-  return <SvgXml xml={navHomeOutlineXml} />;
+  return <SvgXml xml={useUniqueSvgIds(navHomeOutlineXml)} />;
 }
 
 const navFarmsSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22.2" height="19.9301" viewBox="0 0 22.2 19.9301" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -746,7 +763,7 @@ const navFarmsSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" 
 `;
 
 export function NavFarmsSelectedIcon() {
-  return <SvgXml xml={navFarmsSelectedXml} />;
+  return <SvgXml xml={useUniqueSvgIds(navFarmsSelectedXml)} />;
 }
 
 const farmSearchXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -843,4 +860,137 @@ const medalCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style=
 
 export function MedalCheck() {
   return <SvgXml xml={medalCheckXml} />;
+}
+
+// GLE-181: icons from the community volunteer frames (Figma community-volunteer*).
+
+const navVolunteerSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="volunteer icon">
+<path id="Vector" d="M13.95 20.4L19.9 18.55C19.8167 18.4 19.696 18.271 19.538 18.163C19.38 18.055 19.2007 18.0007 19 18H13.95C13.5 18 13.1417 17.9833 12.875 17.95C12.6083 17.9167 12.3333 17.85 12.05 17.75L10.625 17.275C10.3583 17.1917 10.1667 17.025 10.05 16.775C9.93333 16.525 9.91667 16.2667 10 16C10.0833 15.7333 10.246 15.5373 10.488 15.412C10.73 15.2867 10.984 15.266 11.25 15.35L12.3 15.7C12.5833 15.7833 12.9043 15.85 13.263 15.9C13.6217 15.95 14.109 15.9833 14.725 16H15C15 15.8167 14.946 15.6417 14.838 15.475C14.73 15.3083 14.6007 15.2 14.45 15.15L8.6 13H7V18.5L13.95 20.4ZM13.425 22.35L7 20.55C6.86667 20.9833 6.604 21.3333 6.212 21.6C5.82 21.8667 5.416 22 5 22H3C2.45 22 1.97933 21.8043 1.588 21.413C1.19667 21.0217 1.00067 20.5507 1 20V13C1 12.45 1.196 11.9793 1.588 11.588C1.98 11.1967 2.45067 11.0007 3 11H8.6C8.71667 11 8.83333 11.0127 8.95 11.038C9.06667 11.0633 9.175 11.0923 9.275 11.125L15.15 13.3C15.7 13.5 16.146 13.85 16.488 14.35C16.83 14.85 17.0007 15.4 17 16H19C19.8333 16 20.5417 16.275 21.125 16.825C21.7083 17.375 22 18.1 22 19C22 19.3667 21.904 19.6543 21.712 19.863C21.52 20.0717 21.2243 20.2423 20.825 20.375L14.575 22.325C14.3917 22.3917 14.2 22.425 14 22.425C13.8 22.425 13.6083 22.4 13.425 22.35ZM3 20H5V13H3V20Z" fill="#C4F548"/>
+<g id="Vector_2" opacity="0.2">
+<use xlink:href="#stroke0_0_116" fill="#C4F548"/>
+<mask id="stroke1_0_116" fill="white">
+<use xlink:href="#stroke0_0_116"/>
+</mask>
+<path d="M15.0169 3.08139C14.3396 2.50321 13.5051 2.14345 12.6218 2.04894C12.0496 1.9718 11.7664 1.9362 11.3593 2.33375C10.9523 2.7313 10.9759 3.01018 11.029 3.56201C11.1002 4.47488 11.4694 5.33849 12.0791 6.01852C13.1409 7.19931 14.5567 6.97383 15.2646 6.33893C15.9135 5.75151 16.2557 4.19097 15.0169 3.07545M19.0401 6.02445C19.8176 5.58814 20.7078 5.39789 21.5945 5.47856C22.1667 5.5201 22.4558 5.5379 22.7743 6.00665C23.0988 6.47541 23.0221 6.74242 22.8628 7.27644C22.6161 8.15682 22.0873 8.93064 21.3585 9.47781C20.0902 10.4272 18.7393 9.9347 18.1729 9.16926C17.6538 8.4691 17.6125 6.86702 19.0401 6.02445Z" stroke-width="3" stroke="#C4F548" mask="url(#stroke1_0_116)"/>
+</g>
+<path id="Vector_3" d="M14.985 3.10288C14.1062 2.35617 12.994 1.96502 11.8561 2.00246C11.5338 2.00246 11.3756 2.00246 11.2057 2.16571C11.039 2.33183 11.0302 2.49214 11.0133 2.80087L11.0124 2.8187C10.969 3.4098 11.0399 4.00389 11.221 4.56646C11.4021 5.12903 11.6896 5.64887 12.0671 6.09577C13.1217 7.29898 14.528 7.06922 15.2311 6.42227C15.8757 5.82369 16.2155 4.23353 14.985 3.09683M19.0105 5.94462C20.0144 5.38668 21.1809 5.22546 22.2917 5.49115C22.6023 5.55766 22.7605 5.59393 22.8952 5.79346C23.03 5.99299 23.0124 6.14414 22.9656 6.46459C22.8969 7.05349 22.7155 7.62242 22.4318 8.13831C22.1481 8.65419 21.7679 9.10672 21.3132 9.46958C20.0534 10.437 18.7116 9.9291 18.1491 9.15518C17.6335 8.44172 17.5925 6.80923 19.0105 5.95066" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C4F548"/>
+<path id="Vector_4" d="M13 4C14.3356 4.91612 16.6507 7.54778 16.2397 11.9825M16.2397 12C16.9247 9.74763 19.3082 7.75201 21 7.04595" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C4F548"/>
+</g>
+<defs>
+<path id="stroke0_0_116" d="M15.0169 3.08139C14.3396 2.50321 13.5051 2.14345 12.6218 2.04894C12.0496 1.9718 11.7664 1.9362 11.3593 2.33375C10.9523 2.7313 10.9759 3.01018 11.029 3.56201C11.1002 4.47488 11.4694 5.33849 12.0791 6.01852C13.1409 7.19931 14.5567 6.97383 15.2646 6.33893C15.9135 5.75151 16.2557 4.19097 15.0169 3.07545M19.0401 6.02445C19.8176 5.58814 20.7078 5.39789 21.5945 5.47856C22.1667 5.5201 22.4558 5.5379 22.7743 6.00665C23.0988 6.47541 23.0221 6.74242 22.8628 7.27644C22.6161 8.15682 22.0873 8.93064 21.3585 9.47781C20.0902 10.4272 18.7393 9.9347 18.1729 9.16926C17.6538 8.4691 17.6125 6.86702 19.0401 6.02445Z"/>
+</defs>
+</svg>`;
+
+export function NavVolunteerSelectedIcon() {
+  return <SvgXml xml={useUniqueSvgIds(navVolunteerSelectedXml)} />;
+}
+
+const volunteerBackXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Navigation">
+<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
+<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
+</g>
+</svg>`;
+
+export function VolunteerBackIcon() {
+  return <SvgXml xml={volunteerBackXml} />;
+}
+
+// The frame draws the date icon from rectangles (Figma "Date icon"); this is the same shape as one SVG.
+const volunteerCalendarXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Date icon">
+<rect x="2" y="5" width="20" height="5" fill="#0F2318"/>
+<rect x="2.75" y="5.75" width="18.5" height="15.5" rx="2" stroke-width="1.5" stroke="#0F2318"/>
+<rect x="16.75" y="1.75" width="2.5" height="2.5" rx="1" stroke-width="1.5" stroke="#0F2318"/>
+<rect x="5.75" y="1.75" width="2.5" height="2.5" rx="1" stroke-width="1.5" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+export function VolunteerCalendarIcon() {
+  return <SvgXml xml={volunteerCalendarXml} />;
+}
+
+const volunteerClockXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon 24x24">
+<circle id="Ellipse 2" cx="10" cy="10" r="9" stroke-width="2" stroke="#0F2318"/>
+<path id="Vector 23" d="M10 4.19324V10L12.5 12" stroke-width="2" stroke-linecap="round" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+export function VolunteerClockIcon() {
+  return <SvgXml xml={volunteerClockXml} />;
+}
+
+const volunteerRepeatXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="rotate-ccw">
+<path id="Vector" d="M2.25 9C2.25 10.335 2.64588 11.6401 3.38758 12.7501C4.12928 13.8601 5.18349 14.7253 6.41689 15.2362C7.65029 15.7471 9.00749 15.8808 10.3169 15.6203C11.6262 15.3599 12.829 14.717 13.773 13.773C14.717 12.829 15.3599 11.6262 15.6203 10.3169C15.8808 9.00749 15.7471 7.65029 15.2362 6.41689C14.7253 5.18349 13.8601 4.12928 12.7501 3.38758C11.6401 2.64588 10.335 2.25 9 2.25C7.11296 2.2571 5.30173 2.99342 3.945 4.305L2.25 6M6 6H2.25V2.25" stroke-width="1.8" stroke-linecap="round" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+/** rotate-ccw: Repeats on the opportunity page, and Retry on the error card. */
+export function VolunteerRepeatIcon() {
+  return <SvgXml xml={volunteerRepeatXml} />;
+}
+
+const volunteerApprovalXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Approval icon">
+<circle id="Ellipse 43" cx="12" cy="12" r="12" fill="#62A12F"/>
+<g id="check">
+<path id="XMLID 1431" d="M9.68502 17.2C9.44502 17.2 9.22501 17.12 9.04501 16.94L5.06503 12.96C4.70503 12.6 4.70503 12.04 5.06503 11.68C5.42503 11.32 5.98501 11.32 6.34501 11.68L9.70502 15.02L17.685 7.05999C18.045 6.69999 18.605 6.69999 18.965 7.05999C19.325 7.41999 19.325 7.97999 18.965 8.33999L10.345 16.94C10.145 17.12 9.92502 17.2 9.68502 17.2Z" fill="#0F2318"/>
+</g>
+</g>
+</svg>`;
+
+/** A Forest check on a Leaf circle: the accessibility chip and Completed. */
+export function VolunteerApprovalIcon() {
+  return <SvgXml xml={volunteerApprovalXml} />;
+}
+
+/** The Signed up chip shows the check without its circle (Figma community-volunteer-current). */
+export function VolunteerCheckIcon() {
+  return <SvgXml xml={volunteerApprovalXml.replace('fill="#62A12F"', 'fill="none"')} />;
+}
+
+const volunteerTodayRingXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#62A12F" stroke-width="2" stroke="#62A12F"/>
+</svg>`;
+
+const volunteerTodayClockXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="13.3333" height="13.3333" viewBox="0 0 13.3333 13.3333" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon 24x24">
+<circle id="Ellipse 2" cx="6.66667" cy="6.66667" r="6.16667" stroke="#0F2318"/>
+<path id="Vector 23" d="M6.66667 2.79549V6.66667L8.33333 8" stroke-linecap="round" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+/** The Today chip's icon: a clock on a Leaf circle, 26px. */
+export function VolunteerTodayRingIcon() {
+  return <SvgXml xml={volunteerTodayRingXml} />;
+}
+
+export function VolunteerTodayClockIcon() {
+  return <SvgXml xml={volunteerTodayClockXml} />;
+}
+
+const volunteerCloseXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="x">
+<path id="Vector" d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5" stroke-width="1.8" stroke-linecap="round" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+export function VolunteerCloseIcon() {
+  return <SvgXml xml={volunteerCloseXml} />;
+}
+
+const volunteerErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon 24 x24">
+<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#EB5757" stroke-width="2" stroke="#EB5757"/>
+<path id="Rectangle 31" d="M10.095 4.63763L11.9175 11.4394L14.0204 19.2875" stroke-width="2" stroke="#0F2318"/>
+<path id="Rectangle 32" d="M4.73269 13.9254L11.5344 12.1029L19.3826 9.99999" stroke-width="2" stroke="#0F2318"/>
+</g>
+</svg>`;
+
+/** The error card's red indicator; the frame turns it 60 degrees into an ×. */
+export function VolunteerErrorIcon() {
+  return <SvgXml xml={volunteerErrorXml} />;
 }
