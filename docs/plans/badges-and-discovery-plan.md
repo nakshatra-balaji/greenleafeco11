@@ -257,7 +257,7 @@ The plan was to connect the existing screen, replacing its sample previews, with
 - **Progress, 2026-11-16:**
   - The Farms tab (GLE-157's screen) is connected. `use-farm-discovery.ts` loads every page of `listFarms()` and gives each valid badge its medal by its type's icon, and `?preview=sample` keeps the labeled sample farms.
   - Search stays GLE-157's, by farm name or city on the device (project owner, 2026-11-16). So the list loads every page, and the screen has no paging of its own: a pilot exception to "screens must not fetch unbounded tables", recorded in [api.md](../api.md) §2.3.
-  - Still to decide: the three filters, which the frames don't show; and the "volunteers needed" marker and the map, which have no data.
+  - **GLE-198 and GLE-199 (2026-11-18):** the Figma-style map remains a deliberately drawn placeholder because farms have no coordinates. When live results are empty, the existing `Map` control opens five clearly labeled sample locations without writing data. Product category, earned badge type, and state filters use the existing public discovery fields and update the list and map together. A real geographic map still needs coordinates, geocoding, and a provider decision.
   - Farm detail and the card's details are a teammate's work.
 
 **3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.

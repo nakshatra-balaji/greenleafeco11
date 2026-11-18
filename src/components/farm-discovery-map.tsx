@@ -1,4 +1,4 @@
-// Placeholder farm map (Figma community-farms-map). A drawing, not a map: no
+// Placeholder farm map (Figma community-farms-map; GLE-198). A drawing, not a map: no
 // map library and no real locations. Pins sit in the frame's five positions, in
 // list order, and each one names its farm for screen readers.
 

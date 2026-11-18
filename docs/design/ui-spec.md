@@ -683,10 +683,12 @@ farms from the farm discovery service (badges plan step 3.5, connected
 The screen renders loading, empty, and error states from the same hook.
 
 - **Working:** search by farm name or city on the device, with a no-results
-  state and Clear search; the Map and List pill, switching between the cards and
-  a drawn placeholder map with a labeled pin per farm; Check again and Retry,
-  which load the list again; and the bottom bar's Home and Farms items, now on
-  the community home too.
+  state and Clear search; product category, earned badge, and state filter
+  sheets shared by list and map; the Map and List pill, switching between the
+  cards and a drawn placeholder map with a labeled pin per farm; Check again
+  and Retry, which load the list again; and the bottom bar's Home and Farms
+  items, now on the community home too. With no listed farms, the existing
+  `Map` control opens the five labeled Figma samples for a demo.
 - **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
   signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
   and 6.3, which record what's built and the open Redeem question). The notification bell is
@@ -699,8 +701,9 @@ The screen renders loading, empty, and error states from the same hook.
   city, state, earned badges, the badge count, and whether volunteers are needed.
 - **"Volunteers needed"** shows on a farm with at least one upcoming
   opportunity accepting volunteers that has a spot left (decided 2026-11-16).
-- **Not connected:** the map, which still places farms in its five drawn
-  positions.
+- **Not connected:** real geography. The placeholder deliberately places up to
+  five filtered farms in fixed drawn positions and always labels them as sample
+  locations; it never treats city/state as coordinates.
 - **Not designed:** see Section 9, item 18.
 
 ### Evidence submission frontend preview (GLE-138, 2026-11-07)

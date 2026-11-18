@@ -192,11 +192,11 @@ Signed-in community members browse approved farms that have turned their listing
 **Built so far** (GLE-157's frames, on live data since 2026-11-16):
 1. Tap `Farms` in the community bottom bar.
 2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, the badge count, and "Volunteers needed" when an upcoming opportunity has a spot left.
-3. Type in `Search farms` to narrow the list by farm name or city. No match shows "No farms found" with `Clear search`.
-4. Tap `Map` to see the same farms on a placeholder map, and `List` to return.
+3. Type in `Search farms` to narrow the list by farm name or city, or use Products, Badges, and State filters. The same result set is used by the list and map. No match shows "No farms found" with a clear action.
+4. Tap `Map` to see the same farms in fixed sample positions on the Figma-style placeholder, and `List` to return. If there are no listed farms, the same `Map` control opens five clearly labeled demo farms without creating data.
 
-**Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
-**Gaps:** the farm's page, the error and no-results states (built with fallbacks), and a real map.
+Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
+**Gap:** a real geographic map remains deferred until farms have coordinates and the project chooses geocoding and map providers.
 
 ### Volunteer change notifications (GLE-191)
 1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.
