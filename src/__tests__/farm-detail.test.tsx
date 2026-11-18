@@ -117,11 +117,16 @@ describe('farm detail page', () => {
     expect(screen.queryByRole('button', { name: 'See all volunteer opportunities' })).toBeNull();
   });
 
-  it('keeps the volunteer row and "See all" disabled until GLE-181', async () => {
+  it('keeps the volunteer row and "See all" disabled without handlers, and runs them when given', async () => {
     await renderView();
     const row = screen.getByRole('button', { name: /^Help plant winter greens, Saturday, November 21, 2026/ });
     expect(row).toBeDisabled();
     expect(screen.getByRole('button', { name: 'See all volunteer opportunities' })).toBeDisabled();
+
+    const onSeeAllOpportunities = jest.fn();
+    await renderView(ready(), { onSeeAllOpportunities });
+    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    expect(onSeeAllOpportunities).toHaveBeenCalled();
   });
 
   it('shows loading and the error state, and Retry refetches', async () => {
@@ -147,6 +152,11 @@ describe('farm detail page', () => {
     expect(onBack).toHaveBeenCalled();
     expect(screen.getByRole('tab', { name: 'Farms' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Volunteer' })).toBeDisabled();
+
+    const onVolunteer = jest.fn();
+    await renderView(ready(), { onVolunteer });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
+    expect(onVolunteer).toHaveBeenCalled();
   });
 });
 
@@ -238,13 +248,21 @@ describe('farm detail route', () => {
     expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
   });
 
-  it('opens Verify a badge, and its volunteer buttons do not navigate', async () => {
+  it('opens Verify a badge, the Volunteer tab from "See all" and the bottom bar, and the Wallet', async () => {
     mockParams = { id: 'sample-farm-clover-creek' };
     await render(<FarmDetailScreen />);
 
+    // The opportunity page can't show real opportunities yet, so rows stay off.
     await fireEvent.press(screen.getByRole('button', { name: /^Help plant winter greens/ }));
-    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
     expect(mockRouter.push).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
+    mockRouter.navigate.mockClear();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wallet' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/wallet');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Verify badge GL-SOIL-024' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/verify-badge');

@@ -31,8 +31,8 @@ export function CommunityHome() {
       onOpenFarms={() => router.navigate('/farms')}
       onEditProfile={() => router.push('/community-profile')}
       notifications={{ unreadCount: unreadNotifications, onPress: () => router.push('/notifications') }}
-      // TODO: the opportunity list isn't built yet.
-      onFindOpportunities={undefined}
+      onFindOpportunities={() => router.navigate('/volunteer')}
+      onOpenWallet={() => router.navigate('/wallet')}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}
     />
   );

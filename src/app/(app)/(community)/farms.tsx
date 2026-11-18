@@ -34,6 +34,8 @@ export default function FarmsScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
+      onVolunteer={() => router.navigate('/volunteer')}
+      onWallet={() => router.navigate('/wallet')}
       // Cards and map pins open the farm's page (Figma community-farm-detail).
       onOpenFarm={(id) => router.push({ pathname: '/farm-detail', params: { id } })}
     />

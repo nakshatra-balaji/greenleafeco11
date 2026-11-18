@@ -31,15 +31,20 @@ export default function FarmDetailScreen() {
         refetch();
       }}
       onHome={() => router.navigate('/home')}
+      onVolunteer={() => router.navigate('/volunteer')}
+      onWallet={() => router.navigate('/wallet')}
       // A real badge opens already looked up. The samples' made-up IDs aren't
       // badge IDs, so a sample badge opens Verify a badge empty.
       onVerifyBadge={(badgeId) =>
         shown.status === 'ready' && shown.sample
           ? router.push('/verify-badge')
           : router.push({ pathname: '/verify-badge', params: { id: badgeId } })}
-      // TODO(design): the opportunity page and the Volunteer tab are GLE-181.
+      // TODO: the opportunity page (GLE-181) reads only its sample opportunities,
+      // so a real one would open as not found. The rows open it once
+      // use-volunteer.ts reads the volunteer service.
       onOpenOpportunity={undefined}
-      onSeeAllOpportunities={undefined}
+      // The Volunteer tab doesn't filter by farm yet, so this opens the whole list.
+      onSeeAllOpportunities={() => router.navigate('/volunteer')}
     />
   );
 }
