@@ -42,6 +42,8 @@ export interface AdminUsersViewProps {
   onInvite: () => void;
   /** Runs an action; throws the service's error, which the screen shows. */
   onAction: (user: AdminUser, action: UserActionKey) => Promise<void>;
+  /** Opens a farm account's badges, from its ••• menu (entry 9.2). */
+  onOpenBadges?: (user: AdminUser) => void;
   onHome: () => void;
   onCriteria: () => void;
   onAuditLog: () => void;
@@ -60,6 +62,7 @@ export function AdminUsersView({
   onLoadMore,
   onInvite,
   onAction,
+  onOpenBadges,
   onHome,
   onCriteria,
   onAuditLog,
@@ -78,7 +81,7 @@ export function AdminUsersView({
   const filtered = filters.role !== 'all' || filters.status !== 'all' || filters.query.trim() !== '';
 
   async function run(user: AdminUser, action: UserAction) {
-    if (busy) return;
+    if (busy || action.key === 'badges') return;
     setBusy(true);
     setError(null);
     setActionError(null);
@@ -101,7 +104,10 @@ export function AdminUsersView({
 
   function choose(user: AdminUser, action: UserAction) {
     onDismissNotice();
-    if (action.confirm) {
+    if (action.key === 'badges') {
+      setMenuFor(null);
+      onOpenBadges?.(user);
+    } else if (action.confirm) {
       setMenuFor(null);
       setError(null);
       setConfirming({ user, action });
@@ -176,7 +182,7 @@ export function AdminUsersView({
             onPress={() => choose(menuFor, action)}
             style={[styles.option, { borderColor: theme.borderSubtle, backgroundColor: theme.white }]}>
             <Text style={[Typography.homeSmallBold, { color: action.key === 'revoke' || action.key === 'access_off' ? theme.danger : theme.forest }]}>
-              {busy && !action.confirm ? 'Sending…' : action.label}
+              {busy && action.key === 'resend' ? 'Sending…' : action.label}
             </Text>
           </Pressable>
         ))}
@@ -346,8 +352,8 @@ function FilterPill({ label, accessibilityLabel, onPress }: { label: string; acc
   );
 }
 
-/** A bottom sheet with a title, a sentence, and whatever goes in it, as the app's other sheets look. */
-function ActionSheet({ visible, title, description, onClose, children }: {
+/** A bottom sheet with a title, a sentence, and whatever goes in it, as the app's other sheets look. Also the farm badges page's. */
+export function ActionSheet({ visible, title, description, onClose, children }: {
   visible: boolean;
   title: string;
   description: string;

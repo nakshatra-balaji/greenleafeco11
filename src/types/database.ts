@@ -553,7 +553,7 @@ isOneToOne: false
                            },
 "admin_users":
 { Args: { "p_after_id"?: string,"p_after_name"?: string,"p_limit"?: number,"p_role"?: Database["public"]['Enums']["user_role"],"p_search"?: string,"p_status"?: string }; Returns: {
-              "email": string,"farm_name": string,"id": string,"invitation_id": string,"name": string,"person_name": string,"profile_id": string,"role": Database["public"]['Enums']["user_role"],"since": string,"status": string,"total_count": number
+              "email": string,"farm_id": string,"farm_name": string,"id": string,"invitation_id": string,"name": string,"person_name": string,"profile_id": string,"role": Database["public"]['Enums']["user_role"],"since": string,"status": string,"total_count": number
             }[]
                            },
 "approve_farm":

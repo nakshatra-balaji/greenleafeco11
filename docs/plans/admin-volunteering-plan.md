@@ -4,7 +4,7 @@
 
 ## Goal
 
-- **Admin:** an administrator approves farms, adds criteria and badge types, views every farm, and finds and manages users from the app, without SQL. Managing users means re-sending and revoking invitations, and turning a reviewer's access off and on. Revoking a badge, releasing a stuck review, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
+- **Admin:** an administrator approves farms, adds criteria and badge types, views every farm, and finds and manages users from the app, without SQL. Managing users means re-sending and revoking invitations, and turning a reviewer's access off and on. Revoking a badge or expiring it early is done from a farm's account on the Users tab (entry 9.2). Releasing a stuck review, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
 - **Volunteering and tokens:** an approved farm posts volunteer opportunities, and community members sign up or withdraw. The farm confirms who came, which credits that farm's tokens. Members see their tokens at each farm. Exchanging tokens for a farm's products comes later ([Later volunteering work](#later-volunteering-work)).
 
 The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was to be written last, but was built on 2026-11-17, alongside this plan's remaining screens.
@@ -18,7 +18,7 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was 
 | Approve a farm | No screens, so SQL meanwhile. The database functions exist (GLE-149) |
 | Create or edit criteria, evidence fields, and rubrics | SQL only. Administrators can read every criterion, but nothing lets them write one |
 | Add or edit badge types | Migration only. Administrators can read every badge type |
-| Revoke a badge | `revoke_badge()` exists ([api.md](../api.md) §6.7); called by SQL |
+| Revoke a badge | From a farm account on the Users tab, with Expire early and each badge's history (entry 9.2, 2026-11-18) |
 | Release a stuck review | The database function and service exist ([evidence plan](evidence-review-plan.md)); no screen |
 | Find a user | Not built. Profiles are readable only by their owner, invitations are server-only, and email addresses are in Supabase's own account table |
 | Revoke an invitation, or turn a reviewer's access off | Not possible. An invitation can only expire, and a reviewer can only be removed by deleting the account, which their decisions prevent |
@@ -242,7 +242,7 @@ Each entry is either **database and services** work or **screens**, so each can 
 | 2.4 Badge types in the Criteria tab | Screens | 2.2, 2.3 |
 | **3. Viewing farms** | | |
 | 3.1 Listing every farm | Database and services | |
-| 3.2 More menu, Farms list, and the farm's page | Screens | 1.2, 3.1 |
+| 3.2 More menu (its Farms list dropped, 2026-11-18) | Screens | 1.2, 3.1 |
 | **Volunteering and tokens** | | |
 | **4. Opportunities** | | |
 | 4.1 Opportunities and posting rules | Database and services | |
@@ -267,7 +267,7 @@ Each entry is either **database and services** work or **screens**, so each can 
 | **Badges** | | |
 | **9. Badge records** | | |
 | 9.1 Approving reviewers and status history | Database, services, and the farm's badge page | |
-| 9.2 Revoke and Expire early on the farm's page, with its history | Screens | 3.2, 9.1 |
+| 9.2 Revoke and Expire early from the Users tab, with each badge's history | Database, services, and screens | 8.2, 9.1 |
 | **Reviews** | | |
 | **10. A rationale for every decision** | Database, services, and the decision screen | |
 | **7. Docs and final check** | | Everything |
@@ -364,11 +364,9 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Tests: each role, and that a farm still reads only its own row.
 - **As built:** migration `20261117120000_admin_farm_listing.sql` adds `admin_farms()` ([api.md](../api.md) §6.16), with stable name-and-ID cursor pages and all farm-page details. `admin_farm_listing.test.sql` has 17 role, privacy, mapping, ordering, and paging checks. `admin-service.ts` adds `listFarms()` and `listFarmBadges()`, covered with five focused service tests; badge status is derived as valid, expired, or revoked. Entry 3.2 will place these services on screen.
 
-**3.2 More menu, Farms list, and the farm's page** · Screens, over 1.2 and 3.1.
-- The More tab becomes a menu with Farms and Sign out, which moves there from the end of the home page.
-- **Started (2026-11-18):** the More tab opens `admin-more.tsx` from every admin page, and Sign out has moved there from the admin home (`admin-more.test.tsx`). Farms is still to come.
-- Farms lists every farm by name, with its city and state, and whether it's approved and listed. It's view only.
-- A farm opens 1.2's page, which adds the farm's badges with their status. A waiting farm's page keeps `Approve`.
+**3.2 More menu** · Screens, over 1.2 and 3.1. **Done (2026-11-18).**
+- The More tab opens `admin-more.tsx` from every admin page, and Sign out has moved there from the admin home (`admin-more.test.tsx`).
+- **The Farms list is dropped** (project owner, 2026-11-18). The Users tab already lists every farm account, so a farm's badges open from its account there instead (entry 9.2). Waiting farms keep their own list and `Approve` (entry 1.2). `admin_farms()` and `listFarms()` stay, for the admin home's farm count.
 
 ### 4. Opportunities
 
@@ -547,7 +545,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Register a farm and finish setup. As an administrator, see it under Needs attention, open it, and approve it. The farm can then submit evidence without signing out.
 - Create a criterion for No-Till, add fields, and turn it on. A farm sees it on the No-Till badge's page, beside the seed's placeholder, and the badge now needs both approved. Once the farm submits evidence for it, the criterion can only be turned on or off.
 - Add a badge type and a criterion for it. Farms see the new badge on their Badges tab.
-- Open Farms from More, and see an approved farm's and a waiting farm's details and badges.
+- From a farm's account on the Users tab, open its badges. Expire a valid one early and revoke another, each with a reason; each shows in its history, and verifies as expired or revoked.
 - As an approved, listed farm, post an opportunity with two spots. Two community members sign up; a third can't. One withdraws, and the third can.
 - After it starts, the farm marks one volunteer complete and one incomplete with a reason. The first sees the farm's tokens in their Wallet; the second sees the reason. Neither decision can be changed.
 - A member opens an opportunity, the farm changes its safety information, and the member's `Sign up` is refused until they see the new terms. Their signup keeps the version they accepted.
@@ -653,10 +651,16 @@ Added 2026-11-17 by the project owner's decisions, under [Admin](#admin) above, 
   - `badge_tables.test.sql` now gives its linked submission a real approval, and checks that a link records the reviewer, refuses an unapproved submission, and hides the reviewer's ID from farms (3 more checks).
   - The badge and admin services (8 more tests), the verification screen (3 more), and the audit wording (2 more).
 
-**9.2 Revoke and Expire early on the farm's page, with its history** · Screens, over 3.2 and 9.1. Not designed.
-- On an administrator's farm page, each valid badge gets `Revoke` and `Expire early`, each asking for a reason and confirming that the farm must resubmit to earn it again. A revoked badge shows its reason.
+**9.2 Revoke and Expire early from the Users tab, with each badge's history** · Database, services, and screens, over 8.2 and 9.1. Not designed. **Implemented (2026-11-18).** Reached from the Users tab in place of 3.2's Farms list (project owner, 2026-11-18). Completes the iteration plan's 4C in the app.
+- A farm account's `•••` menu on the Users tab gets View badges, once the farm has started setup. It opens the farm's badges.
+- A valid badge gets `Expire early` and `Revoke badge`, and an expired one `Revoke badge`, as the database allows. Each asks for a required reason and confirms that the badge verifies as expired or revoked from now, and that the farm must submit evidence again to earn it back. A revoked badge shows its reason.
 - Each badge shows its history: what changed, when, by whom, and why.
 - It replaces the revoking item under [Later admin work](#later-admin-work).
+- **As built:**
+  - Migration `20261118120000_admin_users_farm_id.sql` adds `farm_id` to `admin_users()` ([api.md](../api.md) §6.18): administrators can't read farms directly, and a profile ID doesn't find the farm. `admin_users.test.sql` checks a farm account carries it and nobody else does (2 more checks).
+  - The admin service's `AdminUser` gets `farmId`, and `listFarmBadges()` gets each revoked badge's reason, for revocations from before the history was kept, like the seed's.
+  - The route `(admin)/admin-farm-badges.tsx` (`?farm=<id>&name=<shown name>`), `admin-farm-badges-view.tsx`, `use-admin-farm-badges.ts` (history is asked for only for expired and revoked badges, since a valid one has none), and the wording in `utils/admin-farm-badges.ts`. It reuses the Users tab's bottom sheet.
+  - Tests: `admin-farm-badges.test.tsx` (9), and View badges in `admin-users.test.tsx` and the service tests. Checked by hand in the web app on a throwaway database with the seed: Fern Valley's badges open from its row, Expire early is refused without a reason and then works, an expired badge is revoked, and each shows in its history with the administrator.
 
 ### 10. A rationale for every decision
 
@@ -677,10 +681,9 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
   - The Deactivate warning with the number of submissions pending.
 - **Badge types:** reordering, and deleting a type that has never issued a badge.
 - **Farms.**
-  - Searching the Farms list.
-  - **Revoking a badge** moved to step 9 on 2026-11-17, with expiring early and the status history (entry 9.2).
-  - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's page gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
-- **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Farms and Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
+  - **Revoking a badge** moved to step 9 on 2026-11-17, with expiring early and the status history, and is built (entry 9.2). The Farms list it was to sit on was dropped on 2026-11-18 (entry 3.2).
+  - **Hiding a farm from browsing:** an administrator-only setting recording when and by whom, with no reason, and a function that hides and unhides. Farm browsing, farm detail, and finding opportunities leave hidden farms out; badge verification is unchanged. The farm's badges page from the Users tab (entry 9.2) gets a switch, and the farm reads that it's hidden, but not by whom, from a line in Farm settings.
+- **Reviews in progress, with Release:** a list of submissions a reviewer has started and not decided, with who holds each and since when, joining Sign out in the More menu. It uses administrators' existing read of review decisions, `review_holders()`, and `release_review()`. Until then, an administrator releases a review by SQL or through the review service.
 - **Users** moved into this plan as step 8 on 2026-11-17. The home's "invites not accepted" row opens the Users tab filtered to Invited, once the home's numbers are real.
 - **Corrections:**
   - `correct_token_transaction()` ([api.md](../api.md) §6.9), for administrators only, with the same balance lock and retry rules as exchanges ([Later volunteering work](#later-volunteering-work)). It points to the row it fixes, and the profile and farm come from that row.

@@ -10,7 +10,8 @@ import { userActionNotice, type UserActionKey } from '@/utils/admin-users';
 const STATUSES: UserStatus[] = ['active', 'disabled', 'invited', 'invitation_expired', 'revoked'];
 
 // The administrator's Users tab (admin and volunteering plan entries 8.2 and
-// 8.5): every account and open invitation, and the ••• menu's actions.
+// 8.5): every account and open invitation, and the ••• menu's actions. A farm
+// account's menu also opens its badges (entry 9.2).
 // `status` starts it filtered, as the admin home's "invites not accepted" does.
 export default function AdminUsersScreen() {
   const router = useRouter();
@@ -54,6 +55,9 @@ export default function AdminUsersScreen() {
       onLoadMore={loadMore}
       onInvite={() => router.push('/invite')}
       onAction={act}
+      onOpenBadges={(user) => {
+        if (user.farmId) router.push({ pathname: '/admin-farm-badges', params: { farm: user.farmId, name: user.name } });
+      }}
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
       onAuditLog={() => router.replace('/audit')}
