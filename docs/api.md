@@ -113,6 +113,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up; cancelling before the start, which is final, through `cancel_volunteer_opportunity()` (§6.13) |
 | `volunteer_opportunity_terms` | No | Through `volunteer_opportunity_terms_version()` only: any version, for the owning farm; the version their signup accepted, for a member (§6.4) | Never | Written only by a trigger when an opportunity is posted or a term changes; never changed |
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name, status, accepted terms version, and decision time through `opportunity_volunteers()` (§6.5) | No | Join, accepting a terms version (§6.4), withdraw (§6.5), and verify completion, which is final (§6.6) |
+| `notifications` | No | A community member's own, directly and through `my_notifications()` (§6.19) | No direct writes | Created by an opportunity-change trigger; the recipient marks one or all read through §6.19 |
 | `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
 | `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
 | `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
@@ -543,6 +544,17 @@ Administrators only (§8), for the Users tab (admin and volunteering plan entry 
 - Filters: `p_search`, up to 100 characters, matched without regard to case against the person's name, the farm's name, and the email; `p_role`; and `p_status`.
 - By `name`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 101, 11 by default. For the next page, pass the last row's `name` and `id`, both or neither. The admin service's `listUsers()` shows 10 a page.
 - Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown status, a longer search, a limit outside 1 to 101, or half a cursor.
+
+### 6.19 Volunteer opportunity change notifications
+
+Community members receive durable in-app notifications when a farm changes an opportunity for which they still have a `signed_up` signup. One farm save creates one notice per recipient and names all changed user-facing fields; cancellation has its own kind and includes the farm's optional reason. Withdrawn volunteers are excluded. Delivery is in-app only: no email, SMS, or push provider is introduced by GLE-191.
+
+- `my_notifications(p_limit, p_before_created_at, p_before_id)`: newest first, 20 by default and 1 to 100. The exact `created_at` and `id` of the last shown row form the next cursor, both or neither. Returns the opportunity ID, kind, safe title and message, changed fields, creation time, and read time.
+- `unread_notification_count()`: the signed-in member's unread total, used by the community home bell.
+- `mark_notification_read(p_notification_id)`: sets the recipient's notification read time once and returns it; repeating the call is safe. Another member cannot reveal or mark it.
+- `mark_all_notifications_read()`: marks every unread notification for the signed-in member and returns the number changed.
+- Access: community members only. Farms, reviewers, administrators, and signed-out callers are refused. Direct table writes are never granted.
+- Errors: `FORBIDDEN` for the wrong role, an unknown notification, or another member's notification; `VALIDATION_FAILED` for a page size outside 1 to 100 or half a cursor.
 
 ## 7. Evidence upload interface
 

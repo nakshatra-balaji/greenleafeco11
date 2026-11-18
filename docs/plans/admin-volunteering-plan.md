@@ -472,6 +472,13 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - The volunteer service (5 more tests, with the join tests reworked) and the audit wording (2 more).
   - **Checked** with two database sessions on a throwaway stack: a join with version 1 that waited on the farm's edit was refused as changed; a join that got in first kept version 1 while the opportunity moved to version 2.
 
+**5.5 Notify signed-up volunteers of changes** · Database, service, and community notification center · **Implemented (2026-11-17, GLE-191).**
+- An update trigger creates one durable notification for every still-signed-up member when a farm changes user-facing opportunity details. Multiple fields saved together stay one notice; internal timestamps do not notify. Withdrawal excludes the member, while cancellation creates a distinct notice with its reason.
+- RLS and protected functions limit listing, unread counts, and read state to the recipient. Exact timestamp-and-ID cursors keep paging stable.
+- The community Home bell shows the unread count and opens `/notifications`, with loading, retry, empty, unread/read, mark-one, mark-all, and load-more states. Inner pages and other roles do not show the bell. The empty state offers a clearly labeled, local-only demo preview that can be marked read without writing to Supabase.
+- This is in-app delivery only; email, SMS, push notifications, and preferences remain deferred.
+- Migration `20261117200000_volunteer_notifications.sql`, pgTAP coverage in `volunteer_notifications.test.sql`, the typed `notification-service.ts`, and screen/service tests implement and verify the feature.
+
 ### 6. Completion and tokens
 
 **6.1 The ledger, balances, and confirming completion** · Database and services · **Done (2026-11-16, GLE-182).**

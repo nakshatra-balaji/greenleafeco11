@@ -285,6 +285,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notifications": {
+                  Row: {
+                    "changed_fields": (string)[],"created_at": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at": string | null,"title": string,"volunteer_opportunity_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_fields": (string)[],"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at"?: string | null,"title": string,"volunteer_opportunity_id": string
+                  }
+                  Update: {
+                    "changed_fields"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"message"?: string,"profile_id"?: string,"read_at"?: string | null,"title"?: string,"volunteer_opportunity_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_volunteer_opportunity_id_fkey"
+      columns: ["volunteer_opportunity_id"]
+isOneToOne: false
+      referencedRelation: "volunteer_opportunities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"products": {
                   Row: {
                     "category": Database["public"]['Enums']["product_category"],"created_at": string,"farm_id": string,"id": string,"name": string,"token_value": number,"updated_at": string
@@ -748,8 +774,19 @@ isOneToOne: false
               "accessibility_features": (string)[],"accessibility_info": string,"capacity": number,"completion_requirements": string,"description": string,"end_at": string,"farm_city": string,"farm_name": string,"farm_public_id": string,"farm_state": string,"farm_time_zone": string,"id": string,"is_full": boolean,"my_signup_id": string,"safety_info": string,"spots_left": number,"start_at": string,"terms_version": number,"title": string,"token_amt": number
             }[]
                            },
+"mark_all_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"mark_notification_read":
+{ Args: { "p_notification_id": string }; Returns: string
+                           },
 "my_badge_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_notifications":
+{ Args: { "p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number }; Returns: {
+              "changed_fields": (string)[],"created_at": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"read_at": string,"title": string,"volunteer_opportunity_id": string
+            }[]
                            },
 "my_token_balances":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -905,6 +942,9 @@ isOneToOne: false
 "time_zone_for_state":
 { Args: { "p_state": string }; Returns: string
                            },
+"unread_notification_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "verify_volunteer_completion":
 { Args: { "p_outcome": Database["public"]['Enums']["volunteer_signup_status"],"p_reason"?: string,"p_signup_id": string }; Returns: {
               "cancelled_at": string | null,
@@ -970,7 +1010,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","token_transaction_kind": "credit"|"exchange"|"correction","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","notification_kind": "volunteer_opportunity_changed"|"volunteer_opportunity_cancelled","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","token_transaction_kind": "credit"|"exchange"|"correction","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1090,7 +1130,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"token_transaction_kind": ["credit", "exchange", "correction"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"notification_kind": ["volunteer_opportunity_changed", "volunteer_opportunity_cancelled"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"token_transaction_kind": ["credit", "exchange", "correction"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
           }
         }
 } as const

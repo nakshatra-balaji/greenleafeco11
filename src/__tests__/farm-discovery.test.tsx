@@ -175,6 +175,7 @@ describe('farm discovery screen', () => {
   it('shows the labeled sample list under "Discover farms"', async () => {
     await renderView();
     expect(screen.getByText('Discover farms')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Clover Creek Farm', 'Sunbeam Acres', 'Willow Bend Farm', 'Meadow Roots', 'Fern Hollow Farm']);
   });
