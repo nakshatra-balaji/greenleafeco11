@@ -525,6 +525,11 @@ isOneToOne: false
               "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"approval_status": boolean,"approved_at": string,"contact_email": string,"contact_person": string,"contact_phone": string,"description": string,"farm_name": string,"id": string,"listed_status": boolean,"public_id": string,"setup_at": string,"signed_up_at": string,"time_zone": string
             }[]
                            },
+"admin_users":
+{ Args: { "p_after_id"?: string,"p_after_name"?: string,"p_limit"?: number,"p_role"?: Database["public"]['Enums']["user_role"],"p_search"?: string,"p_status"?: string }; Returns: {
+              "email": string,"farm_name": string,"id": string,"invitation_id": string,"name": string,"person_name": string,"profile_id": string,"role": Database["public"]['Enums']["user_role"],"since": string,"status": string,"total_count": number
+            }[]
+                           },
 "approve_farm":
 { Args: { "p_farm_id": string }; Returns: {
               "address_city": string | null,

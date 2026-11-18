@@ -97,7 +97,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 
 | Resource | Anonymous read | Authenticated read | Direct client write | Protected operation |
 |---|---:|---|---|---|
-| `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
+| `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows; every account's name, email, role, and status, for administrators, through `admin_users()` (§6.18) | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
 | `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
@@ -115,7 +115,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name, status, accepted terms version, and decision time through `opportunity_volunteers()` (§6.5) | No | Join, accepting a terms version (§6.4), withdraw (§6.5), and verify completion, which is final (§6.6) |
 | `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
 | `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
-| `invitations` | No | No | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
+| `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
 | `audit_log` | Never | Never through public API | Never | Written only by triggers ([data model](data-model.md#audit_log)); administrators read it as events through `admin_audit_events()` (§6.17), never the raw rows |
 
 ## 5. Public read interfaces
@@ -527,6 +527,23 @@ Administrators only (§8). Decided 2026-11-17 ([audit log plan](plans/audit-log-
 
 The audit service words each event's title from what it changed, such as "Farm approved" or "Volunteer marked complete", and names its fields for people.
 
+### 6.18 List users for administrators
+
+Administrators only (§8), for the Users tab (admin and volunteering plan entry 8.1; decided 2026-11-17). Email addresses come from Supabase's account table and the invitations, neither of which the app can read; this function gives them to administrators only.
+
+**RPC:** `admin_users(p_search, p_role, p_status, p_limit, p_after_name, p_after_id)`
+- **One row per account, and one per invitation not yet accepted.** Sending an invitation creates the invitee's login and profile at once, so an account whose invitation is still open shows that invitation's status. Every other account is `active`. An open invitation whose login no longer exists still gets a row, for re-sending; an accepted invitation whose account was deleted gets none.
+- Each row has:
+  - `id`: the profile's ID, or the invitation's when it has no login; `profile_id`, null in that case; and `invitation_id`, the account's invitation if it had one;
+  - `name`: the farm's name for a farm account (decided 2026-11-17), otherwise the person's; `person_name`, the person's own name, a farm account's contact person; and `farm_name`;
+  - `email`, in lowercase; `role`; and `status`: `active`, `invited`, or `invitation_expired`. Entries 8.3 and 8.4 add revoked and disabled;
+  - `since`: when the account was made or, for an open invitation, when it was last sent;
+  - `total_count`: how many rows the search and filters match, whatever the page.
+- Nothing else about anyone: no farm address, contact details, or other private fields.
+- Filters: `p_search`, up to 100 characters, matched without regard to case against the person's name, the farm's name, and the email; `p_role`; and `p_status`.
+- By `name`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 101, 11 by default. For the next page, pass the last row's `name` and `id`, both or neither. The admin service's `listUsers()` shows 10 a page.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown status, a longer search, a limit outside 1 to 101, or half a cursor.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -680,6 +697,7 @@ Removing a file that's already gone returns the same response, even after the fa
 | Exchange member's tokens for a product | No | No | Own products | No | No |
 | Correct a token transaction | No | No | No | No | Yes |
 | Invite reviewer or administrator | No | No | No | No | Yes |
+| List users, with their emails and statuses | No | No | No | No | Yes (§6.18) |
 | Change own role | No | No | No | No | No |
 | Change another user's role | No | No | No | No | Yes |
 | Read raw audit schema | No | No | No | No | No public API access |

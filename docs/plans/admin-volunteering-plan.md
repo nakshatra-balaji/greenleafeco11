@@ -540,7 +540,7 @@ Then `npm run verify` and CI pass. Update this plan's status.
 
 Added 2026-11-17 by the project owner's decision, to meet the iteration plan: only administrators send, revoke, or re-send invitations (Global); revoked invitations grant nothing (1C); an administrator can turn off a reviewer (1D). The decisions are under [Users](#admin) above. Its docs and by-hand checks are part of step 7.
 
-**8.1 Listing users** · Database and services.
+**8.1 Listing users** · Database and services · **Implemented (2026-11-17, GLE-201).**
 - An administrator-only function returns every account and every invitation not yet accepted, one row each: name, email, role, status, and when they joined or were invited.
   - Statuses: Active, Invited (pending), and Invitation expired. Entries 8.3 and 8.4 add Revoked and Disabled.
   - An invitation that hasn't been accepted is one row, whether or not its unused login exists. An accepted one is just the account.
@@ -548,6 +548,11 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - It reads email addresses from Supabase's account table and the invitations themselves, so neither becomes readable from the app.
 - **Services:** the admin service's `listUsers()`, with the filters and a cursor.
 - Tests: each role and signed-out callers; each status; search by name and by email; each filter; paging and the total; no other data leaks, such as a farm's private details.
+- **Decided 2026-11-17:** a farm account is listed under its farm's name, with its contact person beside it, and search covers both; farms awaiting approval are active, since the approval queue covers them; an open invitation's date is when it was last sent.
+- **As built:**
+  - Migration `20261117190000_admin_users.sql`: `admin_users()` ([api.md](../api.md) §6.18), tested by `admin_users.test.sql` (32 checks).
+  - The admin service's `listUsers({ search, role, status, after })`, 10 a page with the total, checking the search, filters, and cursor first (5 more tests).
+  - An invitee's account is matched to its invitation by email, since sending one creates the login with the same address.
 
 **8.2 The Users tab** · Screens, over 8.1. From the Figma `admin-user-management` frame.
 - The Users tab on the admin bottom bar, from every admin screen.
