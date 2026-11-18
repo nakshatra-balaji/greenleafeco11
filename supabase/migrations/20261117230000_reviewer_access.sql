@@ -319,7 +319,7 @@ end;
 $$;
 
 -- Listing users (entry 8.1) now shows a reviewer whose access is off as
--- disabled. Otherwise unchanged from 20261117200000_revoke_invitations.sql.
+-- disabled. Otherwise unchanged from 20261117220000_revoke_invitations.sql.
 create or replace function public.admin_users(
   p_search text default null,
   p_role public.user_role default null,
