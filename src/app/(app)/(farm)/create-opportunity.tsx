@@ -2,7 +2,7 @@ import { OpportunityTimeSelect } from '@/components/opportunity-time-select';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { listMyOpportunities, postOpportunity, updateOpportunity, setAcceptingVolunteers, deleteOpportunity, cancelOpportunity, MAX_CANCEL_REASON_LENGTH, type MyOpportunity, type AccessibilityFeature } from '@/services/volunteer-service';
+import { listMyOpportunities, postOpportunity, updateOpportunity, type MyOpportunity, type AccessibilityFeature } from '@/services/volunteer-service';
 import { isAppError } from '@/services/errors';
 import { opportunityInstant, opportunityParts, opportunitySchedule } from '@/utils/opportunity-time';
 import { Pressable, Text, View } from 'react-native';
@@ -24,9 +24,6 @@ export default function CreateOpportunityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
@@ -67,8 +64,6 @@ export default function CreateOpportunityScreen() {
   // Cancelling is final (decided 2026-11-17), so a cancelled one is read-only.
   const cancelled = !!existing?.cancelledAt;
   const readOnly = busy || cancelled;
-  // When the page opened; the server refuses cancelling once it has started.
-  const [openedAt] = useState(() => Date.now());
   const allowed = !!farm?.approval_status && !!zone && (!id || !!existing);
   async function perform(action: () => Promise<void>) {
     if (busy) return;
@@ -103,7 +98,7 @@ export default function CreateOpportunityScreen() {
       }
     });
   }
-  if (id && (!zone || loading || !existing)) return <FarmPage title="Manage opportunity" navigation={<FarmNavigation selected="Home" />}>
+  if (id && (!zone || loading || !existing)) return <FarmPage title="Edit opportunity" navigation={<FarmNavigation selected="Home" />}>
     <Text style={ui.body}>{!zone ? 'Set your farm time zone in Farm settings.' : loading ? 'Loading opportunity…' : error}</Text>
     {!loading && <FarmButton label="Retry" onPress={() => { setLoading(true); setError(''); setAttempt(value => value + 1); }} />}
   </FarmPage>;
@@ -111,8 +106,8 @@ export default function CreateOpportunityScreen() {
     header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
       <FarmSetupHeader compact />
       <View style={{ paddingHorizontal: 12, gap: 4 }}>
-        <Text style={ui.muted}>{id ? 'Manage opportunity' : 'New opportunity'}</Text>
-        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Manage your opportunity' : 'Invite your community to help'}</Text>
+        <Text style={ui.muted}>{id ? 'Edit opportunity' : 'New opportunity'}</Text>
+        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Edit your opportunity' : 'Invite your community to help'}</Text>
       </View>
     </View>}
     navigation={<FarmNavigation selected="Home" />}
@@ -153,34 +148,8 @@ export default function CreateOpportunityScreen() {
     {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
     {!!notice && <Text accessibilityRole="alert" style={ui.green}>{notice}</Text>}
     {!cancelled && <FarmButton label={busy ? 'Saving…' : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />}
-    {existing && <Card title="Availability">
-      <Text style={ui.body}>{cancelled ? 'Cancelled' : existing.ended ? 'Ended' : existing.status === 'accepting_volunteers' ? 'Accepting volunteers' : 'Not accepting volunteers'} · {existing.spotsTaken} of {existing.capacity} spots filled</Text>
-      {cancelled ? <>
-        <Text style={ui.body}>Your farm cancelled this opportunity{zone && existing.cancelledAt ? ` on ${opportunityParts(existing.cancelledAt, zone).date}` : ''}. Volunteers who signed up see it as cancelled by your farm. It can no longer be changed.</Text>
-        {!!existing.cancelledReason && <Text style={ui.muted}>Reason given: {existing.cancelledReason}</Text>}
-      </> : <>
-        <FarmButton label={existing.status === 'accepting_volunteers' ? 'Stop accepting volunteers' : 'Start accepting volunteers'} disabled={busy || !allowed || existing.ended} onPress={() => void perform(async () => {
-          const updated = await setAcceptingVolunteers(existing.id, existing.status !== 'accepting_volunteers');
-          setExisting({ ...existing, ...updated }); setNotice('Availability updated.');
-        })} />
-        {existing.deletable ? <>
-          <FarmButton label="Delete opportunity" disabled={busy || !allowed} onPress={() => setConfirmDelete(true)} />
-          {confirmDelete && <><Text style={ui.body}>Delete this opportunity permanently?</Text><FarmButton label="Confirm delete" disabled={busy} onPress={() => void perform(async () => { await deleteOpportunity(existing.id); router.replace('/home'); })} /><FarmButton label="Keep opportunity" disabled={busy} onPress={() => setConfirmDelete(false)} /></>}
-        </> : Date.parse(existing.startAt) > openedAt ? <>
-          <Text style={ui.muted}>Someone has signed up, so this opportunity can’t be deleted. You can stop accepting volunteers, or cancel it.</Text>
-          <FarmButton label="Cancel opportunity" disabled={busy || !allowed} onPress={() => setConfirmCancel(true)} />
-          {confirmCancel && <>
-            <Text style={ui.body}>Cancel this opportunity? This is final and can’t be undone. Volunteers who signed up will see it as cancelled by your farm, nobody can join it, and no tokens are given for it.</Text>
-            <Field label="Reason for cancelling (optional)" editable={!busy} value={cancelReason} onChangeText={setCancelReason} multiline maxLength={MAX_CANCEL_REASON_LENGTH} placeholder="Volunteers will see this reason." />
-            <FarmButton label="Confirm cancellation" disabled={busy} onPress={() => void perform(async () => {
-              const updated = await cancelOpportunity(existing.id, cancelReason);
-              setExisting({ ...existing, ...updated }); setConfirmCancel(false); setNotice('Opportunity cancelled.');
-            })} />
-            <FarmButton label="Keep opportunity" disabled={busy} onPress={() => setConfirmCancel(false)} />
-          </>}
-        </> : <Text style={ui.muted}>Someone has signed up, and this opportunity has started, so it can’t be deleted or cancelled.</Text>}
-      </>}
-    </Card>}
+    {cancelled && <Card title="Cancelled"><Text style={ui.body}>Your farm cancelled this opportunity. It can no longer be changed.</Text>{!!existing?.cancelledReason && <Text style={ui.muted}>Reason given: {existing.cancelledReason}</Text>}</Card>}
+    {existing && <FarmButton label="Back to opportunity" disabled={busy} onPress={() => router.replace({ pathname: '/manage-opportunity', params: { id: existing.id } })} />}
     <FarmButton label="Back to dashboard" disabled={busy} onPress={() => router.replace('/home')} />
   </FarmPage>;
 }

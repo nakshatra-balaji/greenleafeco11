@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { AppError } from '@/services/errors';
 import { mapError } from '@/services/errors';
+import type { Enums } from '@/types/database';
 
 // Administrator-only operations (admin and volunteering plan entry 1.1). The
 // database refuses every other caller (42501); a screen's route guard is not
@@ -75,6 +76,95 @@ export interface AdminFarmBadge {
   revokedAt: string | null;
 }
 
+/**
+ * One manual change to a badge's status (iteration plan 4C): a valid badge
+ * revoked or expired early, or an expired one revoked, by an administrator,
+ * with a reason. It took effect when the administrator made it.
+ */
+export interface BadgeStatusChange {
+  id: string;
+  from: 'valid' | 'expired';
+  to: 'revoked' | 'expired';
+  reason: string;
+  effectiveAt: string;
+  /** The administrator's name; null for a revocation made by SQL before the history was kept. */
+  changedBy: string | null;
+}
+
+type BadgeStatusChangeRow = {
+  id: string;
+  from_status: 'valid' | 'expired';
+  to_status: 'revoked' | 'expired';
+  reason: string;
+  effective_at: string;
+  changed_by_name: string | null;
+};
+
+export type UserRole = Enums<'user_role'>;
+
+/**
+ * Where an account or invitation stands (plan entries 8.1, 8.3, and 8.4):
+ * active; a reviewer whose access is turned off; or an invitation not yet
+ * accepted that's still open, has expired, or was revoked.
+ */
+export type UserStatus = 'active' | 'disabled' | 'invited' | 'invitation_expired' | 'revoked';
+
+/** The result of turning a reviewer's access off or on (plan entry 8.4). */
+export interface ReviewerAccess {
+  /** When it was turned off; null when it's on. */
+  disabledAt: string | null;
+  /** How many reviews in progress turning it off released back to the queue. */
+  releasedReviews: number;
+}
+
+/**
+ * One account, or one invitation not yet accepted, as administrators see it
+ * on the Users tab (api.md §6.18). Private: show it only on administrator
+ * screens.
+ */
+export interface AdminUser {
+  /** The profile's ID, or the invitation's when its login no longer exists. */
+  id: string;
+  /** Null for an open invitation whose login no longer exists. */
+  profileId: string | null;
+  /** The account's invitation, if it had one; for revoking (entry 8.3). */
+  invitationId: string | null;
+  /** The farm's name for a farm account (decided 2026-11-17), else the person's. */
+  name: string;
+  /** The person's own name; a farm account's contact person. */
+  personName: string;
+  farmName: string | null;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  /** When the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked. */
+  since: string;
+}
+
+export interface AdminUsersPage {
+  users: AdminUser[];
+  /** How many users the search and filters match, across every page. */
+  total: number;
+  /** Pass as `after` for the next page; null after the last page. */
+  nextAfter: string | null;
+}
+
+export interface ListUsersOptions {
+  /** Matches a name, a farm's name, or an email, ignoring case. */
+  search?: string;
+  role?: UserRole;
+  status?: UserStatus;
+  /** From the previous page's `nextAfter`. */
+  after?: string;
+}
+
+/** Users per page of the Users tab, with Load more for the rest. */
+export const ADMIN_USERS_PAGE_SIZE = 10;
+export const MAX_USER_SEARCH_LENGTH = 100;
+
+const USER_ROLES: UserRole[] = ['community_member', 'farm', 'reviewer', 'admin'];
+const USER_STATUSES: UserStatus[] = ['active', 'disabled', 'invited', 'invitation_expired', 'revoked'];
+
 export interface AdminFarmsPage {
   farms: AdminFarm[];
   /** Pass as `after` for the next page; null after the last page. */
@@ -141,6 +231,22 @@ type AdminFarmBadgeRow = {
   badge_types: { name: string } | { name: string }[];
 };
 
+type AdminUserRow = {
+  id: string;
+  profile_id: string | null;
+  invitation_id: string | null;
+  name: string;
+  person_name: string;
+  farm_name: string | null;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  since: string;
+  total_count: number;
+};
+
+type AdminUsersCursor = { name: string; id: string };
+
 // `setup_at` stays the database's own text, never a Date, so its microseconds
 // survive and the next page starts exactly after the last row.
 type WaitingCursor = { setup_at: string; id: string };
@@ -206,6 +312,38 @@ function decodeAdminFarmsCursor(value: string): AdminFarmsCursor {
   } catch {
     throw validationError('after', 'That page of farms is no longer valid. Start again.');
   }
+}
+
+function encodeUsersCursor(row: AdminUserRow): string {
+  const cursor: AdminUsersCursor = { name: row.name, id: row.id };
+  return encodeURIComponent(JSON.stringify(cursor));
+}
+
+function decodeUsersCursor(value: string): AdminUsersCursor {
+  try {
+    const cursor = JSON.parse(decodeURIComponent(value)) as Partial<AdminUsersCursor>;
+    if (typeof cursor.name !== 'string' || !cursor.name || typeof cursor.id !== 'string' || !UUID_PATTERN.test(cursor.id)) {
+      throw new Error('Invalid cursor');
+    }
+    return { name: cursor.name, id: cursor.id.toLowerCase() };
+  } catch {
+    throw validationError('after', 'That page of users is no longer valid. Start again.');
+  }
+}
+
+function toAdminUser(row: AdminUserRow): AdminUser {
+  return {
+    id: row.id,
+    profileId: row.profile_id,
+    invitationId: row.invitation_id,
+    name: row.name,
+    personName: row.person_name,
+    farmName: row.farm_name,
+    email: row.email,
+    role: row.role,
+    status: row.status,
+    since: row.since,
+  };
 }
 
 function toAdminFarm(row: AdminFarmRow): AdminFarm {
@@ -318,6 +456,79 @@ export function createAdminService(client: AdminServiceClient) {
     };
   }
 
+  /**
+   * Every account and every invitation not yet accepted, by name, 10 a page,
+   * with the total the search and filters match (api.md §6.18). The search,
+   * filters, and cursor are checked before any call. Administrators only.
+   */
+  async function listUsers(options: ListUsersOptions = {}): Promise<AdminUsersPage> {
+    const search = options.search?.trim() || undefined;
+    if (search && search.length > MAX_USER_SEARCH_LENGTH) {
+      throw validationError('search', `Search for at most ${MAX_USER_SEARCH_LENGTH} characters.`);
+    }
+    if (options.role !== undefined && !USER_ROLES.includes(options.role)) {
+      throw validationError('role', 'Choose a role from the list.');
+    }
+    if (options.status !== undefined && !USER_STATUSES.includes(options.status)) {
+      throw validationError('status', 'Choose a status from the list.');
+    }
+    const cursor = options.after ? decodeUsersCursor(options.after) : undefined;
+
+    let result;
+    try {
+      result = await client.rpc('admin_users', {
+        p_search: search,
+        p_role: options.role,
+        p_status: options.status,
+        p_limit: ADMIN_USERS_PAGE_SIZE + 1,
+        p_after_name: cursor?.name,
+        p_after_id: cursor?.id,
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as unknown as AdminUserRow[];
+    const shown = rows.slice(0, ADMIN_USERS_PAGE_SIZE);
+    return {
+      users: shown.map(toAdminUser),
+      total: rows[0]?.total_count ?? 0,
+      nextAfter: rows.length > ADMIN_USERS_PAGE_SIZE ? encodeUsersCursor(shown[shown.length - 1]) : null,
+    };
+  }
+
+  /**
+   * Turns a reviewer's access off or on (plan entry 8.4, api.md §6.19). Off,
+   * they can still sign in but can't review or read submissions, and their
+   * reviews in progress go back to the queue; on restores everything. Only an
+   * accepted reviewer: a pending invitation is revoked instead. Repeating
+   * either changes nothing. Administrators only.
+   */
+  async function setReviewerAccess(profileId: string, enabled: boolean): Promise<ReviewerAccess> {
+    const id = profileId.trim();
+    if (!UUID_PATTERN.test(id)) throw validationError('profileId', 'Account ID is not valid.');
+
+    let result;
+    try {
+      result = await client.rpc('set_reviewer_access', { p_profile_id: id.toLowerCase(), p_enabled: enabled });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const code = (result.error as { code?: string }).code;
+      const mapped = mapError(result.error);
+      if (code === 'P0002') throw { code: 'NOT_FOUND', message: "This account couldn't be found.", retryable: false } satisfies AppError;
+      if (code === '22023') throw { ...mapped, message: "Only a reviewer's access can be turned off or on." };
+      // Not yet accepted: written to be shown.
+      const message = (result.error as { message?: string }).message;
+      if (mapped.code === 'INVALID_STATE_TRANSITION' && message) throw { ...mapped, message: `${message}.` };
+      throw mapped;
+    }
+    const [row] = (result.data ?? []) as unknown as { disabled_at: string | null; released_reviews: number }[];
+    return { disabledAt: row?.disabled_at ?? null, releasedReviews: row?.released_reviews ?? 0 };
+  }
+
   /** All badges held by one farm, including expired and revoked ones. */
   async function listFarmBadges(farmId: string): Promise<AdminFarmBadge[]> {
     const id = farmId.trim();
@@ -344,9 +555,96 @@ export function createAdminService(client: AdminServiceClient) {
     }));
   }
 
-  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges };
+  function validBadgeId(publicId: string): string {
+    const id = publicId.trim();
+    if (!UUID_PATTERN.test(id)) throw validationError('badgeId', 'Badge ID is not valid.');
+    return id.toLowerCase();
+  }
+
+  /**
+   * Revokes or expires a badge early (api.md §6.7), by its public ID, with a
+   * reason. The database records it in the badge's history with the
+   * administrator and the time.
+   */
+  async function changeBadgeStatus(fn: 'revoke_badge' | 'expire_badge', publicId: string, reason: string): Promise<void> {
+    const id = validBadgeId(publicId);
+    const trimmed = reason.trim();
+    if (!trimmed) throw validationError('reason', 'Give a reason.');
+
+    let result;
+    try {
+      const badge = await client.from('badges').select('id').eq('public_id', id).maybeSingle();
+      if (badge.error) throw badge.error;
+      if (!badge.data) throw { code: '42501' };
+      result = await client.rpc(fn, { p_badge_id: badge.data.id, p_reason: trimmed });
+    } catch (error) {
+      const mapped = mapError(error);
+      throw mapped.code === 'FORBIDDEN' ? { ...mapped, message: "This badge couldn't be found." } : mapped;
+    }
+
+    if (result.error) {
+      const mapped = mapError(result.error);
+      if (mapped.code === 'FORBIDDEN') throw { ...mapped, message: "This badge couldn't be found." };
+      // The database says which rule applies: already revoked, revoked, or
+      // already expired. It's written to be shown.
+      const message = (result.error as { message?: string }).message;
+      if (mapped.code === 'INVALID_STATE_TRANSITION' && message) throw { ...mapped, message: `${message}.` };
+      throw mapped;
+    }
+  }
+
+  /** Revokes a badge, with a reason (api.md §6.7). Administrators only. */
+  async function revokeBadge(publicId: string, reason: string): Promise<void> {
+    return changeBadgeStatus('revoke_badge', publicId, reason);
+  }
+
+  /**
+   * Expires a valid badge early, with a reason (api.md §6.7). It verifies as
+   * expired, and the farm's earlier approvals stop counting toward its type.
+   * Administrators only.
+   */
+  async function expireBadge(publicId: string, reason: string): Promise<void> {
+    return changeBadgeStatus('expire_badge', publicId, reason);
+  }
+
+  /** A badge's manual status changes, newest first (iteration plan 4C). Administrators only. */
+  async function listBadgeStatusHistory(publicId: string): Promise<BadgeStatusChange[]> {
+    const id = validBadgeId(publicId);
+
+    let result;
+    try {
+      result = await client.rpc('badge_status_history', { p_public_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      const mapped = mapError(result.error);
+      throw mapped.code === 'FORBIDDEN' ? { ...mapped, message: "This badge couldn't be found." } : mapped;
+    }
+    return ((result.data ?? []) as unknown as BadgeStatusChangeRow[]).map((row) => ({
+      id: row.id,
+      from: row.from_status,
+      to: row.to_status,
+      reason: row.reason,
+      effectiveAt: row.effective_at,
+      changedBy: row.changed_by_name,
+    }));
+  }
+
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers, setReviewerAccess };
 }
 
 const defaultAdminService = createAdminService(supabase);
 
-export const { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges } = defaultAdminService;
+export const {
+  listFarmsAwaitingApproval,
+  approveFarm,
+  listFarms,
+  listFarmBadges,
+  revokeBadge,
+  expireBadge,
+  listBadgeStatusHistory,
+  listUsers,
+  setReviewerAccess,
+} = defaultAdminService;

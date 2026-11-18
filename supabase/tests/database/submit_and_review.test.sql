@@ -6,7 +6,7 @@
 -- checked separately with two sessions.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(51);
+select plan(52);
 
 -- Runs a statement and returns its error's detail, or null if it succeeds.
 create function pg_temp.error_detail(statement text) returns text
@@ -183,7 +183,7 @@ select throws_ok(
   $$select public.release_review('00000000-0000-0000-0000-00000e850001')$$,
   '42501', null, 'a reviewer cannot release another reviewer''s review');
 select throws_ok(
-  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved')$$,
+  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', 'Meets the rubric.')$$,
   '42501', null, 'a reviewer cannot decide another reviewer''s review');
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e8fa1", "role": "authenticated"}', true);
@@ -204,7 +204,7 @@ select lives_ok(
   $$select public.release_review('00000000-0000-0000-0000-00000e850001')$$,
   'releasing again does nothing');
 select throws_ok(
-  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved')$$,
+  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', 'Meets the rubric.')$$,
   '55000', null, 'a decision needs a review in progress');
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e8e02", "role": "authenticated"}', true);
@@ -251,7 +251,7 @@ select is(
    where evidence_submission_id = '00000000-0000-0000-0000-00000e850001'),
   1, 'repeating the decision does not record another');
 select throws_ok(
-  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved')$$,
+  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', 'Meets the rubric.')$$,
   '55000', null, 'a finished decision cannot be changed to another outcome');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e8e02", "role": "authenticated"}', true);
 select throws_ok(
@@ -269,10 +269,13 @@ select results_eq(
   'a resubmission records the criterion''s current version');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e8e02", "role": "authenticated"}', true);
 do $$ begin perform public.start_review('00000000-0000-0000-0000-00000e850001'); end $$;
+select throws_ok(
+  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', '   ')$$,
+  '22023', 'A reason is required', 'approving needs a rationale too (iteration plan 2B)');
 select results_eq(
-  $$select decision::text, reason from public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved')$$,
-  $$values ('approved', null::text)$$,
-  'a reviewer approves without notes');
+  $$select decision::text, reason from public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', '  Meets the rubric.  ')$$,
+  $$values ('approved', 'Meets the rubric.')$$,
+  'a reviewer approves with a rationale, trimmed (iteration plan 2B)');
 select is(
   (select status::text from public.evidence_submissions where id = '00000000-0000-0000-0000-00000e850001'),
   'approved', 'the submission is then approved');
@@ -315,7 +318,7 @@ select throws_ok(
   $$select public.release_review('00000000-0000-0000-0000-00000e850001')$$,
   '42501', null, 'anonymous users cannot release a review');
 select throws_ok(
-  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved')$$,
+  $$select public.record_review_decision('00000000-0000-0000-0000-00000e850001', 'approved', 'Meets the rubric.')$$,
   '42501', null, 'anonymous users cannot record a decision');
 reset role;
 

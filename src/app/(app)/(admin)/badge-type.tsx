@@ -14,7 +14,17 @@ function draftFor(type: AdminBadgeType): Draft {
 
 export default function AdminBadgeTypeScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
+  const openedFromManagement = from === 'badge-types';
+  const goBack = () => router.dismissTo(openedFromManagement ? '/badge-types' : '/criteria');
+  const navigation = {
+    onBack: goBack,
+    backLabel: openedFromManagement ? 'Back to Badge types' : 'Back to Criteria',
+    onCriteria: () => router.dismissTo('/criteria'),
+    onHome: () => router.dismissTo('/home'),
+    onAuditLog: () => router.replace('/audit'),
+    onUsers: () => router.replace('/users'),
+  };
   const [original, setOriginal] = useState<AdminBadgeType | null>(null);
   const [value, setValue] = useState<Draft>(emptyDraft);
   const [loading, setLoading] = useState(!!id);
@@ -53,7 +63,7 @@ export default function AdminBadgeTypeScreen() {
     setFieldErrors({});
     try {
       await saveBadgeType(normalized, original?.id);
-      router.replace('/criteria');
+      goBack();
     } catch (failure) {
       if (isAppError(failure)) {
         setError(failure.message);
@@ -76,20 +86,20 @@ export default function AdminBadgeTypeScreen() {
 
   if (loading) {
     return <AdminBadgeTypeEditor value={value} existing saving error={null} fieldErrors={{}} confirmDuration={false}
-      onChange={setValue} onSave={() => {}} onConfirmDuration={() => {}} onCancelDuration={() => {}} onBack={() => router.replace('/criteria')} />;
+      onChange={setValue} onSave={() => {}} onConfirmDuration={() => {}} onCancelDuration={() => {}} {...navigation} />;
   }
 
   return <AdminBadgeTypeEditor
     value={value}
-    existing={!!original}
+    existing={!!id}
     saving={saving}
     error={error}
     fieldErrors={fieldErrors}
     confirmDuration={confirmDuration}
     onChange={next => { setValue(next); setConfirmDuration(false); }}
-    onSave={requestSave}
+    onSave={id && !original ? undefined : requestSave}
     onConfirmDuration={() => void persist()}
     onCancelDuration={() => setConfirmDuration(false)}
-    onBack={() => router.replace('/criteria')}
+    {...navigation}
   />;
 }

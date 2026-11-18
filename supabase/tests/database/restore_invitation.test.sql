@@ -32,7 +32,7 @@ select is(
 );
 
 select lives_ok(
-  $$select public.restore_invitation(e.id, e.role, e.name, e.invited_by, e.expires_at, e.accepted_at) from earlier e$$,
+  $$select public.restore_invitation(e.id, e.role, e.name, e.invited_by, e.expires_at, e.accepted_at, null) from earlier e$$,
   'the server restores the earlier invitation'
 );
 select is(
@@ -57,13 +57,13 @@ select is(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000e1aa1", "role": "authenticated"}', true);
 select throws_ok(
-  $$select public.restore_invitation(e.id, 'admin', 'Taken', e.invited_by, now() + interval '1 day', null) from earlier e$$,
+  $$select public.restore_invitation(e.id, 'admin', 'Taken', e.invited_by, now() + interval '1 day', null, null) from earlier e$$,
   '42501', null, 'signed-in users, administrators included, can''t restore invitations'
 );
 reset role;
 set local role anon;
 select throws_ok(
-  $$select public.restore_invitation('00000000-0000-0000-0000-000000000000', 'admin', 'Taken', null, now(), null)$$,
+  $$select public.restore_invitation('00000000-0000-0000-0000-000000000000', 'admin', 'Taken', null, now(), null, null)$$,
   '42501', null, 'signed-out users can''t restore invitations'
 );
 reset role;

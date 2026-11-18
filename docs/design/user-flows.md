@@ -112,24 +112,21 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 1. On **Farm dashboard**, tap `+ Post a volunteer opportunity`.
 2. Fill Opportunity basics, Schedule, Safety & access, and Token terms. Enter one date and select start/end times from 15-minute dropdowns in 24-hour format in the displayed farm time zone. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for posting rules.
 3. Tap `Post opportunity`. Validation and service failures keep the entered values available for correction or retry. Posting publishes immediately; there are no drafts or recurring opportunities.
-4. The posted opportunity opens in Manage with success feedback. An unlisted farm sees a notice to enable its public profile before volunteers can discover it.
+4. The posted opportunity opens in the editing form with success feedback; Back to opportunity opens its Manage page. An unlisted farm sees a notice to enable its public profile before volunteers can discover it.
 5. Return to the dashboard to see real opportunities, their zone-labeled schedules, status, and filled spots. More results load one page at a time; samples remain opt-in.
 6. In **Farm settings**, select a US time zone. A changed state is detected on save. A warning explains that existing opportunities keep their stored instants and should be checked after saving.
 
 ### Flow 10: Manage an opportunity
-**User:** The approved farm that owns the opportunity. Implemented in GLE-178 using the existing farmer form styles (`TODO(design)` for final frames).
-1. Tap `Manage` on a real opportunity row. The shared creation form loads its saved details; unavailable records show retry feedback.
-2. Edit and save. The schedule, token amount, and completion requirements are read-only while terms are locked; capacity cannot fall below occupied spots. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for server enforcement.
-3. Stop or restart accepting volunteers. Ended opportunities show their status and cannot restart from this screen.
-4. Delete is shown only when nobody has ever signed up, with a permanent-deletion confirmation. Otherwise stop accepting volunteers, or, before the start, tap `Cancel opportunity` (GLE-190, decided 2026-11-17):
-   - the confirm step says cancelling is final, that volunteers who signed up will see it as cancelled by the farm, and that no tokens are given for it;
-   - an optional reason, up to 500 characters, which the volunteers see;
-   - `Confirm cancellation` cancels it, and `Keep opportunity` backs out. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities).
-   - A cancelled opportunity opens read-only, marked Cancelled, with the date and the reason given, and nothing on it can be changed. Once an opportunity with signups has started, it can't be deleted or cancelled.
-5. Return to the dashboard to see the latest opportunity list and signup counts. A cancelled opportunity's row says Cancelled.
+**User:** The approved farm that owns the opportunity. Uses existing farmer styles (`TODO(design)` for final frames).
+1. Tap `Manage` on a real dashboard opportunity row. A separate **Manage opportunity** page shows saved settings, a zone-labeled schedule, spots filled, tokens, requirements, safety/accessibility, and volunteers. It reloads saved details when returning from editing.
+2. Tap `Edit opportunity` to open the existing form. Save changes, then use `Back to opportunity` to return to Manage. The schedule, token amount, and completion requirements are read-only while terms are locked; capacity cannot fall below occupied spots. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for server enforcement.
+3. On Manage, stop or restart accepting volunteers. Ended opportunities cannot restart from this screen.
+4. Delete is shown only when nobody has ever signed up, with a permanent-deletion confirmation. Otherwise stop accepting volunteers or, before the start, choose Cancel opportunity (GLE-190). Cancellation asks for final confirmation and an optional reason of up to 500 characters shown to volunteers. It gives no tokens and opens read-only afterward, showing its cancellation date and reason. Once it has started, an opportunity with signups cannot be cancelled.
+5. The Volunteers section shows names and signup status, excluding withdrawn signups. From the opportunity's start, Complete asks for final confirmation and credits the farm's tokens; Incomplete requires a reason shown to the volunteer. Both decisions are final; marked signups show the decision time and have no further decision actions. The list identifies the terms version each volunteer accepted. Loading, empty, retry, saving, and error states use existing farmer components.
+6. Return to the dashboard to see the latest opportunity list and signup counts.
 
 Scheduling rejects nonexistent spring-forward times and asks for another time during the repeated fall-back hour. Unchanged stored instants are preserved when editing.
-Volunteer names and completion actions are separate work under GLE-183.
+Ended dashboard opportunities show “N volunteers to confirm” while unmarked signups remain. The count reloads when returning to Home and disappears once every signup has been marked.
 
 ---
 
@@ -141,7 +138,7 @@ Volunteer names and completion actions are separate work under GLE-183.
 2. Tap a submission card.
 3. **Review Submission:** read the approval rubric. Open each piece of submitted evidence (`View` on files).
 4. Choose a decision. Each is a full screen:
-   - **Approve:** add optional notes. Tap `CONFIRM APPROVAL`.
+   - **Approve:** write the rationale, which is required and which the farm sees. Tap `CONFIRM APPROVAL`, which stays disabled until there's text.
    - **Request clarification:** write the request (required). Tap `SEND REQUEST`.
    - **Reject:** write the reason (required). Tap `CONFIRM REJECTION`.
 5. `Cancel` returns to the review screen.
@@ -175,9 +172,10 @@ Volunteer names and completion actions are separate work under GLE-183.
 3. Tap `Verify`.
 4. See the result:
    - **Valid:** Farm, Location, Badge, Badge ID, Issue date, Valid until, and the criteria the badge was issued for.
-   - **Expired:** same details, with an amber "Badge inactive" box.
+   - **Expired:** same details, with an amber "Badge inactive" box. A badge an administrator expired early looks the same.
    - **Revoked:** same details, with a red "Badge revoked" box giving the date. The reason is never shown.
    - **Not found, or not a badge ID:** an error under the Badge ID field.
+   - **The farm's own badge,** opened from its Badges tab, also shows "Approved by": each criterion with its approving reviewer and the date, and a note that only the farm sees reviewers' names (iteration plan 4B, decided 2026-11-17). Nobody else sees reviewers' names here.
 5. Tap `Verify another badge` to start over.
 
 **Rule shown:** only public badge details appear.
@@ -200,6 +198,11 @@ Signed-in community members browse approved farms that have turned their listing
 **Not built yet:** opening a card for the farm's details (description, products, and valid badges, each opening its verification result), and the product category, badge type, and state filters. Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
 **Gaps:** the farm's page, the error and no-results states (built with fallbacks), and a real map.
 
+### Volunteer change notifications (GLE-191)
+1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.
+2. Opening `Notifications` lists the changed fields or cancellation reason, newest first.
+3. Tapping an unread notice marks it read. `Mark all read` marks every notice read, and `Load more` retrieves older notices.
+
 ---
 
 ## Part 5: Admin flows
@@ -210,13 +213,19 @@ Signed-in community members browse approved farms that have turned their listing
 3. Tap `SEND INVITE`.
 4. See "Invite Sent!", confirming the invitation was emailed. Tap `DONE`.
    - Or tap `CREATE INVITE LINK` instead of `SEND INVITE`: "Invite Link Ready" shows the invitation link to copy and send privately, for addresses the project can't email yet. Not designed (`TODO(design)`).
-5. The user shows as Invited until they accept (row Not designed).
+5. The user shows as Invited on the Users tab until they accept (the frame's card, with an Invited chip).
 
 **Rule shown:** only Reviewer and Admin roles can be invited.
 
 ### Flow 15: Find a user
 1. Open `Users`. Search by name or email. Use the role and status filters.
-2. Tap `•••` on a card (menu Not designed).
+2. Tap `•••` on a card (menu Not designed; built as a sheet, `TODO(design)`). It offers what fits the card:
+   - **Re-send invitation**, on an expired or revoked invitation for a reviewer or admin.
+   - **Revoke invitation**, on a pending one. A confirm step says the link will stop working.
+   - **Turn off reviewing** or **Turn on reviewing**, on a reviewer. Turning off says they can still sign in but can't review, and that their in-progress reviews go back to the queue.
+3. A notice above the list says what happened, and the card shows its new status. A reviewer whose reviewing is off sees why on their home.
+
+**Rules shown:** only an open invitation can be revoked, and only a reviewer's reviewing can be turned off ([admin and volunteering plan](../plans/admin-volunteering-plan.md) step 8).
 
 ### Flow 16: Create a criterion
 1. Open `Criteria`. Tap `+ Add Criterion`.

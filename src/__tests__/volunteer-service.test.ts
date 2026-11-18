@@ -32,6 +32,7 @@ function row(index: number, extra: Record<string, unknown> = {}) {
     accessibility_info: null,
     created_at: '2026-11-16T12:00:00+00:00',
     updated_at: '2026-11-16T12:00:00+00:00',
+    terms_version: 1,
     spots_taken: 0,
     terms_locked: false,
     deletable: true,
@@ -80,7 +81,7 @@ describe('volunteerService', () => {
         spotsTaken: 10, full: true, termsLocked: true, deletable: false, accessibilityFeatures: ['outdoor_terrain'],
       });
       expect(page.opportunities[1]).toMatchObject({ status: 'not_accepting_volunteers', ended: true, full: false, deletable: true });
-      expect(page.opportunities[0]).toMatchObject({ cancelledAt: null, cancelledReason: null });
+      expect(page.opportunities[0]).toMatchObject({ cancelledAt: null, cancelledReason: null, termsVersion: 1 });
     });
 
     it('says when one was cancelled, and why', async () => {
@@ -329,36 +330,44 @@ describe('volunteerService', () => {
     const signupRow = {
       id: 'signup-1', volunteer_opportunity_id: OPPORTUNITY_ID, profile_id: 'member-1', status: 'signed_up',
       signed_up_at: '2026-11-16T12:00:00+00:00', cancelled_at: null, reason_incomplete: null,
+      terms_version: 3, terms_accepted_at: '2026-11-16T12:00:00+00:00', decided_at: null, decided_by: null,
       created_at: '2026-11-16T12:00:00+00:00', updated_at: '2026-11-16T12:00:00+00:00',
     };
 
-    it('joins and returns the signup, without the member\'s ID', async () => {
+    it('joins with the terms version read, and returns the signup with it, without the member\'s ID', async () => {
       const fake = createFakeSupabaseClient();
       fake.rpc.mockResolvedValue({ data: signupRow, error: null });
 
-      await expect(createVolunteerService(fake.client).joinOpportunity(` ${OPPORTUNITY_ID.toUpperCase()} `)).resolves.toEqual({
+      await expect(createVolunteerService(fake.client).joinOpportunity(` ${OPPORTUNITY_ID.toUpperCase()} `, 3)).resolves.toEqual({
         id: 'signup-1', opportunityId: OPPORTUNITY_ID, status: 'signed_up', signedUpAt: signupRow.signed_up_at, cancelledAt: null,
-        reasonIncomplete: null,
+        reasonIncomplete: null, termsVersion: 3, termsAcceptedAt: signupRow.terms_accepted_at, decidedAt: null,
       });
-      expect(fake.rpc).toHaveBeenCalledWith('join_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID });
+      expect(fake.rpc).toHaveBeenCalledWith('join_volunteer_opportunity', { p_opportunity_id: OPPORTUNITY_ID, p_terms_version: 3 });
     });
 
-    it('says when it\'s full, closed, or not available', async () => {
+    it('says when it\'s full, closed, not available, or its terms have changed', async () => {
       const cases: [string, string, RegExp][] = [
         ['GL001', 'CAPACITY_REACHED', /This opportunity is full/],
         ['55000', 'INVALID_STATE_TRANSITION', /Signups for this opportunity are closed/],
         ['42501', 'FORBIDDEN', /isn't available to join/],
+        ['GL002', 'CONFLICT', /changed the terms since you opened this opportunity\. Review them, then sign up again/],
       ];
       for (const [dbCode, code, message] of cases) {
         const fake = createFakeSupabaseClient();
         fake.rpc.mockResolvedValue({ data: null, error: { code: dbCode, message: 'from the database' } });
-        await expect(createVolunteerService(fake.client).joinOpportunity(OPPORTUNITY_ID)).rejects.toMatchObject({ code, message });
+        await expect(createVolunteerService(fake.client).joinOpportunity(OPPORTUNITY_ID, 1)).rejects.toMatchObject({ code, message });
       }
     });
 
-    it('refuses a bad opportunity ID before calling Supabase', async () => {
+    it('refuses a bad opportunity ID or terms version before calling Supabase', async () => {
       const fake = createFakeSupabaseClient();
-      await expect(createVolunteerService(fake.client).joinOpportunity('opportunity-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      const service = createVolunteerService(fake.client);
+      await expect(service.joinOpportunity('opportunity-1', 1)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      for (const version of [0, -1, 1.5, Number.NaN]) {
+        await expect(service.joinOpportunity(OPPORTUNITY_ID, version)).rejects.toMatchObject({
+          code: 'VALIDATION_FAILED', fieldErrors: { termsVersion: 'Terms version is not valid.' },
+        });
+      }
       expect(fake.rpc).not.toHaveBeenCalled();
     });
   });
@@ -418,9 +427,25 @@ describe('volunteerService', () => {
         farm_city: 'Salinas',
         farm_state: 'California',
         farm_time_zone: 'America/Los_Angeles',
+        terms_version: 1,
+        terms_accepted_at: '2026-11-16T12:00:00+00:00',
+        decided_at: null,
         ...extra,
       };
     }
+
+    it('gives the terms version each signup accepted, and when the farm decided', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [signup(1, { status: 'complete', terms_version: 2, token_amt: 15, decided_at: '2026-11-17T20:00:00+00:00' })],
+        error: null,
+      });
+      const [item] = (await createVolunteerService(fake.client).listMySignups()).signups;
+      expect(item).toMatchObject({
+        standing: 'completed', termsVersion: 2, termsAcceptedAt: '2026-11-16T12:00:00+00:00', decidedAt: '2026-11-17T20:00:00+00:00',
+        opportunity: { tokenAmount: 15 },
+      });
+    });
 
     it('maps each signup with where it stands for the member', async () => {
       const fake = createFakeSupabaseClient();
@@ -508,6 +533,7 @@ describe('volunteerService', () => {
         farm_city: 'Salinas',
         farm_state: 'California',
         farm_time_zone: 'America/Los_Angeles',
+        terms_version: 4,
         my_signup_id: null,
         ...extra,
       };
@@ -524,7 +550,7 @@ describe('volunteerService', () => {
       });
       expect(page.nextAfter).toBeNull();
       expect(page.opportunities[0]).toMatchObject({
-        title: 'Workday 1', tokenAmount: 20, capacity: 2, spotsLeft: 0, full: true, mySignupId: 'signup-1',
+        title: 'Workday 1', tokenAmount: 20, capacity: 2, spotsLeft: 0, full: true, mySignupId: 'signup-1', termsVersion: 4,
         safetyInfo: 'Closed shoes.', accessibilityFeatures: ['wheelchair_accessible'],
         farm: { publicId: FARM_PUBLIC_ID, name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
       });
@@ -587,6 +613,27 @@ describe('volunteerService', () => {
       expect(fake.rpc).not.toHaveBeenCalled();
     });
 
+    it('says a decision is final, in the database\'s words, either way', async () => {
+      for (const message of ["This volunteer is already marked incomplete, and that's final", "This volunteer is already marked complete, and that's final"]) {
+        const fake = createFakeSupabaseClient();
+        fake.rpc.mockResolvedValue({ data: null, error: { code: '55000', message } });
+        await expect(createVolunteerService(fake.client).completeSignup(SIGNUP_ID)).rejects.toMatchObject({
+          code: 'INVALID_STATE_TRANSITION', message: `${message}.`,
+        });
+      }
+    });
+
+    it('returns when the farm decided', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: { ...marked('complete'), terms_version: 1, terms_accepted_at: '2026-11-16T12:00:00+00:00', decided_at: '2026-11-17T20:00:00+00:00' },
+        error: null,
+      });
+      await expect(createVolunteerService(fake.client).completeSignup(SIGNUP_ID)).resolves.toMatchObject({
+        decidedAt: '2026-11-17T20:00:00+00:00', termsVersion: 1,
+      });
+    });
+
     it('says which rule stops it, in the database\'s words', async () => {
       const fake = createFakeSupabaseClient();
       fake.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: "The opportunity hasn't started yet, so volunteers can't be marked" } });
@@ -607,11 +654,17 @@ describe('volunteerService', () => {
     it('lists each volunteer\'s name and status for the farm', async () => {
       const fake = createFakeSupabaseClient();
       fake.rpc.mockResolvedValue({
-        data: [{ signup_id: 'signup-1', name: 'Ana Volunteer', status: 'signed_up', signed_up_at: '2026-11-16T12:00:00+00:00' }],
+        data: [{
+          signup_id: 'signup-1', name: 'Ana Volunteer', status: 'complete', signed_up_at: '2026-11-16T12:00:00+00:00',
+          terms_version: 2, terms_accepted_at: '2026-11-16T12:00:00+00:00', decided_at: '2026-11-17T20:00:00+00:00',
+        }],
         error: null,
       });
       await expect(createVolunteerService(fake.client).listOpportunityVolunteers(OPPORTUNITY_ID)).resolves.toEqual([
-        { signupId: 'signup-1', name: 'Ana Volunteer', status: 'signed_up', signedUpAt: '2026-11-16T12:00:00+00:00' },
+        {
+          signupId: 'signup-1', name: 'Ana Volunteer', status: 'complete', signedUpAt: '2026-11-16T12:00:00+00:00',
+          termsVersion: 2, termsAcceptedAt: '2026-11-16T12:00:00+00:00', decidedAt: '2026-11-17T20:00:00+00:00',
+        },
       ]);
       expect(fake.rpc).toHaveBeenCalledWith('opportunity_volunteers', { p_opportunity_id: OPPORTUNITY_ID });
     });
@@ -622,6 +675,34 @@ describe('volunteerService', () => {
       await expect(createVolunteerService(fake.client).listOpportunityVolunteers(OPPORTUNITY_ID)).rejects.toMatchObject({
         code: 'FORBIDDEN', message: "This opportunity couldn't be found.",
       });
+    });
+  });
+
+  describe('getOpportunityTerms', () => {
+    const terms = {
+      volunteer_opportunity_id: OPPORTUNITY_ID, version: 2, start_at: '2099-01-01T16:00:00+00:00', end_at: '2099-01-01T19:00:00+00:00',
+      token_amt: 20, completion_requirements: 'Stay the whole shift.', safety_info: 'Gloves.',
+      accessibility_features: ['outdoor_terrain', 'unknown'], accessibility_info: null, created_at: '2026-11-16T12:00:00+00:00',
+    };
+
+    it('reads one version of an opportunity\'s terms', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: terms, error: null });
+      await expect(createVolunteerService(fake.client).getOpportunityTerms(OPPORTUNITY_ID.toUpperCase(), 2)).resolves.toEqual({
+        opportunityId: OPPORTUNITY_ID, version: 2, startAt: terms.start_at, endAt: terms.end_at, tokenAmount: 20,
+        completionRequirements: 'Stay the whole shift.', safetyInfo: 'Gloves.', accessibilityFeatures: ['outdoor_terrain'],
+        accessibilityInfo: null, createdAt: terms.created_at,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('volunteer_opportunity_terms_version', { p_opportunity_id: OPPORTUNITY_ID, p_version: 2 });
+    });
+
+    it('reports a version the caller can\'t read as not found, and refuses a bad one before calling', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Terms not found' } });
+      const service = createVolunteerService(fake.client);
+      await expect(service.getOpportunityTerms(OPPORTUNITY_ID, 1)).rejects.toMatchObject({ code: 'FORBIDDEN', message: "These terms couldn't be found." });
+      await expect(service.getOpportunityTerms(OPPORTUNITY_ID, 0)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).toHaveBeenCalledTimes(1);
     });
   });
 

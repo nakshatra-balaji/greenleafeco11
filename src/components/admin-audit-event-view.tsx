@@ -34,13 +34,14 @@ export interface AdminAuditEventViewProps {
   onRetry: () => void;
   onHome: () => void;
   onCriteria: () => void;
+  onUsers?: () => void;
 }
 
-export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria }: AdminAuditEventViewProps) {
+export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria, onUsers }: AdminAuditEventViewProps) {
   const theme = useTheme();
   const nav = [
     { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
-    { label: 'Users', icon: <NavUsersIcon /> },
+    { label: 'Users', icon: <NavUsersIcon />, onPress: onUsers },
     { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onCriteria },
     { label: 'Audit log', icon: <NavAuditIcon />, selected: true, onPress: onBack },
     { label: 'More', icon: <NavMoreIcon /> },

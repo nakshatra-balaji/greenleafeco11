@@ -330,7 +330,7 @@ Orange and purple are not in the style guide palette. Provisional.
   - Invite User, Invite Sent, Delete Criterion.
 - **Bottom sheet:** slides up over a dimmed page and keeps context close. Drag handle, `×`, title, one sentence, a Mist summary card of what is being sent (for example "2 field notes · 1 evidence file"), one primary button, and a text link below it. Lead with the task, then a single primary action. Used to confirm a single non-destructive decision, like sending evidence ("Ready for review?", `Send for review`, `Keep editing`). Destructive confirmations still use a modal (Section 4.2).
 - **Full-screen confirmation (not a modal):** Reviewer decisions use a full screen with a context card (Farm, Criterion), an icon and title, explanation text, a notes field, a primary action, and `Cancel`.
-  - Confirm Approval: green check, optional notes, green button.
+  - Confirm Approval: green check, required notes (the rationale, visible to the farm; decided 2026-11-17), green button.
   - Request Clarification: amber `?` icon, required text, amber button.
   - Confirm Rejection: red `×` icon, required text, red button.
 - **Success/welcome screen:** large circle with leaf icon and double-check badge, title, one or two lines, small decorative leaves, one primary action. Used after registering.
@@ -347,6 +347,10 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 | Community | Home, Farms, Volunteer, Wallet |
 | Reviewer | Home, Criteria, Profile |
 | Admin | Home, Users, Criteria, Audit log, More |
+
+Community Home has an **Edit profile** action. The form prefills the member's name.
+Save updates the name and returns to Home, where the updated name appears. Cancel
+returns to Home without saving.
 
 The reviewer bottom navigation is Home, Criteria, and Profile. Home returns to Queue; review history remains accessible through the Queue/History toggle inside Home (updated decision, 2026-11-15). The Home navigation item remains selected because both lists belong to Home. Criteria follows the supplied 2026-11-15 read-only reference screens; Profile follows the supplied 2026-11-15 account screen ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
 
@@ -415,7 +419,7 @@ When a milestone is reached, a caption with a leaf icon appears ("Your first str
 ## 4. Patterns
 
 ### 4.1 Review decisions
-- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes optional. Notes are visible in the audit trail.
+- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes are required, as the rationale (iteration plan 2B, decided 2026-11-17), and the farm sees them as the reviewer's notes. Notes are visible in the audit trail.
 - **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
 - **Reject:** reason required. Visible to the farm owner. A rejection is final; the farm can start a new submission for the criterion (team decision, 2026-11-04).
 
@@ -472,7 +476,8 @@ Not yet specified by our team. Adopt these as general requirements:
 | Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
 | Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
-| Admin: Users, Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Users | Decided | Provisional ("No users", worded for filters or for nobody yet) | Provisional (three skeleton cards) | Provisional (an error banner with Try again; a failed Load more keeps the loaded users; an action's refusal shows in its confirm sheet) | Provisional (a notice above the list) |
+| Admin: Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
 | Admin: Audit log and Log Detail | Decided | Provisional ("No events", worded for a filter or for an empty date range) | Provisional (three skeleton cards, as on Criteria) | Provisional (an error banner with Try again; a failed Load more keeps the loaded events) | n/a |
 
 The style guide covers an upload-in-progress state (spinner and progress bar). Use it for file uploads.
@@ -652,6 +657,22 @@ empty, and not-connected states from the same hook.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
 
+### Admin Users tab (GLE-203, 2026-11-17)
+
+`/users` follows the Figma `admin-user-management` frame, with the changes in
+[admin and volunteering plan](../plans/admin-volunteering-plan.md) entry 8.2: the
+app's bottom bar in place of the frame's top tabs, "Showing 1–10 of N users" with
+Load more in place of numbered pages, no "View All", and `+ Invite user` opening
+the existing invite screen. A farm account's card shows its farm's name with
+"Contact:" and its contact person. Status chips: Active, Disabled, Invited,
+Invitation expired, and Revoked.
+
+The `•••` menu and its confirm steps aren't in the frame (`TODO(design)`). Both are
+bottom sheets; each confirm says in plain language what will happen (§4.2), with
+the danger tone for Revoke and Turn off reviewing. The reviewer home shows a "Reviewing turned off" card in place of the
+queue while an administrator has turned their reviewing off (entry 8.5), also
+`TODO(design)`.
+
 ### Farm discovery UI (GLE-157, 2026-11-15)
 
 `/farms` shows farm discovery from the Figma `community-farms`, `-pressed`,
@@ -666,8 +687,11 @@ The screen renders loading, empty, and error states from the same hook.
   a drawn placeholder map with a labeled pin per farm; Check again and Retry,
   which load the list again; and the bottom bar's Home and Farms items, now on
   the community home too.
-- **Disabled:** opening a farm (cards and pins), Volunteer and Wallet in the
-  bottom bar, and notifications.
+- **Disabled:** Volunteer and Wallet in the bottom bar. The notification bell is
+  shown only on the community Home screen and opens the GLE-191 in-app
+  notification center; inner pages and other roles do not show it. When no real
+  notices exist, the empty state offers a labeled `Show demo notification`
+  preview for demonstrations; it is local-only and does not create database data.
 - **On live data:** every farm and its valid badges, with each badge's medal
   chosen by its badge type's icon. Farm cards show only public fields: name,
   city, state, earned badges, the badge count, and whether volunteers are needed.
@@ -914,17 +938,33 @@ field typography matching the farmer cards. No workflow or permission changes.
 ### Opportunity publishing and management (GLE-178, 2026-11-17)
 
 The existing farmer creation form now publishes through the volunteer service and
-also serves Manage when opened with an opportunity ID. Weekly repeat, Save as
+serves the separate editing view when opened with an opportunity ID. The dashboard Manage action opens `manage-opportunity.tsx`, a read-only summary with an Edit opportunity button and volunteer management. Weekly repeat, Save as
 draft, and the temporary-preview notice are removed; the live community preview
 remains. Start and end times use dropdowns in 15-minute increments (24-hour format). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
 service errors retain entered values, and posting confirms success and warns
 unlisted farms about discoverability.
 
-Manage uses existing cards and buttons (`TODO(design)` for final frames), with
-locked terms, capacity feedback, availability actions and conditional
-delete with inline confirmation. The dashboard displays real paged opportunities,
+Manage uses existing cards and buttons (`TODO(design)` for final frames), with saved settings, volunteer names and statuses, completion confirmation, incomplete reasons, availability actions, and conditional delete with inline confirmation. The edit form retains term locks and capacity feedback. The dashboard displays real paged opportunities,
 with loading, empty, retry, status, occupied spots, and zone-labeled schedules.
 Sample Manage remains disabled. Farm settings includes the supported US zones
 and a warning about checking existing opportunity times after a zone change.
 [Flows 9 and 10](user-flows.md#flow-9-post-a-volunteer-opportunity) describe the flow;
 [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) defines permissions.
+
+
+### Manage opportunity reference (2026-11-17)
+
+The supplied mobile reference sets the Manage page order: compact Farmer header,
+pale Back to dashboard action, saved opportunity summary with status and farm-zone
+schedule, paired spots/token panels, Lime Edit opportunity action, volunteer cards,
+completion requirements, then safety/accessibility. Volunteer statuses use Mist
+pills, Complete uses Leaf, and Incomplete uses Mist. A pending count appears above
+the volunteer cards once completion can be confirmed. Ended opportunities show
+“Sign-ups closed — opportunity ended.” Wireframe dimensions, annotations, sample
+people, and the notification bell are omitted; the page uses saved data and the
+existing farm navigation. Decision confirmations retain existing fallback styling.
+
+After integrating GLE-194/GLE-195, both volunteer decisions are final. Not-completed
+volunteers no longer retain Complete; marked cards show the decision time, and
+volunteer cards identify the accepted terms version. This supersedes that action
+in the supplied reference.
