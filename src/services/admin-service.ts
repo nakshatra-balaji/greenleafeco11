@@ -103,11 +103,11 @@ type BadgeStatusChangeRow = {
 export type UserRole = Enums<'user_role'>;
 
 /**
- * Where an account or invitation stands (plan entry 8.1): active, or an
- * invitation not yet accepted that's still open or has expired. Entries 8.3
- * and 8.4 add revoked and disabled.
+ * Where an account or invitation stands (plan entries 8.1 and 8.3): active,
+ * or an invitation not yet accepted that's still open, has expired, or was
+ * revoked. Entry 8.4 adds disabled.
  */
-export type UserStatus = 'active' | 'invited' | 'invitation_expired';
+export type UserStatus = 'active' | 'invited' | 'invitation_expired' | 'revoked';
 
 /**
  * One account, or one invitation not yet accepted, as administrators see it
@@ -129,7 +129,7 @@ export interface AdminUser {
   email: string;
   role: UserRole;
   status: UserStatus;
-  /** When the account was made, or, for an open invitation, when it was last sent. */
+  /** When the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked. */
   since: string;
 }
 
@@ -155,7 +155,7 @@ export const ADMIN_USERS_PAGE_SIZE = 10;
 export const MAX_USER_SEARCH_LENGTH = 100;
 
 const USER_ROLES: UserRole[] = ['community_member', 'farm', 'reviewer', 'admin'];
-const USER_STATUSES: UserStatus[] = ['active', 'invited', 'invitation_expired'];
+const USER_STATUSES: UserStatus[] = ['active', 'invited', 'invitation_expired', 'revoked'];
 
 export interface AdminFarmsPage {
   farms: AdminFarm[];

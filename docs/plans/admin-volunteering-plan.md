@@ -563,7 +563,7 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - The `•••` menu with "Re-send invitation", on an expired invitation, through the existing `sendInvitation()`. Entry 8.5 adds the rest.
 - The app's bottom bar, not the frame's top tabs. Loading, empty, and error states.
 
-**8.3 Revoking a pending invitation** · Database, services, and the invite function, over 8.1.
+**8.3 Revoking a pending invitation** · Database, services, and the invite function, over 8.1 · **Implemented (2026-11-17, GLE-202).**
 - `invitations` gets `revoked_at`. A revoked invitation grants nothing:
   - the sign-up trigger and accepting refuse it;
   - inviting the same email again starts a new invitation and clears `revoked_at`.
@@ -572,6 +572,12 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - The audit log records the revocation against the administrator.
 - **Services:** the invitation service's `revokeInvitation()`.
 - Tests: each role; pending versus expired, accepted, or already revoked; the link no longer works; the email can be invited again; repeating it.
+- **Changed 2026-11-17 (project owner):** the database marks the invitation revoked and deletes the invitee's profile in one transaction, so they lose the role at once, and the Edge Function then deletes the login. Deleting the login first could delete an account accepted at that moment, or leave an invitation that looks pending if marking failed.
+- **As built:**
+  - Migration `20261117200000_revoke_invitations.sql`: `invitations.revoked_at`, `revoke_invitation()` (Edge Function only), and the sign-up trigger, `prepare_invitation()`, `complete_invitation()`, `invitation_pending()`, `restore_invitation()` (which takes `revoked_at` too), and `admin_users()` (a `revoked` status) updated. Tested by `revoke_invitations.test.sql` (32 checks); `restore_invitation.test.sql` passes the new argument.
+  - Whether the invitee has records that must be kept is found by trying to delete their profile: any record that keeps it, now or added later, refuses the revocation.
+  - The `invite-user` Edge Function's `{ action: 'revoke', invitationId }` (9 more handler tests), the invitation service's `revokeInvitation()` (3 more), the Revoked status in the admin service, and "Invitation revoked" in the audit log.
+  - **Checked:** with two database sessions, a revoke and an acceptance at the same moment: whichever came first won, and the other changed nothing or was refused. Through the real Edge Function on a throwaway stack: a revoked link stopped working while another invitation's still worked, revoking again was fine, an accepted invitation was refused with the reason, and the email could be invited again.
 
 **8.4 Turning a reviewer's access off and on** · Database and services, over 8.1.
 - `profiles` gets `disabled_at`, set only through an administrator-only function that turns a reviewer's access off or on. Other roles are refused.

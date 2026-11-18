@@ -267,14 +267,14 @@ isOneToOne: true
                   ]
                 },"invitations": {
                   Row: {
-                    "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"name": string,"revoked_at": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: string,"invited_by"?: string | null,"name": string,"role": Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "accepted_at"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: string,"invited_by"?: string | null,"name": string,"revoked_at"?: string | null,"role": Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"name"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "accepted_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"name"?: string,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -790,6 +790,7 @@ isOneToOne: false
 "id": string,
 "invited_by": string | null,
 "name": string,
+"revoked_at": string | null,
 "role": Database["public"]['Enums']["user_role"],
 "updated_at": string
             }
@@ -823,7 +824,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "restore_invitation":
-{ Args: { "p_accepted_at": string,"p_expires_at": string,"p_invitation_id": string,"p_invited_by": string,"p_name": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: undefined
+{ Args: { "p_accepted_at": string,"p_expires_at": string,"p_invitation_id": string,"p_invited_by": string,"p_name": string,"p_revoked_at": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: undefined
                            },
 "review_holders":
 { Args: { "p_submission_ids": (string)[] }; Returns: {
@@ -850,6 +851,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"revoke_invitation":
+{ Args: { "p_invitation_id": string,"p_revoked_by": string }; Returns: string
+                           },
 "save_badge_type":
 { Args: { "p_badge_type_id": string,"p_description": string,"p_duration_months": number,"p_icon": string,"p_name": string }; Returns: string
                            },

@@ -245,6 +245,7 @@ function invitationTitle(changes: AuditRowChange[], actor: AuditActor): string {
   if (rows(changes, 'invitations', 'create').length) return 'Invitation sent';
   if (rows(changes, 'invitations', 'delete').length) return 'Invitation cancelled';
   if (becomes(changes, 'invitations', 'accepted_at')) return 'Invitation accepted';
+  if (becomes(changes, 'invitations', 'revoked_at')) return 'Invitation revoked';
   if (fieldIn(changes, 'invitations', 'expires_at') && actor.kind !== 'system') return 'Invitation re-sent';
   return 'Invitation changed';
 }

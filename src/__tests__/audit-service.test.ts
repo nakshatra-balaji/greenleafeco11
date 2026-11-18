@@ -279,6 +279,7 @@ describe('auditEventTitle', () => {
     ['Name changed', 'accounts', [change('profiles', 'update', { name: ['Fern', 'Fern Farmer'] })], 'profile'],
     ['Account deleted', 'accounts', [change('profiles', 'delete'), change('consents', 'delete')], 'profile'],
     ['Invitation sent', 'invitations', [change('invitations', 'create')], 'invitation'],
+    ['Invitation revoked', 'invitations', [change('invitations', 'update', { revoked_at: [null, '2026-11-17T21:00:00Z'] })], 'invitation'],
     ['Invitation accepted', 'invitations', [change('invitations', 'update', { accepted_at: [null, '2026-11-17'] })], 'invitation'],
     ['Invitation re-sent', 'invitations', [change('invitations', 'update', { expires_at: ['2026-11-16', '2026-11-18'] })], 'invitation'],
     ['Invitation changed', 'invitations', [change('invitations', 'update', { expires_at: ['2026-11-18', '2026-11-16'] })], 'invitation', { kind: 'system' }],

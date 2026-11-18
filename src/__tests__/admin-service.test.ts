@@ -451,7 +451,7 @@ describe('adminService', () => {
       const service = createAdminService(fake.client);
       await expect(service.listUsers({ search: 'x'.repeat(101) })).rejects.toMatchObject({ fieldErrors: { search: expect.any(String) } });
       await expect(service.listUsers({ role: 'owner' as UserRole })).rejects.toMatchObject({ fieldErrors: { role: expect.any(String) } });
-      await expect(service.listUsers({ status: 'revoked' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
+      await expect(service.listUsers({ status: 'disabled' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
       await expect(service.listUsers({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
       expect(fake.rpc).not.toHaveBeenCalled();
     });

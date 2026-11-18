@@ -12,6 +12,7 @@ const preparedInvitation: InvitationRecord = {
   invited_by: 'admin-id',
   expires_at: '2026-10-28T12:00:00Z',
   accepted_at: null,
+  revoked_at: null,
 };
 
 function createDependencies(): jest.Mocked<InviteUserDependencies> {
@@ -23,6 +24,8 @@ function createDependencies(): jest.Mocked<InviteUserDependencies> {
     sendInvitationEmail: jest.fn().mockResolvedValue(undefined),
     generateInviteLink: jest.fn().mockResolvedValue('https://example.com/invite'),
     rollbackInvitation: jest.fn().mockResolvedValue(undefined),
+    revokeInvitation: jest.fn().mockResolvedValue('login-id'),
+    deleteLogin: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -251,5 +254,72 @@ describe('invite-user Edge Function', () => {
       },
     });
     expect(dependencies.rollbackInvitation).toHaveBeenCalledWith('invitation-id', null);
+  });
+
+  describe('revoking a pending invitation', () => {
+    const INVITATION_ID = '0f8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34';
+    const revoke = { action: 'revoke', invitationId: ` ${INVITATION_ID.toUpperCase()} ` };
+
+    it('revokes it, then deletes the invitee\'s login so the link stops working', async () => {
+      const dependencies = createDependencies();
+
+      await expect(inviteUser(revoke, 'Bearer token', dependencies)).resolves.toEqual({ status: 200, body: { status: 'revoked' } });
+      expect(dependencies.revokeInvitation).toHaveBeenCalledWith({ invitationId: INVITATION_ID, revokedBy: 'admin-id' });
+      expect(dependencies.deleteLogin).toHaveBeenCalledWith('login-id');
+      expect(dependencies.revokeInvitation.mock.invocationCallOrder[0]).toBeLessThan(dependencies.deleteLogin.mock.invocationCallOrder[0]);
+      expect(dependencies.prepareInvitation).not.toHaveBeenCalled();
+    });
+
+    it('has nothing to delete for an invitation with no login', async () => {
+      const dependencies = createDependencies();
+      dependencies.revokeInvitation.mockResolvedValue(null);
+      await expect(inviteUser(revoke, 'Bearer token', dependencies)).resolves.toMatchObject({ status: 200 });
+      expect(dependencies.deleteLogin).not.toHaveBeenCalled();
+    });
+
+    it('treats a login that\'s already gone as done', async () => {
+      const dependencies = createDependencies();
+      dependencies.deleteLogin.mockRejectedValue({ status: 404, code: 'user_not_found' });
+      await expect(inviteUser(revoke, 'Bearer token', dependencies)).resolves.toEqual({ status: 200, body: { status: 'revoked' } });
+    });
+
+    it('says to try again when the login can\'t be deleted yet', async () => {
+      const dependencies = createDependencies();
+      dependencies.deleteLogin.mockRejectedValue({ status: 500, message: 'Database error deleting user' });
+      await expect(inviteUser(revoke, 'Bearer token', dependencies)).resolves.toEqual({
+        status: 503,
+        body: { error: { code: 'UNAVAILABLE', message: expect.stringMatching(/Revoke it again to finish/), retryable: true } },
+      });
+    });
+
+    it('refuses anyone but an administrator, and checks the request first', async () => {
+      const notAdmin = createDependencies();
+      notAdmin.getCallerRole.mockResolvedValue('reviewer');
+      await expect(inviteUser(revoke, 'Bearer token', notAdmin)).resolves.toMatchObject({
+        status: 403, body: { error: { code: 'FORBIDDEN', message: 'You do not have permission to revoke invitations.' } },
+      });
+      expect(notAdmin.revokeInvitation).not.toHaveBeenCalled();
+
+      await expect(inviteUser(revoke, null, createDependencies())).resolves.toMatchObject({ status: 401 });
+
+      const bad = createDependencies();
+      await expect(inviteUser({ action: 'revoke', invitationId: 'invitation-1' }, 'Bearer token', bad)).resolves.toMatchObject({
+        status: 400, body: { error: { code: 'VALIDATION_FAILED' } },
+      });
+      expect(bad.revokeInvitation).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['42501', 403, 'FORBIDDEN', 'You do not have permission to revoke invitations.'],
+      ['P0002', 404, 'NOT_FOUND', "This invitation couldn't be found."],
+      ['55000', 409, 'INVALID_STATE_TRANSITION', "This invitation has been accepted, so it can't be revoked."],
+    ])('maps the database\'s %s', async (code, status, appCode, message) => {
+      const dependencies = createDependencies();
+      dependencies.revokeInvitation.mockRejectedValue({ code, message: "This invitation has been accepted, so it can't be revoked" });
+      await expect(inviteUser(revoke, 'Bearer token', dependencies)).resolves.toEqual({
+        status, body: { error: { code: appCode, message, retryable: false } },
+      });
+      expect(dependencies.deleteLogin).not.toHaveBeenCalled();
+    });
   });
 });
