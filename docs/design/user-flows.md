@@ -110,7 +110,7 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 ### Flow 9: Post a volunteer opportunity
 **User:** Farm owner, once the farm is approved (Flow 1). Implemented in GLE-178.
 1. On **Farm dashboard**, tap `+ Post a volunteer opportunity`.
-2. Fill Opportunity basics, Schedule, Safety & access, and Token terms. Enter one date and select start/end times from 15-minute dropdowns in 24-hour format in the displayed farm time zone. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for posting rules.
+2. Fill Opportunity basics, Schedule, Safety & access, and Token terms. Enter one date and select start/end times from 5-minute dropdowns in 12-hour format in the displayed farm time zone. See [API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) for posting rules.
 3. Tap `Post opportunity`. Validation and service failures keep the entered values available for correction or retry. Posting publishes immediately; there are no drafts or recurring opportunities.
 4. The posted opportunity opens in the editing form with success feedback; Back to opportunity opens its Manage page. An unlisted farm sees a notice to enable its public profile before volunteers can discover it.
 5. Return to the dashboard to see real opportunities, their zone-labeled schedules, status, and filled spots. More results load one page at a time; samples remain opt-in.
