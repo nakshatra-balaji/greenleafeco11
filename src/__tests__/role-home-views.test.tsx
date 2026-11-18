@@ -146,7 +146,6 @@ describe('admin home', () => {
         recentActivity={ready([{ id: 'event-1', summary: 'Badge issued · Soil Health', occurredAt: '2026-11-17T10:42:00Z' }])}
         onInviteUser={jest.fn()}
         onOpenAuditLog={onOpenAuditLog}
-        signOut={signOut}
       />,
     );
 
@@ -163,7 +162,7 @@ describe('admin home', () => {
 
   it('shows recent activity loading and failing on its own', async () => {
     const view = await render(
-      <AdminHomeView name="James" state={ready(sampleAdminHome())} recentActivity={{ status: 'loading' }} onInviteUser={jest.fn()} signOut={signOut} />,
+      <AdminHomeView name="James" state={ready(sampleAdminHome())} recentActivity={{ status: 'loading' }} onInviteUser={jest.fn()} />,
     );
     expect(screen.getByText('Loading recent activity…')).toBeOnTheScreen();
     await view.rerender(
@@ -172,7 +171,6 @@ describe('admin home', () => {
         state={ready(sampleAdminHome())}
         recentActivity={{ status: 'error', message: 'Check your connection.' }}
         onInviteUser={jest.fn()}
-        signOut={signOut}
       />,
     );
     expect(screen.getByText("Recent activity couldn't be loaded. Check your connection.")).toBeOnTheScreen();
@@ -191,7 +189,6 @@ describe('admin home', () => {
         })}
         recentActivity={ready([])}
         onInviteUser={jest.fn()}
-        signOut={signOut}
       />,
     );
     expect(screen.getByText('Nothing needs attention.')).toBeOnTheScreen();
@@ -202,7 +199,7 @@ describe('admin home', () => {
   it('keeps Invite user available while metrics are not connected', async () => {
     const onInviteUser = jest.fn();
     await render(
-      <AdminHomeView name="James" state={{ status: 'unavailable' }} recentActivity={{ status: 'loading' }} onInviteUser={onInviteUser} signOut={signOut} />,
+      <AdminHomeView name="James" state={{ status: 'unavailable' }} recentActivity={{ status: 'loading' }} onInviteUser={onInviteUser} />,
     );
 
     expect(screen.getByText('Program metrics will appear here once reporting is connected.')).toBeOnTheScreen();

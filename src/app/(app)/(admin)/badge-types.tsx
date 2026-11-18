@@ -46,5 +46,6 @@ export default function AdminCriteriaScreen() {
     onHome={() => router.dismissTo('/home')}
     onAuditLog={() => router.replace('/audit')}
     onUsers={() => router.replace('/users')}
+    onMore={() => router.replace('/admin-more')}
   />;
 }

@@ -17,7 +17,6 @@ import {
   HomeMutedText,
   HomeSectionTitle,
   HomeShell,
-  HomeSignOut,
   HomeTextLink,
 } from '@/components/role-home-ui';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
@@ -42,11 +41,11 @@ export interface AdminHomeViewProps {
   onManageCriteria?: () => void;
   onOpenAuditLog?: () => void;
   onOpenUsers?: () => void;
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  onOpenMore?: () => void;
 }
 
-export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, signOut }: AdminHomeViewProps) {
-  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog });
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenMore }: AdminHomeViewProps) {
+  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog, onMore: onOpenMore });
 
   return (
     <HomeShell variant="staff" name={name} nav={nav}>
@@ -74,8 +73,6 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
       </View>
 
       {state.status === 'ready' && <PilotFeedback average={state.data.feedbackAverage} />}
-
-      <HomeSignOut {...signOut} />
     </HomeShell>
   );
 }

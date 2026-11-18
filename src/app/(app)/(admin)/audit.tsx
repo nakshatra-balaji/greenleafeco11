@@ -20,6 +20,7 @@ export default function AdminAuditLogScreen() {
       onHome={() => router.replace('/home')}
       onCriteria={() => router.replace('/criteria')}
       onUsers={() => router.replace('/users')}
+      onMore={() => router.replace('/admin-more')}
     />
   );
 }

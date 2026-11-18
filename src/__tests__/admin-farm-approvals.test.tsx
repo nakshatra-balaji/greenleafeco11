@@ -37,7 +37,6 @@ it('opens the live approval row when reporting is unavailable', async () => {
     recentActivity={{ status: 'loading' }}
     farmApproval={{ queue: { status: 'ready', page: { farms: [farm], nextAfter: null } }, onPress }}
     onInviteUser={jest.fn()}
-    signOut={{ signingOut: false, error: null, onSignOut: jest.fn() }}
   />);
   await fireEvent.press(screen.getByRole('button', { name: '1 farm awaiting approval' }));
   expect(onPress).toHaveBeenCalledTimes(1);

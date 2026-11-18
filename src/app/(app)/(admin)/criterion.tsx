@@ -54,7 +54,7 @@ function CriterionRoute({ id }: { id?: string }) {
     return (
       <AdminCriteriaShell title={id ? 'Criterion details' : 'Add New Criterion'}
         busy={busy} onBack={back} onCriteria={back}
-        onHome={() => router.dismissTo('/home')} onUsers={() => router.replace('/users')} onAuditLog={() => router.replace('/audit')}>
+        onHome={() => router.dismissTo('/home')} onUsers={() => router.replace('/users')} onAuditLog={() => router.replace('/audit')} onMore={() => router.replace('/admin-more')}>
         {children}
       </AdminCriteriaShell>
     );
