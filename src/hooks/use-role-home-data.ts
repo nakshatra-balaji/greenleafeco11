@@ -3,7 +3,9 @@ import { useCallback, useState } from 'react';
 
 import { auditRangeFrom, DEFAULT_AUDIT_DATE_RANGE } from '@/constants/audit-events';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { sampleAdminHome, sampleCommunityHome } from '@/constants/role-home-samples';
+import { sampleAdminHome } from '@/constants/role-home-samples';
+import { useFocusedLoad } from '@/hooks/use-focused-load';
+import { historyTitle } from '@/hooks/use-wallet';
 import { listAuditEvents } from '@/services/audit-service';
 import { isAppError, mapError } from '@/services/errors';
 import {
@@ -12,6 +14,8 @@ import {
   listQueue,
   type ReviewQueueItem as QueueEntry,
 } from '@/services/review-service';
+import { listMyBalances, listMyHistory as listMyTokenHistory } from '@/services/token-service';
+import { listMySignups } from '@/services/volunteer-service';
 import { auditActivitySummary } from '@/utils/audit-format';
 
 /**
@@ -28,16 +32,31 @@ export type HomeData<T> =
   | { status: 'unavailable' }
   | { status: 'ready'; data: T; sample: boolean };
 
-export type SignupStatus = 'upcoming' | 'awaiting_confirmation' | 'completed';
+/** A signup's standing, from the server (api.md §6.5). */
+export type SignupStatus = 'upcoming' | 'awaiting_confirmation' | 'completed' | 'not_completed' | 'cancelled_by_farm';
 
 export interface CommunityHomeData {
   /** Sum of the member's balances across farms (profile_token_balances). */
   tokenBalance: number;
+  /** How many farms the total is across. */
+  farmCount: number;
   /** The two most recent ledger entries, newest first. */
   recentLedger: { id: string; label: string; date: string; amount: number }[];
-  /** The member's own signups. */
-  signups: { id: string; title: string; date: string; status: SignupStatus }[];
+  /** The member's own signups, latest start first; withdrawn ones aren't listed. */
+  signups: {
+    id: string;
+    title: string;
+    date: string;
+    status: SignupStatus;
+    /** The farm's reason, for Not completed or Cancelled by the farm. */
+    reason?: string | null;
+    /** The tokens credited, once completed. */
+    tokensEarned?: number | null;
+  }[];
 }
+
+/** Signups shown on the community home; the Volunteer tab has the rest. */
+export const HOME_SIGNUP_COUNT = 5;
 
 /**
  * One submitted submission in the reviewer queue (plan step 3.4 `listQueue()`).
@@ -88,9 +107,27 @@ function useSampleOrUnavailable<T>(sample: () => T): HomeData<T> {
   return data;
 }
 
-// TODO: tokenService and volunteerService (api.md §10) don't exist yet.
-export function useCommunityHomeData(): HomeData<CommunityHomeData> {
-  return useSampleOrUnavailable(sampleCommunityHome);
+async function loadCommunityHome(): Promise<CommunityHomeData> {
+  const [balances, history, signups] = await Promise.all([listMyBalances(), listMyTokenHistory(), listMySignups()]);
+  return {
+    tokenBalance: balances.reduce((total, entry) => total + entry.balance, 0),
+    farmCount: balances.length,
+    recentLedger: history.entries.slice(0, 2).map((entry) => ({ id: entry.id, label: historyTitle(entry), date: entry.createdAt, amount: entry.amount })),
+    signups: signups.signups.slice(0, HOME_SIGNUP_COUNT).map((signup) => ({
+      id: signup.id,
+      title: signup.opportunity.title,
+      date: signup.opportunity.startAt,
+      status: signup.standing,
+      reason: signup.standing === 'not_completed' ? signup.reasonIncomplete : signup.standing === 'cancelled_by_farm' ? signup.opportunity.cancelledReason : null,
+      tokensEarned: signup.tokensEarned,
+    })),
+  };
+}
+
+/** The member's tokens and signups (plan entries 5.3 and 6.3), loaded whenever Home comes into view. */
+export function useCommunityHomeData(): { state: HomeData<CommunityHomeData>; refetch: () => void } {
+  const { state, reload } = useFocusedLoad(loadCommunityHome, 'Your tokens and volunteering could not be loaded.');
+  return { state, refetch: reload };
 }
 
 function sampleOrUnavailable<T>(sample: () => T): HomeData<T> {

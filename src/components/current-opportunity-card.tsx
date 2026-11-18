@@ -1,5 +1,7 @@
-// "Your current opportunity" at the top of the Volunteer tab (Figma "Current
-// opportunity card": Signed up, Today, Completed; GLE-181). Presentation only.
+// One of the member's signups at the top of the Volunteer tab (Figma "Current
+// opportunity card": Signed up, Today, Completed; GLE-181). A member can hold
+// several (decided 2026-11-18), so there's a card for each, headed "Your
+// opportunity" rather than the frame's "Your current opportunity". Presentation only.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -23,7 +25,7 @@ export function CurrentOpportunityCard({ current, onOpen }: { current: CurrentOp
       onPress={onOpen}
       style={({ pressed }) => [styles.card, { backgroundColor: pressed ? theme.white : theme.mist, borderColor: theme.forest }]}
     >
-      <Text style={[Typography.homeSmall, { color: theme.forest }]}>Your current opportunity</Text>
+      <Text style={[Typography.homeSmall, { color: theme.forest }]}>Your opportunity</Text>
       <View style={styles.text}>
         <Text style={[Typography.homeTitle, { color: theme.forest }]}>{opportunity.title}</Text>
         <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{farmLine(opportunity)}</Text>

@@ -223,6 +223,15 @@ describe('farm detail route', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/verify-badge', params: { id: '11111111-3c1d-4e6f-9a7b-2d5c8e1f0a37' } });
   });
 
+  it("opens a real opportunity among this farm's, and See all narrowed to this farm", async () => {
+    mockParams = { id: FARM_ID };
+    await render(<FarmDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Harvest squash/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/opportunity', params: { id: 'opp-1', farm: FARM_ID } });
+    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/volunteer', params: { farm: FARM_ID, farmName: 'Fern Valley Farm' } });
+  });
+
   it('shows no "Volunteers needed" when every open opportunity is full', async () => {
     mockFindOpportunities.mockResolvedValue({ opportunities: [found('opp-2', 'Fence repair', '2026-11-28T17:00:00Z', 2, 0)], nextAfter: null });
     mockParams = { id: FARM_ID };
@@ -252,12 +261,12 @@ describe('farm detail route', () => {
     mockParams = { id: 'sample-farm-clover-creek' };
     await render(<FarmDetailScreen />);
 
-    // The opportunity page can't show real opportunities yet, so rows stay off.
+    // A sample farm's rows aren't real opportunities, so they stay off.
     await fireEvent.press(screen.getByRole('button', { name: /^Help plant winter greens/ }));
     expect(mockRouter.push).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/volunteer', params: { preview: 'sample' } });
     mockRouter.navigate.mockClear();
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');

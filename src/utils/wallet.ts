@@ -1,6 +1,7 @@
 // The community Wallet's rules and wording (Figma community-wallet*). Tokens
 // are per farm: nothing here adds balances from different farms together.
 
+import { usStateName } from '@/constants/us-states';
 import type { FarmWallet, RewardItem, WalletActivity } from '@/hooks/use-wallet';
 
 export type RewardState = { kind: 'available' } | { kind: 'short'; need: number } | { kind: 'sold_out' };
@@ -40,21 +41,19 @@ export function spokenWalletDate(date: string): string {
   return utcDate(date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 }
 
-const STATE_NAMES: Record<string, string> = { GA: 'Georgia', NC: 'North Carolina', SC: 'South Carolina', TN: 'Tennessee', VA: 'Virginia' };
-
-/** "Asheville, NC" */
+/** "Asheville, NC", leaving out what the farm hasn't given. */
 export function walletLocation(wallet: Pick<FarmWallet, 'city' | 'state'>): string {
-  return `${wallet.city}, ${wallet.state}`;
+  return [wallet.city, wallet.state].filter(Boolean).join(', ');
 }
 
 /** "Asheville, North Carolina" */
 export function spokenWalletLocation(wallet: Pick<FarmWallet, 'city' | 'state'>): string {
-  return `${wallet.city}, ${STATE_NAMES[wallet.state] ?? wallet.state}`;
+  return [wallet.city, wallet.state && usStateName(wallet.state)].filter(Boolean).join(', ');
 }
 
 /** The wallet card's one label: "Clover Creek Farm, Asheville, North Carolina, 11 tokens, last earned October 12". */
 export function walletCardLabel(wallet: FarmWallet): string {
-  const parts = [wallet.name, spokenWalletLocation(wallet), tokenCount(wallet.balance)];
+  const parts = [wallet.name, spokenWalletLocation(wallet), tokenCount(wallet.balance)].filter(Boolean);
   if (wallet.lastEarned) parts.push(`last earned ${spokenWalletDate(wallet.lastEarned)}`);
   return parts.join(', ');
 }

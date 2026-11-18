@@ -219,9 +219,10 @@ functional and appears only in this tab.
 `src/app/(app)/home.tsx` picks the home for the signed-in role. Each home is a
 container (`community-home.tsx`, `reviewer-home.tsx`, `admin-home.tsx`) that
 reads the profile and `use-role-home-data.ts`, plus a `*-view.tsx` that only
-renders props. The reviewer home's hook reads the review service; the
-community and admin hooks return sample data in development builds until their
-services exist; replace each hook's body with the real service call. The admin
+renders props. The reviewer home's hook reads the review service, and the
+community home's reads the token and volunteer services (plan entries 5.3 and
+6.3); the admin home's numbers return sample data in development builds until
+their service exists. The admin
 home's Recent activity is already live: `useAdminRecentActivity()` reads the
 newest audit events of the last 30 days. The
 "waiting 5+ days" threshold is `EVIDENCE_WAITING_DAYS` in
@@ -278,9 +279,30 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 | `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its medal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID, and "volunteers needed" comes from farm browsing. |
 | `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames, for `preview=sample` and the tests. |
 | `src/app/(app)/(community)/farm-detail.tsx` | Route `/farm-detail?id={farm public ID}`, opened from a farm card or map pin. Back returns to `/farms`; a badge's Verify opens `/verify-badge?id=` with it looked up. `preview=loading` or `error` shows those states. |
-| `src/components/farm-detail-view.tsx`, `farm-badge-row.tsx`, `farm-volunteer-row.tsx` | The farm's page (Figma `community-farm-detail`): name and place, badge count and "Volunteers needed" (an open spot), its valid badges with Verify, and up to two opportunities. "See all" and the bottom bar's Volunteer open the Volunteer tab; opportunity rows stay disabled until the opportunity page (GLE-181) reads real opportunities rather than its samples (plan entry 5.3). |
+| `src/components/farm-detail-view.tsx`, `farm-badge-row.tsx`, `farm-volunteer-row.tsx` | The farm's page (Figma `community-farm-detail`): name and place, badge count and "Volunteers needed" (an open spot), its valid badges with Verify, and up to two opportunities. A row opens `/opportunity?id=&farm=`, and "See all" opens `/volunteer?farm=&farmName=`; a sample farm's rows stay disabled. |
 | `src/hooks/use-farm-detail.ts` | `useFarmDetail(id)`: the farm and its valid badges from `getFarm()`, medals from `listBadgeTypes()`, and its open opportunities from `findOpportunities({ farmPublicId })`, dated in the farm's zone, reloaded whenever the page comes into view. A sample farm's ID opens its labeled sample (`farm-detail-samples.ts`); any other ID that isn't a public ID, or a farm that isn't listed, shows the error state. |
 | `src/utils/farm-discovery.ts` | Search by name or city, the badge wording, the "+N" count, and the card's accessible label. |
+
+**Volunteering and the Wallet (GLE-181 and the `wallet` branch; plan entries
+5.3 and 6.3).** The community bottom bar's Volunteer and Wallet destinations,
+connected on 2026-11-18. A member can hold several signups. Each screen loads
+whenever it comes into view; development builds keep the frames' labeled
+samples as previews (`preview=sample` on the tabs, and any `sample-` ID).
+
+| File | What it does |
+|---|---|
+| `src/app/(app)/(community)/volunteer.tsx` | Route `/volunteer`: the member's undecided signups as cards, then the open opportunities they haven't joined, a page at a time. `farm` and `farmName` narrow it to one farm (from its page's "See all"). |
+| `src/app/(app)/(community)/opportunity.tsx` | Route `/opportunity?id=` (and `farm=` from a farm's page). Sign up confirms in a sheet and sends the terms version shown; a refusal, such as changed terms, shows the reason and reloads. |
+| `src/app/(app)/(community)/current-opportunity.tsx` | Route `/current-opportunity?id={signup ID}`: the signup's status, the terms the member accepted, its outcome, and Withdraw while it's upcoming. |
+| `src/hooks/use-volunteer.ts` | `useVolunteerTab()`, `useOpportunity()`, and `useCurrentOpportunity()` over `findOpportunities()`, `listMySignups()`, `getOpportunityTerms()`, `joinOpportunity()`, and `withdrawSignup()`. Times are in the farm's zone; one opportunity or signup is found by reading its list a page at a time. |
+| `src/app/(app)/(community)/wallet.tsx`, `farm-wallet.tsx` | Routes `/wallet` (a card per farm, no total) and `/farm-wallet?id={farm public ID}` (that farm's balance and history). |
+| `src/hooks/use-wallet.ts` | `useWallet()` and `useFarmWallet()` over `listMyBalances()` and every page of `listMyHistory()`. A real farm has no items to redeem (exchanges are later work); the samples keep the frames' redeem flow in memory. |
+| `src/hooks/use-focused-load.ts` | `useFocusedLoad()`: loads when a screen comes into view and again on reload, keeping the newest response. Reload calls the loader directly, because the React Compiler drops a counter that's only a dependency. |
+| `src/constants/volunteer-samples.ts`, `wallet-samples.ts` | The frames' labeled samples, and their in-memory sign-up, cancel, and redeem state. |
+| `src/utils/volunteer.ts`, `wallet.ts` | Statuses, sign-up availability, the farm's-zone dates, times, and the cards' and rows' labels. |
+
+Tests are in `src/__tests__/volunteer.test.tsx`, `wallet.test.tsx`, and
+`community-home-data.test.tsx`.
 
 `HomeNavItem` takes an `onPress`: an unselected item without one is disabled and
 dimmed. `HomeShell` takes a `pageTitle` (with the bell) and an `aboveNav` slot,

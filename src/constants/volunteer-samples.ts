@@ -1,7 +1,8 @@
 // Labeled sample volunteer opportunities for the community Volunteer screens
 // (GLE-181, Figma community-volunteer*), and the in-memory sign-up state that
-// development builds use to show the sign-up and cancel flow. Nothing here is
-// stored or sent anywhere: a reload resets it.
+// the previews use to show the sign-up and cancel flow in development builds
+// (`?preview=sample`, and any `sample-` ID); the real screens read the
+// volunteer service. Nothing here is stored or sent anywhere: a reload resets it.
 
 import type { OpportunityItem } from '@/hooks/use-volunteer';
 
@@ -96,17 +97,24 @@ export function sampleOpportunities(): OpportunityItem[] {
 /** The frames start signed up for Mulch the orchard (Figma community-volunteer). */
 export const SAMPLE_CURRENT_OPPORTUNITY_ID = 'sample-opportunity-mulch-orchard';
 
-export interface SampleVolunteering {
-  opportunities: OpportunityItem[];
-  /** The signed-in member's current opportunity; its spot is counted in spotsFilled. */
-  currentId: string | null;
+/** Sample opportunities and signups use this prefix, so a page can tell one from a real ID. */
+export const SAMPLE_ID_PREFIX = 'sample-';
+
+export function isSampleId(id: string | undefined): boolean {
+  return !!id?.startsWith(SAMPLE_ID_PREFIX);
 }
 
-function initialState(currentId: string | null = SAMPLE_CURRENT_OPPORTUNITY_ID): SampleVolunteering {
+export interface SampleVolunteering {
+  opportunities: OpportunityItem[];
+  /** The opportunities the sample member is signed up for, in sign-up order; each spot is counted in spotsFilled. */
+  signedUp: string[];
+}
+
+function initialState(signedUp: string[] = [SAMPLE_CURRENT_OPPORTUNITY_ID]): SampleVolunteering {
   const opportunities = sampleOpportunities().map((opportunity) =>
-    opportunity.id === currentId ? { ...opportunity, spotsFilled: opportunity.spotsFilled + 1 } : opportunity,
+    signedUp.includes(opportunity.id) ? { ...opportunity, spotsFilled: opportunity.spotsFilled + 1 } : opportunity,
   );
-  return { opportunities, currentId };
+  return { opportunities, signedUp };
 }
 
 let state = initialState();
@@ -132,26 +140,22 @@ function withSpots(opportunities: OpportunityItem[], id: string | null, change: 
   );
 }
 
-/**
- * Takes a spot in the sample state. The caller checks the rules first
- * (canSignUp); this only refuses what would corrupt the counts. A completed
- * current opportunity is replaced: its spot stays filled.
- */
+/** Takes a spot in the sample state, refusing what would corrupt the counts: a full or unknown one, or one already taken. */
 export function signUpSample(id: string): boolean {
   const target = state.opportunities.find((opportunity) => opportunity.id === id);
-  if (!target || target.spotsFilled >= target.spotsTotal || state.currentId === id) return false;
-  setState({ opportunities: withSpots(state.opportunities, id, 1), currentId: id });
+  if (!target || target.spotsFilled >= target.spotsTotal || state.signedUp.includes(id)) return false;
+  setState({ opportunities: withSpots(state.opportunities, id, 1), signedUp: [...state.signedUp, id] });
   return true;
 }
 
-/** Gives the current spot back in the sample state. */
-export function cancelSample(): boolean {
-  if (!state.currentId) return false;
-  setState({ opportunities: withSpots(state.opportunities, state.currentId, -1), currentId: null });
+/** Gives one sample spot back. */
+export function cancelSample(id: string): boolean {
+  if (!state.signedUp.includes(id)) return false;
+  setState({ opportunities: withSpots(state.opportunities, id, -1), signedUp: state.signedUp.filter((taken) => taken !== id) });
   return true;
 }
 
-/** Back to the frames' starting state, or to one with no current opportunity (tests). */
-export function resetSampleVolunteering(options: { currentId?: string | null } = {}) {
-  setState(initialState(options.currentId === undefined ? SAMPLE_CURRENT_OPPORTUNITY_ID : options.currentId));
+/** Back to the frames' starting state, or to other signups (tests). */
+export function resetSampleVolunteering(options: { signedUp?: string[] } = {}) {
+  setState(initialState(options.signedUp ?? [SAMPLE_CURRENT_OPPORTUNITY_ID]));
 }

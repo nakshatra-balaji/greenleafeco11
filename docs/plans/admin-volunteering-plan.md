@@ -34,12 +34,12 @@ Two of these block ordinary use. A new farm can do nothing until it's approved, 
 |---|---|
 | Post an opportunity | Approved farms can publish and manage opportunities (GLE-178) |
 | The farm's opportunities and `Manage` | Real paged dashboard rows, separate saved-detail Manage page, and edit form (GLE-178); Manage layout follows the supplied mobile reference |
-| Find and join opportunities | The community home's `Find volunteer opportunities` and the Volunteer tab are disabled. Nothing is designed |
-| My volunteering and the token figure on the community home | Sample data |
+| Find and join opportunities | The Volunteer tab, an opportunity's page, and a signup's page, connected (entry 5.3, 2026-11-18) |
+| My volunteering and the token figure on the community home | Real signups and the total across farms (entries 5.3 and 6.3, 2026-11-18) |
 | "Volunteers needed" on the Farms tab's cards | Shown since entry 5.2: on a farm with an upcoming opportunity that has a spot left |
-| Wallet | Tab disabled. Not designed |
-| Tokens | No ledger. Products already have token values |
-| Exchanges and corrections | Not built. Not designed |
+| Wallet | A card per farm and each farm's history, connected (entry 6.3, 2026-11-18); no Redeem for real farms |
+| Tokens | The ledger and balances (entry 6.1); completing a signup credits the farm's tokens |
+| Exchanges and corrections | Not built. The Wallet's frames show member-side redeeming, which the plan doesn't (entry 6.3) |
 
 ## Decisions
 
@@ -452,11 +452,21 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - **"Volunteers needed"** (project owner, 2026-11-16): a farm has at least one upcoming opportunity accepting volunteers with a spot left. Farm browsing carries it as `volunteers_needed`, and the Farms tab's cards show it.
   - Checked through the services on a throwaway seeded stack: the marker came and went as spots filled, a member withdrew, and an opportunity stopped.
 
-**5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. Not designed.
+**5.3 Volunteer tab, opportunity page, and My volunteering** · Screens, over 5.1 and 5.2. From the Figma `community-volunteer*` frames (GLE-181). · **Implemented (2026-11-18).**
 - The community home's Volunteer tab, and `Find volunteer opportunities`, open the list: loading, empty, and error states, and paging.
 - An opportunity's page has its details, the farm, the spots left, and `Sign up` or `Withdraw`. `Sign up` accepts the terms shown, sending their version (entry 5.4); if the farm has changed them since, the page says so and shows the new terms.
 - My volunteering on the community home shows the member's real signups: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason (entry 4.3).
-- Farm detail (badges plan 3.5) lists the farm's upcoming opportunities. **Done 2026-11-17:** the community farm page (from GLE-157-farm-discovery) shows the farm, its valid badges, and its first two opportunities from `getFarm()` and `findOpportunities({ farmPublicId })`. "See all" and the bottom bar's Volunteer open the Volunteer tab (GLE-181, which doesn't filter by farm yet); the opportunity rows wait for the opportunity page to read real opportunities, since it shows only samples so far.
+- Farm detail (badges plan 3.5) lists the farm's upcoming opportunities. **Done 2026-11-17:** the community farm page (from GLE-157-farm-discovery) shows the farm, its valid badges, and its first two opportunities from `getFarm()` and `findOpportunities({ farmPublicId })`.
+- **As built:**
+  - GLE-181 built the screens over labeled samples; `use-volunteer.ts` now reads `findOpportunities()`, `listMySignups()`, and `getOpportunityTerms()`, and writes through `joinOpportunity()` and `withdrawSignup()`. The samples stay as previews in development builds: the tab's `?preview=sample`, and any `sample-` ID.
+  - A member can hold several signups, as [Volunteering](#volunteering) decided ("No other limits"). GLE-181's one-at-a-time rule, which only the screens enforced, is gone (confirmed by the project owner, 2026-11-18): the tab shows a card for each signup that isn't decided yet, soonest first, above the open opportunities the member hasn't joined, and each card opens that signup's page by its ID. `TODO(design)`: the cards say "Your opportunity", not the frame's "Your current opportunity".
+  - An opportunity's page finds it by reading the list a page at a time (there's no single-opportunity read for members), narrowed to the farm when its page opened it. A refused sign-up shows the server's reason above the button and reloads the page, so changed terms show at once; signing up again accepts them.
+  - A signup's page shows the opportunity's times now and the terms version the member accepted, which is the version members can read (api.md §6.4). Its status is the server's standing; an upcoming one shows Today on its day in the farm's zone. Withdraw shows only while it's upcoming, and an outcome line gives the tokens earned or the farm's reason.
+  - Times are in the farm's zone. Opportunities don't repeat, so the frames' Repeats row says "Does not repeat".
+  - The farm page's opportunity rows open the opportunity, and "See all" opens the tab narrowed to that farm ("Showing opportunities at …", with "Show every farm"); the member's own cards are left out there.
+  - My volunteering shows the latest five signups, each standing in words. The home loads whenever it comes into view, with Try again after an error.
+  - Each screen loads when it comes into view; reload calls the loader directly (`use-focused-load.ts`), since the React Compiler drops a counter that's only a dependency.
+  - Tests: `volunteer.test.tsx` (29) and `community-home-data.test.tsx` (4), with the services mocked. Checked in the web app on a throwaway stack as the seeded member: the home's total and My volunteering, signing up, a farm changing the terms mid-sign-up, two signups at once, withdrawing, the farm page's rows and "See all", and the Wallet (30 checks, no page errors).
 
 **5.4 Accepted terms versions and final decisions** · Database and services, over 5.1 and 6.1 · **Implemented (2026-11-17, GLE-194 and GLE-195).** Added by the project owner's decisions of 2026-11-17, under [Volunteering](#volunteering) above, for the iteration plan's 3B, 3C, and 3D.
 - **Terms versions:** `volunteer_opportunity_terms` keeps each version of an opportunity's terms ([data model](../data-model.md#volunteer_opportunity_terms)), and `volunteer_opportunities.terms_version` the current one. Triggers number and record them whichever way the row changes; a version is never changed.
@@ -510,9 +520,15 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - Both decisions are final (entry 5.4), so each confirm step says so, and a marked signup shows its decision and when it was made, with no actions.
 - The dashboard row of a past opportunity shows "N volunteers to confirm" until every signup is marked.
 
-**6.3 Wallet and the community home's token figures** · Screens, over 6.1. Not designed.
+**6.3 Wallet and the community home's token figures** · Screens, over 6.1. From the Figma `community-wallet*` frames (the `wallet` branch). · **Implemented (2026-11-18).**
 - The Wallet tab has a card per farm with the member's balance, linking to the farm's page, and their history: credits, newest first, a page at a time. Exchanges ([Later volunteering work](#later-volunteering-work)) and corrections, as "Adjustment by Green Leaf" ([Later admin work](#later-admin-work)), show there once they exist.
 - The community home's token figure is the total, labeled "across N farms", and opens the Wallet. It and the recent token activity come from the token service.
+- **As built:**
+  - `use-wallet.ts` reads `listMyBalances()` and every page of `listMyHistory()`. Each farm's card shows its balance and when tokens were last earned there, and opens that farm's wallet (the frames' design), not the farm's page. There's no total on the Wallet tab.
+  - A farm's wallet shows its balance and its rows, newest first: credits by opportunity title, exchanges by product and quantity, and corrections as "Adjustment by Green Leaf".
+  - **Redeem:** the frames let a member redeem a farm's items, but exchanges are recorded by the farm and are [later work](#later-volunteering-work), and members can't read farms' products. A real farm's wallet has no Redeem section; the labeled samples (`?preview=sample`, `sample-` farm IDs) keep the frames' redeem flow in memory. Open for the team: whether exchanges become member-initiated, as the frames show.
+  - The community home shows the total, "across N farms", "Open your wallet", and the two latest rows.
+  - Tests: `wallet.test.tsx` (24) and `community-home-data.test.tsx`, with the token service mocked; the web app check under 5.3.
 
 ### 7. Docs and final check
 
