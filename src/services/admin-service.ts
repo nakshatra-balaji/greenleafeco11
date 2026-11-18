@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { AppError } from '@/services/errors';
 import { mapError } from '@/services/errors';
+import type { Enums } from '@/types/database';
 
 // Administrator-only operations (admin and volunteering plan entry 1.1). The
 // database refuses every other caller (42501); a screen's route guard is not
@@ -99,6 +100,63 @@ type BadgeStatusChangeRow = {
   changed_by_name: string | null;
 };
 
+export type UserRole = Enums<'user_role'>;
+
+/**
+ * Where an account or invitation stands (plan entry 8.1): active, or an
+ * invitation not yet accepted that's still open or has expired. Entries 8.3
+ * and 8.4 add revoked and disabled.
+ */
+export type UserStatus = 'active' | 'invited' | 'invitation_expired';
+
+/**
+ * One account, or one invitation not yet accepted, as administrators see it
+ * on the Users tab (api.md §6.18). Private: show it only on administrator
+ * screens.
+ */
+export interface AdminUser {
+  /** The profile's ID, or the invitation's when its login no longer exists. */
+  id: string;
+  /** Null for an open invitation whose login no longer exists. */
+  profileId: string | null;
+  /** The account's invitation, if it had one; for revoking (entry 8.3). */
+  invitationId: string | null;
+  /** The farm's name for a farm account (decided 2026-11-17), else the person's. */
+  name: string;
+  /** The person's own name; a farm account's contact person. */
+  personName: string;
+  farmName: string | null;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  /** When the account was made, or, for an open invitation, when it was last sent. */
+  since: string;
+}
+
+export interface AdminUsersPage {
+  users: AdminUser[];
+  /** How many users the search and filters match, across every page. */
+  total: number;
+  /** Pass as `after` for the next page; null after the last page. */
+  nextAfter: string | null;
+}
+
+export interface ListUsersOptions {
+  /** Matches a name, a farm's name, or an email, ignoring case. */
+  search?: string;
+  role?: UserRole;
+  status?: UserStatus;
+  /** From the previous page's `nextAfter`. */
+  after?: string;
+}
+
+/** Users per page of the Users tab, with Load more for the rest. */
+export const ADMIN_USERS_PAGE_SIZE = 10;
+export const MAX_USER_SEARCH_LENGTH = 100;
+
+const USER_ROLES: UserRole[] = ['community_member', 'farm', 'reviewer', 'admin'];
+const USER_STATUSES: UserStatus[] = ['active', 'invited', 'invitation_expired'];
+
 export interface AdminFarmsPage {
   farms: AdminFarm[];
   /** Pass as `after` for the next page; null after the last page. */
@@ -165,6 +223,22 @@ type AdminFarmBadgeRow = {
   badge_types: { name: string } | { name: string }[];
 };
 
+type AdminUserRow = {
+  id: string;
+  profile_id: string | null;
+  invitation_id: string | null;
+  name: string;
+  person_name: string;
+  farm_name: string | null;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  since: string;
+  total_count: number;
+};
+
+type AdminUsersCursor = { name: string; id: string };
+
 // `setup_at` stays the database's own text, never a Date, so its microseconds
 // survive and the next page starts exactly after the last row.
 type WaitingCursor = { setup_at: string; id: string };
@@ -230,6 +304,38 @@ function decodeAdminFarmsCursor(value: string): AdminFarmsCursor {
   } catch {
     throw validationError('after', 'That page of farms is no longer valid. Start again.');
   }
+}
+
+function encodeUsersCursor(row: AdminUserRow): string {
+  const cursor: AdminUsersCursor = { name: row.name, id: row.id };
+  return encodeURIComponent(JSON.stringify(cursor));
+}
+
+function decodeUsersCursor(value: string): AdminUsersCursor {
+  try {
+    const cursor = JSON.parse(decodeURIComponent(value)) as Partial<AdminUsersCursor>;
+    if (typeof cursor.name !== 'string' || !cursor.name || typeof cursor.id !== 'string' || !UUID_PATTERN.test(cursor.id)) {
+      throw new Error('Invalid cursor');
+    }
+    return { name: cursor.name, id: cursor.id.toLowerCase() };
+  } catch {
+    throw validationError('after', 'That page of users is no longer valid. Start again.');
+  }
+}
+
+function toAdminUser(row: AdminUserRow): AdminUser {
+  return {
+    id: row.id,
+    profileId: row.profile_id,
+    invitationId: row.invitation_id,
+    name: row.name,
+    personName: row.person_name,
+    farmName: row.farm_name,
+    email: row.email,
+    role: row.role,
+    status: row.status,
+    since: row.since,
+  };
 }
 
 function toAdminFarm(row: AdminFarmRow): AdminFarm {
@@ -342,6 +448,47 @@ export function createAdminService(client: AdminServiceClient) {
     };
   }
 
+  /**
+   * Every account and every invitation not yet accepted, by name, 10 a page,
+   * with the total the search and filters match (api.md §6.18). The search,
+   * filters, and cursor are checked before any call. Administrators only.
+   */
+  async function listUsers(options: ListUsersOptions = {}): Promise<AdminUsersPage> {
+    const search = options.search?.trim() || undefined;
+    if (search && search.length > MAX_USER_SEARCH_LENGTH) {
+      throw validationError('search', `Search for at most ${MAX_USER_SEARCH_LENGTH} characters.`);
+    }
+    if (options.role !== undefined && !USER_ROLES.includes(options.role)) {
+      throw validationError('role', 'Choose a role from the list.');
+    }
+    if (options.status !== undefined && !USER_STATUSES.includes(options.status)) {
+      throw validationError('status', 'Choose a status from the list.');
+    }
+    const cursor = options.after ? decodeUsersCursor(options.after) : undefined;
+
+    let result;
+    try {
+      result = await client.rpc('admin_users', {
+        p_search: search,
+        p_role: options.role,
+        p_status: options.status,
+        p_limit: ADMIN_USERS_PAGE_SIZE + 1,
+        p_after_name: cursor?.name,
+        p_after_id: cursor?.id,
+      });
+    } catch (error) {
+      throw mapError(error);
+    }
+    if (result.error) throw mapError(result.error);
+    const rows = (result.data ?? []) as unknown as AdminUserRow[];
+    const shown = rows.slice(0, ADMIN_USERS_PAGE_SIZE);
+    return {
+      users: shown.map(toAdminUser),
+      total: rows[0]?.total_count ?? 0,
+      nextAfter: rows.length > ADMIN_USERS_PAGE_SIZE ? encodeUsersCursor(shown[shown.length - 1]) : null,
+    };
+  }
+
   /** All badges held by one farm, including expired and revoked ones. */
   async function listFarmBadges(farmId: string): Promise<AdminFarmBadge[]> {
     const id = farmId.trim();
@@ -445,7 +592,7 @@ export function createAdminService(client: AdminServiceClient) {
     }));
   }
 
-  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory };
+  return { listFarmsAwaitingApproval, approveFarm, listFarms, listFarmBadges, revokeBadge, expireBadge, listBadgeStatusHistory, listUsers };
 }
 
 const defaultAdminService = createAdminService(supabase);
@@ -458,4 +605,5 @@ export const {
   revokeBadge,
   expireBadge,
   listBadgeStatusHistory,
+  listUsers,
 } = defaultAdminService;

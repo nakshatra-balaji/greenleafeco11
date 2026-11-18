@@ -1,4 +1,4 @@
-import { ADMIN_FARMS_PAGE_SIZE, createAdminService, FARMS_AWAITING_PAGE_SIZE } from '@/services/admin-service';
+import { ADMIN_FARMS_PAGE_SIZE, ADMIN_USERS_PAGE_SIZE, createAdminService, FARMS_AWAITING_PAGE_SIZE, type UserRole, type UserStatus } from '@/services/admin-service';
 import { createFakeSupabaseClient } from '@/test-utils/fake-supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -377,6 +377,89 @@ describe('adminService', () => {
       await expect(createAdminService(fake.client).listBadgeStatusHistory(PUBLIC_ID)).rejects.toMatchObject({
         code: 'FORBIDDEN', message: "This badge couldn't be found.",
       });
+    });
+  });
+
+  describe('listUsers', () => {
+    function user(index: number, extra: Record<string, unknown> = {}) {
+      return {
+        id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        profile_id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+        invitation_id: null,
+        name: `User ${String(index).padStart(2, '0')}`,
+        person_name: `User ${String(index).padStart(2, '0')}`,
+        farm_name: null,
+        email: `user${index}@example.com`,
+        role: 'community_member',
+        status: 'active',
+        since: '2026-11-01T12:00:00+00:00',
+        total_count: 23,
+        ...extra,
+      };
+    }
+
+    it('maps each user, with a farm account named after its farm, and the total', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [
+          user(1, { name: 'Fern Valley Farm', person_name: 'Maria Lopez', farm_name: 'Fern Valley Farm', role: 'farm' }),
+          user(2, { profile_id: null, invitation_id: 'inv-2', role: 'reviewer', status: 'invited' }),
+        ],
+        error: null,
+      });
+
+      const page = await createAdminService(fake.client).listUsers();
+
+      expect(fake.rpc).toHaveBeenCalledWith('admin_users', {
+        p_search: undefined, p_role: undefined, p_status: undefined, p_limit: ADMIN_USERS_PAGE_SIZE + 1, p_after_name: undefined, p_after_id: undefined,
+      });
+      expect(page.total).toBe(23);
+      expect(page.nextAfter).toBeNull();
+      expect(page.users[0]).toEqual({
+        id: user(1).id, profileId: user(1).id, invitationId: null, name: 'Fern Valley Farm', personName: 'Maria Lopez',
+        farmName: 'Fern Valley Farm', email: 'user1@example.com', role: 'farm', status: 'active', since: '2026-11-01T12:00:00+00:00',
+      });
+      expect(page.users[1]).toMatchObject({ profileId: null, invitationId: 'inv-2', status: 'invited' });
+    });
+
+    it('passes the trimmed search and the filters', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [], error: null });
+      await expect(createAdminService(fake.client).listUsers({ search: '  fern ', role: 'farm', status: 'active' })).resolves.toEqual({
+        users: [], total: 0, nextAfter: null,
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('admin_users', expect.objectContaining({ p_search: 'fern', p_role: 'farm', p_status: 'active' }));
+    });
+
+    it('returns a full page with a cursor that resumes after its last user', async () => {
+      const first = createFakeSupabaseClient();
+      first.rpc.mockResolvedValue({ data: Array.from({ length: ADMIN_USERS_PAGE_SIZE + 1 }, (_, i) => user(i + 1)), error: null });
+      const page = await createAdminService(first.client).listUsers({ search: 'user' });
+      expect(page.users).toHaveLength(ADMIN_USERS_PAGE_SIZE);
+
+      const second = createFakeSupabaseClient();
+      second.rpc.mockResolvedValue({ data: [], error: null });
+      await createAdminService(second.client).listUsers({ search: 'user', after: page.nextAfter! });
+      const last = user(ADMIN_USERS_PAGE_SIZE);
+      expect(second.rpc).toHaveBeenCalledWith('admin_users', expect.objectContaining({
+        p_search: 'user', p_after_name: last.name, p_after_id: last.id,
+      }));
+    });
+
+    it('refuses a long search, an unknown role or status, and a bad cursor before calling Supabase', async () => {
+      const fake = createFakeSupabaseClient();
+      const service = createAdminService(fake.client);
+      await expect(service.listUsers({ search: 'x'.repeat(101) })).rejects.toMatchObject({ fieldErrors: { search: expect.any(String) } });
+      await expect(service.listUsers({ role: 'owner' as UserRole })).rejects.toMatchObject({ fieldErrors: { role: expect.any(String) } });
+      await expect(service.listUsers({ status: 'revoked' as UserStatus })).rejects.toMatchObject({ fieldErrors: { status: expect.any(String) } });
+      await expect(service.listUsers({ after: 'nope' })).rejects.toMatchObject({ fieldErrors: { after: expect.any(String) } });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('passes on a refusal for anyone but an administrator', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+      await expect(createAdminService(fake.client).listUsers()).rejects.toMatchObject({ code: 'FORBIDDEN' });
     });
   });
 });
