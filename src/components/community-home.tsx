@@ -18,6 +18,7 @@ export function CommunityHome() {
       onVerifyBadge={() => router.push('/verify-badge')}
       onOpenFarms={() => router.navigate('/farms')}
       onFindOpportunities={() => router.navigate('/volunteer')}
+      onOpenWallet={() => router.navigate('/wallet')}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}
     />
   );

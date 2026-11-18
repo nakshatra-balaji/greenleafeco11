@@ -32,6 +32,7 @@ export default function CurrentOpportunityScreen() {
       }}
       onHome={() => router.navigate('/home')}
       onFarms={() => router.navigate('/farms')}
+      onWallet={() => router.navigate('/wallet')}
       onVolunteer={() => router.navigate('/volunteer')}
       // Sample state only: cancelling returns to the Volunteer tab, with no current card.
       onCancel={

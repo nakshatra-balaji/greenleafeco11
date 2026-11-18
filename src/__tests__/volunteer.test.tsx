@@ -126,14 +126,15 @@ describe('Volunteer tab', () => {
     expect(result.current.state).toEqual(first);
   });
 
-  it('selects Volunteer, opens Home and Farms, and keeps Wallet disabled', async () => {
+  it('selects Volunteer and opens Home, Farms, and Wallet', async () => {
     await render(<VolunteerScreen />);
     expect(screen.getByRole('tab', { name: 'Volunteer' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Wallet' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/home');
     await fireEvent.press(screen.getByRole('tab', { name: 'Farms' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/farms');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wallet' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/wallet');
   });
 
   it('shows "not connected" and no sample in production builds', async () => {
@@ -225,15 +226,16 @@ describe('opportunity page', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
   });
 
-  it('goes back, keeps Volunteer selected, and keeps Wallet disabled', async () => {
+  it('goes back, keeps Volunteer selected, and opens Wallet', async () => {
     mockParams = { id: WINTER_GREENS };
     await render(<OpportunityScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to volunteer' }));
     expect(mockRouter.back).toHaveBeenCalled();
     expect(screen.getByRole('tab', { name: 'Volunteer' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Wallet' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wallet' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/wallet');
   });
 });
 

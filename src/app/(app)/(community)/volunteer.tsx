@@ -31,6 +31,7 @@ export default function VolunteerScreen() {
       }}
       onHome={() => router.navigate('/home')}
       onFarms={() => router.navigate('/farms')}
+      onWallet={() => router.navigate('/wallet')}
       onOpenOpportunity={(id) => router.push({ pathname: '/opportunity', params: { id } })}
       onOpenCurrent={() => router.push('/current-opportunity')}
     />

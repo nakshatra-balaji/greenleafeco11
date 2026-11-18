@@ -994,3 +994,45 @@ const volunteerErrorXml = `<svg preserveAspectRatio="none" overflow="visible" st
 export function VolunteerErrorIcon() {
   return <SvgXml xml={volunteerErrorXml} />;
 }
+
+// Wallet (Figma community-wallet*): the selected nav icon, the card chevron, and the Redeemed check.
+const navWalletSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="wallet">
+<path id="Vector" d="M14.25 5.25V3C14.25 2.80109 14.171 2.61032 14.0303 2.46967C13.8897 2.32902 13.6989 2.25 13.5 2.25H3.75C3.35218 2.25 2.97064 2.40804 2.68934 2.68934C2.40804 2.97064 2.25 3.35218 2.25 3.75M14.25 5.25H3.75C3.35218 5.25 2.97064 5.09196 2.68934 4.81066C2.40804 4.52936 2.25 4.14782 2.25 3.75M14.25 5.25H15C15.1989 5.25 15.3897 5.32902 15.5303 5.46967C15.671 5.61032 15.75 5.80109 15.75 6V9M2.25 3.75V14.25C2.25 14.6478 2.40804 15.0294 2.68934 15.3107C2.97064 15.592 3.35218 15.75 3.75 15.75H15C15.1989 15.75 15.3897 15.671 15.5303 15.5303C15.671 15.3897 15.75 15.1989 15.75 15V12M15.75 9H13.5C13.1022 9 12.7206 9.15804 12.4393 9.43934C12.158 9.72064 12 10.1022 12 10.5C12 10.8978 12.158 11.2794 12.4393 11.5607C12.7206 11.842 13.1022 12 13.5 12H15.75M15.75 9C15.9489 9 16.1397 9.07902 16.2803 9.21967C16.421 9.36032 16.5 9.55109 16.5 9.75V11.25C16.5 11.4489 16.421 11.6397 16.2803 11.7803C16.1397 11.921 15.9489 12 15.75 12" stroke-width="1.8" stroke-linecap="round" stroke="#C4F548"/>
+</g>
+</svg>
+`;
+
+export function NavWalletSelectedIcon() {
+  return <SvgXml xml={navWalletSelectedXml} />;
+}
+
+/** The frame turns this 180 degrees (Figma "Open farm wallet"); WalletCard does the same. */
+const walletOpenXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Open farm wallet">
+<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F2318"/>
+<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
+</g>
+</svg>
+`;
+
+export function WalletOpenIcon() {
+  return <SvgXml xml={walletOpenXml} />;
+}
+
+const walletRedeemedCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Redeemed check">
+<circle id="Bg" cx="24" cy="24" r="23.25" stroke-width="1.5" stroke="#62A12F"/>
+<path id="Vector" d="M19.5238 29.4544L13.6577 23.5884L11.6672 25.5789L19.5238 33.4355L36.4044 16.5548L34.4139 14.5643L19.5238 29.4544Z" fill="#0F2318"/>
+</g>
+</svg>
+`;
+
+export function WalletRedeemedCheckIcon() {
+  return <SvgXml xml={walletRedeemedCheckXml} />;
+}
+
+/** The wallet empty state uses the same leaf as the queue; unique mask ids so it draws right beside another copy. */
+export function WalletEmptyLeafIcon() {
+  return <SvgXml xml={useUniqueSvgIds(queueEmptyLeafXml)} />;
+}

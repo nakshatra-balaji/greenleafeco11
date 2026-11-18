@@ -30,15 +30,16 @@ export interface VolunteerNavProps {
   onFarms: () => void;
   /** Returns to the Volunteer tab from a detail page; the tab itself leaves it out. */
   onVolunteer?: () => void;
+  onWallet?: () => void;
 }
 
-/** Volunteer is selected on every volunteer screen. Wallet stays disabled until it's built. */
-export function volunteerNav({ onHome, onFarms, onVolunteer }: VolunteerNavProps): HomeNavItem[] {
+/** Volunteer is selected on every volunteer screen. */
+export function volunteerNav({ onHome, onFarms, onVolunteer, onWallet }: VolunteerNavProps): HomeNavItem[] {
   return [
     { label: 'Home', icon: <NavHomeOutlineIcon />, onPress: onHome },
     { label: 'Farms', icon: <NavFarmsIcon />, onPress: onFarms },
     { label: 'Volunteer', icon: <NavVolunteerSelectedIcon />, selected: true, onPress: onVolunteer },
-    { label: 'Wallet', icon: <NavWalletIcon /> },
+    { label: 'Wallet', icon: <NavWalletIcon />, onPress: onWallet },
   ];
 }
 

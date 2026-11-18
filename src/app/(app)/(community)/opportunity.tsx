@@ -32,6 +32,7 @@ export default function OpportunityScreen() {
       }}
       onHome={() => router.navigate('/home')}
       onFarms={() => router.navigate('/farms')}
+      onWallet={() => router.navigate('/wallet')}
       onVolunteer={() => router.navigate('/volunteer')}
       // Sample state only. TODO(design): no success frame; ui-spec §8 returns to
       // the list, where the new current card keeps the change visible (no toast yet).

@@ -45,10 +45,11 @@ beforeEach(() => {
 });
 
 it.each([
-  ['community_member', 'Wallet'],
+  // Every community destination is built; the Wallet item is checked as one that was disabled before.
+  ['community_member', 'Wallet', true],
   // Criteria and the Audit log are built for administrators; Users isn't yet.
-  ['admin', 'Users'],
-] as const)('shows the %s home with its name and navigation', async (role, tab) => {
+  ['admin', 'Users', false],
+] as const)('shows the %s home with its name and navigation', async (role, tab, built) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
 
@@ -57,7 +58,8 @@ it.each([
   expect(screen.getByText('Ana')).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
   // A destination that isn't built yet is disabled.
-  expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
+  if (built) expect(screen.getByRole('tab', { name: tab })).toBeEnabled();
+  else expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
 });
 
 it.each(['community_member', 'reviewer'] as const)('hides Invite user from the %s home', async (role) => {
