@@ -673,6 +673,17 @@ the danger tone for Revoke and Turn off reviewing. The reviewer home shows a "Re
 queue while an administrator has turned their reviewing off (entry 8.5), also
 `TODO(design)`.
 
+A farm account's `•••` menu also has View badges, once the farm has started
+setup. It opens `/admin-farm-badges` (entry 9.2, 2026-11-18; `TODO(design)`):
+"Farm badges" over the farm's name, `‹ Back to users`, and a card per badge with
+its type, a Valid, Expired, or Revoked chip in the Users tab's colours, when it
+was issued and when it expires, expired, or was revoked, and its History: each
+change with when, by whom, and the reason. A valid badge's `•••` offers Expire
+early and Revoke badge; an expired one, Revoke badge; a revoked one has no menu.
+Each confirm sheet says the badge will verify as expired or revoked from now,
+that the farm must submit evidence again to earn it back, and that this can't be
+undone, and asks for a required reason. The bottom bar keeps Users selected.
+
 ### Farm discovery UI (GLE-157, 2026-11-15)
 
 `/farms` shows farm discovery from the Figma `community-farms`, `-pressed`,

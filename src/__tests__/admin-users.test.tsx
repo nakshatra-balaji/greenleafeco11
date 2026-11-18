@@ -37,12 +37,12 @@ jest.mock('@/services/invitation-service', () => ({
 
 function user(extra: Partial<AdminUser> = {}): AdminUser {
   return {
-    id: 'profile-1', profileId: 'profile-1', invitationId: null, name: 'Maria Santos', personName: 'Maria Santos', farmName: null,
+    id: 'profile-1', profileId: 'profile-1', invitationId: null, name: 'Maria Santos', personName: 'Maria Santos', farmName: null, farmId: null,
     email: 'maria@example.com', role: 'community_member', status: 'active', since: '2026-11-01T12:00:00Z', ...extra,
   };
 }
 
-const farm = user({ id: 'p-farm', profileId: 'p-farm', name: 'Sun Valley Farm', personName: 'Maria Santos', farmName: 'Sun Valley Farm', role: 'farm' });
+const farm = user({ id: 'p-farm', profileId: 'p-farm', name: 'Sun Valley Farm', personName: 'Maria Santos', farmName: 'Sun Valley Farm', farmId: 'farm-1', role: 'farm' });
 const reviewer = user({ id: 'p-rev', profileId: 'p-rev', name: 'Sarah Kim', personName: 'Sarah Kim', email: 'sarah@example.com', role: 'reviewer' });
 const pending = user({ id: 'p-pend', profileId: 'p-pend', invitationId: 'inv-pend', name: 'David Nguyen', personName: 'David Nguyen', email: 'david@example.com', role: 'reviewer', status: 'invited' });
 const expired = user({ id: 'inv-exp', profileId: null, invitationId: 'inv-exp', name: 'Emily Watson', personName: 'Emily Watson', email: 'emily@example.com', role: 'admin', status: 'invitation_expired' });
@@ -79,9 +79,10 @@ describe('the Users tab', () => {
   });
 
   it('offers the ••• menu only where there\'s something to do', async () => {
+    mockListUsers.mockResolvedValueOnce(page([farm, user(), reviewer, pending, expired, disabled]));
     await open();
-    expect(screen.queryByRole('button', { name: 'Actions for Sun Valley Farm' })).toBeNull();
-    for (const name of ['Sarah Kim', 'David Nguyen', 'Emily Watson', 'Alex Rivera']) {
+    expect(screen.queryByRole('button', { name: 'Actions for Maria Santos' })).toBeNull();
+    for (const name of ['Sun Valley Farm', 'Sarah Kim', 'David Nguyen', 'Emily Watson', 'Alex Rivera']) {
       expect(screen.getByRole('button', { name: `Actions for ${name}` })).toBeOnTheScreen();
     }
   });
@@ -140,6 +141,15 @@ describe('the Users tab', () => {
 });
 
 describe('the ••• actions', () => {
+  it('opens a farm account\'s badges, by its farm, without calling anything', async () => {
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'Actions for Sun Valley Farm' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'View badges' }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/admin-farm-badges', params: { farm: 'farm-1', name: 'Sun Valley Farm' } });
+    expect(screen.queryByRole('button', { name: 'View badges' })).toBeNull();
+    expect(mockListUsers).toHaveBeenCalledTimes(1);
+  });
+
   it('revokes a pending invitation after a confirm step that says the link stops working', async () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Actions for David Nguyen' }));
@@ -204,7 +214,8 @@ describe('the ••• actions', () => {
 
 describe('the action rules', () => {
   it.each<[string, AdminUser, string[]]>([
-    ['an active farm', farm, []],
+    ['an active farm', farm, ['View badges']],
+    ['a farm account that hasn\'t started setup', user({ role: 'farm', farmId: null }), []],
     ['an active member', user(), []],
     ['an active admin', user({ role: 'admin' }), []],
     ['an active reviewer', reviewer, ['Turn off reviewing']],

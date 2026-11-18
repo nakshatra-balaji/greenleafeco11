@@ -546,6 +546,7 @@ Administrators only (§8), for the Users tab (admin and volunteering plan entry 
 - Each row has:
   - `id`: the profile's ID, or the invitation's when it has no login; `profile_id`, null in that case; and `invitation_id`, the account's invitation if it had one;
   - `name`: the farm's name for a farm account (decided 2026-11-17), otherwise the person's; `person_name`, the person's own name, a farm account's contact person; and `farm_name`;
+  - `farm_id`: a farm account's farm, so the Users tab can open its badges (entry 9.2; added 2026-11-18); null for every other row, and for a farm account that hasn't started setup;
   - `email`, in lowercase; `role`; and `status`: `active`, `disabled` (a reviewer whose access is turned off, entry 8.4), `invited`, `invitation_expired`, or `revoked` (entry 8.3; a revoked invitation has no account, since revoking deleted it);
   - `since`: when the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked;
   - `total_count`: how many rows the search and filters match, whatever the page.

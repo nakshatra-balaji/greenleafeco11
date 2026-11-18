@@ -278,16 +278,17 @@ describe('adminService', () => {
         data: [
           { public_id: FARM_ID, status: 'valid', granted_at: '2099-01-01', expires_at: '2099-12-01', revoked_at: null, badge_types: { name: 'Soil Health' } },
           { public_id: FARM_ID, status: 'valid', granted_at: '2020-01-01', expires_at: '2021-01-01', revoked_at: null, badge_types: [{ name: 'Water Care' }] },
-          { public_id: FARM_ID, status: 'revoked', granted_at: '2099-01-01', expires_at: '2099-12-01', revoked_at: '2099-02-01', badge_types: { name: 'Community' } },
+          { public_id: FARM_ID, status: 'revoked', granted_at: '2099-01-01', expires_at: '2099-12-01', revoked_at: '2099-02-01', revoked_reason: 'Copied evidence.', badge_types: { name: 'Community' } },
         ],
         error: null,
       });
 
       await expect(createAdminService(fake.client).listFarmBadges(FARM_ID)).resolves.toEqual([
-        expect.objectContaining({ badgeType: 'Soil Health', status: 'valid' }),
-        expect.objectContaining({ badgeType: 'Water Care', status: 'expired' }),
-        expect.objectContaining({ badgeType: 'Community', status: 'revoked' }),
+        expect.objectContaining({ badgeType: 'Soil Health', status: 'valid', revokedReason: null }),
+        expect.objectContaining({ badgeType: 'Water Care', status: 'expired', revokedReason: null }),
+        expect.objectContaining({ badgeType: 'Community', status: 'revoked', revokedReason: 'Copied evidence.' }),
       ]);
+      expect(fake.query.select).toHaveBeenCalledWith(expect.stringContaining('revoked_reason'));
       expect(fake.from).toHaveBeenCalledWith('badges');
       expect(fake.query.eq).toHaveBeenCalledWith('farm_id', FARM_ID);
       expect(fake.query.order).toHaveBeenCalledWith('granted_at', { ascending: false });
@@ -389,6 +390,7 @@ describe('adminService', () => {
         name: `User ${String(index).padStart(2, '0')}`,
         person_name: `User ${String(index).padStart(2, '0')}`,
         farm_name: null,
+        farm_id: null,
         email: `user${index}@example.com`,
         role: 'community_member',
         status: 'active',
@@ -402,7 +404,7 @@ describe('adminService', () => {
       const fake = createFakeSupabaseClient();
       fake.rpc.mockResolvedValue({
         data: [
-          user(1, { name: 'Fern Valley Farm', person_name: 'Maria Lopez', farm_name: 'Fern Valley Farm', role: 'farm' }),
+          user(1, { name: 'Fern Valley Farm', person_name: 'Maria Lopez', farm_name: 'Fern Valley Farm', farm_id: FARM_ID, role: 'farm' }),
           user(2, { profile_id: null, invitation_id: 'inv-2', role: 'reviewer', status: 'invited' }),
         ],
         error: null,
@@ -417,9 +419,9 @@ describe('adminService', () => {
       expect(page.nextAfter).toBeNull();
       expect(page.users[0]).toEqual({
         id: user(1).id, profileId: user(1).id, invitationId: null, name: 'Fern Valley Farm', personName: 'Maria Lopez',
-        farmName: 'Fern Valley Farm', email: 'user1@example.com', role: 'farm', status: 'active', since: '2026-11-01T12:00:00+00:00',
+        farmName: 'Fern Valley Farm', farmId: FARM_ID, email: 'user1@example.com', role: 'farm', status: 'active', since: '2026-11-01T12:00:00+00:00',
       });
-      expect(page.users[1]).toMatchObject({ profileId: null, invitationId: 'inv-2', status: 'invited' });
+      expect(page.users[1]).toMatchObject({ profileId: null, invitationId: 'inv-2', status: 'invited', farmId: null });
     });
 
     it('passes the trimmed search and the filters', async () => {

@@ -28,10 +28,13 @@ export const USER_STATUS_OPTIONS: { value: UserStatus | 'all'; label: string }[]
   ...(Object.keys(USER_STATUS_LABELS) as UserStatus[]).map((status) => ({ value: status, label: USER_STATUS_LABELS[status] })),
 ];
 
+/** The actions that call a service. */
 export type UserActionKey = 'resend' | 'revoke' | 'access_off' | 'access_on';
+/** And `badges`, which opens the farm's badges instead (entry 9.2). */
+export type UserMenuKey = UserActionKey | 'badges';
 
 export interface UserAction {
-  key: UserActionKey;
+  key: UserMenuKey;
   label: string;
   /** Asked before acting; re-sending needs no confirm step. */
   confirm: { title: string; body: string; button: string } | null;
@@ -40,10 +43,14 @@ export interface UserAction {
 /**
  * The `•••` menu's actions for a user (decided 2026-11-17): re-send an
  * expired or revoked invitation; revoke a pending one; turn an accepted
- * reviewer's reviewing off, or back on. Everyone else has none.
+ * reviewer's reviewing off, or back on; and open a farm account's badges,
+ * once it has a farm (entry 9.2, 2026-11-18). Everyone else has none.
  */
 export function userActions(user: AdminUser): UserAction[] {
   const actions: UserAction[] = [];
+  if (user.role === 'farm' && user.farmId) {
+    actions.push({ key: 'badges', label: 'View badges', confirm: null });
+  }
   const invitable = user.role === 'reviewer' || user.role === 'admin';
   if (invitable && (user.status === 'invitation_expired' || user.status === 'revoked')) {
     actions.push({ key: 'resend', label: 'Re-send invitation', confirm: null });

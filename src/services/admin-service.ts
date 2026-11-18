@@ -74,6 +74,8 @@ export interface AdminFarmBadge {
   grantedAt: string;
   expiresAt: string;
   revokedAt: string | null;
+  /** The administrator's reason for a revoked badge; never shown publicly. Null otherwise. */
+  revokedReason: string | null;
 }
 
 /**
@@ -134,6 +136,8 @@ export interface AdminUser {
   /** The person's own name; a farm account's contact person. */
   personName: string;
   farmName: string | null;
+  /** A farm account's farm, for opening its badges (entry 9.2); null for everyone else, and before setup starts. */
+  farmId: string | null;
   email: string;
   role: UserRole;
   status: UserStatus;
@@ -250,6 +254,7 @@ type AdminFarmBadgeRow = {
   granted_at: string;
   expires_at: string;
   revoked_at: string | null;
+  revoked_reason?: string | null;
   badge_types: { name: string } | { name: string }[];
 };
 
@@ -260,6 +265,7 @@ type AdminUserRow = {
   name: string;
   person_name: string;
   farm_name: string | null;
+  farm_id: string | null;
   email: string;
   role: UserRole;
   status: UserStatus;
@@ -361,6 +367,7 @@ function toAdminUser(row: AdminUserRow): AdminUser {
     name: row.name,
     personName: row.person_name,
     farmName: row.farm_name,
+    farmId: row.farm_id ?? null,
     email: row.email,
     role: row.role,
     status: row.status,
@@ -604,7 +611,7 @@ export function createAdminService(client: AdminServiceClient) {
     try {
       result = await client
         .from('badges')
-        .select('public_id, status, granted_at, expires_at, revoked_at, badge_types(name)')
+        .select('public_id, status, granted_at, expires_at, revoked_at, revoked_reason, badge_types(name)')
         .eq('farm_id', id.toLowerCase())
         .order('granted_at', { ascending: false });
     } catch (error) {
@@ -619,6 +626,7 @@ export function createAdminService(client: AdminServiceClient) {
       grantedAt: row.granted_at,
       expiresAt: row.expires_at,
       revokedAt: row.revoked_at,
+      revokedReason: row.revoked_reason ?? null,
     }));
   }
 

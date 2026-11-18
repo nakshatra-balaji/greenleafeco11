@@ -1,12 +1,13 @@
 -- Listing users for administrators (admin and volunteering plan entry 8.1;
 -- decisions 2026-11-17): only administrators; one row per account and per
 -- open invitation; each status; a farm account named after its farm; search
--- by name, farm, or email; the role and status filters; paging with the
+-- by name, farm, or email; a farm account's farm ID (entry 9.2); the role
+-- and status filters; paging with the
 -- total; and nothing else about anyone. Every name here contains "Zq", and
 -- the checks search for it, so the seed's accounts don't matter.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 
 -- Accounts. Invitees' roles are set after sign-up, as an invitation would.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -87,6 +88,11 @@ select ok((select name = 'Zq Orchard' and person_name = 'Zq Contact' and farm_na
   from public.admin_users(p_search => 'zq orchard')), 'a farm account is named after its farm, with its contact person');
 select ok((select name = 'Zq Newfarm Person' and farm_name is null from public.admin_users(p_search => 'zq-newfarm')),
   'a farm account with no farm yet goes by the person''s name');
+-- Its farm, so the Users tab can open the farm's badges (entry 9.2).
+select is((select farm_id from public.admin_users(p_search => 'zq orchard')), '00000000-0000-0000-0000-0000201f0001'::uuid,
+  'a farm account carries its farm''s ID');
+select ok((select bool_and(farm_id is null) from public.admin_users(p_search => 'zq', p_limit => 101) where name <> 'Zq Orchard'),
+  'and nobody else has one: not a farm account with no farm yet, another role, or an invitation');
 select is((select email from public.admin_users(p_search => 'zq orchard')), 'zq-farm@example.com', 'emails come back in lowercase');
 
 -- Search, ignoring case.
@@ -128,7 +134,7 @@ select throws_ok($$select * from public.admin_users(p_limit => 0)$$, '22023', nu
 -- Nothing else about anyone: no address, phone, or other farm details.
 select is(
   (select array_agg(key order by key) from public.admin_users(p_search => 'zq orchard') r, jsonb_object_keys(to_jsonb(r)) key),
-  array['email', 'farm_name', 'id', 'invitation_id', 'name', 'person_name', 'profile_id', 'role', 'since', 'status', 'total_count'],
+  array['email', 'farm_id', 'farm_name', 'id', 'invitation_id', 'name', 'person_name', 'profile_id', 'role', 'since', 'status', 'total_count'],
   'each row has only these columns'
 );
 select ok(not exists (select 1 from public.admin_users(p_search => 'zq', p_limit => 101) r where to_jsonb(r)::text ~ 'Private Lane'),
