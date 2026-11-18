@@ -35,6 +35,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     error: null,
     reload: jest.fn(),
     setFarm: jest.fn(),
+    setProfile: jest.fn(),
     signOut: jest.fn(),
     markJustSignedUp: jest.fn(),
     finishWelcome: jest.fn(),
