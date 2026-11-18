@@ -177,13 +177,15 @@ it('fills in the dashboard row for the badges the farm holds', async () => {
   expect(screen.getAllByLabelText(/: badge earned$/)).toHaveLength(3);
 });
 
-it('shows a badge load failure with retry, and no badges as earned meanwhile', async () => {
+it('shows a badge load failure with retry, and no made-up badge row meanwhile', async () => {
   jest.mocked(getMyBadgeProgress)
     .mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect. Check your connection and try again.', retryable: true })
     .mockResolvedValue(badgeRecords);
   await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
 
-  expect(await screen.findAllByLabelText(/: not earned yet$/)).toHaveLength(6);
+  // Badge types can be added or renamed, so no stand-in names show.
+  expect(await screen.findByText('Your badges couldn’t be loaded. Open the Badges tab to try again.')).toBeOnTheScreen();
+  expect(screen.queryAllByLabelText(/: (not earned yet|badge earned)$/)).toHaveLength(0);
   await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
   expect(await screen.findByText('Unable to connect. Check your connection and try again.')).toBeOnTheScreen();
   expect(screen.getByText('Your badge progress')).toBeOnTheScreen();

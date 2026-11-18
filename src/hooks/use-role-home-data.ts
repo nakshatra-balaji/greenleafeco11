@@ -2,10 +2,10 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { auditRangeFrom, DEFAULT_AUDIT_DATE_RANGE } from '@/constants/audit-events';
-import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { sampleAdminHome } from '@/constants/role-home-samples';
+import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
 import { useFocusedLoad } from '@/hooks/use-focused-load';
 import { historyTitle } from '@/hooks/use-wallet';
+import { getHomeCounts } from '@/services/admin-service';
 import { listAuditEvents } from '@/services/audit-service';
 import { isAppError, mapError } from '@/services/errors';
 import {
@@ -24,7 +24,7 @@ import { auditActivitySummary } from '@/utils/audit-format';
  * up real services (api.md §10) only changes this file.
  *
  * - `unavailable`: the service doesn't exist yet.
- * - `ready` with `sample: true`: labeled sample data (SHOW_SAMPLE_HOME_DATA).
+ * - `ready` with `sample: true`: labeled sample data, shown only as a preview in development builds (SHOW_SAMPLE_HOME_DATA).
  */
 export type HomeData<T> =
   | { status: 'loading' }
@@ -93,18 +93,16 @@ export interface ReviewerHomeData {
 }
 
 export interface AdminHomeData {
-  /** Program-wide aggregates only; no per-person or per-farm records. */
-  metrics: { farms: number; pendingEvidence: number; badgesIssued: number; tokensCredited: number };
+  /**
+   * Program-wide aggregates only; no per-person or per-farm records. Tokens
+   * credited is null until the administrator-only aggregate exists
+   * (administrators can't read the ledger).
+   */
+  metrics: { farms: number; pendingEvidence: number; badgesIssued: number; tokensCredited: number | null };
+  /** Invitations still open. */
   pendingInvites: number;
   /** Pending submissions older than EVIDENCE_WAITING_DAYS. */
   waitingEvidence: number;
-  /** Average pilot feedback rating out of 5, or null with no responses. */
-  feedbackAverage: number | null;
-}
-
-function useSampleOrUnavailable<T>(sample: () => T): HomeData<T> {
-  const [data] = useState<HomeData<T>>(() => sampleOrUnavailable(sample));
-  return data;
 }
 
 async function loadCommunityHome(): Promise<CommunityHomeData> {
@@ -128,10 +126,6 @@ async function loadCommunityHome(): Promise<CommunityHomeData> {
 export function useCommunityHomeData(): { state: HomeData<CommunityHomeData>; refetch: () => void } {
   const { state, reload } = useFocusedLoad(loadCommunityHome, 'Your tokens and volunteering could not be loaded.');
   return { state, refetch: reload };
-}
-
-function sampleOrUnavailable<T>(sample: () => T): HomeData<T> {
-  return SHOW_SAMPLE_HOME_DATA ? { status: 'ready', data: sample(), sample: true } : { status: 'unavailable' };
 }
 
 export interface ReviewerHomeResult {
@@ -200,10 +194,20 @@ export function useReviewerHomeData(): ReviewerHomeResult {
   return { state, refetch };
 }
 
-// TODO: needs an administrator-only aggregate interface; invitations aren't
-// readable through the app API (api.md §4).
+async function loadAdminHome(): Promise<AdminHomeData> {
+  const counts = await getHomeCounts({ waitingDays: EVIDENCE_WAITING_DAYS });
+  return {
+    // TODO: Tokens credited needs the administrator-only aggregate function
+    // (plan, Later admin work); administrators can't read the ledger.
+    metrics: { farms: counts.farms, pendingEvidence: counts.pendingEvidence, badgesIssued: counts.badgesIssued, tokensCredited: null },
+    pendingInvites: counts.pendingInvites,
+    waitingEvidence: counts.waitingEvidence,
+  };
+}
+
+/** The admin home's figures, loaded whenever Home comes into view. */
 export function useAdminHomeData(): HomeData<AdminHomeData> {
-  return useSampleOrUnavailable(sampleAdminHome);
+  return useFocusedLoad(loadAdminHome, 'Program metrics could not be loaded.').state;
 }
 
 /** One line of the admin home's Recent activity. */

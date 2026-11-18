@@ -503,3 +503,59 @@ describe('adminService', () => {
     });
   });
 });
+
+describe('getHomeCounts', () => {
+  const farmRow = (index: number) => ({
+    id: `${String(index).padStart(8, '0')}-3c1d-4e6f-9a7b-2d5c8e1f0a34`,
+    public_id: `${String(index).padStart(8, '0')}-4c1d-4e6f-9a7b-2d5c8e1f0a34`,
+    farm_name: `Farm ${String(index).padStart(3, '0')}`,
+    description: null, setup_at: null, listed_status: false, approval_status: false, approved_at: null,
+    contact_person: null, contact_phone: null, contact_email: null,
+    address_street: null, address_city: null, address_state: null, address_zip: null,
+    time_zone: null, signed_up_at: '2026-11-01T10:00:00Z',
+  });
+  const NOW = new Date('2026-11-20T12:00:00Z');
+
+  // A client that answers the two table reads and the two functions.
+  function client(submittedAt: (string | null)[], badges: number) {
+    const rpc = jest.fn((name: string, args: Record<string, unknown>) => {
+      if (name === 'admin_users') return Promise.resolve({ data: [{ ...inviteRow(), total_count: 2 }], error: null });
+      // Two pages of farms: a full one with one extra row, then three.
+      const rows = args.p_after_name ? [1, 2, 3].map((index) => farmRow(100 + index)) : Array.from({ length: ADMIN_FARMS_PAGE_SIZE + 1 }, (_, index) => farmRow(index + 1));
+      return Promise.resolve({ data: rows, error: null });
+    });
+    const eq = jest.fn(() => Promise.resolve({ data: submittedAt.map((at) => ({ submitted_at: at })), error: null }));
+    const from = jest.fn((table: string) => ({
+      select: () => (table === 'badges' ? Promise.resolve({ data: Array.from({ length: badges }, (_, index) => ({ id: `b${index}` })), error: null }) : { eq }),
+    }));
+    return { client: { rpc, from } as never, rpc, from, eq };
+  }
+  function inviteRow() {
+    return {
+      id: 'inv-1', profile_id: null, invitation_id: 'inv-1', name: 'Riley Reviewer', person_name: 'Riley Reviewer', farm_name: null,
+      email: 'riley@example.com', role: 'reviewer', status: 'invited', since: '2026-11-01T12:00:00+00:00',
+    };
+  }
+
+  it('counts every farm, pending and waiting evidence, badges, and open invitations', async () => {
+    const fake = client(['2026-11-19T12:00:00Z', '2026-11-15T11:00:00Z', '2026-11-01T12:00:00Z'], 4);
+    await expect(createAdminService(fake.client).getHomeCounts({ waitingDays: 5, now: NOW })).resolves.toEqual({
+      farms: ADMIN_FARMS_PAGE_SIZE + 3,
+      pendingEvidence: 3,
+      // Submitted 5 days ago or more: Nov 15 at 11:00 and Nov 1.
+      waitingEvidence: 2,
+      badgesIssued: 4,
+      pendingInvites: 2,
+    });
+    expect(fake.from).toHaveBeenCalledWith('evidence_submissions');
+    expect(fake.eq).toHaveBeenCalledWith('status', 'submitted');
+    expect(fake.from).toHaveBeenCalledWith('badges');
+    expect(fake.rpc).toHaveBeenCalledWith('admin_users', expect.objectContaining({ p_status: 'invited' }));
+  });
+
+  it('reports a failed read as an app error', async () => {
+    const fake = client([], 0);
+    fake.eq.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'permission denied' } } as never);
+    await expect(createAdminService(fake.client).getHomeCounts({ waitingDays: 5, now: NOW })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});

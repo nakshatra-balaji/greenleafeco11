@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { sampleFarmDetail } from '@/constants/farm-detail-samples';
+import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { type FarmPractice, PRACTICE_BY_ICON } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { listBadgeTypes } from '@/services/badge-service';
@@ -68,7 +69,8 @@ const NOT_FOUND: HomeData<FarmDetail> = { status: 'error', message: 'That farm c
 /** What the page shows before anything loads: a sample farm, a farm ID that can't be one, or loading. */
 function initial(id: string | undefined): HomeData<FarmDetail> {
   if (id?.startsWith(SAMPLE_PREFIX)) {
-    const data = sampleFarmDetail(id);
+    // Development builds only, like the other samples.
+    const data = SHOW_SAMPLE_HOME_DATA ? sampleFarmDetail(id) : null;
     return data ? { status: 'ready', data, sample: true } : NOT_FOUND;
   }
   return id && PUBLIC_ID.test(id) ? { status: 'loading' } : NOT_FOUND;

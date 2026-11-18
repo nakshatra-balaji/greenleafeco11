@@ -33,8 +33,9 @@ function messageOf(error: unknown, fallback: string): string {
   return isAppError(error) ? error.message : fallback;
 }
 
-export function useAdminUsers() {
-  const [filters, setFilters] = useState<AdminUsersFilters>({ role: 'all', status: 'all', query: '' });
+/** `initialStatus` starts the list filtered to one status. */
+export function useAdminUsers(initialStatus?: UserStatus) {
+  const [filters, setFilters] = useState<AdminUsersFilters>({ role: 'all', status: initialStatus ?? 'all', query: '' });
   const [search, setSearch] = useState('');
   const [state, setState] = useState<AdminUsersState>({ status: 'loading' });
   // Each load gets a number, so an older response can't replace a newer one.
