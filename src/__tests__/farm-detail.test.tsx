@@ -248,7 +248,7 @@ describe('farm detail route', () => {
     expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
   });
 
-  it('opens Verify a badge, and the Volunteer tab from "See all" and the bottom bar', async () => {
+  it('opens Verify a badge, the Volunteer tab from "See all" and the bottom bar, and the Wallet', async () => {
     mockParams = { id: 'sample-farm-clover-creek' };
     await render(<FarmDetailScreen />);
 
@@ -261,6 +261,8 @@ describe('farm detail route', () => {
     mockRouter.navigate.mockClear();
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/volunteer');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wallet' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/wallet');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Verify badge GL-SOIL-024' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/verify-badge');

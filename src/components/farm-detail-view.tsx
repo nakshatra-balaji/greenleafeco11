@@ -37,6 +37,8 @@ export interface FarmDetailViewProps {
   onHome: () => void;
   /** The Volunteer item in the bottom bar. */
   onVolunteer?: () => void;
+  /** The Wallet item in the bottom bar. */
+  onWallet?: () => void;
   /** Opens Verify a badge. */
   onVerifyBadge?: (badgeId: string) => void;
   /** Opens an opportunity's page. Undefined until that page reads real opportunities. */
@@ -52,6 +54,7 @@ export function FarmDetailView({
   onRetry,
   onHome,
   onVolunteer,
+  onWallet,
   onVerifyBadge,
   onOpenOpportunity,
   onSeeAllOpportunities,
@@ -61,7 +64,7 @@ export function FarmDetailView({
     { label: 'Home', icon: <NavHomeOutlineIcon />, onPress: onHome },
     { label: 'Farms', icon: <NavFarmsSelectedIcon />, selected: true },
     { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onVolunteer },
-    { label: 'Wallet', icon: <NavWalletIcon /> },
+    { label: 'Wallet', icon: <NavWalletIcon />, onPress: onWallet },
   ];
 
   let body: ReactNode;

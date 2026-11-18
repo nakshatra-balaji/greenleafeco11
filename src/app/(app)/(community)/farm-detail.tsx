@@ -32,6 +32,7 @@ export default function FarmDetailScreen() {
       }}
       onHome={() => router.navigate('/home')}
       onVolunteer={() => router.navigate('/volunteer')}
+      onWallet={() => router.navigate('/wallet')}
       // A real badge opens already looked up. The samples' made-up IDs aren't
       // badge IDs, so a sample badge opens Verify a badge empty.
       onVerifyBadge={(badgeId) =>
