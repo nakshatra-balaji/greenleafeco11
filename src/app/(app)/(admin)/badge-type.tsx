@@ -23,6 +23,7 @@ export default function AdminBadgeTypeScreen() {
     onCriteria: () => router.dismissTo('/criteria'),
     onHome: () => router.dismissTo('/home'),
     onAuditLog: () => router.replace('/audit'),
+    onUsers: () => router.replace('/users'),
   };
   const [original, setOriginal] = useState<AdminBadgeType | null>(null);
   const [value, setValue] = useState<Draft>(emptyDraft);

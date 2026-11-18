@@ -51,6 +51,7 @@ export interface AdminAuditLogViewProps {
   onOpenEvent: (eventId: string) => void;
   onHome: () => void;
   onCriteria: () => void;
+  onUsers?: () => void;
 }
 
 export function AdminAuditLogView({
@@ -64,12 +65,13 @@ export function AdminAuditLogView({
   onOpenEvent,
   onHome,
   onCriteria,
+  onUsers,
 }: AdminAuditLogViewProps) {
   const theme = useTheme();
   const [sheet, setSheet] = useState<'type' | 'range' | null>(null);
   const nav = [
     { label: 'Home', icon: <NavHomeIcon />, onPress: onHome },
-    { label: 'Users', icon: <NavUsersIcon /> },
+    { label: 'Users', icon: <NavUsersIcon />, onPress: onUsers },
     { label: 'Criteria', icon: <NavCriteriaBadgeIcon />, onPress: onCriteria },
     { label: 'Audit log', icon: <NavAuditIcon />, selected: true },
     { label: 'More', icon: <NavMoreIcon /> },

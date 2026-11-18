@@ -23,6 +23,7 @@ export function AdminHome() {
       onInviteUser={() => router.push('/invite')}
       onManageCriteria={() => router.push('/criteria')}
       onOpenAuditLog={() => router.push('/audit')}
+      onOpenUsers={() => router.push('/users')}
       signOut={{ signingOut, error, onSignOut: () => void signOut() }}
     />
   );

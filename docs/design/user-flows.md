@@ -213,13 +213,19 @@ Signed-in community members browse approved farms that have turned their listing
 3. Tap `SEND INVITE`.
 4. See "Invite Sent!", confirming the invitation was emailed. Tap `DONE`.
    - Or tap `CREATE INVITE LINK` instead of `SEND INVITE`: "Invite Link Ready" shows the invitation link to copy and send privately, for addresses the project can't email yet. Not designed (`TODO(design)`).
-5. The user shows as Invited until they accept (row Not designed).
+5. The user shows as Invited on the Users tab until they accept (the frame's card, with an Invited chip).
 
 **Rule shown:** only Reviewer and Admin roles can be invited.
 
 ### Flow 15: Find a user
 1. Open `Users`. Search by name or email. Use the role and status filters.
-2. Tap `•••` on a card (menu Not designed).
+2. Tap `•••` on a card (menu Not designed; built as a sheet, `TODO(design)`). It offers what fits the card:
+   - **Re-send invitation**, on an expired or revoked invitation for a reviewer or admin.
+   - **Revoke invitation**, on a pending one. A confirm step says the link will stop working.
+   - **Turn off reviewing** or **Turn on reviewing**, on a reviewer. Turning off says they can still sign in but can't review, and that their in-progress reviews go back to the queue.
+3. A notice above the list says what happened, and the card shows its new status. A reviewer whose reviewing is off sees why on their home.
+
+**Rules shown:** only an open invitation can be revoked, and only a reviewer's reviewing can be turned off ([admin and volunteering plan](../plans/admin-volunteering-plan.md) step 8).
 
 ### Flow 16: Create a criterion
 1. Open `Criteria`. Tap `+ Add Criterion`.

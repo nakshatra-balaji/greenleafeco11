@@ -18,10 +18,11 @@ export function evidenceFieldCount(count: number) {
   return `${count} evidence ${count === 1 ? 'field' : 'fields'}`;
 }
 
-export function AdminCriteriaShell({ title, children, onHome, onAuditLog, onCriteria, onBack, busy = false, backLabel = 'Back to Criteria' }: {
+export function AdminCriteriaShell({ title, children, onHome, onUsers, onAuditLog, onCriteria, onBack, busy = false, backLabel = 'Back to Criteria' }: {
   title: string;
   children: ReactNode;
   onHome?: () => void;
+  onUsers?: () => void;
   onAuditLog?: () => void;
   onCriteria?: () => void;
   onBack?: () => void;
@@ -30,7 +31,7 @@ export function AdminCriteriaShell({ title, children, onHome, onAuditLog, onCrit
 }) {
   return (
     <HomeShell variant="staff" name="" pageCaption="Administration" pageTitle={title} fixedHeader keyboardShouldPersistTaps="handled"
-      nav={adminHomeNav({ selected: 'Criteria', onHome: busy ? undefined : onHome, onAuditLog: busy ? undefined : onAuditLog, onCriteria: busy ? undefined : onCriteria })}>
+      nav={adminHomeNav({ selected: 'Criteria', onHome: busy ? undefined : onHome, onUsers: busy ? undefined : onUsers, onAuditLog: busy ? undefined : onAuditLog, onCriteria: busy ? undefined : onCriteria })}>
       {onBack && <HomeTextLink label={`‹ ${backLabel}`} onPress={busy ? undefined : onBack} />}
       {children}
     </HomeShell>

@@ -77,6 +77,38 @@ export function createInvitationService(client: InvitationServiceClient) {
     throw mapError(new Error('The invitation function returned an unexpected response.'));
   }
 
+  /**
+   * Revokes a pending invitation (plan entry 8.3, api.md §6.10). The invitee
+   * loses the role at once and their link stops working; the invitation is
+   * kept, as revoked, and the email can be invited again. Revoking again
+   * finishes switching the link off if that didn't complete. Refused for an
+   * accepted or expired invitation, or one whose invitee has records that
+   * must be kept (`INVALID_STATE_TRANSITION`, with the reason). Administrators
+   * only.
+   */
+  async function revokeInvitation(invitationId: string): Promise<void> {
+    const id = invitationId.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw { code: 'VALIDATION_FAILED', message: 'Invitation ID is not valid.', fieldErrors: { invitationId: 'Invitation ID is not valid.' }, retryable: false } satisfies AppError;
+    }
+
+    let result;
+    try {
+      result = await client.functions.invoke('invite-user', { body: { action: 'revoke', invitationId: id.toLowerCase() } });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw await mapFunctionError(result.error, 'Invitations are temporarily unavailable. Please try again.');
+    }
+
+    const data = (typeof result.data === 'object' && result.data !== null ? result.data : {}) as { status?: unknown };
+    if (data.status !== 'revoked') {
+      throw mapError(new Error('The invitation function returned an unexpected response.'));
+    }
+  }
+
   function readInvitationLink(redirectUrl: string): InvitationCredentials {
     try {
       const url = new URL(redirectUrl);
@@ -172,6 +204,7 @@ export function createInvitationService(client: InvitationServiceClient) {
 
   return {
     sendInvitation,
+    revokeInvitation,
     readInvitationLink,
     openInvitation,
     finishInvitation,
@@ -183,6 +216,7 @@ const defaultInvitationService = createInvitationService(supabase);
 
 export const {
   sendInvitation,
+  revokeInvitation,
   readInvitationLink,
   openInvitation,
   finishInvitation,

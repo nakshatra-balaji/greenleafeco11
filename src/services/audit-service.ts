@@ -171,6 +171,7 @@ const FIELD_LABELS: Record<string, string> = {
   revoked_reason: 'Reason',
   cancelled_reason: 'Reason',
   cancelled_at: 'Cancelled',
+  disabled_at: 'Reviewing turned off',
   terms_version: 'Terms version',
   'volunteer_opportunity_terms.version': 'Terms version',
   terms_accepted_at: 'Terms accepted',
@@ -233,6 +234,8 @@ function accountTitle(changes: AuditRowChange[], actor: AuditActor, subjectId: s
     return actor.kind !== 'system' && actor.id === subjectId ? 'Signed up' : 'Account created';
   }
   if (rows(changes, 'profiles', 'delete').length) return 'Account deleted';
+  const access = fieldIn(changes, 'profiles', 'disabled_at');
+  if (access && !access.private) return access.after ? 'Reviewing turned off' : 'Reviewing turned on';
   if (fieldIn(changes, 'profiles', 'role')) return 'Role changed';
   if (fieldIn(changes, 'profiles', 'name')) return 'Name changed';
   if (rows(changes, 'profiles').length) return 'Account changed';
@@ -245,6 +248,7 @@ function invitationTitle(changes: AuditRowChange[], actor: AuditActor): string {
   if (rows(changes, 'invitations', 'create').length) return 'Invitation sent';
   if (rows(changes, 'invitations', 'delete').length) return 'Invitation cancelled';
   if (becomes(changes, 'invitations', 'accepted_at')) return 'Invitation accepted';
+  if (becomes(changes, 'invitations', 'revoked_at')) return 'Invitation revoked';
   if (fieldIn(changes, 'invitations', 'expires_at') && actor.kind !== 'system') return 'Invitation re-sent';
   return 'Invitation changed';
 }

@@ -561,7 +561,7 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
   - The admin service's `listUsers({ search, role, status, after })`, 10 a page with the total, checking the search, filters, and cursor first (5 more tests).
   - An invitee's account is matched to its invitation by email, since sending one creates the login with the same address.
 
-**8.2 The Users tab** · Screens, over 8.1. From the Figma `admin-user-management` frame.
+**8.2 The Users tab** · Screens, over 8.1. From the Figma `admin-user-management` frame. · **Implemented (2026-11-17, GLE-203).**
 - The Users tab on the admin bottom bar, from every admin screen.
 - `+ INVITE USER` opens the existing invite screen, which keeps its name field; the frame's invite modal doesn't have one.
 - Search by name or email, and `All Roles` and `All Statuses` pills that open the same choice sheet as the audit log's filters.
@@ -569,8 +569,13 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - "Showing 1–10 of N users" and Load more, as on the audit log, in place of the frame's numbered pages. The frame's "View All" goes.
 - The `•••` menu with "Re-send invitation", on an expired invitation, through the existing `sendInvitation()`. Entry 8.5 adds the rest.
 - The app's bottom bar, not the frame's top tabs. Loading, empty, and error states.
+- **As built:**
+  - Route `src/app/(app)/(admin)/users.tsx`, with `AdminUsersView` (`src/components/admin-users-view.tsx`) and `useAdminUsers()` (`src/hooks/use-admin-users.ts`): the search waits 300 ms after typing, and the list loads again whenever the tab comes into view and after each action. Labels and the menu's rules are in `src/utils/admin-users.ts`.
+  - A farm account's card shows its farm's name with "Contact:" and its contact person. Re-send is offered on an expired or revoked invitation for a reviewer or administrator, and its result shows as a notice above the list.
+  - `adminHomeNav()` takes `onUsers`, so the Users item works from the home, Criteria, badge types, farm approvals, and the audit log.
+  - Tests: `src/__tests__/admin-users.test.tsx` (25).
 
-**8.3 Revoking a pending invitation** · Database, services, and the invite function, over 8.1.
+**8.3 Revoking a pending invitation** · Database, services, and the invite function, over 8.1 · **Implemented (2026-11-17, GLE-202).**
 - `invitations` gets `revoked_at`. A revoked invitation grants nothing:
   - the sign-up trigger and accepting refuse it;
   - inviting the same email again starts a new invitation and clears `revoked_at`.
@@ -579,8 +584,14 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - The audit log records the revocation against the administrator.
 - **Services:** the invitation service's `revokeInvitation()`.
 - Tests: each role; pending versus expired, accepted, or already revoked; the link no longer works; the email can be invited again; repeating it.
+- **Changed 2026-11-17 (project owner):** the database marks the invitation revoked and deletes the invitee's profile in one transaction, so they lose the role at once, and the Edge Function then deletes the login. Deleting the login first could delete an account accepted at that moment, or leave an invitation that looks pending if marking failed.
+- **As built:**
+  - Migration `20261117220000_revoke_invitations.sql`: `invitations.revoked_at`, `revoke_invitation()` (Edge Function only), and the sign-up trigger, `prepare_invitation()`, `complete_invitation()`, `invitation_pending()`, `restore_invitation()` (which takes `revoked_at` too), and `admin_users()` (a `revoked` status) updated. Tested by `revoke_invitations.test.sql` (32 checks); `restore_invitation.test.sql` passes the new argument.
+  - Whether the invitee has records that must be kept is found by trying to delete their profile: any record that keeps it, now or added later, refuses the revocation.
+  - The `invite-user` Edge Function's `{ action: 'revoke', invitationId }` (9 more handler tests), the invitation service's `revokeInvitation()` (3 more), the Revoked status in the admin service, and "Invitation revoked" in the audit log.
+  - **Checked:** with two database sessions, a revoke and an acceptance at the same moment: whichever came first won, and the other changed nothing or was refused. Through the real Edge Function on a throwaway stack: a revoked link stopped working while another invitation's still worked, revoking again was fine, an accepted invitation was refused with the reason, and the email could be invited again.
 
-**8.4 Turning a reviewer's access off and on** · Database and services, over 8.1.
+**8.4 Turning a reviewer's access off and on** · Database and services, over 8.1 · **Implemented (2026-11-17, GLE-202).**
 - `profiles` gets `disabled_at`, set only through an administrator-only function that turns a reviewer's access off or on. Other roles are refused.
 - A reviewer whose access is off:
   - can't start or decide a review;
@@ -590,13 +601,24 @@ Added 2026-11-17 by the project owner's decision, to meet the iteration plan: on
 - Turning access back on restores all of that. The audit log records both against the administrator.
 - **Services:** the admin service's `setReviewerAccess()`, and the profile service reports when the signed-in reviewer's access is off.
 - Tests: each role; only reviewers; each review function refused while off; submissions and evidence unreadable while off; in-progress reviews released; back on restores access; repeating either.
+- **As built:**
+  - Migration `20261117230000_reviewer_access.sql`: `profiles.disabled_at`, `set_reviewer_access()` ([api.md](../api.md) §6.19), and `can_read_submitted_evidence()`, which the submissions and review decisions read rules, `submission_farm_details()`, and `review_holders()` now use in place of a bare role check. Answers, files, and the evidence storage rule read submissions as the caller, so they follow. `start_review()`, `release_review()`, and `record_review_decision()` refuse a reviewer whose access is off, and `admin_users()` shows them as disabled. Tested by `reviewer_access.test.sql` (37 checks).
+  - A reviewer still invited can't be turned off; their invitation is revoked instead (8.3).
+  - Starting and deciding a review hold the reviewer's profile, so turning them off at that moment waits, then releases what they started.
+  - The admin service's `setReviewerAccess()` (6 more tests), the profile service's `getMyReviewerAccess()` (3 more), and "Reviewing turned off" and "Reviewing turned on" in the audit log.
+  - **Checked:** with two database sessions, turning a reviewer off while they started a review, both ways round: either the review was released or the start was refused. Through the API with the seeded accounts: the reviewer read 7 submissions, none while off, was refused a review, and read 7 again once back on.
 
-**8.5 Revoke and reviewer access on the Users tab** · Screens, over 8.2, 8.3, and 8.4.
+**8.5 Revoke and reviewer access on the Users tab** · Screens, over 8.2, 8.3, and 8.4. · **Implemented (2026-11-17, GLE-203).**
 - The `•••` menu gains "Revoke invitation" on a pending one, and "Turn off reviewing" or "Turn on reviewing" on a reviewer, each with a confirm step.
   - Revoking says the link will stop working.
   - Turning off says the reviewer can still sign in but can't review, and that their in-progress reviews go back to the queue.
 - The Revoked and Disabled status chips.
 - A reviewer whose access is off sees a line on their home saying an administrator has turned off their reviewing, in place of the queue.
+- **As built:**
+  - The confirm step is a sheet with Cancel, and a refusal shows inside it, so the administrator can read it and cancel. After an action, a notice above the list says what happened; turning a reviewer off also says how many reviews went back to the queue.
+  - The reviewer home reads `getMyReviewerAccess()` through `useMyReviewerAccessOff()` (`src/hooks/use-reviewer-access.ts`) whenever it comes into view. If that check fails, the home shows the queue as usual, which the database refuses anyway.
+  - Tests are in `admin-users.test.tsx` with 8.2's.
+  - **Checked:** in the web app on a throwaway stack with the seeded accounts: the Users tab listed everyone, with farms by their farm's name; a pending invitation revoked from the `•••` menu showed as Revoked, and its login was deleted; the reviewer turned off showed as Disabled and saw the notice on their home; turning them back on worked. No page errors.
 
 ### 9. Badge records
 

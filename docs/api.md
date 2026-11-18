@@ -116,7 +116,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `notifications` | No | A community member's own, directly and through `my_notifications()` (§6.19) | No direct writes | Created by an opportunity-change trigger; the recipient marks one or all read through §6.19 |
 | `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
 | `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
-| `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
+| `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created, re-sent, and revoked only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
 | `audit_log` | Never | Never through public API | Never | Written only by triggers ([data model](data-model.md#audit_log)); administrators read it as events through `admin_audit_events()` (§6.17), never the raw rows |
 
 ## 5. Public read interfaces
@@ -242,7 +242,7 @@ A farm builds a submission as a draft over as many sessions as it likes: it crea
 
 ### 6.3 Review a submission
 
-Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
+Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. A reviewer whose access an administrator has turned off (§6.19) can't start, release, or decide a review, and reads no submissions, answers, files, decisions, or holders. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
 
 **Proposed RPC:** `start_review(p_submission_id)`
 
@@ -386,12 +386,21 @@ Request:
 - Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
 - Validates the email, a role of `reviewer` or `admin`, a non-blank name, and a `delivery` of `email` or `link`.
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
-  - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
-  - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
+  - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired or revoked, never-accepted invitation;
+  - otherwise creates the `invitations` row, or, for an expired or revoked invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now, clearing `revoked_at`. For a re-send, it also gives the existing login its profile's role and name, because the sign-up trigger doesn't run again.
 - Calls Supabase with a redirect to the app's accept-invitation screen and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks: `auth.admin.inviteUserByEmail` for `email`, which emails the invitation link through the project's email settings ([dependencies.md](dependencies.md)), or `auth.admin.generateLink` with type `invite` for `link`, which creates the same link without emailing it. Either way, Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and the sign-up trigger creates the profile with the invitation's role and name, and no consent.
 - If Supabase doesn't send the email or create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
 - Returns `{ "status": "sent" }` for `email`; the link goes only to the invitee's inbox. For `link`, returns `{ "status": "link_created", "invite_link": "…" }` to the sending administrator only, who passes it on privately. The link signs in whoever opens it, so it must not be logged or stored.
 - Errors: `FORBIDDEN`; `VALIDATION_FAILED`, also when the project can't email that address yet (Supabase's built-in email server reaches only the project's team), with a message suggesting a link instead; `CONFLICT`, also for an address Supabase already counts as confirmed, such as an invitee who opened their link but never set a password; `RATE_LIMITED` (retryable) when Supabase's email limit is reached; and `UNAVAILABLE` (retryable).
+
+**Revoking a pending invitation** (admin and volunteering plan entry 8.3; iteration plan Global and 1C; decided 2026-11-17). Request: `{ "action": "revoke", "invitationId": "uuid" }`, administrators only, through the invitation service's `revokeInvitation()`.
+- Calls a server-only database function, `revoke_invitation`, which, in one transaction, checks the caller is an administrator and the invitation is pending, deletes the invitee's profile, so they lose the role at once, and sets `revoked_at`. The audit log records both against the administrator. It returns the invitee's login.
+- Then deletes that login through Supabase's admin API (`auth.admin.deleteUser`), so the link stops working. A login already gone counts as done. This order, rather than deleting the login first, means an invitee who finishes accepting at that moment can't have an accepted account deleted (decided 2026-11-17).
+- The invitation is kept, as revoked, and the email can be invited again.
+- Revoking again is safe: it finishes deleting a login that wasn't deleted the first time.
+- Only a pending invitation can be revoked; an expired one already grants nothing. If the invitee has records that must be kept, such as a review decision, deleting their profile fails and nothing changes.
+- Returns `{ "status": "revoked" }`.
+- Errors: `FORBIDDEN`; `NOT_FOUND` for an unknown invitation; `VALIDATION_FAILED` for a missing or malformed ID; `INVALID_STATE_TRANSITION` for an accepted or expired invitation, or one whose invitee has records to keep, with the reason; `UNAVAILABLE` (retryable), also when the login couldn't be deleted yet, saying to revoke it again.
 
 ### 6.11 Accept an invitation
 
@@ -403,9 +412,9 @@ The invitation link goes to Supabase, which checks it and then sends the browser
 Accepting then takes two calls:
 
 1. The client sets the password through Supabase Auth.
-2. **Proposed RPC:** `complete_invitation()`. Access: the signed-in invitee. Sets `accepted_at` on the caller's own pending invitation. Calling it again after success changes nothing.
+2. **Proposed RPC:** `complete_invitation()`. Access: the signed-in invitee. Sets `accepted_at` on the caller's own pending invitation, never a revoked one. Calling it again after success changes nothing.
 
-**Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
+**Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation that hasn't been revoked, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
 
 The accept screen's address must be in Supabase's list of allowed redirect addresses; otherwise Supabase silently redirects to the Site URL instead. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
 
@@ -537,15 +546,28 @@ Administrators only (§8), for the Users tab (admin and volunteering plan entry 
 - Each row has:
   - `id`: the profile's ID, or the invitation's when it has no login; `profile_id`, null in that case; and `invitation_id`, the account's invitation if it had one;
   - `name`: the farm's name for a farm account (decided 2026-11-17), otherwise the person's; `person_name`, the person's own name, a farm account's contact person; and `farm_name`;
-  - `email`, in lowercase; `role`; and `status`: `active`, `invited`, or `invitation_expired`. Entries 8.3 and 8.4 add revoked and disabled;
-  - `since`: when the account was made or, for an open invitation, when it was last sent;
+  - `email`, in lowercase; `role`; and `status`: `active`, `disabled` (a reviewer whose access is turned off, entry 8.4), `invited`, `invitation_expired`, or `revoked` (entry 8.3; a revoked invitation has no account, since revoking deleted it);
+  - `since`: when the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked;
   - `total_count`: how many rows the search and filters match, whatever the page.
 - Nothing else about anyone: no farm address, contact details, or other private fields.
 - Filters: `p_search`, up to 100 characters, matched without regard to case against the person's name, the farm's name, and the email; `p_role`; and `p_status`.
 - By `name`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 101, 11 by default. For the next page, pass the last row's `name` and `id`, both or neither. The admin service's `listUsers()` shows 10 a page.
 - Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown status, a longer search, a limit outside 1 to 101, or half a cursor.
 
-### 6.19 Volunteer opportunity change notifications
+### 6.19 Turn a reviewer's access off or on
+
+Administrators only (§8), for the Users tab (admin and volunteering plan entry 8.4; iteration plan 1D, "an administrator can disable reviewer access", and 2B, "only an active reviewer"; decided 2026-11-15 and 2026-11-17).
+
+**RPC:** `set_reviewer_access(p_profile_id, p_enabled)`
+- **Off:** sets `profiles.disabled_at`. The reviewer can still sign in, but can't start, release, or decide a review, and reads no submissions, their answers or files, review decisions, farm details, or review holders (§6.3), so they have no queue. Their reviews in progress are released in the same transaction, back to the queue; their finished decisions are untouched.
+- **On:** clears `disabled_at`, restoring all of that.
+- Only an accepted reviewer: other roles are refused, and a reviewer whose invitation is still open is revoked instead (§6.10).
+- Repeating either changes nothing. The audit log records both, and each review released, against the administrator.
+- Returns `disabled_at` (null once on) and `released_reviews`, how many reviews in progress turning access off released.
+- A reviewer starting or deciding a review at that moment holds their profile, so turning them off waits, then releases what they started.
+- The admin service's `setReviewerAccess()` wraps it; the profile service's `getMyReviewerAccess()` tells the signed-in reviewer whether their access is off, from their own profile.
+- Errors: `FORBIDDEN` for anyone but an administrator; `NOT_FOUND` for an unknown account; `VALIDATION_FAILED` for an account that isn't a reviewer; `INVALID_STATE_TRANSITION` for a reviewer who hasn't accepted their invitation, with the reason.
+### 6.20 Volunteer opportunity change notifications
 
 Community members receive durable in-app notifications when a farm changes an opportunity for which they still have a `signed_up` signup. One farm save creates one notice per recipient and names all changed user-facing fields; cancellation has its own kind and includes the farm's optional reason. Withdrawn volunteers are excluded. Delivery is in-app only: no email, SMS, or push provider is introduced by GLE-191.
 
@@ -696,8 +718,9 @@ Removing a file that's already gone returns the same response, even after the fa
 | Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
 | Post a volunteer opportunity | No | No | Own, once approved | No | No |
 | Cancel a volunteer opportunity | No | No | Own, once approved, before it starts | No | No |
-| Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
-| Record review decision | No | No | No | Yes | No |
+| Read private evidence | No | No | Own | Yes, for review, while their access is on | Yes, for program management |
+| Record review decision | No | No | No | Yes, while their access is on | No |
+| Turn a reviewer's access off or on | No | No | No | No | Yes (§6.19) |
 | Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
 | Revoke a badge, or expire one early | No | No | No | No | Yes |
 | Read a badge's approving reviewers | No | No | Own badges | No | Yes |
@@ -709,6 +732,7 @@ Removing a file that's already gone returns the same response, even after the fa
 | Exchange member's tokens for a product | No | No | Own products | No | No |
 | Correct a token transaction | No | No | No | No | Yes |
 | Invite reviewer or administrator | No | No | No | No | Yes |
+| Revoke a pending invitation | No | No | No | No | Yes (§6.10) |
 | List users, with their emails and statuses | No | No | No | No | Yes (§6.18) |
 | Change own role | No | No | No | No | No |
 | Change another user's role | No | No | No | No | Yes |

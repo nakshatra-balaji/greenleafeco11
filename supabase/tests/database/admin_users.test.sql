@@ -120,7 +120,7 @@ select is(
 );
 
 -- Refusals.
-select throws_ok($$select * from public.admin_users(p_status => 'disabled')$$, '22023', null, 'an unknown status is refused');
+select throws_ok($$select * from public.admin_users(p_status => 'deleted')$$, '22023', null, 'an unknown status is refused');
 select throws_ok($$select * from public.admin_users(p_search => repeat('x', 101))$$, '22023', null, 'and a search over 100 characters');
 select throws_ok($$select * from public.admin_users(p_after_name => 'Zq')$$, '22023', null, 'and half a cursor');
 select throws_ok($$select * from public.admin_users(p_limit => 0)$$, '22023', null, 'and a page size of 0');

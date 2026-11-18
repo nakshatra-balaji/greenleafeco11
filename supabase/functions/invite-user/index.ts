@@ -92,7 +92,7 @@ Deno.serve(async (request) => {
     async getInvitation(email) {
       const { data, error } = await serverClient
         .from('invitations')
-        .select('id, email, role, name, invited_by, expires_at, accepted_at')
+        .select('id, email, role, name, invited_by, expires_at, accepted_at, revoked_at')
         .eq('email', email)
         .maybeSingle();
 
@@ -174,7 +174,29 @@ Deno.serve(async (request) => {
         p_invited_by: previousInvitation.invited_by,
         p_expires_at: previousInvitation.expires_at,
         p_accepted_at: previousInvitation.accepted_at,
+        p_revoked_at: previousInvitation.revoked_at,
       });
+
+      if (error) {
+        throw error;
+      }
+    },
+
+    async revokeInvitation({ invitationId, revokedBy }) {
+      const { data, error } = await serverClient.rpc('revoke_invitation', {
+        p_invitation_id: invitationId,
+        p_revoked_by: revokedBy,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      return (data as string | null) ?? null;
+    },
+
+    async deleteLogin(userId) {
+      const { error } = await serverClient.auth.admin.deleteUser(userId);
 
       if (error) {
         throw error;

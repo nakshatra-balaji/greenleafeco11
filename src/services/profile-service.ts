@@ -15,6 +15,16 @@ const missingProfileError: AppError = {
   retryable: false,
 };
 
+/**
+ * Whether the signed-in reviewer's access is turned off (plan entry 8.4): they
+ * can sign in but not review, and their home says so. Always on for other roles.
+ */
+export interface MyReviewerAccess {
+  disabled: boolean;
+  /** When an administrator turned it off; null while it's on. */
+  disabledAt: string | null;
+}
+
 export function createProfileService(client: ProfileServiceClient) {
   async function getCurrentProfile(): Promise<CurrentProfile> {
     let result;
@@ -34,6 +44,27 @@ export function createProfileService(client: ProfileServiceClient) {
     }
 
     return result.data;
+  }
+
+  async function getMyReviewerAccess(): Promise<MyReviewerAccess> {
+    let result;
+
+    try {
+      result = await client.from('profiles').select('role, disabled_at').maybeSingle();
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw mapError(result.error);
+    }
+
+    if (!result.data) {
+      throw missingProfileError;
+    }
+
+    const disabledAt = result.data.role === 'reviewer' ? result.data.disabled_at : null;
+    return { disabled: disabledAt !== null, disabledAt };
   }
 
   async function updateMyName(name: string): Promise<CurrentProfile> {
@@ -62,9 +93,9 @@ export function createProfileService(client: ProfileServiceClient) {
     return result.data;
   }
 
-  return { getCurrentProfile, updateMyName };
+  return { getCurrentProfile, getMyReviewerAccess, updateMyName };
 }
 
 const defaultProfileService = createProfileService(supabase);
 
-export const { getCurrentProfile, updateMyName } = defaultProfileService;
+export const { getCurrentProfile, getMyReviewerAccess, updateMyName } = defaultProfileService;

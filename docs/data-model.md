@@ -20,6 +20,7 @@ One row per user profile. Created by a database trigger when the Auth user is cr
 | id | uuid | no | | PK; FK → auth.users.id, on delete cascade. Same value as the auth user's id |
 | name | text | no | | |
 | role | user_role | no | | |
+| disabled_at | timestamptz | yes | | When an administrator turned this reviewer's access off; null while it's on. Reviewers only (check constraint). Set and cleared only through `set_reviewer_access()` ([api.md](api.md) §6.19) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
@@ -407,8 +408,9 @@ Derived status, not stored:
 - **Pending:** `accepted_at` is null and `expires_at` is in the future.
 - **Expired:** `accepted_at` is null and `expires_at` has passed. An expired invitation can be re-sent: the row is updated in place, Supabase reuses the invitee's never-used login and issues a new link (the previous link stops working), and the profile's role and name are updated to match.
 - **Accepted:** `accepted_at` is set.
+- **Revoked:** `revoked_at` is set (admin and volunteering plan entry 8.3, decided 2026-11-17). Only a pending invitation can be revoked. Revoking deletes the invitee's profile, then their login, so the link stops working and the invitation grants nothing: the sign-up trigger and accepting ignore it. The row is kept.
 
-An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one.
+An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one, and so can a revoked invitation's, which clears `revoked_at`.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -419,10 +421,11 @@ An email with a pending or accepted invitation, or with any other existing accou
 | invited_by | uuid | yes | | FK → profiles.id, on delete set null. The administrator who sent (or last re-sent) it; null if that account was deleted |
 | expires_at | timestamptz | no | | 24 hours after it was sent or re-sent, matching Supabase's invitation link |
 | accepted_at | timestamptz | yes | | Set when the invitee finishes setting a password; null until then |
+| revoked_at | timestamptz | yes | | Set when an administrator revokes the pending invitation; cleared if the email is invited again. Never set together with `accepted_at` (check constraint) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (email), check (email = lower(email)), check (role in ('reviewer', 'admin')), check (name is not blank)
+**Constraints:** unique (email), check (email = lower(email)), check (role in ('reviewer', 'admin')), check (name is not blank), check (revoked_at is null or accepted_at is null)
 
 ## Enums
 
