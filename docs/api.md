@@ -97,24 +97,27 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 
 | Resource | Anonymous read | Authenticated read | Direct client write | Protected operation |
 |---|---:|---|---|---|
-| `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows | Own permitted non-role fields | Role changes and privileged-user provisioning |
+| `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows; every account's name, email, role, and status, for administrators, through `admin_users()` (§6.18) | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); farms waiting for approval, for administrators (§6.12) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
+| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
-| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators | No | Administrator criterion versioning (seeded until then) |
-| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Administrator rubric versioning (seeded until then) |
+| `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators; inactive ones too, and whether farms have submitted, for administrators through `admin_criteria()` (§6.14) | No | Saved and turned on or off by administrators (§6.14); versioning later |
+| `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Saved with their criterion by administrators (§6.14); versioning later (seeded until then) |
 | `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
 | `evidence_submission_fields` | No | Through authorized parent submission | Owning farm sets text, date, and caption answers while the submission is `draft` or `needs_clarification` | File finalization sets `path` (§7.2); file removal (§7.4) |
 | `review_decisions` | No (badge verification leaves out an approval summary for now, §5.2) | Finished decisions on its own submissions, for the farm (not the reviewer's identity); all, for reviewers and administrators | No | Start, release, and finish a review (§6.3) |
-| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Administrator management (created by migration until then) |
-| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked by administrators (§6.7) |
-| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators | No | Written only when a badge is issued or renewed (§6.3) |
-| `volunteer_opportunities` | Public projection for published opportunities | Role-appropriate details | Owning farm draft fields, once approved | Publish, close, or cancel transition as required |
-| `volunteer_signups` | No | Own signup; owning farm for its opportunities | No blanket writes | Sign up, withdraw, and verify completion |
-| `token_transactions` | No | Community member's own ledger | No | Credit, exchange, and correct through controlled functions |
-| `profile_token_balances` | No | Own balance per farm; authorized aggregate reporting if approved | Never | Read-only view |
-| `invitations` | No | No | Never | Created and re-sent only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
-| `audit_log` | Never | Never through public API | Never | Server-side triggers; approved administrative reporting through a separate restricted interface only |
+| `badge_types` | Only a badge's type name, through badge verification (§5.2) | Active badge types, for every signed-in role; all, for administrators | No | Added, edited, and turned on or off by administrators (§6.15); the first six are created by migration |
+| `badges` | Verification by `public_id` only (§5.2) | Own farm's badges; valid badges of listed farms through farm browsing, for community members (§5.1); all, for administrators | No | Issued automatically by the approval that completes a badge type (§6.3); revoked or expired early by administrators (§6.7) |
+| `badge_submissions` | Only the criteria names, through badge verification (§5.2) | With the badge, for its farm and administrators, except the approving reviewer's ID; reviewers' names through `badge_approvals()`, for the same two (§6.7) | No | Written only when a badge is issued or renewed (§6.3), each with its approving review |
+| `badge_status_changes` | No | Administrators only, directly and through `badge_status_history()` (§6.7) | Never | Written only by `revoke_badge()` and `expire_badge()`; append-only |
+| `volunteer_opportunities` | No; signed-in community members find them through `list_volunteer_opportunities()` (§5.3) | The owning farm's own, with its signup counts through `my_volunteer_opportunities()` (§6.13) | Owning farm, once approved: posts, edits, and deletes its own (§6.13) | Stop or restart accepting volunteers; terms lock while anyone is signed up; deleting only if nobody ever signed up; cancelling before the start, which is final, through `cancel_volunteer_opportunity()` (§6.13) |
+| `volunteer_opportunity_terms` | No | Through `volunteer_opportunity_terms_version()` only: any version, for the owning farm; the version their signup accepted, for a member (§6.4) | Never | Written only by a trigger when an opportunity is posted or a term changes; never changed |
+| `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name, status, accepted terms version, and decision time through `opportunity_volunteers()` (§6.5) | No | Join, accepting a terms version (§6.4), withdraw (§6.5), and verify completion, which is final (§6.6) |
+| `notifications` | No | A community member's own, directly and through `my_notifications()` (§6.19) | No direct writes | Created by an opportunity-change trigger; the recipient marks one or all read through §6.19 |
+| `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
+| `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
+| `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created, re-sent, and revoked only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
+| `audit_log` | Never | Never through public API | Never | Written only by triggers ([data model](data-model.md#audit_log)); administrators read it as events through `admin_audit_events()` (§6.17), never the raw rows |
 
 ## 5. Public read interfaces
 
@@ -128,7 +131,7 @@ Only signed-in community members can browse farms, for now. Other roles and sign
 
 Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
 
-- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, and valid badges. It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
+- **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, valid badges, and `volunteers_needed`: whether it has at least one upcoming opportunity accepting volunteers with a spot left (decided 2026-11-16). It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
 
 The detail's response:
@@ -183,11 +186,17 @@ Returns a single badge verification result keyed only by `badges.public_id`. Any
 - Private evidence, the revocation reason, and the reviewer's and administrator's identities are never returned.
 - **Approval summary, left out for now** (decided 2026-11-11). An earlier draft included a public explanation of the approval. It's left out until someone decides what it says and who writes it: the reviewer's approval notes, or the farm's submission `summary`.
 
-### 5.3 Public volunteer opportunities
+### 5.3 Finding volunteer opportunities
 
-**Logical interface:** `public_volunteer_opportunities`
+**RPC:** `list_volunteer_opportunities(p_farm_public_id, p_limit, p_after_start_at, p_after_id)` (decided 2026-11-15)
 
-Returns published opportunities for approved/listed farms. Each row includes the approved public fields, a derived signup count or availability value, and a derived `is_full` value. The server computes capacity; the client must not infer that a later signup will succeed merely because a previous read showed availability.
+- Access: signed-in community members only, for now, as with farm browsing (§5.1). Other roles get nothing, and signed-out callers are refused. A farm reads its own opportunities through §6.13.
+- Returns upcoming opportunities that are accepting volunteers, from approved, listed farms. Full ones stay, marked full. A stopped, cancelled, or started opportunity leaves the list, but its volunteers still see it under My volunteering (§6.5).
+- Each row has the opportunity's public fields (title, description, schedule, token amount, capacity, completion requirements, safety information, and accessibility), `terms_version`, the version those terms are, which joining sends back (§6.4), the spots left and `is_full`, the farm's `public_id`, name, city, state, and time zone, and `my_signup_id`: the caller's active signup, for withdrawing, or null.
+- `p_farm_public_id` narrows the list to one farm, for farm detail.
+- Soonest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 20 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.
+- The server works out fullness when read; the client must not infer that a later signup will succeed because a read showed room. Joining checks again (§6.4).
+- Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 
 ## 6. Protected transactional interfaces
 
@@ -212,12 +221,12 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
 - The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults during setup. `approval_status` changes only through administrators. Once approved, the farm can turn `listed_status` on or off itself (decided 2026-11-11; §5.1).
-- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected.
+- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected. Saving the state sets the farm's time zone ([data model](data-model.md#farms)), which a farm that has finished setup always has.
 - Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
-**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1).
+**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1). The farm may also change `time_zone`, to one of the US zones; changing the state without picking a zone sets the new state's zone.
 
 ### 6.2 Submit evidence
 
@@ -233,7 +242,7 @@ A farm builds a submission as a draft over as many sessions as it likes: it crea
 
 ### 6.3 Review a submission
 
-Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
+Evidence review is a reviewer responsibility (team decision, 2026-11-04). Administrators can read submissions and decisions for program management, but don't record decisions. A reviewer whose access an administrator has turned off (§6.19) can't start, release, or decide a review, and reads no submissions, answers, files, decisions, or holders. Each decision is about one submission, and each review round gets its own decision, so a submission's decisions are its review history ([data model](data-model.md#review_decisions)).
 
 **Proposed RPC:** `start_review(p_submission_id)`
 
@@ -251,7 +260,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 **Proposed RPC:** `record_review_decision(p_submission_id, p_decision, p_reason)`
 
 - Access: the reviewer holding the review.
-- `p_decision` is `approved`, `rejected`, or `requires_clarification`. A reason is required for `rejected` and `requires_clarification`; for `approved` it's optional notes.
+- `p_decision` is `approved`, `rejected`, or `requires_clarification`. Every decision needs a reason, its rationale, including an approval (iteration plan 2B, decided 2026-11-17; before then an approval's notes were optional). The farm sees an approval's reason as the reviewer's notes.
 - In one transaction, finishes the decision (outcome, reason, `submitted_at`) and sets the submission's status: `approved`, `rejected`, or `needs_clarification`.
 - Finished decisions can't change. A retry of the same decision returns the finished decision rather than recording a second one.
 - **Badge issuance** (decided 2026-11-11):
@@ -272,40 +281,75 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 ### 6.4 Sign up for an opportunity
 
-**Proposed RPC:** `join_volunteer_opportunity(p_opportunity_id)`
+**RPC:** `join_volunteer_opportunity(p_opportunity_id, p_terms_version)` (decided 2026-11-15; terms versions decided 2026-11-17)
 
-- Access: community member.
-- Validates that the opportunity is accepting volunteers, has not ended, and has remaining capacity.
-- Locks or otherwise serializes the capacity check so simultaneous requests cannot overfill the opportunity.
-- Creates at most one signup for the member and opportunity.
-- A repeated equivalent request returns the existing active signup rather than creating a duplicate.
+- Access: community member, on an opportunity of an approved, listed farm.
+- Signups close when the opportunity starts, when the farm stops accepting volunteers or cancels it (§6.13), or when every spot is taken. This is checked when joining, not only when the list loads.
+- Locks the opportunity before counting, so simultaneous requests can't overfill it. A farm's edit waits on the same lock, which keeps its locked terms (§6.13) correct.
+- **The terms the member accepts** (iteration plan 3B). An opportunity's disclosed terms are numbered versions: the schedule, token amount, completion requirements, safety information, and accessibility choices and details, but not the title, description, or capacity. Posting makes version 1, and any change to a term makes the next.
+  - `p_terms_version` is the version the member read, from §5.3. It must still be the current one, checked under the same lock as capacity; otherwise joining is refused, so the member reads the terms again.
+  - The signup keeps that version and when it was accepted (`terms_version` and `terms_accepted_at`). A later change to the terms leaves it as it is.
+  - **RPC:** `volunteer_opportunity_terms_version(p_opportunity_id, p_version)` returns one version: any version, for the owning farm; for a member, the version their signup accepted. `FORBIDDEN` for anyone else, also for an unknown version.
+- Creates at most one signup for the member and opportunity. A repeated request returns the existing active signup, whatever version it sends. Joining again after withdrawing reuses the cancelled signup, back to signed up with the cancelled time cleared, a new sign-up time, and the version accepted now, if there's room. A signup the farm has marked complete or incomplete can't join again.
+- A member can sign up at several farms, even for overlapping times.
+- Returns the signup.
+- Errors: `FORBIDDEN` for anyone but a community member, and for an opportunity the member can't see or that doesn't exist; `INVALID_STATE_TRANSITION` when it isn't accepting volunteers, including once cancelled, has started, or the farm has marked the member's signup; `CAPACITY_REACHED` when it's full, which the database raises as SQLSTATE `GL001`; `CONFLICT` when the terms have changed since the version given, raised as `GL002`; `VALIDATION_FAILED` when no version is given.
 
 ### 6.5 Withdraw from an opportunity
 
-**Proposed RPC:** `withdraw_volunteer_signup(p_signup_id)`
+**RPC:** `withdraw_volunteer_signup(p_signup_id)` (decided 2026-11-15)
 
 - Access: community member who owns the signup.
-- Validates the approved withdrawal window and current state.
-- Sets the cancellation state and timestamp without deleting history.
+- Any time before the opportunity starts, with no earlier cutoff, penalty, or limit. The spot reopens at once.
+- Sets the signup to cancelled with the time, without deleting it. Withdrawing again returns it unchanged.
+- Errors: `FORBIDDEN` for a signup that isn't the caller's; `INVALID_STATE_TRANSITION` once the opportunity has started, the farm has marked the signup, or the farm has cancelled the opportunity (§6.13), so the volunteer keeps seeing it as cancelled by the farm.
+
+**Reading signups.** Members read their own signups directly. Two functions give what the screens need that the tables don't allow:
+- `my_volunteer_signups(p_limit, p_before_start_at, p_before_id)`: the member's own signups for My volunteering, with each opportunity's title, schedule, status, and token amount, when the farm cancelled it and why (`opportunity_cancelled_at` and `opportunity_cancelled_reason`, decided 2026-11-17), and the farm's name, city, state, and time zone, including opportunities that have since stopped, started, or been cancelled, and the signup's `terms_version`, `terms_accepted_at`, and `decided_at`. Its `token_amt` is the accepted version's amount, which is what completing credits. Withdrawn signups are left out. Latest start first, one page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `start_at` and signup `id`, both or neither. Other callers get nothing. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+- `opportunity_volunteers(p_opportunity_id)`: for the owning farm only, each volunteer's name and signup status, the terms version they accepted and when, and when the farm decided, in sign-up order, and nothing else about them (decided 2026-11-15). Volunteers who withdrew aren't listed. Not paged, since an opportunity has at most 500 spots. Errors: `FORBIDDEN` for anyone but the owning farm, also for an unknown opportunity.
 
 ### 6.6 Verify volunteer completion
 
-**Proposed RPC:** `verify_volunteer_completion(p_signup_id, p_outcome, p_reason)`
+**RPC:** `verify_volunteer_completion(p_signup_id, p_outcome, p_reason)` (decided 2026-11-15 and 2026-11-16)
 
-- Access: the farm that owns the related opportunity.
-- Outcome is complete or incomplete; incomplete requires a reason.
-- A complete outcome updates the signup and inserts its token transaction atomically.
-- The credited amount comes from the server-side opportunity record, never the request body.
-- The unique ledger constraint makes repeated completion requests return the existing credit without double-crediting.
+- Access: the farm that owns the related opportunity, on an active signup, from the opportunity's start onward, with no deadline. Nothing completes or fails by itself.
+- Outcome is `complete` or `incomplete`. Incomplete requires a reason of at most 500 characters, which the volunteer sees.
+- **One final decision** (iteration plan 3C, decided 2026-11-17): complete and incomplete are both final. Neither can be changed to the other, even by SQL, so a wrong decision can't be fixed in the app. The signup records when the farm decided and which account did (`decided_at` and `decided_by`).
+- Complete updates the signup and inserts its credit atomically, in the posting farm's tokens, even when that's zero. The amount is the token amount of the terms version the member accepted when joining (§6.4; iteration plan 3D), from the server-side records, never the request body.
+- Incomplete credits nothing.
+- A repeated request returns the signup unchanged and never credits twice; the unique ledger constraint is the backstop. A different reason for a signup already marked incomplete is refused.
+- Two requests for the same signup are serialized by a row lock.
+- Returns the signup.
+- Errors: `VALIDATION_FAILED` for another outcome, or a missing or long reason; `FORBIDDEN` for anyone but the owning farm, also for an unknown signup; `INVALID_STATE_TRANSITION` before the start, on a cancelled opportunity (§6.13), for a withdrawn signup, and for one already decided otherwise. The error's message says which, and is written to be shown.
 
-### 6.7 Revoke a badge
+**Reading tokens.** Members read their own ledger rows and balances directly. Two functions give the Wallet what the tables don't allow, since members can't read other farms' rows:
+- `my_token_balances()`: the member's balance at each farm they have tokens or history with, with the farm's public ID, name, city, and state, including farms that have since unlisted. By farm name; not paged, as there's one row per farm.
+- `my_token_history(p_limit, p_before_created_at, p_before_id)`: the member's ledger rows, newest first, each with its farm and, for a credit, its opportunity's title; for an exchange, its product and quantity. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `created_at` and `id`, both or neither. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 
-**Proposed RPC:** `revoke_badge(p_badge_id, p_reason)`
+`my_volunteer_signups()` (§6.5) also gives each completed signup's `tokens_earned`, from its credit.
 
-- Access: administrator only. There's no screen yet; it's called by SQL until the admin screens exist.
-- Validates that the badge isn't already revoked, and that a reason is given.
+### 6.7 Revoke or expire a badge, and its records
+
+**RPC:** `revoke_badge(p_badge_id, p_reason)`
+
+- Access: administrator only. There's no screen yet; the admin service's `revokeBadge()` calls it by the badge's public ID.
+- Validates that the badge isn't already revoked, and that a reason is given. An expired badge can still be revoked.
 - Sets `status` to `revoked`, `revoked_at`, and `revoked_reason` ([data model](data-model.md#badges)); badges are not deleted. The reason is never shown publicly.
+- Records the change in the badge's status history, with the administrator, the reason, and when (iteration plan 4C, decided 2026-11-17).
 - The farm can earn the badge type again, but approvals decided before the revocation don't count, so it resubmits.
+
+**RPC:** `expire_badge(p_badge_id, p_reason)` (decided 2026-11-17, for the iteration plan's 4C)
+
+- Access: administrator only, through the admin service's `expireBadge()`.
+- Ends a valid badge early, with a required reason: `expires_at` moves to now, so it verifies as expired, not revoked. Recorded in the status history like a revocation.
+- As with revoking, approvals decided before it don't count toward the type, so the farm resubmits.
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown badge; `VALIDATION_FAILED` without a reason; `INVALID_STATE_TRANSITION` for a revoked badge or one that has already expired.
+
+**A manual status change's date** is when the administrator makes it; there's no separate effective date to enter (decided 2026-11-17).
+
+**RPC:** `badge_status_history(p_public_id)`: a badge's manual changes, newest first, each with the status before and after, the reason, when it took effect, and the administrator's name. Administrators only; `FORBIDDEN` otherwise, also for an unknown badge.
+
+**RPC:** `badge_approvals(p_public_id)` (iteration plan 4B, decided 2026-11-17): each criterion a badge was issued or last renewed for, at the version approved, with when it was approved and the approving reviewer's name. For the badge's own farm and administrators only (`FORBIDDEN` otherwise). Public verification (§5.2) still names no reviewer.
 
 ### 6.8 Exchange tokens for a product
 
@@ -342,12 +386,21 @@ Request:
 - Access: administrator only. The function checks the caller's session and reads their role from their profile, never from the request.
 - Validates the email, a role of `reviewer` or `admin`, a non-blank name, and a `delivery` of `email` or `link`.
 - Calls a server-only database function, `prepare_invitation`, which normalizes the email to lowercase and, in one transaction:
-  - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired, never-accepted invitation;
-  - otherwise creates the `invitations` row, or, for an expired invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now. For a re-send, it also updates the existing profile's role and name, because the sign-up trigger doesn't run again.
+  - rejects the request with `CONFLICT` if the email has a pending invitation, or an account other than an expired or revoked, never-accepted invitation;
+  - otherwise creates the `invitations` row, or, for an expired or revoked invitation (or an accepted one whose account has since been deleted), updates it with the new role, name, sender, and an `expires_at` 24 hours from now, clearing `revoked_at`. For a re-send, it also gives the existing login its profile's role and name, because the sign-up trigger doesn't run again.
 - Calls Supabase with a redirect to the app's accept-invitation screen and the invitation's id as user metadata (`invitation_id`), which the sign-up trigger checks: `auth.admin.inviteUserByEmail` for `email`, which emails the invitation link through the project's email settings ([dependencies.md](dependencies.md)), or `auth.admin.generateLink` with type `invite` for `link`, which creates the same link without emailing it. Either way, Supabase creates the `auth.users` row, or reuses the never-used one on a re-send (the previous link stops working), and the sign-up trigger creates the profile with the invitation's role and name, and no consent.
 - If Supabase doesn't send the email or create the link, the function reverts the `invitations` row so the email isn't blocked for 24 hours.
 - Returns `{ "status": "sent" }` for `email`; the link goes only to the invitee's inbox. For `link`, returns `{ "status": "link_created", "invite_link": "…" }` to the sending administrator only, who passes it on privately. The link signs in whoever opens it, so it must not be logged or stored.
 - Errors: `FORBIDDEN`; `VALIDATION_FAILED`, also when the project can't email that address yet (Supabase's built-in email server reaches only the project's team), with a message suggesting a link instead; `CONFLICT`, also for an address Supabase already counts as confirmed, such as an invitee who opened their link but never set a password; `RATE_LIMITED` (retryable) when Supabase's email limit is reached; and `UNAVAILABLE` (retryable).
+
+**Revoking a pending invitation** (admin and volunteering plan entry 8.3; iteration plan Global and 1C; decided 2026-11-17). Request: `{ "action": "revoke", "invitationId": "uuid" }`, administrators only, through the invitation service's `revokeInvitation()`.
+- Calls a server-only database function, `revoke_invitation`, which, in one transaction, checks the caller is an administrator and the invitation is pending, deletes the invitee's profile, so they lose the role at once, and sets `revoked_at`. The audit log records both against the administrator. It returns the invitee's login.
+- Then deletes that login through Supabase's admin API (`auth.admin.deleteUser`), so the link stops working. A login already gone counts as done. This order, rather than deleting the login first, means an invitee who finishes accepting at that moment can't have an accepted account deleted (decided 2026-11-17).
+- The invitation is kept, as revoked, and the email can be invited again.
+- Revoking again is safe: it finishes deleting a login that wasn't deleted the first time.
+- Only a pending invitation can be revoked; an expired one already grants nothing. If the invitee has records that must be kept, such as a review decision, deleting their profile fails and nothing changes.
+- Returns `{ "status": "revoked" }`.
+- Errors: `FORBIDDEN`; `NOT_FOUND` for an unknown invitation; `VALIDATION_FAILED` for a missing or malformed ID; `INVALID_STATE_TRANSITION` for an accepted or expired invitation, or one whose invitee has records to keep, with the reason; `UNAVAILABLE` (retryable), also when the login couldn't be deleted yet, saying to revoke it again.
 
 ### 6.11 Accept an invitation
 
@@ -359,31 +412,172 @@ The invitation link goes to Supabase, which checks it and then sends the browser
 Accepting then takes two calls:
 
 1. The client sets the password through Supabase Auth.
-2. **Proposed RPC:** `complete_invitation()`. Access: the signed-in invitee. Sets `accepted_at` on the caller's own pending invitation. Calling it again after success changes nothing.
+2. **Proposed RPC:** `complete_invitation()`. Access: the signed-in invitee. Sets `accepted_at` on the caller's own pending invitation, never a revoked one. Calling it again after success changes nothing.
 
-**Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
+**Proposed RPC:** `invitation_pending()` returns whether the signed-in user still has to finish accepting an invitation that hasn't been revoked, so the app can keep them on the accept screen until they've set a password. It reveals nothing about anyone else.
 
 The accept screen's address must be in Supabase's list of allowed redirect addresses; otherwise Supabase silently redirects to the Site URL instead. Supabase's invitation link lasts 24 hours (`otp_expiry`), the same setting used by every Supabase email link.
 
 ### 6.12 Approve a farm
 
-An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). There are no admin screens for this yet.
+An administrator approves a farm after checking that it actually exists (decided 2026-11-11). Until it's approved, the farm can't start or submit evidence, post volunteer opportunities, or list itself ([data model](data-model.md#farms)). Administrators open the approval queue from Needs attention on the admin home.
 
-**Proposed RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
+**RPC:** `farms_awaiting_approval(p_limit, p_after_setup_at, p_after_id)`
 - Access: administrator only.
 - Returns the farms that have finished setup and aren't approved, oldest first by `setup_at`, then `id`.
 - Each row has what the administrator needs to check that the farm exists (decided 2026-11-13): `id`, `farm_name`, `contact_person`, `contact_phone`, `contact_email`, the full address (`address_street`, `address_city`, `address_state`, `address_zip`), `description`, `signed_up_at` (when the account was created), and `setup_at`.
 - One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `setup_at` and `id`, both or neither.
 - Errors: `FORBIDDEN`; `VALIDATION_FAILED` for a page size outside 1 to 100, or only half of the cursor.
 
-**Proposed RPC:** `approve_farm(p_farm_id)`
+**RPC:** `approve_farm(p_farm_id)`
 - Access: administrator only.
 - The farm must have finished setup. Approval is one-way, with no declined state.
 - Sets `approval_status`, and records `approved_at` and `approved_by` ([data model](data-model.md#farms)).
 - Approving a farm that's already approved changes nothing and returns it, so a retry, or a second administrator approving at the same time, keeps the first approval.
 - Returns the farm.
 - Errors: `FORBIDDEN`, also for an unknown farm; `INVALID_STATE_TRANSITION` when the farm hasn't finished setup.
-- The farm sees its approval the next time it loads its farm. Today the app does that at sign-in.
+- The farm sees its approval the next time it loads its farm. The app loads it at sign-in, and, while the farm is waiting, again whenever the farm dashboard comes into view or the app returns to the foreground, so signing out isn't needed.
+
+### 6.13 A farm's own volunteer opportunities
+
+An approved farm posts, edits, stops and restarts, and deletes its own opportunities directly on `volunteer_opportunities`, under its policies and triggers ([data model](data-model.md#volunteer_opportunities); decided 2026-11-15), and cancels them through a function (decided 2026-11-17). The client's volunteer service wraps them.
+
+- Posting publishes at once. The farm must be approved (`FORBIDDEN` otherwise). The start must be in the future when posting or rescheduling (`VALIDATION_FAILED`).
+- While anyone is signed up, the database refuses changing the token amount, the date and times, or the completion requirements, and bringing capacity below the spots taken (`INVALID_STATE_TRANSITION`). The title, description, safety information, accessibility details, and status stay editable.
+- Deleting is refused once anyone has ever signed up (`INVALID_STATE_TRANSITION`); the farm stops accepting volunteers, or cancels it, instead.
+- A cancelled opportunity can't be changed at all: not edited, reopened, or marked (`INVALID_STATE_TRANSITION`). Deleting one is still allowed only if nobody ever signed up.
+
+The farm screens (GLE-178) call these services from the dashboard and shared Create/Manage form. Schedule input uses the farm's saved zone; unchanged instants survive edits. See [Flows 9 and 10](design/user-flows.md#flow-9-post-a-volunteer-opportunity) for UI behavior.
+
+**RPC:** `my_volunteer_opportunities(p_limit, p_before_start_at, p_before_id)`
+- Access: the signed-in farm's own opportunities. Other signed-in callers get none, and signed-out callers are refused.
+- Latest start first, by `start_at`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's `start_at` and `id`, both or neither.
+- Each row has the opportunity's columns, including `cancelled_at`, `cancelled_reason`, and `terms_version`, the current terms version (§6.4), and, from the signups the farm can't read itself: `spots_taken` (signed up or complete), `terms_locked` (anyone signed up), and `deletable` (nobody ever signed up).
+- Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+
+**RPC:** `cancel_volunteer_opportunity(p_opportunity_id, p_reason)` (decided 2026-11-17, for the iteration plan's 3A)
+- Access: the owning farm, once approved, before the opportunity starts. It's meant for an opportunity people have signed up for, which can't be deleted, but works on any.
+- `p_reason` is optional, trimmed, and at most 500 characters. The volunteers see it.
+- Sets `cancelled_at` and the reason, and stops accepting volunteers, in one change. It's final: there's no undo, and the opportunity can't be edited or reopened afterwards.
+- Its signups are kept as they were. Nobody can join or withdraw, and the farm can't mark anyone complete or incomplete, so no tokens are credited for it (§6.4 to §6.6). Volunteers see it under My volunteering as cancelled by the farm, with the reason (§6.5).
+- Locks the opportunity, so a join in progress (§6.4) finishes first, and a later one is refused.
+- Cancelling again returns the opportunity unchanged, whatever the reason.
+- Returns the opportunity.
+- Errors: `VALIDATION_FAILED` for a reason over 500 characters; `FORBIDDEN` for anyone but the owning, approved farm, also for an unknown opportunity; `INVALID_STATE_TRANSITION` once it has started.
+
+### 6.14 Manage criteria
+
+Administrators only (§8); reviewers have the read-only Criteria screen. Decided 2026-11-15 and simplified 2026-11-16: a criterion can be edited until a farm starts a submission for it, counting an unsubmitted draft, since a draft already holds answers to its fields. After that it can only be turned on or off. Versions, the answered-field rules, the badge type lock, and deleting come later.
+
+**RPC:** `save_criterion(p_criterion_id, p_badge_type_id, p_name, p_description, p_rubric, p_fields)`
+- Saves a criterion and its fields together, so it's never left half-saved. Returns the criterion's ID.
+- With no ID, it adds a criterion, inactive until it's turned on: a draft. With an ID, it replaces that criterion's details and fields.
+- `p_fields` is a JSON list of `{label, field_type, required, help_text}`, in display order; positions come from the order. `required` defaults to true, and blank text is saved as empty.
+- An active criterion keeps a rubric and at least one field.
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown criterion; `VALIDATION_FAILED` for an unknown badge type, a blank name or label, a field without a type or with one other than image, file, date, or text, fields that aren't a list, or an active criterion left without a rubric or field; `INVALID_STATE_TRANSITION` once a farm has started a submission for it.
+
+**RPC:** `set_criterion_active(p_criterion_id, p_active)`
+- Turns a criterion on or off, whether or not farms have submitted for it. Turning on needs a rubric and at least one evidence field. Repeating it changes nothing, and the version doesn't change. Returns the criterion's ID.
+- Turning a criterion off keeps farms' drafts, which can't be submitted (§6.2); submissions waiting for review can still be decided (§6.3); and its approvals stop counting toward a badge.
+- Errors: `FORBIDDEN` as above; `VALIDATION_FAILED` when turning on without a rubric or field, with a message that says which.
+
+**RPC:** `admin_criteria(p_criterion_id)`
+- Every criterion, active or not, with its fields in order and `has_submissions`: whether any farm has started a submission for it. Administrators can't read farms' drafts, so they can't work this out themselves.
+- The list shows "Draft" for an inactive criterion without submissions and "Inactive" for one with.
+- `p_criterion_id` gives one criterion. By badge type, then name. Not paged, since there's a handful per badge type.
+- Errors: `FORBIDDEN` for anyone but an administrator.
+
+### 6.15 Manage badge types
+
+Administrators only (§8). Decided 2026-11-15 and simplified 2026-11-16: reordering and deleting come later, and a type is turned off, never deleted.
+
+**RPC:** `save_badge_type(p_badge_type_id, p_name, p_description, p_icon, p_duration_months)`
+- With no ID, it adds a badge type, after the others, turned off until it's turned on, like a new criterion. With an ID, it edits that type's name, description, icon, and duration. Returns the badge type's ID.
+- Adds are serialized, so two administrators adding at once can't take the same position.
+- A changed duration applies from the next issue or renewal: badges already issued keep their expiry date. The duration also decides how recent an approval must be to count, so a change can alter farms' progress straight away; the screen asks the administrator to confirm (entry 2.4).
+- Errors: `FORBIDDEN` for anyone but an administrator, also for an unknown type; `CONFLICT` for a name another type has; `VALIDATION_FAILED` for a blank name, an icon other than `soil`, `cover`, `leaf`, `water`, `flower`, or `community`, or a duration under a month.
+
+**RPC:** `set_badge_type_active(p_badge_type_id, p_active)`
+- Turns a badge type on or off. An inactive type can't be earned and isn't shown to farms; its issued badges still verify (§5.2). Repeating it changes nothing. Returns the badge type's ID.
+- Errors: `FORBIDDEN` as above.
+
+Administrators read every type, on or off, from `badge_types` directly.
+
+### 6.16 List farms for administrators
+
+**RPC:** `admin_farms(p_limit, p_after_name, p_after_id)`
+- Access: administrators only. Other roles keep the existing farm-table policies and cannot use this function to read another farm.
+- Lists every farm by `farm_name`, then `id`, including farms still in setup, waiting for approval, approved but unlisted, and listed.
+- Returns the private details used on the administrator's farm page: the farm and public IDs, name, description, setup and sign-up times, approval and listing state, approval time, contact details, full address, and time zone. It does not return the profile ID or which administrator approved the farm.
+- One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default. For the next page, pass the last row's exact `farm_name` and `id`, both or neither.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for a page size outside 1 to 100 or half a cursor.
+
+The admin service reads a selected farm's badges directly under the existing administrator badge policy, newest first. It presents each as valid, expired, or revoked without exposing the stored revocation reason.
+
+### 6.17 Read the audit log
+
+Administrators only (§8). Decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md) step 2): every change in the log is available, narrowed by filters.
+
+**RPC:** `admin_audit_events(p_types, p_search, p_from, p_to, p_limit, p_before_at, p_before_id, p_event_id)`
+- Returns events, newest first. An event is what one user did to one thing in one transaction. A review decision and the submission status it sets are one event; the badge it issues is another, at the same moment.
+- Each event has one type: `accounts`, `invitations`, `farms`, `products`, `criteria` (criteria, their evidence fields, and badge types), `evidence` (submissions and their answers, outside a review), `reviews`, `badges`, `volunteering` (opportunities and signups), or `tokens`.
+- Each event returns:
+  - its ID, type, and time;
+  - who acted: their ID, current name, and role. A change with no user has no ID, and a deleted account has no name, for the screen to show "Deleted user";
+  - what it's about: its kind, ID, and name, and its farm and volunteer where it has them. A deleted farm, product, or other record keeps the name the log last recorded;
+  - every row it changed, with each changed field before and after. IDs and the database's own timestamps are left out.
+- **Private values are never returned,** only that they changed: evidence answers, captions, file paths, and summaries; contact phone and email; street addresses; and invitees' emails.
+- Filters:
+  - `p_types`, one or more types; none, or an empty list, for every type, draft answer saves included;
+  - `p_search`, up to 100 characters, matched without regard to case against who acted, the subject, its farm, and its volunteer;
+  - `p_from`, included, and `p_to`, excluded.
+  - `p_event_id` gives one event, for Log Detail.
+- One page at a time (§2.3): `p_limit` is 1 to 101, 20 by default. For the next page, pass the last event's exact `occurred_at` and `event_id` as `p_before_at` and `p_before_id`, both or neither. `total_count` counts every event the filters match.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown type, a limit outside 1 to 101, a longer search, a range that ends before it starts, or half a cursor.
+
+The audit service words each event's title from what it changed, such as "Farm approved" or "Volunteer marked complete", and names its fields for people.
+
+### 6.18 List users for administrators
+
+Administrators only (§8), for the Users tab (admin and volunteering plan entry 8.1; decided 2026-11-17). Email addresses come from Supabase's account table and the invitations, neither of which the app can read; this function gives them to administrators only.
+
+**RPC:** `admin_users(p_search, p_role, p_status, p_limit, p_after_name, p_after_id)`
+- **One row per account, and one per invitation not yet accepted.** Sending an invitation creates the invitee's login and profile at once, so an account whose invitation is still open shows that invitation's status. Every other account is `active`. An open invitation whose login no longer exists still gets a row, for re-sending; an accepted invitation whose account was deleted gets none.
+- Each row has:
+  - `id`: the profile's ID, or the invitation's when it has no login; `profile_id`, null in that case; and `invitation_id`, the account's invitation if it had one;
+  - `name`: the farm's name for a farm account (decided 2026-11-17), otherwise the person's; `person_name`, the person's own name, a farm account's contact person; and `farm_name`;
+  - `farm_id`: a farm account's farm, so the Users tab can open its badges (entry 9.2; added 2026-11-18); null for every other row, and for a farm account that hasn't started setup;
+  - `email`, in lowercase; `role`; and `status`: `active`, `disabled` (a reviewer whose access is turned off, entry 8.4), `invited`, `invitation_expired`, or `revoked` (entry 8.3; a revoked invitation has no account, since revoking deleted it);
+  - `since`: when the account was made; for an open invitation, when it was last sent; for a revoked one, when it was revoked;
+  - `total_count`: how many rows the search and filters match, whatever the page.
+- Nothing else about anyone: no farm address, contact details, or other private fields.
+- Filters: `p_search`, up to 100 characters, matched without regard to case against the person's name, the farm's name, and the email; `p_role`; and `p_status`.
+- By `name`, then `id`. One page at a time (§2.3): `p_limit` is 1 to 101, 11 by default. For the next page, pass the last row's `name` and `id`, both or neither. The admin service's `listUsers()` shows 10 a page.
+- Errors: `FORBIDDEN` for anyone but an administrator; `VALIDATION_FAILED` for an unknown status, a longer search, a limit outside 1 to 101, or half a cursor.
+
+### 6.19 Turn a reviewer's access off or on
+
+Administrators only (§8), for the Users tab (admin and volunteering plan entry 8.4; iteration plan 1D, "an administrator can disable reviewer access", and 2B, "only an active reviewer"; decided 2026-11-15 and 2026-11-17).
+
+**RPC:** `set_reviewer_access(p_profile_id, p_enabled)`
+- **Off:** sets `profiles.disabled_at`. The reviewer can still sign in, but can't start, release, or decide a review, and reads no submissions, their answers or files, review decisions, farm details, or review holders (§6.3), so they have no queue. Their reviews in progress are released in the same transaction, back to the queue; their finished decisions are untouched.
+- **On:** clears `disabled_at`, restoring all of that.
+- Only an accepted reviewer: other roles are refused, and a reviewer whose invitation is still open is revoked instead (§6.10).
+- Repeating either changes nothing. The audit log records both, and each review released, against the administrator.
+- Returns `disabled_at` (null once on) and `released_reviews`, how many reviews in progress turning access off released.
+- A reviewer starting or deciding a review at that moment holds their profile, so turning them off waits, then releases what they started.
+- The admin service's `setReviewerAccess()` wraps it; the profile service's `getMyReviewerAccess()` tells the signed-in reviewer whether their access is off, from their own profile.
+- Errors: `FORBIDDEN` for anyone but an administrator; `NOT_FOUND` for an unknown account; `VALIDATION_FAILED` for an account that isn't a reviewer; `INVALID_STATE_TRANSITION` for a reviewer who hasn't accepted their invitation, with the reason.
+### 6.20 Volunteer opportunity change notifications
+
+Community members receive durable in-app notifications when a farm changes an opportunity for which they still have a `signed_up` signup. One farm save creates one notice per recipient and names all changed user-facing fields; cancellation has its own kind and includes the farm's optional reason. Withdrawn volunteers are excluded. Delivery is in-app only: no email, SMS, or push provider is introduced by GLE-191.
+
+- `my_notifications(p_limit, p_before_created_at, p_before_id)`: newest first, 20 by default and 1 to 100. The exact `created_at` and `id` of the last shown row form the next cursor, both or neither. Returns the opportunity ID, kind, safe title and message, changed fields, creation time, and read time.
+- `unread_notification_count()`: the signed-in member's unread total, used by the community home bell.
+- `mark_notification_read(p_notification_id)`: sets the recipient's notification read time once and returns it; repeating the call is safe. Another member cannot reveal or mark it.
+- `mark_all_notifications_read()`: marks every unread notification for the signed-in member and returns the number changed.
+- Access: community members only. Farms, reviewers, administrators, and signed-out callers are refused. Direct table writes are never granted.
+- Errors: `FORBIDDEN` for the wrong role, an unknown notification, or another member's notification; `VALIDATION_FAILED` for a page size outside 1 to 100 or half a cursor.
 
 ## 7. Evidence upload interface
 
@@ -516,7 +710,7 @@ Removing a file that's already gone returns the same response, even after the fa
 |---|---:|---:|---:|---:|---:|
 | Verify a badge | Yes | Yes | Yes | Yes | Yes |
 | Browse approved, listed farms (for now) | No | Yes | No | No | No |
-| Read published opportunity views | Yes | Yes | Yes | Yes | Yes |
+| Find volunteer opportunities (for now) | No | Yes | Own only (§6.13) | No | No |
 | Read own profile and consent | No | Own | Own | Own | Own |
 | Edit own non-role profile fields | No | Own | Own | Own | Own |
 | Edit farm products | No | No | Own | No | Program-policy only |
@@ -524,10 +718,14 @@ Removing a file that's already gone returns the same response, even after the fa
 | Approve a farm | No | No | No | No | Yes |
 | Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
 | Post a volunteer opportunity | No | No | Own, once approved | No | No |
-| Read private evidence | No | No | Own | Yes, for review | Yes, for program management |
-| Record review decision | No | No | No | Yes | No |
+| Cancel a volunteer opportunity | No | No | Own, once approved, before it starts | No | No |
+| Read private evidence | No | No | Own | Yes, for review, while their access is on | Yes, for program management |
+| Record review decision | No | No | No | Yes, while their access is on | No |
+| Turn a reviewer's access off or on | No | No | No | No | Yes (§6.19) |
 | Issue a badge | No | No | No | Automatically, by the approval that completes a badge type | No |
-| Revoke a badge | No | No | No | No | Yes |
+| Revoke a badge, or expire one early | No | No | No | No | Yes |
+| Read a badge's approving reviewers | No | No | Own badges | No | Yes |
+| Read a badge's status history | No | No | No | No | Yes |
 | Manage badge types, criteria, and rubrics | No | No | No | No | Yes |
 | Join/withdraw from opportunity | No | Own | No | No | No |
 | Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
@@ -535,19 +733,27 @@ Removing a file that's already gone returns the same response, even after the fa
 | Exchange member's tokens for a product | No | No | Own products | No | No |
 | Correct a token transaction | No | No | No | No | Yes |
 | Invite reviewer or administrator | No | No | No | No | Yes |
+| Revoke a pending invitation | No | No | No | No | Yes (§6.10) |
+| List users, with their emails and statuses | No | No | No | No | Yes (§6.18) |
 | Change own role | No | No | No | No | No |
 | Change another user's role | No | No | No | No | Yes |
 | Read raw audit schema | No | No | No | No | No public API access |
+| Read audit events | No | No | No | No | Yes, with private values hidden (§6.17) |
 
 ## 9. State transitions and invariants
 
 The exact enum vocabulary must be reconciled before migrations and client types are generated. Evidence submission and review states are settled (team decisions, 2026-11-04; [data model](data-model.md#evidence_submissions), §6.2 and §6.3). Regardless of final names, the API must enforce these rules:
 
 - only drafts may be edited by their authors, plus evidence submissions a reviewer has reopened for clarification;
-- submission, review, badge issuance/revocation, opportunity publication/closure, signup withdrawal, and completion are explicit transitions;
+- submission, review, badge issuance/revocation, opportunity publication/closure/cancellation, signup withdrawal, and completion are explicit transitions;
+- a cancelled opportunity is final: it can't be edited, reopened, joined, withdrawn from, or marked, and its signups are kept;
 - a final review cannot be silently overwritten; a changed ruling requires an auditable follow-up action;
 - revoked and expired badges remain verifiable as revoked or expired rather than being deleted. The exception: deleting a farm deletes its badges, which then verify as not found (decided 2026-11-11);
-- a completed signup cannot be credited more than once;
+- every manual badge status change is kept, append-only, with its administrator, reason, and date;
+- a badge's link to an approved submission always records the review that approved it, and its reviewer;
+- a completed signup cannot be credited more than once, and is credited the token amount of the terms version its member accepted;
+- a signup keeps the terms version its member accepted, and a version is never changed;
+- the farm's complete or incomplete decision is final;
 - an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
 - opportunity capacity is checked transactionally;
 - token and audit rows are append-only, and token mistakes are fixed only by administrator corrections that reference the row they fix; and
@@ -567,6 +773,8 @@ Recommended client-service boundaries are:
 - `badgeService`
 - `volunteerService`
 - `tokenService`
+- `adminService`, for administrator-only operations, starting with farm approval (§6.12)
+- `auditService`, for the administrator's audit log (§6.17)
 
 ## 11. Interface verification
 

@@ -2,16 +2,28 @@
 // farm card shows and reads out.
 
 import { usStateName } from '@/constants/us-states';
-import type { DiscoveryFarm } from '@/hooks/use-farm-discovery';
+import type { DiscoveryFarm, FarmPractice } from '@/hooks/use-farm-discovery';
+import type { ProductCategory } from '@/services/farm-discovery-service';
 
 /** The card shows up to four medals, then a "+N" pill. */
 export const MAX_MEDALS = 4;
 
-/** Farms whose name or city contains the query, ignoring case and surrounding spaces. */
-export function filterFarms(farms: DiscoveryFarm[], query: string): DiscoveryFarm[] {
+export interface FarmDiscoveryFilters {
+  productCategory?: ProductCategory;
+  practice?: FarmPractice;
+  state?: string;
+}
+
+/** Farms matching search and every selected public-data filter. */
+export function filterFarms(farms: DiscoveryFarm[], query: string, filters: FarmDiscoveryFilters = {}): DiscoveryFarm[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return farms;
-  return farms.filter((farm) => farm.name.toLowerCase().includes(needle) || farm.city.toLowerCase().includes(needle));
+  return farms.filter((farm) => {
+    const searchMatches = !needle || farm.name.toLowerCase().includes(needle) || farm.city.toLowerCase().includes(needle);
+    const productMatches = !filters.productCategory || farm.productCategories.includes(filters.productCategory);
+    const badgeMatches = !filters.practice || farm.badges.some((badge) => badge.practice === filters.practice);
+    const stateMatches = !filters.state || farm.state.toLowerCase() === filters.state.toLowerCase();
+    return searchMatches && productMatches && badgeMatches && stateMatches;
+  });
 }
 
 /** "badge" or "badges", for the stat pill. */

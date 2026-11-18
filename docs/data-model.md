@@ -20,6 +20,7 @@ One row per user profile. Created by a database trigger when the Auth user is cr
 | id | uuid | no | | PK; FK → auth.users.id, on delete cascade. Same value as the auth user's id |
 | name | text | no | | |
 | role | user_role | no | | |
+| disabled_at | timestamptz | yes | | When an administrator turned this reviewer's access off; null while it's on. Reviewers only (check constraint). Set and cleared only through `set_reviewer_access()` ([api.md](api.md) §6.19) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
@@ -53,7 +54,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | description | text | yes | | The farm's bio, at most 2,000 characters |
 | setup_at | timestamptz | yes | | Set when the farm setup wizard finishes; null while setup is incomplete |
 | listed_status | boolean | no | false | Whether the farm appears in farm browsing ([api.md](api.md) §5.1). The farm turns it on or off itself, but only while `approval_status` is true. Off by default (decided 2026-11-11) |
-| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, through `approve_farm()` ([api.md](api.md) §6.12), or by SQL until the admin screens exist. Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
+| approval_status | boolean | no | false | Set by administrators after checking that the farm actually exists, through `approve_farm()` ([api.md](api.md) §6.12). Until it's true, the farm can't start or submit evidence, post volunteer opportunities, or list itself. There's no declined state, and editing the farm afterwards doesn't reset it. Approval is one-way for now; if it's ever set back to false by SQL, `listed_status` turns off too (decided 2026-11-11) |
 | approved_at | timestamptz | yes | | When the farm was approved. Set automatically whenever approval turns on, including by SQL, and cleared if it's turned off. Null for farms approved before 2026-11-13 (decided 2026-11-13) |
 | approved_by | uuid | yes | | FK → profiles.id, on delete set null. Indexed. The administrator who approved the farm; null if it was approved by SQL or that account was deleted. Farms can't read it (decided 2026-11-13) |
 | contact_phone | text | yes | | |
@@ -63,12 +64,22 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | address_city | text | yes | | |
 | address_state | text | yes | | |
 | address_zip | text | yes | | |
+| time_zone | text | yes | | A standard zone name, such as `America/Chicago`, from the US zones: Eastern, Central, Mountain, Arizona (no daylight saving), Pacific, Alaska, and Hawaii. The server sets it from `address_state` when the state is set or changed, using `state_time_zones`; the farm may pick another, and a zone picked in the same change as the state wins. A state with no known zone leaves it as it was (decided 2026-11-15) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at), check (time_zone is one of the US zones), check (once setup_at is set, time_zone is not null)
 
-**Time zone:** for now, all farms are constrained to the project's single fixed time zone, so every volunteer time displays in that zone. Per-farm time zones are not yet implemented.
+**Time zone:** each farm has its own, which replaces the single fixed zone (decided 2026-11-15). A farm's volunteer opportunity times are entered in its zone and shown to everyone in that zone, with a label such as "9:00 AM CT".
+
+### state_time_zones
+Each US state's time zone, used to set `farms.time_zone` (decided 2026-11-15). Read only by the database's own functions; the app keeps its own list of states. A ZIP table could replace it later without changing anything else.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| state_name | text | no | | PK. Such as California; the District of Columbia is included |
+| state_code | text | no | | Unique. The two-letter postal code |
+| time_zone | text | no | | One of the US zones. A state that spans two zones gets the one most of its people use |
 
 ### products
 One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
@@ -86,7 +97,7 @@ One product, offered by exactly one farm, and managed by that farm from its dash
 **Constraints:** check (token_value > 0), check (name is not blank)
 
 ### criteria
-One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Until administrators can manage criteria in the app, criteria are seeded.
+One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Administrators add and edit criteria with their fields, and turn them on or off, only through `save_criterion()` and `set_criterion_active()` ([api.md](api.md) §6.14). A criterion they add starts inactive, as a draft. It can be edited until a farm starts a submission for it, counting an unsubmitted draft; after that it can only be turned on or off (simplified 2026-11-16). The local seed adds placeholder criteria.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -172,15 +183,15 @@ One review decision on one evidence submission: one per review round, so a submi
 | evidence_submission_id | uuid | no | | FK → evidence_submissions.id, on delete cascade. Indexed |
 | reviewer_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
 | decision | review_decision_outcome | no | 'in_progress' | |
-| reason | text | yes | | Required for `rejected` and `requires_clarification`; optional notes for `approved` |
+| reason | text | yes | | The reviewer's rationale, required for every finished decision (iteration plan 2B, decided 2026-11-17). Approvals recorded before then may have none: they were optional notes |
 | submitted_at | timestamptz | yes | | Null while the review is in progress |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set.
+**Constraints:** at most one `in_progress` decision per submission (a unique index on evidence_submission_id where the decision is `in_progress`); a finished decision has `submitted_at` set; a finished decision has a non-blank `reason` (added `NOT VALID`, so approvals recorded without one before 2026-11-17 stay as they are).
 
 ### badge_types
-One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them; administrators will manage them in the app later. A table rather than an enum, so adding one doesn't need a migration.
+One practice a farm can earn a badge for, such as Soil Health (decided 2026-11-11). Every criterion belongs to exactly one badge type. The six types are created by migration, since every environment needs them. Administrators add more, edit them, and turn them on or off only through `save_badge_type()` and `set_badge_type_active()` ([api.md](api.md) §6.15). A type they add goes last and starts turned off. Types are never deleted, and reordering comes later (simplified 2026-11-16). A table rather than an enum, so adding one doesn't need a migration.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -208,6 +219,8 @@ One badge earned by one farm for one badge type (decided 2026-11-11). `public_id
   - Before it expires, getting every criterion approved again, each after the approvals the badge was issued or last renewed from, renews the same badge: `expires_at` moves to that approval's date plus the duration. The badge keeps its `public_id` and `granted_at`, and its `badge_submissions` switch to the approvals that renewed it.
 - **Adding a criterion** to a type doesn't affect badges already issued. They stay valid until they expire, and the new criterion counts at renewal.
 - **Revoking:** administrators only, with a reason ([api.md](api.md) §6.7). A revoked badge stays verifiable as revoked. The farm can earn the type again, but approvals decided before the revocation don't count toward a new one, so it resubmits.
+- **Expiring early** (decided 2026-11-17): administrators only, with a reason. `expires_at` moves to the moment it's done, so the badge verifies as expired. As with revoking, approvals decided before it don't count toward the type again.
+- **Every manual change** (revoking or expiring early) is kept in [badge_status_changes](#badge_status_changes), with the administrator, the reason, and the date, which is when the administrator acted.
 - **Deleting a farm** deletes its badges, which then verify as not found.
 
 | Column | Type | Null | Default | Notes |
@@ -233,30 +246,77 @@ Junction between a badge and the approved submissions it was issued or last rene
 |---|---|---|---|---|
 | badge_id | uuid | no | | PK; FK → badges.id, on delete cascade |
 | evidence_submission_id | uuid | no | | PK; FK → evidence_submissions.id, on delete cascade. Indexed |
+| review_decision_id | uuid | no | | FK → review_decisions.id, on delete cascade: the review that approved the submission (iteration plan 4B, decided 2026-11-17) |
+| approved_by | uuid | no | | FK → profiles.id, on delete restrict: that review's reviewer. Indexed. Not readable by farms directly; the farm and administrators read reviewers' names through `badge_approvals()` ([api.md](api.md) §6.7) |
+| approved_at | timestamptz | no | | When it was approved |
 
-**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type.
+**Constraints:** primary key (badge_id, evidence_submission_id). Rows are written only when the badge is issued or renewed, for approved submissions of the badge's farm whose criteria belong to the badge's type. A trigger fills the review, reviewer, and date from the submission's approved review, whatever the write gives, and refuses a submission with no approval, so a badge can't be linked to anything a reviewer didn't approve.
 
-### volunteer_opportunities
-One volunteer opportunity posted by a farm. Only approved farms can post volunteer opportunities (decided 2026-11-11).
-
-Derived: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`. Computed from `volunteer_signups` when read, not stored. Opportunities with a null capacity are never full.
+### badge_status_changes
+The append-only history of manual changes to a badge's status (iteration plan 4C, decided 2026-11-17): revoking, and expiring early.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. Indexed |
-| title | text | no | | |
-| description | text | yes | | |
-| capacity | integer | yes | | |
-| start_at | timestamptz | yes | | |
-| end_at | timestamptz | yes | | |
-| status | volunteer_opportunity_status | no | 'accepting_volunteers' | |
+| badge_id | uuid | no | | FK → badges.id, on delete cascade. Indexed |
+| from_status | text | no | | `valid` or `expired`: what the badge showed before |
+| to_status | text | no | | `revoked` or `expired` |
+| reason | text | no | | The administrator's reason, not blank. Never shown publicly |
+| changed_by | uuid | yes | | FK → profiles.id, on delete restrict: the administrator. Indexed. Null only for revocations made by SQL before this table existed, filled in from the audit log where it had one |
+| effective_at | timestamptz | no | now() | When the change took effect: when the administrator made it |
+| created_at | timestamptz | no | now() | |
+
+**Constraints:** written only by `revoke_badge()` and `expire_badge()` ([api.md](api.md) §6.7). Rows are never changed, and are deleted only with their badge. Administrators read them; nobody else does.
+
+### volunteer_opportunities
+One volunteer opportunity posted by a farm. Only approved farms post or change volunteer opportunities, and only their own (decided 2026-11-11). Posting publishes at once; there are no drafts (decided 2026-11-15).
+
+Derived, not stored: an opportunity is full when its count of signups with status `signed_up` or `complete` equals `capacity`, and it has ended once `end_at` has passed. Both are worked out when read.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade: deleting a farm deletes its opportunities (decided 2026-11-16). Indexed. Can't change |
+| title | text | no | | Not blank, at most 100 characters |
+| description | text | yes | | At most 1,000 characters |
+| capacity | integer | no | | From 1 to 500 (decided 2026-11-15) |
+| start_at | timestamptz | no | | In the future when the opportunity is posted or rescheduled |
+| end_at | timestamptz | no | | After `start_at`. The schedule is one date with a start and an end time, entered in the farm's time zone |
+| status | volunteer_opportunity_status | no | 'accepting_volunteers' | The farm switches between the two |
 | token_amt | integer | no | | Tokens of the posting farm credited per completed signup. Must be >= zero (check constraint) |
-| accessibility_info | text | yes | | |
+| completion_requirements | text | yes | | At most 1,000 characters |
+| safety_info | text | yes | | At most 1,000 characters |
+| accessibility_features | text[] | no | '{}' | Any of `wheelchair_accessible`, `moderate_physical_activity`, and `outdoor_terrain`, the Create opportunity form's choices |
+| accessibility_info | text | yes | | Free text beside the choices. At most 1,000 characters |
+| cancelled_at | timestamptz | yes | | When the farm cancelled it, before its start; null if it hasn't. Final (decided 2026-11-17) |
+| cancelled_reason | text | yes | | The farm's optional reason for cancelling, shown to its volunteers. At most 500 characters |
+| terms_version | integer | no | 1 | The current version of its terms in `volunteer_opportunity_terms`. Set only by a trigger: 1 when posted, one more whenever a term changes (decided 2026-11-17) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (token_amt >= 0)
+**Constraints:** check (title is not blank and at most 100 characters), check (capacity from 1 to 500), check (end_at after start_at), check (token_amt >= 0), check (each long text at most 1,000 characters), check (accessibility_features only from the fixed list), check (cancelled_reason is set only with cancelled_at, not blank, at most 500 characters), check (a cancelled opportunity is `not_accepting_volunteers`)
+
+**While anyone is signed up** (any signup that isn't cancelled), a trigger keeps `token_amt`, `start_at`, `end_at`, and `completion_requirements` from changing, and `capacity` from going below the spots taken. The locks lift if everyone withdraws. **Deleting** an opportunity is refused once anyone has ever signed up, since signups are kept (decided 2026-11-15). Deleting the farm itself deletes all its opportunities and their signups (decided 2026-11-16), as it does its badges.
+
+**Cancelling** (decided 2026-11-17): the owning farm cancels an opportunity before it starts, through `cancel_volunteer_opportunity()` ([api.md](api.md) §6.13), which sets `cancelled_at`, the optional `cancelled_reason`, and `not_accepting_volunteers` together. The app can't write either column directly. A trigger refuses any later change to a cancelled opportunity, and cancelling one that has started, whichever way the row is changed. Its signups are kept as they were; nobody can join or withdraw, and none can be marked, so none is credited.
+
+### volunteer_opportunity_terms
+Each version of an opportunity's disclosed terms (iteration plan 3B, decided 2026-11-17). The terms are the schedule, token amount, completion requirements, safety information, and accessibility; not the title, description, or capacity. A trigger on `volunteer_opportunities` adds version 1 when it's posted and the next version whenever one of these changes, whichever way the row is changed. Opportunities posted before this table existed got their terms at the time as version 1.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| volunteer_opportunity_id | uuid | no | | PK; FK → volunteer_opportunities.id, on delete cascade |
+| version | integer | no | | PK; from 1 |
+| start_at | timestamptz | no | | |
+| end_at | timestamptz | no | | |
+| token_amt | integer | no | | >= 0. What a signup that accepted this version is credited on completion |
+| completion_requirements | text | yes | | |
+| safety_info | text | yes | | |
+| accessibility_features | text[] | no | | |
+| accessibility_info | text | yes | | |
+| created_at | timestamptz | no | now() | When this version was made |
+
+**Constraints:** primary key (volunteer_opportunity_id, version). A version is never changed, and is deleted only with its opportunity. The app can't read or write the table; `volunteer_opportunity_terms_version()` ([api.md](api.md) §6.4) gives a farm its versions and a member the version they accepted.
 
 ### volunteer_signups
 One volunteer's signup for one volunteer opportunity. Only community members can sign up for volunteer opportunities.
@@ -264,16 +324,41 @@ One volunteer's signup for one volunteer opportunity. Only community members can
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete restrict. Indexed |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. Indexed |
+| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade, which happens only when the farm is deleted. Indexed |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade: deleting a member deletes their signups (decided 2026-11-16). Indexed |
 | status | volunteer_signup_status | no | 'signed_up' | |
 | signed_up_at | timestamptz | no | now() | |
 | cancelled_at | timestamptz | yes | | Null unless cancelled |
 | reason_incomplete | text | yes | | Filled in by the farm when required |
+| terms_version | integer | no | | The terms version the member accepted when joining; with `volunteer_opportunity_id`, FK → volunteer_opportunity_terms, on delete cascade. Rejoining after withdrawing accepts the version current then (decided 2026-11-17) |
+| terms_accepted_at | timestamptz | no | | When the member accepted it |
+| decided_at | timestamptz | yes | | When the farm marked it complete or incomplete. Set exactly when it's one of those |
+| decided_by | uuid | yes | | FK → profiles.id, on delete cascade: the farm account that decided; null when SQL did. Deleting that account deletes the farm and its signups anyway |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (volunteer_opportunity_id, profile_id)
+**Constraints:** unique (volunteer_opportunity_id, profile_id), check (cancelled_at is set exactly when status is cancelled), check (reason_incomplete is set exactly when status is incomplete, at most 500 characters), check (decided_at is set exactly when status is complete or incomplete), foreign key (volunteer_opportunity_id, terms_version) → volunteer_opportunity_terms
+
+**The farm's decision is final** (iteration plan 3C, decided 2026-11-17): a trigger refuses any change to a complete or incomplete signup's status, reason, decision time, or accepted terms, whichever way the row is changed. A signup added by SQL without them gets the opportunity's current version, accepted when it signed up, and a decision time if it's already decided.
+
+Signups aren't deleted on their own; a withdrawal is kept as cancelled. A signup's `cancelled` means the member withdrew; when the farm cancels the opportunity, its signups keep their status, and the opportunity's `cancelled_at` says so. They go only when their farm or their member is deleted. They're written only through `join_volunteer_opportunity()` and `withdraw_volunteer_signup()` ([api.md](api.md) §6.4 and §6.5), and later by the farm's completion function (§6.6). A member reads their own; a farm sees its volunteers' names and statuses only through a function.
+
+### notifications
+Durable in-app notices for community members who are signed up when a farm changes or cancels an opportunity (GLE-191). One farm save creates at most one notice per active signup, naming every user-facing field changed. Withdrawn volunteers receive none.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| id | uuid | no | gen_random_uuid() | PK |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade. The recipient; indexed with created_at and id |
+| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade; indexed |
+| kind | notification_kind | no | | Changed or cancelled |
+| title | text | no | | Nonblank, safe display title |
+| message | text | no | | Nonblank description of the changed fields or cancellation reason |
+| changed_fields | text[] | no | | At least one user-facing field |
+| created_at | timestamptz | no | now() | |
+| read_at | timestamptz | yes | | Set through the read RPCs; never before created_at |
+
+Only the recipient can select a row. The app cannot insert, update, or delete notifications directly: an opportunity trigger creates them and the protected functions in [api.md](api.md) §6.19 mark them read.
 
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
@@ -281,24 +366,26 @@ Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
 - **Exchange:** a member's tokens spent on a quantity of one product, recorded by the farm that offers it as a negative entry. `product_id` and `quantity` are set and `amount` is the negative of the product's `token_value` at the time of the exchange times `quantity`, so later price changes don't alter past exchanges.
 - **Correction:** an adjustment that fixes an earlier row, made only by an administrator. `corrects_transaction_id` points to the row being fixed and `amount` is the positive or negative adjustment. A row can be corrected more than once.
 
-**Append-only:** rows are never updated or deleted. Mistakes are fixed only by adding correction rows. Token balances are not stored on profiles or farms; they are calculated from this ledger.
+**Append-only:** rows are never updated or deleted, enforced by a trigger. Mistakes are fixed only by adding correction rows. The one exception: deleting a farm deletes its ledger rows, and deleting a member deletes theirs, since a farm's tokens can be spent nowhere else (decided 2026-11-16). Token balances are not stored on profiles or farms; they are calculated from this ledger.
 
 **Tokens are per farm:** each farm issues its own tokens, and they aren't interchangeable between farms. `farm_id` records whose tokens a row moves: for a credit, the farm that posted the opportunity; for an exchange, the farm that offers the product; for a correction, the same farm as the corrected row. A profile's tokens from one farm can be exchanged only for that farm's products.
 
 The server function that writes a row sets `profile_id` and `farm_id` from the server-side signup, opportunity, product, or corrected-row records, never from the request, and they must match those records. Credit and exchange amounts also come from those records; only a correction's amount is supplied by the administrator. An exchange or correction must lock the profile's balance at that farm and is rejected if it would bring the balance below zero, so concurrent requests can't overspend.
 
-Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile and farm. One row per profile and farm the profile has transactions with. Columns: `profile_id`, `farm_id`, `token_balance`. A balance is never negative.
+A trigger refuses any row whose member, farm, or credit or exchange amount doesn't match the records behind it, however the row is written.
+
+Derived balance, as a view: `profile_token_balances`, the sum of `amount` per profile and farm. It reads the ledger as the caller (`security_invoker`), so a member sees only their own balances. One row per profile and farm the profile has transactions with. Columns: `profile_id`, `farm_id`, `token_balance`. A balance is never negative.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | kind | token_transaction_kind | no | | |
-| profile_id | uuid | no | | FK → profiles.id, on delete restrict. The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
-| farm_id | uuid | no | | FK → farms.id, on delete restrict. The farm whose tokens are moved |
-| volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete restrict. Unique (a signup is credited at most once). Set on credits only |
-| product_id | uuid | yes | | FK → products.id, on delete restrict. Indexed. Set on exchanges only. One product per exchange |
+| profile_id | uuid | no | | FK → profiles.id, on delete cascade (decided 2026-11-16). The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (decided 2026-11-16). Indexed. The farm whose tokens are moved |
+| volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete cascade, which happens only when its farm or member is deleted. Unique (a signup is credited at most once). Set on credits only |
+| product_id | uuid | yes | | FK → products.id, checked at the end of the statement, so a farm's deletion can take its products with these rows. Indexed. Set on exchanges only. One product per exchange |
 | quantity | integer | yes | | Set on exchanges only: how many units of the product were exchanged. Must be greater than zero (check constraint) |
-| corrects_transaction_id | uuid | yes | | FK → token_transactions.id, on delete restrict. Indexed. Set on corrections only: the row being fixed |
+| corrects_transaction_id | uuid | yes | | FK → token_transactions.id, checked at the end of the statement. Indexed. Set on corrections only: the row being fixed |
 | request_id | uuid | yes | | Unique. Set on exchanges and corrections: the client generates one per attempt, so a retried request returns the existing row instead of applying it again |
 | amount | integer | no | | Zero or greater for a credit, less than zero for an exchange, not zero for a correction (check constraint) |
 | created_at | timestamptz | no | now() | |
@@ -321,8 +408,9 @@ Derived status, not stored:
 - **Pending:** `accepted_at` is null and `expires_at` is in the future.
 - **Expired:** `accepted_at` is null and `expires_at` has passed. An expired invitation can be re-sent: the row is updated in place, Supabase reuses the invitee's never-used login and issues a new link (the previous link stops working), and the profile's role and name are updated to match.
 - **Accepted:** `accepted_at` is set.
+- **Revoked:** `revoked_at` is set (admin and volunteering plan entry 8.3, decided 2026-11-17). Only a pending invitation can be revoked. Revoking deletes the invitee's profile, then their login, so the link stops working and the invitation grants nothing: the sign-up trigger and accepting ignore it. The row is kept.
 
-An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one.
+An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one, and so can a revoked invitation's, which clears `revoked_at`.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -333,10 +421,11 @@ An email with a pending or accepted invitation, or with any other existing accou
 | invited_by | uuid | yes | | FK → profiles.id, on delete set null. The administrator who sent (or last re-sent) it; null if that account was deleted |
 | expires_at | timestamptz | no | | 24 hours after it was sent or re-sent, matching Supabase's invitation link |
 | accepted_at | timestamptz | yes | | Set when the invitee finishes setting a password; null until then |
+| revoked_at | timestamptz | yes | | Set when an administrator revokes the pending invitation; cleared if the email is invited again. Never set together with `accepted_at` (check constraint) |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (email), check (email = lower(email)), check (role in ('reviewer', 'admin')), check (name is not blank)
+**Constraints:** unique (email), check (email = lower(email)), check (role in ('reviewer', 'admin')), check (name is not blank), check (revoked_at is null or accepted_at is null)
 
 ## Enums
 
@@ -402,7 +491,8 @@ Used by `volunteer_opportunities.status`.
 |---|
 | accepting_volunteers |
 | not_accepting_volunteers |
-| ended |
+
+Ended isn't stored; it's worked out from `end_at` (decided 2026-11-15).
 
 ### volunteer_signup_status (enum)
 Used by `volunteer_signups.status`.
@@ -413,6 +503,14 @@ Used by `volunteer_signups.status`.
 | cancelled |
 | complete |
 | incomplete |
+
+### notification_kind (enum)
+Used by `notifications.kind`.
+
+| Value |
+|---|
+| volunteer_opportunity_changed |
+| volunteer_opportunity_cancelled |
 
 ### review_decision_outcome (enum)
 Used by `review_decisions.decision`. `in_progress` is a review a reviewer has started and not finished; the others are final.
@@ -445,22 +543,34 @@ Used by `token_transactions.kind`.
 Badge types are a table, [badge_types](#badge_types), not an enum (decided 2026-11-11). The placeholder `badge_type` enum is dropped.
 
 ### audit_log
-**Append-only:** rows are never updated or deleted. Logs every create, update, and delete on any table, recording which user made the change. Kept to meet the business requirement to record all actions for accountability.
+**Append-only:** rows are never updated or deleted, by any role, including the rows of a farm or member that has since been deleted. Logs every create, update, and delete on the tables that hold user or farm data, recording which user made the change. Kept indefinitely, to meet the business requirement to record all actions for accountability. Shape decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md)).
 
-Lives in a separate schema that the public API cannot read. Every table that holds user or farm data fires a log trigger after each insert, update, and delete, so every table except `audit_log` itself is logged.
+Lives in the `audit` schema, which the public API doesn't expose and no application role can use. Each logged table fires `audit.log_change()` after every insert, update, and delete, in the same transaction as the change:
+- **Logged:** every table in `public` except `state_time_zones`, which is reference data set by migration. Supabase's own `auth` and `storage` tables aren't logged.
+- **Not recorded:** an update that changes nothing but `updated_at`, and anything that happened before the log existed, such as the six badge types created by migration.
+
+The data columns copy whole rows, so they hold private evidence answers, file paths, and contact details. Only `admin_audit_events()` reads them, for administrators, and it never returns private values ([api.md](api.md) §6.17).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| profile_id | uuid | no | | The user who made the change. Not a foreign key |
+| profile_id | uuid | yes | | The user who made the change (see below). Null when nobody is recorded. Not a foreign key, so a deleted account's rows stay |
 | table_name | text | no | | The table where the change took place |
+| record_id | uuid | no | | The changed row's `id`. An `evidence_submission_fields` row is recorded against its `evidence_submission_id`, and a `badge_submissions` row against its `badge_id` |
 | action | audit_action | no | | |
-| old_data | text | yes | | Null for create |
-| new_data | text | yes | | Null for delete |
-| changed_at | timestamptz | no | now() | |
+| old_data | jsonb | yes | | The whole row before the change. Null for create |
+| new_data | jsonb | yes | | The whole row after the change. Null for delete |
+| transaction_id | xid8 | no | pg_current_xact_id() | Groups the rows one action wrote, such as a review decision with the badge it issues |
+| changed_at | timestamptz | no | clock_timestamp() | The time of the change itself, not of its transaction's start, so one transaction's rows keep their order |
+
+**Who a change is recorded against:**
+- the signed-in user, whenever there is one, including through database functions;
+- for a public sign-up, or the first administrator's, the new account;
+- for an invitation, and the invitee's account it creates or updates, the administrator who sent it. Supabase's sign-up and the invite function run with nobody signed in, so `handle_new_user()` and `prepare_invitation()` name the user themselves;
+- otherwise nobody: SQL, Supabase Studio, the seed's own steps, scheduled jobs, and the invite function undoing an invitation it couldn't send.
 
 ### audit_action (enum)
-Used by `audit_log.action`.
+In the `audit` schema. Used by `audit_log.action`.
 
 | Value |
 |---|
@@ -490,12 +600,12 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | badges.badge_type_id | badge_types | N:1 | |
 | badge_submissions.badge_id | badges | N:1 | Junction. Deleted with the badge |
 | badge_submissions.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission. A badge cites one approved submission per criterion of its type |
-| volunteer_opportunities.farm_id | farms | N:1 | |
-| volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | |
-| volunteer_signups.profile_id | profiles | N:1 | |
-| token_transactions.profile_id | profiles | N:1 | |
-| token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved |
-| token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only |
+| volunteer_opportunities.farm_id | farms | N:1 | Deleted with the farm |
+| volunteer_signups.volunteer_opportunity_id | volunteer_opportunities | N:1 | Deleted with the opportunity, which happens only when its farm is deleted |
+| volunteer_signups.profile_id | profiles | N:1 | Deleted with the member |
+| token_transactions.profile_id | profiles | N:1 | Deleted with the member |
+| token_transactions.farm_id | farms | N:1 | The farm whose tokens are moved. Deleted with the farm |
+| token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only. Deleted with the signup, which goes only with its farm or member |
 | token_transactions.product_id | products | N:1, nullable | Exchanges only |
 | token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
 | invitations.invited_by | profiles | N:1, nullable | Set to null if the sending administrator's account is deleted |

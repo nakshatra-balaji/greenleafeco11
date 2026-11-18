@@ -13,6 +13,7 @@ export interface InvitationRecord {
   invited_by: string | null;
   expires_at: string;
   accepted_at: string | null;
+  revoked_at: string | null;
 }
 
 export interface InviteUserDependencies {
@@ -40,6 +41,12 @@ export interface InviteUserDependencies {
     invitationId: string,
     previousInvitation: InvitationRecord | null
   ): Promise<void>;
+  // Marks a pending invitation revoked and deletes the invitee's profile, in
+  // one transaction (revoke_invitation). Returns the invitee's login to
+  // delete, or null. Throws the database's error.
+  revokeInvitation(input: { invitationId: string; revokedBy: string }): Promise<string | null>;
+  // Deletes a login through Supabase's admin API, so its link stops working.
+  deleteLogin(userId: string): Promise<void>;
 }
 
 export interface InviteUserResult {
@@ -50,8 +57,10 @@ export interface InviteUserResult {
 type ApiErrorCode =
   | 'AUTH_REQUIRED'
   | 'FORBIDDEN'
+  | 'NOT_FOUND'
   | 'VALIDATION_FAILED'
   | 'CONFLICT'
+  | 'INVALID_STATE_TRANSITION'
   | 'RATE_LIMITED'
   | 'UNAVAILABLE';
 
@@ -125,6 +134,106 @@ function mapPreparationError(error: unknown): InviteUserResult {
   }
 }
 
+function errorMessage(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('message' in error)) {
+    return undefined;
+  }
+
+  return typeof error.message === 'string' ? error.message : undefined;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A revoke request: { action: 'revoke', invitationId }.
+function parseRevoke(input: unknown): { invitationId: string } | null {
+  if (typeof input !== 'object' || input === null) {
+    return null;
+  }
+
+  const value = input as Record<string, unknown>;
+  const invitationId = typeof value.invitationId === 'string' ? value.invitationId.trim() : '';
+  return UUID_PATTERN.test(invitationId) ? { invitationId: invitationId.toLowerCase() } : null;
+}
+
+function isRevoke(input: unknown): boolean {
+  return typeof input === 'object' && input !== null && (input as Record<string, unknown>).action === 'revoke';
+}
+
+// Supabase's admin API answers 404 for a login that's already gone.
+function isMissingLogin(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const value = error as { status?: unknown; code?: unknown };
+  return value.status === 404 || value.code === 'user_not_found';
+}
+
+// Revoking a pending invitation (admin and volunteering plan entry 8.3): the
+// database marks it revoked and deletes the invitee's profile together, so
+// they lose the role at once, then the login goes, so the link stops
+// working. Repeating it finishes a deletion that failed.
+async function revokeInvitation(
+  input: unknown,
+  callerId: string,
+  dependencies: InviteUserDependencies
+): Promise<InviteUserResult> {
+  const request = parseRevoke(input);
+
+  if (!request) {
+    return failure(400, 'VALIDATION_FAILED', 'Please choose an invitation to revoke.');
+  }
+
+  let loginId: string | null;
+
+  try {
+    loginId = await dependencies.revokeInvitation({
+      invitationId: request.invitationId,
+      revokedBy: callerId,
+    });
+  } catch (error) {
+    switch (errorCode(error)) {
+      case '42501':
+        return failure(403, 'FORBIDDEN', 'You do not have permission to revoke invitations.');
+      case 'P0002':
+        return failure(404, 'NOT_FOUND', "This invitation couldn't be found.");
+      case '55000':
+        // The database says which rule applies, written to be shown:
+        // accepted, expired, or the invitee has records to keep.
+        return failure(
+          409,
+          'INVALID_STATE_TRANSITION',
+          `${errorMessage(error) ?? 'This invitation can\'t be revoked'}.`
+        );
+      default:
+        return failure(
+          503,
+          'UNAVAILABLE',
+          'Invitations are temporarily unavailable. Please try again.',
+          true
+        );
+    }
+  }
+
+  if (loginId) {
+    try {
+      await dependencies.deleteLogin(loginId);
+    } catch (error) {
+      if (!isMissingLogin(error)) {
+        // The invitee has already lost the role; only the link is left.
+        return failure(
+          503,
+          'UNAVAILABLE',
+          "The invitation was revoked, but its link couldn't be switched off yet. Revoke it again to finish.",
+          true
+        );
+      }
+    }
+  }
+
+  return { status: 200, body: { status: 'revoked' } };
+}
+
 function parseInput(input: unknown):
   | { email: string; role: InvitationRole; name: string; delivery: InvitationDelivery }
   | null {
@@ -176,7 +285,13 @@ export async function inviteUser(
     const role = await dependencies.getCallerRole(caller.id);
 
     if (role !== 'admin') {
-      return failure(403, 'FORBIDDEN', 'You do not have permission to send invitations.');
+      return failure(
+        403,
+        'FORBIDDEN',
+        isRevoke(input)
+          ? 'You do not have permission to revoke invitations.'
+          : 'You do not have permission to send invitations.'
+      );
     }
   } catch {
     return failure(
@@ -185,6 +300,10 @@ export async function inviteUser(
       'Invitations are temporarily unavailable. Please try again.',
       true
     );
+  }
+
+  if (isRevoke(input)) {
+    return revokeInvitation(input, caller.id, dependencies);
   }
 
   const invitation = parseInput(input);

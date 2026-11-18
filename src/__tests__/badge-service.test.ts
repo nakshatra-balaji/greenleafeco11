@@ -167,6 +167,33 @@ describe('badgeService', () => {
     });
   });
 
+  describe('getBadgeApprovals', () => {
+    const PUBLIC_ID = '7a8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a39';
+
+    it('gives each criterion with its approving reviewer and when', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [{ criteria_id: 'c1', criterion_name: 'Soil testing', criteria_version: 2, approved_at: '2026-11-10T12:00:00Z', reviewer_name: 'Rita Reviewer' }],
+        error: null,
+      });
+      await expect(createBadgeService(fake.client).getBadgeApprovals(` ${PUBLIC_ID.toUpperCase()} `)).resolves.toEqual([
+        { criterionId: 'c1', criterionName: 'Soil testing', criteriaVersion: 2, approvedAt: '2026-11-10T12:00:00Z', reviewerName: 'Rita Reviewer' },
+      ]);
+      expect(fake.rpc).toHaveBeenCalledWith('badge_approvals', { p_public_id: PUBLIC_ID });
+    });
+
+    it('refuses anyone but the badge\'s farm and administrators, and a bad ID before calling', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Badge not found' } });
+      const service = createBadgeService(fake.client);
+      await expect(service.getBadgeApprovals(PUBLIC_ID)).rejects.toMatchObject({
+        code: 'FORBIDDEN', message: "This badge's approvals couldn't be found.",
+      });
+      await expect(service.getBadgeApprovals('badge-1')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('verifyBadge', () => {
     const verificationRow = {
       public_id: BADGE_ID,
@@ -243,6 +270,79 @@ describe('badgeService', () => {
         code: 'UNAVAILABLE',
         retryable: true,
       });
+    });
+  });
+});
+
+// Admin and volunteering plan entry 2.3: administrators managing badge types.
+describe('badgeService for administrators', () => {
+  const TYPE_ID = 'b4d9e000-0000-0000-0000-000000000007';
+  const adminRow = { ...typeRow, id: TYPE_ID, name: 'Agroforestry', icon: 'leaf', position: 7, duration_months: 24, active: false };
+  const input = { name: '  Agroforestry  ', description: ' Trees with crops. ', icon: 'leaf' as const, durationMonths: 24 };
+
+  it('lists every badge type, on or off, in order', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.order.mockResolvedValueOnce({ data: [{ ...typeRow, active: true }, adminRow], error: null });
+
+    const types = await createBadgeService(fake.client).listAllBadgeTypes();
+
+    expect(fake.query.select).toHaveBeenCalledWith('id, name, description, icon, position, duration_months, active');
+    expect(fake.query.eq).not.toHaveBeenCalled();
+    expect(types.map((type) => `${type.name}:${type.active}`)).toEqual(['Water Care:true', 'Agroforestry:false']);
+  });
+
+  it('adds a badge type, then reads it back', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: TYPE_ID, error: null });
+    fake.query.single.mockResolvedValue({ data: adminRow, error: null });
+
+    await expect(createBadgeService(fake.client).saveBadgeType(input)).resolves.toMatchObject({
+      id: TYPE_ID, name: 'Agroforestry', icon: 'leaf', durationMonths: 24, position: 7, active: false,
+    });
+    expect(fake.rpc).toHaveBeenCalledWith('save_badge_type', {
+      p_badge_type_id: null, p_name: 'Agroforestry', p_description: ' Trees with crops. ', p_icon: 'leaf', p_duration_months: 24,
+    });
+    expect(fake.query.eq).toHaveBeenCalledWith('id', TYPE_ID);
+  });
+
+  it('edits one by its ID', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: TYPE_ID, error: null });
+    fake.query.single.mockResolvedValue({ data: adminRow, error: null });
+    await createBadgeService(fake.client).saveBadgeType({ ...input, durationMonths: 6 }, TYPE_ID);
+    expect(fake.rpc).toHaveBeenCalledWith('save_badge_type', expect.objectContaining({ p_badge_type_id: TYPE_ID, p_duration_months: 6 }));
+  });
+
+  it('names a missing name, an unknown icon, or a bad duration before calling Supabase', async () => {
+    const fake = createFakeSupabaseClient();
+    await expect(createBadgeService(fake.client).saveBadgeType({ name: ' ', description: '', icon: 'tree' as never, durationMonths: 0 }))
+      .rejects.toMatchObject({ code: 'VALIDATION_FAILED', fieldErrors: { name: expect.any(String), icon: expect.any(String), durationMonths: expect.any(String) } });
+    await expect(createBadgeService(fake.client).saveBadgeType({ ...input, durationMonths: 1.5 }))
+      .rejects.toMatchObject({ fieldErrors: { durationMonths: expect.any(String) } });
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it('says when another badge type has the name', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    await expect(createBadgeService(fake.client).saveBadgeType({ ...input, name: 'Soil Health' })).rejects.toMatchObject({
+      code: 'CONFLICT', message: 'Another badge type already has this name.', fieldErrors: { name: expect.any(String) },
+    });
+  });
+
+  it('turns a badge type on or off', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: TYPE_ID, error: null });
+    fake.query.single.mockResolvedValue({ data: { ...adminRow, active: true }, error: null });
+    await expect(createBadgeService(fake.client).setBadgeTypeActive(TYPE_ID, true)).resolves.toMatchObject({ active: true });
+    expect(fake.rpc).toHaveBeenCalledWith('set_badge_type_active', { p_badge_type_id: TYPE_ID, p_active: true });
+  });
+
+  it('refuses anyone but an administrator', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Administrator account required' } });
+    await expect(createBadgeService(fake.client).setBadgeTypeActive(TYPE_ID, false)).rejects.toMatchObject({
+      code: 'FORBIDDEN', message: expect.stringMatching(/can't manage badge types/),
     });
   });
 });

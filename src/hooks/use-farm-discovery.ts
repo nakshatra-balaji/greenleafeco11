@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type BadgeIcon, listBadgeTypes } from '@/services/badge-service';
 import { isAppError, mapError } from '@/services/errors';
-import { listFarms, type PublicFarmSummary } from '@/services/farm-discovery-service';
+import { listFarms, type ProductCategory, type PublicFarmSummary } from '@/services/farm-discovery-service';
 
 /**
  * Farm discovery for community members (GLE-157; badges plan step 3.5). The
@@ -29,7 +29,9 @@ export interface DiscoveryFarm {
   badges: { practice: FarmPractice }[];
   /** Every valid badge, including any whose type has no medal. */
   badgeCount: number;
-  /** TODO: nothing supplies this until volunteering exists, so it's always false for real farms. */
+  /** Public product categories offered by the farm, for discovery filters. */
+  productCategories: ProductCategory[];
+  /** An upcoming opportunity accepting volunteers has a spot left (decided 2026-11-16). */
   volunteersNeeded: boolean;
 }
 
@@ -44,7 +46,7 @@ export interface FarmDiscoveryResult {
 }
 
 /** A badge type's icon gives its medal, so renaming a type keeps its medal. */
-const PRACTICE_BY_ICON: Record<BadgeIcon, FarmPractice> = {
+export const PRACTICE_BY_ICON: Record<BadgeIcon, FarmPractice> = {
   soil: 'soil-health',
   cover: 'cover-cropping',
   leaf: 'no-till',
@@ -66,13 +68,13 @@ function toDiscoveryFarm(farm: PublicFarmSummary, practices: ReadonlyMap<string,
       return practice ? [{ practice }] : [];
     }),
     badgeCount: farm.badges.length,
-    volunteersNeeded: false,
+    productCategories: farm.productCategories,
+    volunteersNeeded: farm.volunteersNeeded,
   };
 }
 
 // Every page, so search on the device, by name or city, covers every listed
 // farm: a pilot exception to paging (api.md §2.3, project owner 2026-11-16).
-// TODO: the three filters (plan step 3.5) wait on a decision.
 async function listAllFarms(): Promise<PublicFarmSummary[]> {
   const farms: PublicFarmSummary[] = [];
   let after: string | undefined;

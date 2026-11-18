@@ -55,7 +55,7 @@ select throws_ok(
 -- An approval that doesn't complete the type issues nothing; neither does a
 -- rejection or a clarification request.
 select public.start_review('00000000-0000-0000-0000-00000b15a001');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a001', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a001', 'approved', 'Meets the rubric.');
 select public.start_review('00000000-0000-0000-0000-00000b15b001');
 select public.record_review_decision('00000000-0000-0000-0000-00000b15b001', 'rejected', 'Not enough');
 select public.start_review('00000000-0000-0000-0000-00000b15a002');
@@ -129,7 +129,7 @@ update public.criteria set active = false where id = '00000000-0000-0000-0000-00
 -- An inactive type can't be earned.
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15b005');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15b005', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15b005', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges where farm_id = '00000000-0000-0000-0000-00000b1f0b01'),
@@ -149,7 +149,7 @@ insert into public.evidence_submissions (id, farm_id, criteria_id, status, submi
   ('00000000-0000-0000-0000-00000b15a012', '00000000-0000-0000-0000-00000b1f0a01', '00000000-0000-0000-0000-00000b1c0002', 'submitted', now(), 1);
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a011');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a011', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a011', 'approved', 'Meets the rubric.');
 reset role;
 select ok(
   (select expires_at = now() + interval '6 months' from public.badges where farm_id = '00000000-0000-0000-0000-00000b1f0a01'),
@@ -157,7 +157,7 @@ select ok(
 );
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a012');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a012', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a012', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges where farm_id = '00000000-0000-0000-0000-00000b1f0a01'),
@@ -193,7 +193,7 @@ insert into public.evidence_submissions (id, farm_id, criteria_id, status, submi
   ('00000000-0000-0000-0000-00000b15a022', '00000000-0000-0000-0000-00000b1f0a01', '00000000-0000-0000-0000-00000b1c0002', 'submitted', now(), 1);
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a021');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a021', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a021', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges where farm_id = '00000000-0000-0000-0000-00000b1f0a01'),
@@ -201,7 +201,7 @@ select is(
 );
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a022');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a022', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a022', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges where farm_id = '00000000-0000-0000-0000-00000b1f0a01'),
@@ -242,7 +242,7 @@ insert into public.evidence_submissions (id, farm_id, criteria_id, status, submi
   ('00000000-0000-0000-0000-00000b15a032', '00000000-0000-0000-0000-00000b1f0a01', '00000000-0000-0000-0000-00000b1c0002', 'submitted', now(), 1);
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a031');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a031', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a031', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges
@@ -251,7 +251,7 @@ select is(
 );
 set local role authenticated;
 select public.start_review('00000000-0000-0000-0000-00000b15a032');
-select public.record_review_decision('00000000-0000-0000-0000-00000b15a032', 'approved');
+select public.record_review_decision('00000000-0000-0000-0000-00000b15a032', 'approved', 'Meets the rubric.');
 reset role;
 select is(
   (select count(*)::int from public.badges

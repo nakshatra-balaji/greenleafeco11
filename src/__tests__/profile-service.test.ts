@@ -6,6 +6,31 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 describe('profileService', () => {
+  describe('getMyReviewerAccess', () => {
+    it('says when the signed-in reviewer’s access is off, and when', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.maybeSingle.mockResolvedValue({ data: { role: 'reviewer', disabled_at: '2026-11-17T21:00:00Z' }, error: null });
+      await expect(createProfileService(fake.client).getMyReviewerAccess()).resolves.toEqual({
+        disabled: true, disabledAt: '2026-11-17T21:00:00Z',
+      });
+      expect(fake.query.select).toHaveBeenCalledWith('role, disabled_at');
+    });
+
+    it('is on for a reviewer whose access is on, and for every other role', async () => {
+      for (const data of [{ role: 'reviewer', disabled_at: null }, { role: 'farm', disabled_at: null }]) {
+        const fake = createFakeSupabaseClient();
+        fake.query.maybeSingle.mockResolvedValue({ data, error: null });
+        await expect(createProfileService(fake.client).getMyReviewerAccess()).resolves.toEqual({ disabled: false, disabledAt: null });
+      }
+    });
+
+    it('reports a missing profile', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.maybeSingle.mockResolvedValue({ data: null, error: null });
+      await expect(createProfileService(fake.client).getMyReviewerAccess()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+  });
+
   it('returns the current profile projection', async () => {
     const fake = createFakeSupabaseClient();
     const profile = {

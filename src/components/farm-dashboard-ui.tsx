@@ -32,12 +32,12 @@ export function FarmPage({ title, children, onBack, footer, navigation, header }
 export function FarmBrand() {
   return <View style={ui.brand}><View style={ui.logo}><SproutIcon /></View><Text accessibilityRole="header" style={ui.brandText}>Green Leaf</Text></View>;
 }
-export function FarmButton({ label, onPress, disabled = false, accessibilityLabel, accent = false }: {
-  label: string; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accent?: boolean;
+export function FarmButton({ label, onPress, disabled = false, accessibilityLabel, accent = false, secondary = false }: {
+  label: string; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accent?: boolean; secondary?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [ui.primaryButton, accent && { backgroundColor: Colors.light.accent }, disabled && ui.disabledButton, pressed && { opacity: 0.8 }]}>
-    <Text style={[ui.buttonText, accent && { color: Colors.light.forest }, disabled && { color: Colors.light.gray3 }]}>{label.replace(/^＋ /, '')}</Text>
+    style={({ pressed }) => [ui.primaryButton, secondary && { backgroundColor: Colors.light.mist }, accent && { backgroundColor: Colors.light.accent }, disabled && ui.disabledButton, pressed && { opacity: 0.8 }]}>
+    <Text style={[ui.buttonText, (accent || secondary) && { color: Colors.light.forest }, disabled && { color: Colors.light.gray3 }]}>{label.replace(/^＋ /, '')}</Text>
   </Pressable>;
 }
 export function Card({ title, icon, children }: { title?: string; icon?: PracticeIconName; children: ReactNode }) {

@@ -3,11 +3,11 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import VerifyBadgeScreen from '@/app/verify-badge';
 import { formatDate } from '@/components/evidence-ui';
-import { verifyBadge, type BadgeVerification } from '@/services/badge-service';
+import { getBadgeApprovals, verifyBadge, type BadgeVerification } from '@/services/badge-service';
 
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: null }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/services/badge-service', () => ({ verifyBadge: jest.fn() }));
+jest.mock('@/services/badge-service', () => ({ verifyBadge: jest.fn(), getBadgeApprovals: jest.fn() }));
 
 const ID = '0b8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a34';
 const NOT_FOUND = 'Badge not found. Check the ID and try again.';
@@ -45,7 +45,10 @@ async function lookUp(id: string) {
   await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
 }
 
-beforeEach(() => { jest.mocked(verifyBadge).mockReset().mockResolvedValue(badge()); });
+beforeEach(() => {
+  jest.mocked(verifyBadge).mockReset().mockResolvedValue(badge());
+  jest.mocked(getBadgeApprovals).mockReset().mockResolvedValue([]);
+});
 
 it('shows a valid badge with its farm, dates, and criteria', async () => {
   await open();
@@ -190,6 +193,38 @@ it('links a farm from its own badge to the badge’s criteria', async () => {
   expect(await screen.findByText('Badge page')).toBeOnTheScreen();
   expect(router.getPathname()).toBe('/submit-evidence');
   expect(router.getSearchParams()).toEqual({ badge: 'type-soil' });
+});
+
+it('shows the farm who approved each criterion of its own badge', async () => {
+  jest.mocked(verifyBadge).mockResolvedValue(badge());
+  jest.mocked(getBadgeApprovals).mockResolvedValue([
+    { criterionId: 'c1', criterionName: 'Soil testing', criteriaVersion: 2, approvedAt: '2026-11-10T12:00:00Z', reviewerName: 'Rita Reviewer' },
+    { criterionId: 'c2', criterionName: 'Compost use', criteriaVersion: 1, approvedAt: '2026-11-12T12:00:00Z', reviewerName: 'Sam Reviewer' },
+  ]);
+  await open(`/verify-badge?id=${ID}&audience=farm&source=earned&badge=type-soil`);
+
+  expect(await screen.findByRole('header', { name: 'Approved by' })).toBeOnTheScreen();
+  expect(screen.getByText(`Soil testing: Rita Reviewer, ${formatDate('2026-11-10T12:00:00Z')}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Compost use: Sam Reviewer, ${formatDate('2026-11-12T12:00:00Z')}`)).toBeOnTheScreen();
+  expect(screen.getByText("Only your farm sees reviewers' names.")).toBeOnTheScreen();
+  expect(getBadgeApprovals).toHaveBeenCalledWith(ID);
+});
+
+it('never asks for reviewers on public verification', async () => {
+  jest.mocked(verifyBadge).mockResolvedValue(badge());
+  await open(`/verify-badge?id=${ID}`);
+  expect(await screen.findByRole('header', { name: 'Valid' })).toBeOnTheScreen();
+  expect(getBadgeApprovals).not.toHaveBeenCalled();
+  expect(screen.queryByText('Approved by')).toBeNull();
+});
+
+it('shows the farm its badge without reviewers if they can\'t load', async () => {
+  jest.mocked(verifyBadge).mockResolvedValue(badge());
+  jest.mocked(getBadgeApprovals).mockRejectedValue({ code: 'FORBIDDEN', message: 'No', retryable: false });
+  await open(`/verify-badge?id=${ID}&audience=farm`);
+  expect(await screen.findByRole('header', { name: 'Valid' })).toBeOnTheScreen();
+  expect(screen.queryByText('Approved by')).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('keeps QR scanning disabled and offers no sample results', async () => {

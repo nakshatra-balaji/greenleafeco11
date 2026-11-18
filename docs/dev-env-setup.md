@@ -237,6 +237,14 @@ All schema changes go through migration files in Git, never through a dashboard.
    This rewrites `src/types/database.ts` from your local database. Don't edit that file by hand.
 4. Commit the migration and `src/types/database.ts` together, and open a pull request.
 
+**A new table needs an audit trigger.** Every table in `public` is logged in the audit log, and the `audit_log` database test fails for a new table that isn't. Add a line like this to your migration, or, for reference data that doesn't belong in the log, add the table to the exclusions in that test and in [data-model.md](data-model.md#audit_log):
+```sql
+create trigger my_table_audit after insert or update or delete on public.my_table
+  for each row execute function audit.log_change();
+```
+
+**Reading the raw audit log.** Nothing in the app reads it directly; administrators see it as events on the Audit log tab. To look at the rows themselves locally, run `select * from audit.audit_log order by changed_at desc` in Studio's SQL editor. After a `db reset`, the seed's own changes are already there.
+
 
 ## Testing
 
@@ -319,7 +327,7 @@ update public.farms set approval_status = true
 where profile_id = '<farm-profile-uuid>'::uuid;
 ```
 
-Reload the farm session (sign out and sign in) to refresh its approval status.
+The farm sees the approval when its dashboard next comes into view or the app returns to the foreground; signing out isn't needed.
 The approved farm can then enable **Public farm profile** in Farm settings.
 An approval made this way records when, but not who. Administrators approve
 through `approve_farm()` ([API §6.12](api.md#612-approve-a-farm), GLE-149), which

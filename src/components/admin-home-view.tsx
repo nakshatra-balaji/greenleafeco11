@@ -1,17 +1,14 @@
 // Administrator home (Figma admin-home). Presentation only; data comes from
-// admin-home.tsx through use-role-home-data.ts.
+// admin-home.tsx through use-role-home-data.ts. Recent activity is live from
+// the audit log, and the farm approval queue is live.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { adminHomeNav } from '@/components/admin-home-nav';
 import {
   ArrowRightIcon,
   ChevronLeftSmallIcon,
   ClockSmallIcon,
-  NavAuditIcon,
-  NavCriteriaBadgeIcon,
-  NavHomeIcon,
-  NavMoreIcon,
-  NavUsersIcon,
   PendingRingIcon,
 } from '@/components/icons';
 import {
@@ -20,22 +17,14 @@ import {
   HomeMutedText,
   HomeSectionTitle,
   HomeShell,
-  HomeSignOut,
   HomeTextLink,
 } from '@/components/role-home-ui';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
-import type { AdminHomeData, HomeData } from '@/hooks/use-role-home-data';
+import type { FarmApprovalQueue } from '@/hooks/use-farms-awaiting-approval';
+import type { AdminHomeData, HomeData, RecentActivityItem } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatActivityTime, formatCount } from '@/utils/home-format';
-
-const nav = [
-  { label: 'Home', icon: <NavHomeIcon />, selected: true },
-  { label: 'Users', icon: <NavUsersIcon /> },
-  { label: 'Criteria', icon: <NavCriteriaBadgeIcon /> },
-  { label: 'Audit log', icon: <NavAuditIcon /> },
-  { label: 'More', icon: <NavMoreIcon /> },
-];
 
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
@@ -44,14 +33,22 @@ function plural(count: number, one: string, many: string) {
 export interface AdminHomeViewProps {
   name: string;
   state: HomeData<AdminHomeData>;
+  /** The newest audit events, from the audit log. */
+  recentActivity: HomeData<RecentActivityItem[]>;
+  farmApproval?: { queue: FarmApprovalQueue; onPress: () => void };
   onInviteUser: () => void;
   /** Undefined until each destination exists. */
   onManageCriteria?: () => void;
   onOpenAuditLog?: () => void;
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  onOpenUsers?: () => void;
+  onOpenMore?: () => void;
+  /** Opens the Users tab filtered to Invited, from the "invites not accepted" row. */
+  onOpenInvites?: () => void;
 }
 
-export function AdminHomeView({ name, state, onInviteUser, onManageCriteria, onOpenAuditLog, signOut }: AdminHomeViewProps) {
+export function AdminHomeView({ name, state, recentActivity, farmApproval, onInviteUser, onManageCriteria, onOpenAuditLog, onOpenUsers, onOpenMore, onOpenInvites }: AdminHomeViewProps) {
+  const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog, onMore: onOpenMore });
+
   return (
     <HomeShell variant="staff" name={name} nav={nav}>
       <HomeDataState
@@ -62,7 +59,9 @@ export function AdminHomeView({ name, state, onInviteUser, onManageCriteria, onO
         {(data) => <Metrics data={data} />}
       </HomeDataState>
 
-      {state.status === 'ready' && <NeedsAttention data={state.data} />}
+      {(farmApproval || state.status === 'ready') && (
+        <NeedsAttention data={state.status === 'ready' ? state.data : undefined} farmApproval={farmApproval} onOpenInvites={onOpenInvites} />
+      )}
 
       <View style={styles.actions}>
         <HomeActionButton variant="staff" label="Invite user" onPress={onInviteUser} style={styles.action} />
@@ -71,13 +70,10 @@ export function AdminHomeView({ name, state, onInviteUser, onManageCriteria, onO
 
       <View style={styles.activity}>
         <HomeSectionTitle>Recent activity</HomeSectionTitle>
-        {state.status === 'ready' ? <RecentActivity data={state.data} /> : <HomeMutedText>Recent activity will appear here.</HomeMutedText>}
+        <RecentActivity state={recentActivity} />
         <HomeTextLink label="See audit log" onPress={onOpenAuditLog} />
       </View>
-
-      {state.status === 'ready' && <PilotFeedback average={state.data.feedbackAverage} />}
-
-      <HomeSignOut {...signOut} />
+      {/* Pilot feedback stays hidden until it exists (plan, Later admin work). Sign out is on the More tab. */}
     </HomeShell>
   );
 }
@@ -98,10 +94,11 @@ function Metrics({ data }: { data: AdminHomeData }) {
             <View
               key={tile.label}
               accessible
-              accessibilityLabel={`${formatCount(tile.value)} ${tile.label}`}
+              accessibilityLabel={tile.value === null ? `${tile.label}, not connected yet` : `${formatCount(tile.value)} ${tile.label}`}
               style={[styles.tile, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
             >
-              <Text style={[Typography.heading3, { color: theme.primary }]}>{formatCount(tile.value)}</Text>
+              {/* TODO(design): no frame for a figure that isn't connected; a dash. */}
+              <Text style={[Typography.heading3, { color: theme.primary }]}>{tile.value === null ? '—' : formatCount(tile.value)}</Text>
               <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{tile.label}</Text>
             </View>
           ))}
@@ -111,13 +108,33 @@ function Metrics({ data }: { data: AdminHomeData }) {
   );
 }
 
-function NeedsAttention({ data }: { data: AdminHomeData }) {
+function NeedsAttention({ data, farmApproval, onOpenInvites }: {
+  data?: AdminHomeData;
+  farmApproval?: AdminHomeViewProps['farmApproval'];
+  onOpenInvites?: () => void;
+}) {
   const theme = useTheme();
-  const items = [
-    data.pendingInvites > 0 && plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'),
-    data.waitingEvidence > 0 &&
-      `${plural(data.waitingEvidence, 'evidence submission', 'evidence submissions')} waiting ${EVIDENCE_WAITING_DAYS}+ days`,
-  ].filter((item): item is string => !!item);
+  const items: { label: string; onPress?: () => void }[] = [];
+  if (data && data.pendingInvites > 0) {
+    items.push({ label: plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'), onPress: onOpenInvites });
+  }
+  if (data && data.waitingEvidence > 0) {
+    // There's no administrator list of submissions to open yet.
+    items.push({ label: `${plural(data.waitingEvidence, 'evidence submission', 'evidence submissions')} waiting ${EVIDENCE_WAITING_DAYS}+ days` });
+  }
+
+  if (farmApproval) {
+    const { queue, onPress } = farmApproval;
+    let label = 'Loading farms awaiting approval…';
+    if (queue.status === 'error') label = 'Farms awaiting approval · Tap to retry';
+    if (queue.status === 'ready') {
+      const count = queue.page.farms.length;
+      label = queue.page.nextAfter
+        ? `${formatCount(count)}+ farms awaiting approval`
+        : plural(count, 'farm awaiting approval', 'farms awaiting approval');
+    }
+    items.unshift({ label, onPress });
+  }
 
   return (
     <View style={styles.section}>
@@ -125,14 +142,14 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
       {items.length === 0 ? (
         <HomeMutedText>Nothing needs attention.</HomeMutedText>
       ) : (
-        items.map((item) => (
-          // TODO: the Users screen and evidence list these rows open aren't built yet.
+        items.map(({ label, onPress }) => (
           <Pressable
-            key={item}
+            key={label}
             accessibilityRole="button"
-            accessibilityLabel={item}
-            accessibilityState={{ disabled: true }}
-            disabled
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: !onPress }}
+            disabled={!onPress}
+            onPress={onPress}
             style={[styles.attention, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
           >
             <View style={styles.status}>
@@ -143,7 +160,7 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
                 <ClockSmallIcon />
               </View>
             </View>
-            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>{item}</Text>
+            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>{label}</Text>
             <View style={styles.smallChevron}>
               <ChevronLeftSmallIcon />
             </View>
@@ -154,12 +171,15 @@ function NeedsAttention({ data }: { data: AdminHomeData }) {
   );
 }
 
-function RecentActivity({ data }: { data: AdminHomeData }) {
+function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
   const theme = useTheme();
-  if (data.recentActivity.length === 0) return <HomeMutedText>No activity yet.</HomeMutedText>;
+  if (state.status === 'loading') return <HomeMutedText>Loading recent activity…</HomeMutedText>;
+  if (state.status === 'error') return <HomeMutedText>{`Recent activity couldn't be loaded. ${state.message}`}</HomeMutedText>;
+  if (state.status === 'unavailable') return <HomeMutedText>Recent activity will appear here.</HomeMutedText>;
+  if (state.data.length === 0) return <HomeMutedText>No activity in the last 30 days.</HomeMutedText>;
   return (
     <View style={styles.entries}>
-      {data.recentActivity.map((event) => (
+      {state.data.map((event) => (
         <View key={event.id} style={styles.entry}>
           <View style={styles.arrow}>
             <ArrowRightIcon />
@@ -171,27 +191,6 @@ function RecentActivity({ data }: { data: AdminHomeData }) {
         </View>
       ))}
     </View>
-  );
-}
-
-function PilotFeedback({ average }: { average: number | null }) {
-  const theme = useTheme();
-  const value = average === null ? 'No responses yet' : `${average.toFixed(1)} / 5 avg.`;
-  return (
-    // TODO: the feedback detail screen isn't built yet.
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Pilot feedback, ${value}`}
-      accessibilityState={{ disabled: true }}
-      disabled
-      style={[styles.feedback, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
-    >
-      <Text style={[Typography.homeSmallBold, styles.grow, { color: theme.forest }]}>Pilot feedback</Text>
-      <Text style={[Typography.homeSmall, { color: theme.primary }]}>{value}</Text>
-      <View style={styles.smallChevron}>
-        <ChevronLeftSmallIcon />
-      </View>
-    </Pressable>
   );
 }
 
@@ -227,12 +226,4 @@ const styles = StyleSheet.create({
   entries: { gap: HomeLayout.entryGap },
   entry: { flexDirection: 'row', alignItems: 'flex-start', gap: HomeLayout.entryGap },
   arrow: { width: Sizes.homeIcon, height: Sizes.homeIcon },
-  feedback: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: HomeLayout.itemGap,
-    padding: HomeLayout.tilePaddingX,
-    borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
-  },
 });

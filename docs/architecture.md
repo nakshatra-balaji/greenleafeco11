@@ -100,11 +100,11 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 
 ### 6.4 Volunteering and token crediting
 
-1. A farm publishes an opportunity with schedule, capacity, accessibility information, completion requirements, and token amount.
-2. A community member signs up through a transactional operation that rechecks status, schedule, duplicate signup, and capacity.
+1. A farm publishes an opportunity with schedule, capacity, accessibility information, completion requirements, and token amount. Its disclosed terms are kept as numbered versions; changing a term makes the next one.
+2. A community member signs up through a transactional operation that rechecks status, schedule, duplicate signup, capacity, and that the terms version they accept is still current. The signup keeps that version.
 3. The member may withdraw while the applicable business rule permits it.
-4. The owning farm marks a signup complete or incomplete. An incomplete result requires a reason.
-5. Marking a signup complete and inserting its token transaction occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
+4. The owning farm marks a signup complete or incomplete, once; either decision is final. An incomplete result requires a reason.
+5. Marking a signup complete and inserting its token transaction, for the token amount of the terms version the member accepted, occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
 6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
 7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
 8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
@@ -138,6 +138,8 @@ Sensitive data includes names, email addresses, volunteer history, farm contact 
 
 Database triggers record create, update, and delete activity on protected application tables. Application roles cannot update or delete audit rows or query the isolated audit schema directly. Audit recording must occur in the same transaction as the change it describes.
 
+The audit log is a protected record, not an operational log. It copies whole rows, so it holds private evidence and contact details, and nobody reads it directly: administrators see it only as events through `admin_audit_events()`, which leaves private values out ([api.md](api.md) §6.17). Each row records who made the change, and a signed-in user is always the one recorded ([data model](data-model.md#audit_log)).
+
 ## 8. Data integrity and concurrency
 
 The database, rather than the client, must enforce:
@@ -150,7 +152,7 @@ The database, rather than the client, must enforce:
 - token balances that never go negative, even under concurrent exchanges;
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
-- append-only token and audit records; and
+- append-only token and audit records, except that deleting a farm or member deletes its ledger rows; and
 - at most one valid badge per farm and badge type at a time.
 
 Multi-table operations use database functions and transactions. Client retries must be safe: functions should either be naturally idempotent or accept/deduce a stable record identifier and return the existing result when the requested transition has already completed.

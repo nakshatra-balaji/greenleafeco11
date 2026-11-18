@@ -22,6 +22,8 @@ import { getSubmission, listMySubmissions, saveAnswer, startSubmission, submit }
 
 let mockApproved = true;
 
+jest.mock('@/services/volunteer-service', () => ({ listMyOpportunities: jest.fn(() => Promise.resolve({ opportunities: [], nextBefore: null })) }));
+
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({
   farm: { farm_name: 'Maple Farm', approval_status: mockApproved },

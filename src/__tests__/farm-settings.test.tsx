@@ -21,6 +21,7 @@ const farm: Farm = {
   address_city: 'Salinas',
   address_state: 'California',
   address_zip: '93901',
+  time_zone: 'America/Los_Angeles',
   created_at: '2026-11-01T12:00:00Z',
   updated_at: '2026-11-01T12:00:00Z',
 };
@@ -83,7 +84,7 @@ it('saves changed details together and shows they were saved', async () => {
 
   expect(mockSave).toHaveBeenCalledWith('farm-1', {
     farmName: 'Maple Hollow Farm', contactPerson: 'Ana', contactPhone: '', contactEmail: 'maple@example.com',
-    street: '1 Road', city: 'Salinas', state: 'Oregon', zip: '97401', description: 'Vegetables and herbs.',
+    street: '1 Road', city: 'Salinas', state: 'Oregon', zip: '97401', description: 'Vegetables and herbs.', timeZone: 'America/Los_Angeles',
   });
   expect(mockSetFarm).toHaveBeenCalledWith(updated);
   expect(await screen.findByText('Changes saved.')).toBeOnTheScreen();
@@ -139,4 +140,14 @@ it('explains why an unapproved farm cannot list itself', async () => {
   await render(<FarmSettings />);
   expect(screen.getByRole('switch', { name: 'Public farm profile' })).toBeDisabled();
   expect(screen.getByText('You can list your farm once an administrator approves it.')).toBeOnTheScreen();
+});
+
+it('warns before changing the zone and saves the selection', async () => {
+  mockSave.mockResolvedValue({ ...farm, time_zone: 'America/Phoenix' });
+  await render(<FarmSettings />);
+  expect(screen.getByRole('radio', { name: 'Pacific', checked: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Arizona (no daylight saving)' }));
+  expect(screen.getByText(/keeps existing opportunities at the same instant/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+  expect(mockSave).toHaveBeenCalledWith('farm-1', expect.objectContaining({ timeZone: 'America/Phoenix' }));
 });

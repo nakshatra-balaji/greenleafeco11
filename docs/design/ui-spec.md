@@ -283,7 +283,10 @@ Status pills use the tag styles from 3.3 and the state colors from Section 2. Pl
 | Volunteer opportunity | Active | Green |
 | Volunteer opportunity | Full | Grey |
 | Evidence field type | Image Upload / Date / File Upload / Text | Blue / Orange / Purple / Grey |
-| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteer Approval | Blue / Green / Purple / Orange dot |
+| Audit event type | Evidence Review / Badge Change / Token Transaction / Volunteering | Blue / Green / Purple / Orange dot, as in the frame (#2196F3, #62A12F, #9C27B0, #E2B93B). Volunteering is the frame's Volunteer Approval |
+| Audit event type, added 2026-11-17 | Evidence / Criteria and badge types | A ring in its pair's color: blue for Evidence, green for Criteria and badge types |
+| Audit event type, added 2026-11-17 | Farms / Products | Warning text amber (#CA7816): a dot for Farms, a ring for Products |
+| Audit event type, added 2026-11-17 | Accounts / Invitations | Gray 3 (#828282): a dot for Accounts, a ring for Invitations |
 | Role | Authorized Reviewer | Solid green pill |
 | Role | Administrator (locked) | Grey chip with lock icon |
 
@@ -327,7 +330,7 @@ Orange and purple are not in the style guide palette. Provisional.
   - Invite User, Invite Sent, Delete Criterion.
 - **Bottom sheet:** slides up over a dimmed page and keeps context close. Drag handle, `×`, title, one sentence, a Mist summary card of what is being sent (for example "2 field notes · 1 evidence file"), one primary button, and a text link below it. Lead with the task, then a single primary action. Used to confirm a single non-destructive decision, like sending evidence ("Ready for review?", `Send for review`, `Keep editing`). Destructive confirmations still use a modal (Section 4.2).
 - **Full-screen confirmation (not a modal):** Reviewer decisions use a full screen with a context card (Farm, Criterion), an icon and title, explanation text, a notes field, a primary action, and `Cancel`.
-  - Confirm Approval: green check, optional notes, green button.
+  - Confirm Approval: green check, required notes (the rationale, visible to the farm; decided 2026-11-17), green button.
   - Request Clarification: amber `?` icon, required text, amber button.
   - Confirm Rejection: red `×` icon, required text, red button.
 - **Success/welcome screen:** large circle with leaf icon and double-check badge, title, one or two lines, small decorative leaves, one primary action. Used after registering.
@@ -416,7 +419,7 @@ When a milestone is reached, a caption with a leaf icon appears ("Your first str
 ## 4. Patterns
 
 ### 4.1 Review decisions
-- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes optional. Notes are visible in the audit trail.
+- **Approve:** if the approval completes every criterion of a badge type, the farm's badge is issued (decided 2026-11-11). Farms get no tokens. Notes are required, as the rationale (iteration plan 2B, decided 2026-11-17), and the farm sees them as the reviewer's notes. Notes are visible in the audit trail.
 - **Request clarification:** returns the submission to the farm. The submission stays open. It is not rejected. Message required.
 - **Reject:** reason required. Visible to the farm owner. A rejection is final; the farm can start a new submission for the criterion (team decision, 2026-11-04).
 
@@ -473,7 +476,9 @@ Not yet specified by our team. Adopt these as general requirements:
 | Review submission | Decided | n/a | Not designed | Not designed (Section 9, item 16) | n/a |
 | Review decisions | Decided | n/a | Not designed | Not designed (an error box above the buttons) | Not designed (a toast on the queue) |
 | Badge verify | Decided | n/a | Not designed | Provisional (see Section 9) | Decided (Valid, Expired) |
-| Admin: Users, Criteria, Audit, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Users | Decided | Provisional ("No users", worded for filters or for nobody yet) | Provisional (three skeleton cards) | Provisional (an error banner with Try again; a failed Load more keeps the loaded users; an action's refusal shows in its confirm sheet) | Provisional (a notice above the list) |
+| Admin: Criteria, Reports | Decided | Partial | Not designed | Not designed | Decided |
+| Admin: Audit log and Log Detail | Decided | Provisional ("No events", worded for a filter or for an empty date range) | Provisional (three skeleton cards, as on Criteria) | Provisional (an error banner with Try again; a failed Load more keeps the loaded events) | n/a |
 
 The style guide covers an upload-in-progress state (spinner and progress bar). Use it for file uploads.
 
@@ -546,7 +551,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - The success toast after a decision, and its copy. The frames end at the confirm screen; the app returns to the queue with a sample toast.
     - Where the earlier decisions and Start review sit relative to the decision buttons (user-flows Flow 11 gaps).
 17. **Review submission and decision frames disagree with the plan or this spec.**
-    - The notes placeholder says "(visible in audit trail)". The audit log is out of scope (evidence plan), so the app leaves it out.
+    - The notes placeholder says "(visible in audit trail)". The app left it out while the audit log didn't exist (evidence plan). The log now records a decision's notes and Log Detail shows them ([audit log plan](../plans/audit-log-plan.md)), so the wording is accurate again; putting it back is a copy change on the decision screen, not yet made.
     - Reject's explanation ends "They may resubmit with updated evidence." A rejection is final and the farm starts a new submission (evidence plan, Decisions), so the app leaves that sentence out.
     - §4.2 says destructive actions confirm in a modal; §3.7 and the frames use a full screen for Reject. The app follows §3.7.
     - Section labels are uppercase (`APPROVAL RUBRIC`, `CRITERION:`, `DECISION NOTES`); the app uses sentence case (§2 Typography).
@@ -564,7 +569,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Each card's farm carries its public ID for detail links (api.md §5.1).
     - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
     - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, and valid badges, but not "volunteers needed" or any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
+    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, and whether it needs volunteers, but not any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
     - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
@@ -628,18 +633,19 @@ are in the [data model](../data-model.md#products).
 `/home` shows each role's home from the Figma `community-home`, `reviewer-home`,
 and `admin-home` frames, chosen by the role on the signed-in profile. These are
 UI only. Apart from the account name, every number and list comes from
-`src/hooks/use-role-home-data.ts`. That file returns labeled sample data in
+`src/hooks/use-role-home-data.ts`. The admin home's Recent activity is live
+from the audit log ([audit log plan](../plans/audit-log-plan.md) step 3). That file returns labeled sample data in
 development builds (`SHOW_SAMPLE_HOME_DATA`) and a "not connected yet" state in
 production builds, until the services exist. Screens render loading, error,
 empty, and not-connected states from the same hook.
 
-- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`), and
-  Sign out. Sign out sits at the end of each page because the frames have no
-  account section (`TODO(design)`).
+- **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`),
+  the administrator's Manage criteria and See audit log, and Sign out. Sign out sits at the end of the community home because the frames have no
+  account section (`TODO(design)`); the administrator's is in the More tab ([admin volunteering plan](../plans/admin-volunteering-plan.md) 3.2).
 - **Disabled until their screens exist:** Find volunteer opportunities, Start
-  review, View criteria rubrics, Manage criteria, See audit log, the Needs
-  attention and Pilot feedback rows, notifications, and every bottom-nav item
-  except Home. Disabled buttons use the §3.1 disabled look.
+  review, View criteria rubrics, the Needs attention and Pilot feedback rows,
+  notifications, and every bottom-nav item except Home, and the
+  administrator's Criteria and Audit log. Disabled buttons use the §3.1 disabled look.
 - **Navigation:** every role uses the bottom bar from the frames, now the rule in
   §3.8 (team decision, 2026-11-04).
 - **New provisional tokens:** `canvas`, `mist`, `forest`, and `navShadow`
@@ -651,6 +657,33 @@ empty, and not-connected states from the same hook.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
   from its data so the planned restyle doesn't touch data loading.
 
+### Admin Users tab (GLE-203, 2026-11-17)
+
+`/users` follows the Figma `admin-user-management` frame, with the changes in
+[admin and volunteering plan](../plans/admin-volunteering-plan.md) entry 8.2: the
+app's bottom bar in place of the frame's top tabs, "Showing 1–10 of N users" with
+Load more in place of numbered pages, no "View All", and `+ Invite user` opening
+the existing invite screen. A farm account's card shows its farm's name with
+"Contact:" and its contact person. Status chips: Active, Disabled, Invited,
+Invitation expired, and Revoked.
+
+The `•••` menu and its confirm steps aren't in the frame (`TODO(design)`). Both are
+bottom sheets; each confirm says in plain language what will happen (§4.2), with
+the danger tone for Revoke and Turn off reviewing. The reviewer home shows a "Reviewing turned off" card in place of the
+queue while an administrator has turned their reviewing off (entry 8.5), also
+`TODO(design)`.
+
+A farm account's `•••` menu also has View badges, once the farm has started
+setup. It opens `/admin-farm-badges` (entry 9.2, 2026-11-18; `TODO(design)`):
+"Farm badges" over the farm's name, `‹ Back to users`, and a card per badge with
+its type, a Valid, Expired, or Revoked chip in the Users tab's colours, when it
+was issued and when it expires, expired, or was revoked, and its History: each
+change with when, by whom, and the reason. A valid badge's `•••` offers Expire
+early and Revoke badge; an expired one, Revoke badge; a revoked one has no menu.
+Each confirm sheet says the badge will verify as expired or revoked from now,
+that the farm must submit evidence again to earn it back, and that this can't be
+undone, and asks for a required reason. The bottom bar keeps Users selected.
+
 ### Farm discovery UI (GLE-157, 2026-11-15)
 
 `/farms` shows farm discovery from the Figma `community-farms`, `-pressed`,
@@ -661,18 +694,27 @@ farms from the farm discovery service (badges plan step 3.5, connected
 The screen renders loading, empty, and error states from the same hook.
 
 - **Working:** search by farm name or city on the device, with a no-results
-  state and Clear search; the Map and List pill, switching between the cards and
-  a drawn placeholder map with a labeled pin per farm; Check again and Retry,
-  which load the list again; and the bottom bar's Home and Farms items, now on
-  the community home too.
-- **Disabled:** opening a farm (cards and pins), Volunteer and Wallet in the
-  bottom bar, and notifications.
+  state and Clear search; product category, earned badge, and state filter
+  sheets shared by list and map; the Map and List pill, switching between the
+  cards and a drawn placeholder map with a labeled pin per farm; Check again
+  and Retry, which load the list again; and the bottom bar's Home and Farms
+  items, now on the community home too. With no listed farms, the existing
+  `Map` control opens the five labeled Figma samples for a demo.
+- **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
+  signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
+  and 6.3, which record what's built and the open Redeem question). The notification bell is
+  shown only on the community Home screen and opens the GLE-191 in-app
+  notification center; inner pages and other roles do not show it. When no real
+  notices exist, the empty state offers a labeled `Show demo notification`
+  preview for demonstrations; it is local-only and does not create database data.
 - **On live data:** every farm and its valid badges, with each badge's medal
   chosen by its badge type's icon. Farm cards show only public fields: name,
   city, state, earned badges, the badge count, and whether volunteers are needed.
-- **Not connected:** the "volunteers needed" marker, which stays hidden until
-  volunteering exists, and the map, which still places farms in its five drawn
-  positions.
+- **"Volunteers needed"** shows on a farm with at least one upcoming
+  opportunity accepting volunteers that has a spot left (decided 2026-11-16).
+- **Not connected:** real geography. The placeholder deliberately places up to
+  five filtered farms in fixed drawn positions and always labels them as sample
+  locations; it never treats city/state as coordinates.
 - **Not designed:** see Section 9, item 18.
 
 ### Evidence submission frontend preview (GLE-138, 2026-11-07)
@@ -864,7 +906,9 @@ approval. Farm settings disables **Public farm profile** while waiting; approved
 farms can save their own listing preference, with saving and error feedback.
 The rules are defined in [API §6.2](../api.md#62-submit-evidence) and the
 [farms data model](../data-model.md#farms). Administrator approval screens remain
-separate work.
+separate work. Once an administrator approves the farm, the waiting notice and
+disabled controls clear when the dashboard next comes into view or the app
+returns to the foreground, without signing out (admin plan entry 1.3).
 
 ### Reviewer dashboard reference update (2026-11-15)
 
@@ -905,3 +949,38 @@ use a neutral white input with validation borders; decision-specific colors
 remain on the icon and confirmation action. Queue errors use the same white
 card treatment as Criteria errors. Criteria and Profile use compact body and
 field typography matching the farmer cards. No workflow or permission changes.
+
+
+### Opportunity publishing and management (GLE-178, 2026-11-17)
+
+The existing farmer creation form now publishes through the volunteer service and
+serves the separate editing view when opened with an opportunity ID. The dashboard Manage action opens `manage-opportunity.tsx`, a read-only summary with an Edit opportunity button and volunteer management. Weekly repeat, Save as
+draft, and the temporary-preview notice are removed; the live community preview
+remains. Start and end times use dropdowns in 5-minute increments, shown in 12-hour format (for example, 9:05 AM), matching how saved opportunities show their times (changed 2026-11-18). Existing saved times are preserved until changed. Schedule controls and previews display the farm zone. Validation and
+service errors retain entered values, and posting confirms success and warns
+unlisted farms about discoverability.
+
+Manage uses existing cards and buttons (`TODO(design)` for final frames), with saved settings, volunteer names and statuses, completion confirmation, incomplete reasons, availability actions, and conditional delete with inline confirmation. The edit form retains term locks and capacity feedback. The dashboard displays real paged opportunities,
+with loading, empty, retry, status, occupied spots, and zone-labeled schedules.
+Sample Manage remains disabled. Farm settings includes the supported US zones
+and a warning about checking existing opportunity times after a zone change.
+[Flows 9 and 10](user-flows.md#flow-9-post-a-volunteer-opportunity) describe the flow;
+[API §6.13](../api.md#613-a-farms-own-volunteer-opportunities) defines permissions.
+
+
+### Manage opportunity reference (2026-11-17)
+
+The supplied mobile reference sets the Manage page order: compact Farmer header,
+pale Back to dashboard action, saved opportunity summary with status and farm-zone
+schedule, paired spots/token panels, Lime Edit opportunity action, volunteer cards,
+completion requirements, then safety/accessibility. Volunteer statuses use Mist
+pills, Complete uses Leaf, and Incomplete uses Mist. A pending count appears above
+the volunteer cards once completion can be confirmed. Ended opportunities show
+“Sign-ups closed — opportunity ended.” Wireframe dimensions, annotations, sample
+people, and the notification bell are omitted; the page uses saved data and the
+existing farm navigation. Decision confirmations retain existing fallback styling.
+
+After integrating GLE-194/GLE-195, both volunteer decisions are final. Not-completed
+volunteers no longer retain Complete; marked cards show the decision time, and
+volunteer cards identify the accepted terms version. This supersedes that action
+in the supplied reference.

@@ -5,7 +5,7 @@
 -- simulated here by writing directly, as the later functions will.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(37);
 
 select has_table('public', 'review_decisions', 'review_decisions exists');
 select enum_has_labels('public', 'review_decision_outcome',
@@ -46,11 +46,15 @@ insert into public.review_decisions (id, evidence_submission_id, reviewer_id) va
   ('00000000-0000-0000-0000-00000e7d0002', '00000000-0000-0000-0000-00000e750001', '00000000-0000-0000-0000-0000000e7e02');
 
 -- Rules on every writer.
+select throws_ok(
+  $$insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, submitted_at)
+    values ('00000000-0000-0000-0000-00000e750002', '00000000-0000-0000-0000-0000000e7e01', 'approved', now())$$,
+  '23514', null, 'an approval needs a reason too (iteration plan 2B)');
 select lives_ok(
-  $$insert into public.review_decisions (id, evidence_submission_id, reviewer_id, decision, submitted_at)
+  $$insert into public.review_decisions (id, evidence_submission_id, reviewer_id, decision, reason, submitted_at)
     values ('00000000-0000-0000-0000-00000e7d0003', '00000000-0000-0000-0000-00000e750002',
-            '00000000-0000-0000-0000-0000000e7e01', 'approved', now())$$,
-  'an approval needs no reason');
+            '00000000-0000-0000-0000-0000000e7e01', 'approved', 'Meets the rubric.', now())$$,
+  'an approval with a reason is recorded');
 select ok(
   (select decision = 'in_progress' and submitted_at is null and reason is null
    from public.review_decisions where id = '00000000-0000-0000-0000-00000e7d0002'),
@@ -165,7 +169,7 @@ reset role;
 -- Finishing the review in progress, as the review function will. The farm then
 -- sees both rounds, oldest first.
 select lives_ok(
-  $$update public.review_decisions set decision = 'approved', submitted_at = '2026-11-05 12:00+00'
+  $$update public.review_decisions set decision = 'approved', reason = 'Meets the rubric.', submitted_at = '2026-11-05 12:00+00'
     where id = '00000000-0000-0000-0000-00000e7d0002'$$,
   'a review in progress can be finished');
 select is(

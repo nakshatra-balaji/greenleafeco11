@@ -1,4 +1,6 @@
+import { FarmOpportunities } from '@/components/farm-opportunities';
 import { FarmNavigation } from '@/components/farm-navigation';
+import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { Colors } from '@/constants/theme';
 import { useState } from 'react';
 import { FarmEvidence, type EvidenceSectionState } from '@/components/farm-evidence';
@@ -12,9 +14,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useAuth } from '@/hooks/use-auth';
+import { useFarmApprovalRefresh } from '@/hooks/use-farm-approval-refresh';
 import { useMyBadgeProgress, useMySubmissions } from '@/hooks/use-farm-evidence';
 
-// The dashboard's badge row: the sample's, and the farm's until its badges load.
+// The sample dashboard's badge row (development builds only).
 const practiceRow = [
   { name: 'Soil Health', icon: 'soil' }, { name: 'Cover Cropping', icon: 'cover' }, { name: 'No-Till', icon: 'leaf' },
   { name: 'Water Care', icon: 'water' }, { name: 'Biodiversity', icon: 'flower' }, { name: 'Community', icon: 'community' },
@@ -23,6 +26,8 @@ const practiceRow = [
 export function FarmDashboard() {
   const router = useRouter();
   const { farm, profile, signOut } = useAuth();
+  // A farm waiting for approval sees it here without signing out (admin plan entry 1.3).
+  useFarmApprovalRefresh();
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const tab = requestedTab === 'Badges' || requestedTab === 'Farm settings' ? requestedTab : 'Home';
   function setTab(value: string) { router.setParams({ tab: value }); }
@@ -31,11 +36,13 @@ export function FarmDashboard() {
   const [sample, setSample] = useState(false);
   // Loaded here for both the Home row and the Badges tab (badges plan step 3.1).
   const badges = useMyBadgeProgress();
+  // The farm's own badge types once they load; nothing stands in for them,
+  // since administrators can add or rename types.
   const badgeRow = sample
     ? practiceRow.map((item, index) => ({ ...item, earned: index < 3 }))
     : badges.state.status === 'ready'
       ? badges.state.data.map(item => ({ name: item.badgeType.name, icon: item.badgeType.icon, earned: item.earned }))
-      : practiceRow.map(item => ({ ...item, earned: false }));
+      : null;
   async function logout() {
     if (signingOut) return;
     setSigningOut(true);
@@ -56,10 +63,16 @@ export function FarmDashboard() {
       {tab === 'Home' && <>
         {/* TODO(design): approval notice uses the existing card layout. */}
         {!farm?.approval_status && <Card title="Waiting for approval"><Text style={ui.body}>An administrator needs to approve your farm before you can submit evidence, post volunteer opportunities, or list your farm.</Text></Card>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
-          {badgeRow.map(item => <View key={item.name} accessible accessibilityLabel={`${item.name}: ${item.earned ? 'badge earned' : 'not earned yet'}`} style={ui.category}><View style={[ui.categoryIcon, item.earned && { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary }]}><PracticeIcon size={20} name={item.icon} color={item.earned ? "#FFFFFF" : "#BDBDBD"} /></View><Text style={[ui.muted, ui.categoryLabel]}>{item.name}</Text></View>)}
-        </ScrollView>
-        <Pressable accessibilityRole="button" onPress={() => setSample(!sample)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>{sample ? 'Close dashboard sample' : 'Preview sample dashboard'}</Text></Pressable>
+        {badgeRow ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
+            {badgeRow.map(item => <View key={item.name} accessible accessibilityLabel={`${item.name}: ${item.earned ? 'badge earned' : 'not earned yet'}`} style={ui.category}><View style={[ui.categoryIcon, item.earned && { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary }]}><PracticeIcon size={20} name={item.icon} color={item.earned ? "#FFFFFF" : "#BDBDBD"} /></View><Text style={[ui.muted, ui.categoryLabel]}>{item.name}</Text></View>)}
+          </ScrollView>
+        ) : (
+          // TODO(design): no frame for the row loading or failing; a muted line, and the Badges tab has Retry.
+          <Text style={ui.muted}>{badges.state.status === 'error' ? 'Your badges couldn’t be loaded. Open the Badges tab to try again.' : 'Loading your badges…'}</Text>
+        )}
+        {/* The labeled sample is a development preview, never shown to real farms. */}
+        {SHOW_SAMPLE_HOME_DATA && <Pressable accessibilityRole="button" onPress={() => setSample(!sample)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>{sample ? 'Close dashboard sample' : 'Preview sample dashboard'}</Text></Pressable>}
         {sample && <Text style={ui.muted}>Sample dashboard · not your farm’s records.</Text>}
         {sample
           ? <FarmEvidence state={{ status: 'ready', submissions: [
@@ -73,7 +86,7 @@ export function FarmDashboard() {
         {sample ? <View style={{ gap: 12 }}>{[
           { name: 'Community Garden Workday', date: 'Oct 12', status: 'Active', spots: '3 of 5 spots filled' },
           { name: 'Streambank Planting', date: 'Oct 26', status: 'Full', spots: '5 of 5 spots filled' },
-        ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" /></View><View style={ui.grow}><Text style={ui.cardTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 8 }]}><Text style={ui.green}>{item.date}</Text><View style={ui.chip}><Text style={ui.green}>{item.status}</Text></View><Text style={ui.muted}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={[ui.backButton, { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 24, paddingHorizontal: 12 }]}><Text style={ui.cardTitle}>⋮ Manage</Text></Pressable></View></Card>)}</View> : <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Preview an opportunity before publishing becomes available.</Text></Card>}
+        ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" /></View><View style={ui.grow}><Text style={ui.cardTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 8 }]}><Text style={ui.green}>{item.date}</Text><View style={ui.chip}><Text style={ui.green}>{item.status}</Text></View><Text style={ui.muted}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={[ui.backButton, { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 24, paddingHorizontal: 12 }]}><Text style={ui.cardTitle}>⋮ Manage</Text></Pressable></View></Card>)}</View> : <FarmOpportunities />}
         <FarmProducts />
       </>}
       {tab === 'Badges' && <FarmBadges state={badges.state} onRetry={badges.reload} />}

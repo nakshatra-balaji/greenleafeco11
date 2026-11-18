@@ -11,7 +11,7 @@ import type { BadgeType } from '@/services/badge-service';
 import type { PublicFarmBadge, PublicFarmPage, PublicFarmSummary } from '@/services/farm-discovery-service';
 import { farmCardLabel, filterFarms } from '@/utils/farm-discovery';
 
-// GLE-157 and badges plan step 3.5: farm discovery for community members. The
+// GLE-157, GLE-198, GLE-199, and badges plan step 3.5: farm discovery for community members. The
 // screen's presentation is tested over labeled sample data; the route and
 // useFarmDiscovery() over the farm discovery and badge services, mocked here.
 
@@ -51,6 +51,8 @@ const fernValley: PublicFarmSummary = {
     // Its type is no longer active, so it has no medal.
     publicBadge('Retired Practice', '2026-09-01T12:00:00Z'),
   ],
+  // An upcoming opportunity of its has a spot left.
+  volunteersNeeded: true,
 };
 
 const willowCreek: PublicFarmSummary = {
@@ -59,6 +61,7 @@ const willowCreek: PublicFarmSummary = {
   location: { city: 'Hood River', state: 'Oregon' },
   productCategories: ['eggs', 'fruits', 'honey'],
   badges: [publicBadge('Soil Health', '2026-10-17T12:00:00Z')],
+  volunteersNeeded: false,
 };
 
 function page(farms: PublicFarmSummary[], nextAfter: string | null = null): PublicFarmPage {
@@ -79,6 +82,7 @@ const clover: DiscoveryFarm = {
   state: 'NC',
   badges: [{ practice: 'soil-health' }, { practice: 'cover-cropping' }, { practice: 'no-till' }],
   badgeCount: 3,
+  productCategories: ['vegetables', 'herbs'],
   volunteersNeeded: true,
 };
 
@@ -91,7 +95,7 @@ function renderView(state: HomeData<FarmDiscoveryData> = ready(), extra: Partial
 }
 
 function cardNames() {
-  return screen.getAllByRole('button', { name: / badges?/ }).map((card) => card.props.accessibilityLabel.split(',')[0]);
+  return screen.getAllByRole('button', { name: /, \d+ badges?(,|$)/ }).map((card) => card.props.accessibilityLabel.split(',')[0]);
 }
 
 describe('farm card', () => {
@@ -151,6 +155,14 @@ describe('search', () => {
     expect(filterFarms(farms, '')).toHaveLength(5);
   });
 
+  it('combines product, badge, and state filters', () => {
+    expect(filterFarms(farms, '', { productCategory: 'fruits' }).map(farm => farm.name)).toEqual(['Willow Bend Farm']);
+    expect(filterFarms(farms, '', { practice: 'water-care' }).map(farm => farm.name)).toEqual(['Willow Bend Farm']);
+    expect(filterFarms(farms, '', { state: 'NC' }).map(farm => farm.name)).toEqual(['Clover Creek Farm', 'Willow Bend Farm']);
+    expect(filterFarms(farms, 'willow', { productCategory: 'fruits', practice: 'water-care', state: 'NC' })
+      .map(farm => farm.name)).toEqual(['Willow Bend Farm']);
+  });
+
   it('narrows the list on the screen, shows no results, and clears', async () => {
     await renderView();
     expect(cardNames()).toHaveLength(5);
@@ -160,7 +172,7 @@ describe('search', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Search farms'), 'Portland');
     expect(screen.getByText('No farms found')).toBeOnTheScreen();
-    expect(screen.queryAllByRole('button', { name: / badges?/ })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: /, \d+ badges?(,|$)/ })).toHaveLength(0);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
     expect(cardNames()).toHaveLength(5);
@@ -172,6 +184,7 @@ describe('farm discovery screen', () => {
   it('shows the labeled sample list under "Discover farms"', async () => {
     await renderView();
     expect(screen.getByText('Discover farms')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Clover Creek Farm', 'Sunbeam Acres', 'Willow Bend Farm', 'Meadow Roots', 'Fern Hollow Farm']);
   });
@@ -179,11 +192,11 @@ describe('farm discovery screen', () => {
   it('never shows contact details or a street address', async () => {
     await renderView();
     expect(screen.queryAllByText(/@|phone|street|address|\(\d{3}\)|\b\d{5}\b/i, { includeHiddenElements: true })).toHaveLength(0);
-    for (const card of screen.getAllByRole('button', { name: / badges?/ })) {
+    for (const card of screen.getAllByRole('button', { name: /, \d+ badges?(,|$)/ })) {
       expect(card.props.accessibilityLabel).not.toMatch(/@|phone|street|address|\d{5}/i);
     }
     for (const farm of sampleDiscoveryFarms()) {
-      expect(Object.keys(farm).sort()).toEqual(['badgeCount', 'badges', 'city', 'id', 'name', 'state', 'volunteersNeeded']);
+      expect(Object.keys(farm).sort()).toEqual(['badgeCount', 'badges', 'city', 'id', 'name', 'productCategories', 'state', 'volunteersNeeded']);
     }
   });
 
@@ -208,6 +221,30 @@ describe('farm discovery screen', () => {
     expect(screen.getAllByRole('button', { name: /Sample location$/ })).toHaveLength(1);
   });
 
+  it('filters map pins by product, badge, and state, then clears the filters', async () => {
+    await renderView();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show farm map' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Products: All products' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Fruits' }));
+    expect(screen.getAllByRole('button', { name: /Sample location$/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Willow Bend Farm.*Sample location/ })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Badges: All badges' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Water Care' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'State: All states' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'North Carolina' }));
+    expect(screen.getByRole('button', { name: 'Products: Fruits' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Badges: Water Care' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'State: North Carolina' })).toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'State: North Carolina' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'South Carolina' }));
+    expect(screen.getByText('No farms found')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getAllByRole('button', { name: /Sample location$/ })).toHaveLength(5);
+  });
+
   it('shows loading, with the search and map toggle disabled', async () => {
     await renderView({ status: 'loading' });
     expect(screen.getByLabelText('Loading farms')).toBeOnTheScreen();
@@ -219,8 +256,18 @@ describe('farm discovery screen', () => {
     const onRefetch = jest.fn();
     await renderView(ready([]), { onRefetch });
     expect(screen.getByText('Good things are growing')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show sample farm map' })).toBeEnabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
     expect(onRefetch).toHaveBeenCalled();
+  });
+
+  it('opens a labeled sample map from the empty state Map control', async () => {
+    await renderView(ready([]));
+    await fireEvent.press(screen.getByRole('button', { name: 'Show sample farm map' }));
+
+    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Farm map')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: /Sample location$/ })).toHaveLength(5);
   });
 
   it('shows the error state, and Retry refetches', async () => {
@@ -274,21 +321,23 @@ describe('farms route', () => {
   it('shows the listed farms, unlabeled, and searches them by name or city', async () => {
     await render(<FarmsScreen />);
 
-    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Salinas, California, 3 badges' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Fern Valley Farm, Salinas, California, 3 badges, volunteers needed' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Willow Creek Orchard, Hood River, Oregon, 1 badge' })).toBeOnTheScreen();
     expect(screen.getByText('Salinas, California')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Fern Valley Farm', 'Willow Creek Orchard']);
     expect(screen.queryByText(/Sample data/)).toBeNull();
-    expect(screen.queryByText('Volunteers needed')).toBeNull();
+    // Only the farm with an open spot shows the marker.
+    expect(screen.getAllByText('Volunteers needed')).toHaveLength(1);
 
     await fireEvent.changeText(screen.getByLabelText('Search farms'), 'hood river');
     expect(cardNames()).toEqual(['Willow Creek Orchard']);
   });
 
-  it('goes home from the nav, and doesn\'t navigate from a farm card', async () => {
+  it("opens a farm's page from its card, and goes home from the nav", async () => {
     await render(<FarmsScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: /Fern Valley Farm/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/farm-detail', params: { id: 'public-farm-1' } });
     expect(mockRouter.navigate).not.toHaveBeenCalled();
-    expect(mockRouter.push).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/home');
@@ -352,7 +401,8 @@ describe('useFarmDiscovery', () => {
             state: 'California',
             badges: [{ practice: 'biodiversity' }, { practice: 'soil-health' }],
             badgeCount: 3,
-            volunteersNeeded: false,
+            productCategories: ['eggs'],
+            volunteersNeeded: true,
           },
           {
             id: 'public-farm-2',
@@ -361,6 +411,7 @@ describe('useFarmDiscovery', () => {
             state: 'Oregon',
             badges: [{ practice: 'soil-health' }],
             badgeCount: 1,
+            productCategories: ['eggs', 'fruits', 'honey'],
             volunteersNeeded: false,
           },
         ],

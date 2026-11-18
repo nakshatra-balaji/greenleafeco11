@@ -25,6 +25,23 @@ describe('community home', () => {
     expect(screen.getByRole('button', { name: 'Find volunteer opportunities' })).toBeDisabled();
   });
 
+  it('opens the notification center and announces the unread count', async () => {
+    const onPress = jest.fn();
+    await render(
+      <CommunityHomeView
+        name="Alex"
+        state={ready(sampleCommunityHome())}
+        onVerifyBadge={jest.fn()}
+        notifications={{ unreadCount: 3, onPress }}
+        signOut={signOut}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Notifications, 3 unread' }));
+    expect(screen.getByText('3')).toBeOnTheScreen();
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('labels sample data', async () => {
     await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} onVerifyBadge={jest.fn()} signOut={signOut} />);
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
@@ -34,7 +51,7 @@ describe('community home', () => {
     await render(
       <CommunityHomeView
         name="Alex"
-        state={ready({ tokenBalance: 0, recentLedger: [], signups: [] })}
+        state={ready({ tokenBalance: 0, farmCount: 0, recentLedger: [], signups: [] })}
         onVerifyBadge={jest.fn()}
         signOut={signOut}
       />,
@@ -120,41 +137,76 @@ describe('reviewer home', () => {
 });
 
 describe('admin home', () => {
-  it('shows aggregate metrics, attention items, recent activity, and feedback', async () => {
-    await render(<AdminHomeView name="James" state={ready(sampleAdminHome())} onInviteUser={jest.fn()} signOut={signOut} />);
+  it('shows aggregate metrics, attention items, and recent activity, with no pilot feedback', async () => {
+    const onOpenAuditLog = jest.fn();
+    const onOpenInvites = jest.fn();
+    await render(
+      <AdminHomeView
+        name="James"
+        state={ready({ metrics: { farms: 24, pendingEvidence: 12, badgesIssued: 68, tokensCredited: null }, pendingInvites: 1, waitingEvidence: 3 }, false)}
+        recentActivity={ready([{ id: 'event-1', summary: 'Badge issued · Soil Health', occurredAt: '2026-11-17T10:42:00Z' }])}
+        onInviteUser={jest.fn()}
+        onOpenAuditLog={onOpenAuditLog}
+        onOpenInvites={onOpenInvites}
+      />,
+    );
 
-    expect(screen.getByLabelText('1,240 Tokens credited')).toBeOnTheScreen();
-    expect(screen.getByText('1 invite not accepted')).toBeOnTheScreen();
-    expect(screen.getByText('3 evidence submissions waiting 5+ days')).toBeOnTheScreen();
-    expect(screen.getByText(/Reviewer invited/)).toBeOnTheScreen();
-    expect(screen.getByText('4.6 / 5 avg.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('24 Farms')).toBeOnTheScreen();
+    expect(screen.getByLabelText('68 Badges issued')).toBeOnTheScreen();
+    // Not connected yet: a dash, never a made-up figure.
+    expect(screen.getByLabelText('Tokens credited, not connected yet')).toBeOnTheScreen();
+    expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '1 invite not accepted' }));
+    expect(onOpenInvites).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '3 evidence submissions waiting 5+ days' })).toBeDisabled();
+    expect(screen.getByText(/Badge issued · Soil Health/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Pilot feedback/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage criteria' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('link', { name: 'See audit log' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Audit log' }));
+    expect(onOpenAuditLog).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows recent activity loading and failing on its own', async () => {
+    const view = await render(
+      <AdminHomeView name="James" state={ready(sampleAdminHome())} recentActivity={{ status: 'loading' }} onInviteUser={jest.fn()} />,
+    );
+    expect(screen.getByText('Loading recent activity…')).toBeOnTheScreen();
+    await view.rerender(
+      <AdminHomeView
+        name="James"
+        state={ready(sampleAdminHome())}
+        recentActivity={{ status: 'error', message: 'Check your connection.' }}
+        onInviteUser={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Recent activity couldn't be loaded. Check your connection.")).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: 'See audit log' })).toBeDisabled();
   });
 
-  it('shows empty attention, activity, and feedback', async () => {
+  it('shows empty attention and activity', async () => {
     await render(
       <AdminHomeView
         name="James"
         state={ready({
-          metrics: { farms: 0, pendingEvidence: 0, badgesIssued: 0, tokensCredited: 0 },
+          metrics: { farms: 0, pendingEvidence: 0, badgesIssued: 0, tokensCredited: null },
           pendingInvites: 0,
           waitingEvidence: 0,
-          recentActivity: [],
-          feedbackAverage: null,
         })}
+        recentActivity={ready([])}
         onInviteUser={jest.fn()}
-        signOut={signOut}
       />,
     );
     expect(screen.getByText('Nothing needs attention.')).toBeOnTheScreen();
-    expect(screen.getByText('No activity yet.')).toBeOnTheScreen();
-    expect(screen.getByText('No responses yet')).toBeOnTheScreen();
+    expect(screen.getByText('No activity in the last 30 days.')).toBeOnTheScreen();
   });
 
   it('keeps Invite user available while metrics are not connected', async () => {
     const onInviteUser = jest.fn();
-    await render(<AdminHomeView name="James" state={{ status: 'unavailable' }} onInviteUser={onInviteUser} signOut={signOut} />);
+    await render(
+      <AdminHomeView name="James" state={{ status: 'unavailable' }} recentActivity={{ status: 'loading' }} onInviteUser={onInviteUser} />,
+    );
 
     expect(screen.getByText('Program metrics will appear here once reporting is connected.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Invite user' }));

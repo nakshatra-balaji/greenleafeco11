@@ -227,11 +227,11 @@ begin
      'How much water does this save compared with before? An estimate is fine.',
      now() - interval '5 days', now() - interval '4 days', now() - interval '4 days'),
     ('5eed5000-0000-0000-0000-000000000005', '5eed0000-0000-0000-0000-000000000002', 'approved',
-     null, now() - interval '3 days', now() - interval '3 days', now() - interval '3 days'),
+     'The photos and dates show the practice in place, as the rubric asks.', now() - interval '3 days', now() - interval '3 days', now() - interval '3 days'),
     ('5eed5000-0000-0000-0000-000000000006', '5eed0000-0000-0000-0000-000000000002', 'approved',
-     null, now() - interval '14 months', now() - interval '14 months', now() - interval '14 months'),
+     'Meets the rubric: the record covers the full season.', now() - interval '14 months', now() - interval '14 months', now() - interval '14 months'),
     ('5eed5000-0000-0000-0000-000000000007', '5eed0000-0000-0000-0000-000000000002', 'approved',
-     null, now() - interval '60 days', now() - interval '60 days', now() - interval '60 days');
+     'Meets the rubric: the plan and the planting record match.', now() - interval '60 days', now() - interval '60 days', now() - interval '60 days');
 
   -- Fern Valley's badges, one in each state a badge can verify as. Like the
   -- evidence, they're written directly, with what issuing and revoking would
@@ -285,7 +285,7 @@ begin
   where id = '5eed5000-0000-0000-0000-000000000008';
   insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, created_at, submitted_at, updated_at) values
     ('5eed5000-0000-0000-0000-000000000008', '5eed0000-0000-0000-0000-000000000002', 'approved',
-     null, now() - interval '30 days', now() - interval '30 days', now() - interval '30 days');
+     'Meets the rubric: the soil test results are recent and complete.', now() - interval '30 days', now() - interval '30 days', now() - interval '30 days');
   insert into public.badges (id, public_id, farm_id, badge_type_id, granted_at, expires_at) values
     ('5eedb000-0000-0000-0000-000000000004', '5eedb4d9-e000-0000-0000-000000000004', orchard_id,
      'b4d9e000-0000-0000-0000-000000000001', now() - interval '30 days', now() - interval '30 days' + interval '12 months');

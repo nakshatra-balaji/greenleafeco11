@@ -1,3 +1,4 @@
+import { US_TIME_ZONES } from '@/constants/us-time-zones';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
@@ -24,6 +25,7 @@ function formFrom(farm: Farm | null): FarmSettingsInput {
     state: farm?.address_state ?? '',
     zip: farm?.address_zip ?? '',
     description: farm?.description ?? '',
+    timeZone: farm?.time_zone ?? undefined,
   };
 }
 
@@ -92,7 +94,8 @@ export function FarmSettings() {
     finally { setListingBusy(false); }
   }
 
-  const field = (key: keyof FarmSettingsInput, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
+  // The text fields; the time zone gets its own field (admin plan entry 4.2).
+  const field = (key: Exclude<keyof FarmSettingsInput, 'timeZone'>, label: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
     <Field label={label} value={form[key]} onChangeText={(value) => change(key, value)} editable={!busy} error={errors[key]} {...extra} />;
 
   return <>
@@ -118,6 +121,13 @@ export function FarmSettings() {
         {!!errors.state && <Text style={ui.error}>{errors.state}</Text>}
       </View>
       {field('zip', 'ZIP code', { keyboardType: 'numbers-and-punctuation' })}
+      <Text style={ui.label}>Time zone</Text>
+      <Text style={ui.muted}>Saved farm zone: {US_TIME_ZONES.find(zone => zone.value === farm?.time_zone)?.label ?? 'Set when your address is saved'}. Saving a different state detects its zone again.</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Farm time zone">
+        {US_TIME_ZONES.map(zone => <Pressable key={zone.value} accessibilityRole="radio" accessibilityLabel={zone.label} accessibilityState={{ checked: form.timeZone === zone.value, disabled: busy }} disabled={busy} onPress={() => change('timeZone', zone.value)} style={styles.option}><Text style={form.timeZone === zone.value ? ui.green : ui.body}>{form.timeZone === zone.value ? '✓ ' : ''}{zone.label}</Text></Pressable>)}
+      </View>
+      {(form.timeZone !== farm?.time_zone || form.state !== farm?.address_state) && <Text accessibilityRole="alert" style={ui.muted}>Changing your time zone keeps existing opportunities at the same instant. Check their displayed times after saving.</Text>}
+
     </Card>
     <Card>
       <Text accessibilityRole="header" style={ui.heading}>About your farm</Text>

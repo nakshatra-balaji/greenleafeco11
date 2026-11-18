@@ -9,7 +9,7 @@ import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { PracticeIcon } from '@/components/practice-icon';
 import { badgeCriteriaPreviews } from '@/constants/evidence-preview';
 import { Colors } from '@/constants/theme';
-import { verifyBadge, type BadgeVerification, type BadgeVerificationStatus } from '@/services/badge-service';
+import { getBadgeApprovals, verifyBadge, type BadgeApproval, type BadgeVerification, type BadgeVerificationStatus } from '@/services/badge-service';
 import { isAppError, mapError } from '@/services/errors';
 
 /** What the result page shows, from a real verification or the labeled sample. */
@@ -92,6 +92,9 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
   const [result, setResult] = useState<ResultView | null>(sample ? sampleResultView(practice) : null);
   const [busy, setBusy] = useState(!sample && !!linkedId);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The farm's own badge also shows who approved each criterion (iteration
+  // plan 4B); public verification never does.
+  const [approvals, setApprovals] = useState<BadgeApproval[] | null>(null);
   // Counts lookups, so that an answer for an ID that has since changed is dropped.
   const lookup = useRef(0);
 
@@ -101,6 +104,16 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
       if (current !== lookup.current) return;
       if (badge) setResult(toResultView(badge));
       else setProblem({ kind: 'not_found', message: 'Badge not found. Check the ID and try again.' });
+      if (badge && audience === 'farm') {
+        // Only the badge's own farm can read these; for anyone else, or if
+        // the request fails, the public result stands on its own.
+        try {
+          const found = await getBadgeApprovals(badge.publicId);
+          if (current === lookup.current) setApprovals(found);
+        } catch {
+          // Left out.
+        }
+      }
     } catch (caught) {
       if (current !== lookup.current) return;
       const error = isAppError(caught) ? caught : mapError(caught);
@@ -119,6 +132,7 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
 
   function change(value: string) {
     lookup.current += 1;
+    setApprovals(null);
     setId(value);
     setBusy(false);
     setProblem(null);
@@ -127,6 +141,7 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
   function startOver() {
     lookup.current += 1;
     setResult(null);
+    setApprovals(null);
     setId('');
     setBusy(false);
     setProblem(null);
@@ -158,7 +173,7 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
     </View>}
     <Pressable accessibilityRole="button" accessibilityLabel="Back to badges" onPress={back} style={styles.back}><Text style={ui.green}>← Back</Text></Pressable>
     {result
-      ? <Result view={result} onStartOver={startOver}
+      ? <Result view={result} approvals={approvals} onStartOver={startOver}
           onOpenCriteria={audience === 'farm' && badgeTypeId && !result.sample
             ? () => router.push({ pathname: '/submit-evidence', params: { badge: badgeTypeId } })
             : undefined} />
@@ -185,7 +200,9 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
   </View></ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 
-function Result({ view, onStartOver, onOpenCriteria }: { view: ResultView; onStartOver: () => void; onOpenCriteria?: () => void }) {
+function Result({ view, approvals, onStartOver, onOpenCriteria }: {
+  view: ResultView; approvals: BadgeApproval[] | null; onStartOver: () => void; onOpenCriteria?: () => void;
+}) {
   const tone = tones[view.status];
   const valid = view.status === 'valid';
   return <>
@@ -207,6 +224,17 @@ function Result({ view, onStartOver, onOpenCriteria }: { view: ResultView; onSta
       <View style={ui.grow}>
         <Text accessibilityRole="header" style={[ui.label, valid && { color: tone.text }]}>{valid ? 'Verified criteria' : 'Criteria it was issued for'}</Text>
         <View style={styles.criteria}>{view.criteria.map((name, index) => <Text key={`${index}:${name}`} style={ui.body}>{name}</Text>)}</View>
+      </View>
+    </View>}
+    {/* TODO(design): not in the frames. Only the badge's own farm sees reviewers' names. */}
+    {!!approvals?.length && <View style={[styles.callout, styles.neutral]}>
+      <View style={styles.calloutIcon}><PracticeIcon name="check" color={Colors.light.gray3} /></View>
+      <View style={ui.grow}>
+        <Text accessibilityRole="header" style={ui.label}>Approved by</Text>
+        <View style={styles.criteria}>{approvals.map((approval) => <Text key={approval.criterionId} style={ui.body}>
+          {approval.criterionName}: {approval.reviewerName}, {formatDate(approval.approvedAt)}
+        </Text>)}</View>
+        <Text style={[ui.muted, styles.calloutBody]}>Only your farm sees reviewers&apos; names.</Text>
       </View>
     </View>}
     {onOpenCriteria && <Pressable accessibilityRole="button" onPress={onOpenCriteria} style={styles.reset}><Text style={ui.green}>View criteria and submissions</Text></Pressable>}
