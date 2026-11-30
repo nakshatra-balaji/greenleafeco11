@@ -175,7 +175,8 @@ npx supabase stop
 |---|---|---|
 | `admin@greenleaf.test` | Admin | Can send invitations |
 | `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation; made the seeded review decisions |
-| `member@greenleaf.test` | Community member | |
+| `member@greenleaf.test` | Community member | "Morgan Member": signed up for Fern Valley's upcoming workday, and completed last week's planting, with 10 tokens (below) |
+| `volunteer@greenleaf.test` | Community member | "Vic Volunteer": signed up for last week's planting, which Fern Valley hasn't marked yet |
 | `farm@greenleaf.test` | Farm | "Fern Valley Farm" in California: approved and listed, with three products, evidence submissions, and badges (below) |
 | `orchard@greenleaf.test` | Farm | "Willow Creek Orchard" in Oregon: approved and listed, with three products and a valid Soil Health badge |
 | `pendingfarm@greenleaf.test` | Farm | "Juniper Ridge Farm" in Arizona: setup finished, waiting for an administrator's approval |
@@ -204,6 +205,13 @@ No files are seeded.
 | `5eedb4d9-e000-0000-0000-000000000002` | Fern Valley Farm | No-Till | Expired |
 | `5eedb4d9-e000-0000-0000-000000000003` | Fern Valley Farm | Community | Revoked |
 | `5eedb4d9-e000-0000-0000-000000000004` | Willow Creek Orchard | Soil Health | Valid |
+
+**Volunteering.** Fern Valley Farm has two opportunities, dated from when the seed runs:
+
+- **Weekend garden workday,** in three days, with two spots. Morgan has one, so one more member can sign up and the next is told it's full.
+- **Fall cover crop planting,** a week ago, worth 10 tokens. Morgan is marked complete and has the 10 tokens in their Wallet. Vic is still to be marked, so Fern Valley's dashboard shows "1 volunteer to confirm", and `Manage` offers `Complete` and `Incomplete` for Vic.
+
+Opportunities can only be posted for the future, so the seed posts the planting ahead, then moves it back a week with the checks that refuse that turned off for the move.
 
 **Farm browsing.** As the community member, Fern Valley Farm and Willow Creek Orchard are the two listed farms. They differ in state, product categories, and valid badge, so each filter picks out one of them. Juniper Ridge Farm doesn't appear.
 
@@ -319,17 +327,10 @@ Apply new local migrations without clearing accounts with `npx supabase migratio
 Fern Valley Farm and Willow Creek Orchard are seeded as approved, by the seeded
 administrator, so their evidence and badge examples remain usable. Juniper Ridge
 Farm is seeded with setup finished and waiting for approval. Other farms default
-to waiting for approval. For a local test farm, run this in
-the local SQL editor, replacing the profile UUID with the farm account's ID:
-
-```sql
-update public.farms set approval_status = true
-where profile_id = '<farm-profile-uuid>'::uuid;
-```
+to waiting for approval. To approve one, sign in as an administrator: the home's
+Needs attention shows the farms awaiting approval, and a farm's page has
+`Approve` (GLE-169), which goes through `approve_farm()`
+([API §6.12](api.md#612-approve-a-farm)) and records when and by whom.
 
 The farm sees the approval when its dashboard next comes into view or the app returns to the foreground; signing out isn't needed.
 The approved farm can then enable **Public farm profile** in Farm settings.
-An approval made this way records when, but not who. Administrators approve
-through `approve_farm()` ([API §6.12](api.md#612-approve-a-farm), GLE-149), which
-has no screen yet. Administrator approval screens and live volunteer publishing
-remain separate work.

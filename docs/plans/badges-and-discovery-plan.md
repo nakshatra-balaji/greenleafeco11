@@ -1,6 +1,8 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** Done except for farm browsing's remaining screens (2026-11-16).
+**Status:** Done except for step 4's by-hand walkthroughs in the app and a real map (updated 2026-11-30). Since the note below: farm detail is built (`GLE-157-farm-discovery`), the Products, Badges, and State filters are built (GLE-199), the map stays a labeled placeholder until farms have coordinates (GLE-198), and the farm browsing flow is in [user-flows.md](../design/user-flows.md). The Farms tab has no filter for open volunteering yet; its cards show "Volunteers needed". All of it is merged into `main` (PR #51).
+
+**Earlier status:** Done except for farm browsing's remaining screens (2026-11-16).
 - **Done:** steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 1.6 (seed data), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), 3.4 (GLE-155 approval controls), and 3.6 (reviewer Criteria and Profile, GLE-160 and GLE159). Step 3.5's Farms tab is connected to live data, and step 4's spec updates and server-side walkthroughs are done.
 - **Left, with the farm cards (a teammate's work):** farm detail and the card's details; whether to build the filters (3.5); then the farm browsing flow and the by-hand walkthroughs in the app (4).
 - **Branch:** `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.

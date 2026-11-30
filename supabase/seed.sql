@@ -86,6 +86,7 @@ declare
   invitation_id uuid;
   farm_id uuid;
   orchard_id uuid;
+  signup_id uuid;
 begin
   -- Administrator, through first-run setup
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000001', 'admin@greenleaf.test',
@@ -101,6 +102,9 @@ begin
   -- Community member
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000003', 'member@greenleaf.test',
     '{"name": "Morgan Member", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
+  -- A second one, a volunteer Fern Valley hasn't marked yet (below)
+  perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000009', 'volunteer@greenleaf.test',
+    '{"name": "Vic Volunteer", "role": "community_member", "consent_version": "consent-disclosures-v1"}');
 
   -- Fern Valley Farm: setup finished, approved by the administrator, and
   -- listed, so community members can find it. Its products are the ones it
@@ -310,5 +314,79 @@ begin
   -- Farm that hasn't created its farm yet, so it lands on the Contact step
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000005', 'newfarm@greenleaf.test',
     '{"name": "Noah Newfarm", "role": "farm", "consent_version": "consent-disclosures-v1"}');
+
+  -- Fern Valley's volunteer opportunities (admin and volunteering plan, step
+  -- 7). Members join, and the farm completes a signup, through the same
+  -- functions the app uses, signed in as each of them, so the credit is the
+  -- one completing writes.
+  --
+  -- Upcoming, with two spots: Morgan has one, so one more member can join and
+  -- the next is told it's full.
+  insert into public.volunteer_opportunities (
+    id, farm_id, title, description, capacity, start_at, end_at, token_amt,
+    completion_requirements, safety_info, accessibility_features, accessibility_info
+  ) values (
+    '5eed0e00-0000-0000-0000-000000000001', farm_id, 'Weekend garden workday',
+    'Weeding, mulching, and harvesting herbs in the kitchen garden.', 2,
+    date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '3 days 4 hours', 8,
+    'Stay for the full four hours and check out at the barn.',
+    'Closed-toe shoes required. Gloves and water are provided.',
+    '{outdoor_terrain,moderate_physical_activity}', 'Paths are gravel. There''s a shaded rest area by the barn.'
+  );
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000003", "role": "authenticated"}', true);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000001', 1);
+
+  -- Last week's: Morgan completed it and was credited 10 tokens, and Vic is
+  -- still to be marked, so the farm has a volunteer to confirm. It's posted
+  -- and joined in the future, as the app requires, then moved to last week
+  -- with the triggers that refuse that turned off for the move: the posting
+  -- rules, terms versioning, and change notifications. The audit log still
+  -- records it.
+  insert into public.volunteer_opportunities (
+    id, farm_id, title, description, capacity, start_at, end_at, token_amt,
+    completion_requirements, safety_info, accessibility_features
+  ) values (
+    '5eed0e00-0000-0000-0000-000000000002', farm_id, 'Fall cover crop planting',
+    'Broadcasting rye and vetch seed across the north field before the rain.', 5,
+    date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '1 day 3 hours', 10,
+    'Plant your assigned rows and sign the sheet at the gate.',
+    'Sun hats recommended. Seed bags weigh up to 20 pounds.',
+    '{outdoor_terrain}'
+  );
+  select id into signup_id from public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000002', 1);
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000009", "role": "authenticated"}', true);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000002', 1);
+
+  alter table public.volunteer_opportunities disable trigger volunteer_opportunities_check;
+  alter table public.volunteer_opportunities disable trigger volunteer_opportunities_terms_version;
+  alter table public.volunteer_opportunities disable trigger volunteer_opportunities_record_terms;
+  alter table public.volunteer_opportunities disable trigger volunteer_opportunities_notify_changes;
+  alter table public.volunteer_opportunity_terms disable trigger volunteer_opportunity_terms_check;
+  update public.volunteer_opportunities
+  set start_at = date_trunc('hour', now()) - interval '7 days',
+      end_at = date_trunc('hour', now()) - interval '7 days' + interval '3 hours',
+      created_at = now() - interval '12 days'
+  where id = '5eed0e00-0000-0000-0000-000000000002';
+  update public.volunteer_opportunity_terms
+  set start_at = date_trunc('hour', now()) - interval '7 days',
+      end_at = date_trunc('hour', now()) - interval '7 days' + interval '3 hours',
+      created_at = now() - interval '12 days'
+  where volunteer_opportunity_id = '5eed0e00-0000-0000-0000-000000000002';
+  alter table public.volunteer_opportunities enable trigger volunteer_opportunities_check;
+  alter table public.volunteer_opportunities enable trigger volunteer_opportunities_terms_version;
+  alter table public.volunteer_opportunities enable trigger volunteer_opportunities_record_terms;
+  alter table public.volunteer_opportunities enable trigger volunteer_opportunities_notify_changes;
+  alter table public.volunteer_opportunity_terms enable trigger volunteer_opportunity_terms_check;
+  update public.volunteer_signups
+  set signed_up_at = now() - interval '10 days', terms_accepted_at = now() - interval '10 days',
+      created_at = now() - interval '10 days'
+  where volunteer_opportunity_id = '5eed0e00-0000-0000-0000-000000000002';
+
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
+  perform public.verify_volunteer_completion(signup_id, 'complete');
+  perform set_config('request.jwt.claims', '', true);
 end;
 $$;

@@ -1,6 +1,8 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** Nearly done (2026-11-04). The database, services, routing, setup steps, farm dashboard with products, Farm settings, Badges tab, and role homes are built. The farm dashboard and its tabs came from PRs #16–18, and the role homes from GLE-114. The specs and user flows are updated, and the by-hand checks are done (2026-11-04). Still to do: CI on a pull request to main. Name editing is deferred (see Decisions), and the shared dropdown and farm card move to later work (2026-11-04). Branch: `finishing-registration`.
+**Status:** Done (updated 2026-11-30): CI, the last item below, now runs on pull requests to `main`, such as PR #51 (2026-11-18). The note below is as of 2026-11-04.
+
+**Earlier status:** Nearly done (2026-11-04). The database, services, routing, setup steps, farm dashboard with products, Farm settings, Badges tab, and role homes are built. The farm dashboard and its tabs came from PRs #16–18, and the role homes from GLE-114. The specs and user flows are updated, and the by-hand checks are done (2026-11-04). Still to do: CI on a pull request to main. Name editing is deferred (see Decisions), and the shared dropdown and farm card move to later work (2026-11-04). Branch: `finishing-registration`.
 
 ## Goal
 
