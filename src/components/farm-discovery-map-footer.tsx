@@ -9,20 +9,23 @@ import { HomeLayout, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { unplacedNote, type PlacedFarm } from '@/utils/farm-map';
 
-export function FarmDiscoveryMapFooter({ placedCount, unplaced, selected, onOpen }: {
+export function FarmDiscoveryMapFooter({ placedCount, unplaced, selected, onOpen, showsMember = false }: {
   placedCount: number;
   unplaced: number;
   selected: PlacedFarm | null;
   onOpen?: (farmId: string) => void;
+  /** Near me is on, so the member's location is marked (farm map plan step 6). */
+  showsMember?: boolean;
 }) {
   const theme = useTheme();
   const note = unplacedNote(unplaced);
+  const legend = placedCount === 0
+    ? 'None of these farms are on the map yet.'
+    : 'Green pins are exact locations. Dark pins show a farm’s approximate area, within about 1 km; zoom in to see its circle. Tap a pin to see the farm.';
   return (
     <View style={styles.footer}>
       <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>
-        {placedCount === 0
-          ? 'None of these farms are on the map yet.'
-          : 'Green pins are exact locations. Dark pins show a farm’s approximate area, within about 1 km; zoom in to see its circle. Tap a pin to see the farm.'}
+        {showsMember ? `${legend} The blue dot is you.` : legend}
       </Text>
       {note && <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{note}</Text>}
       {selected && <FarmDiscoveryCard farm={selected} onOpen={onOpen} />}

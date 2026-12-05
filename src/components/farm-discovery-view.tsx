@@ -25,10 +25,12 @@ import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import { usStateName } from '@/constants/us-states';
+import type { DeviceLocation } from '@/hooks/use-device-location';
 import type { FarmDiscoveryData, FarmPractice } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import type { ProductCategory } from '@/services/farm-discovery-service';
+import { NEAR_ME_DISTANCES, sortByDistance, withinMiles } from '@/utils/distance';
 import { filterFarms, type FarmDiscoveryFilters } from '@/utils/farm-discovery';
 
 export interface FarmDiscoveryViewProps {
@@ -44,10 +46,37 @@ export interface FarmDiscoveryViewProps {
   onWallet?: () => void;
   /** Opens a farm's page. Undefined until that page is designed and built. */
   onOpenFarm?: (farmId: string) => void;
+  /**
+   * Farms near me (farm map plan step 6): the member's location, asked for
+   * only when they turn it on. Distances are worked out here, on the device.
+   */
+  nearMe?: { location: DeviceLocation; onRequest: () => void; onTurnOff: () => void };
 }
 
 type Mode = 'list' | 'map';
-type FilterSheet = 'product' | 'badge' | 'state';
+type FilterSheet = 'product' | 'badge' | 'state' | 'near';
+
+const NEAR_ME_OPTIONS = [
+  { value: 'any', label: 'Any distance' },
+  ...NEAR_ME_DISTANCES.map((miles) => ({ value: String(miles), label: `Within ${miles} miles` })),
+  { value: 'off', label: 'Turn off Near me' },
+];
+
+/** What the line under the filters says about Near me, or null when there's nothing to say. */
+export function nearMeMessage(location: DeviceLocation | undefined): { text: string; problem: boolean } | null {
+  switch (location?.status) {
+    case 'asking':
+      return { text: 'Finding where you are…', problem: false };
+    case 'on':
+      return { text: 'Nearest first. Distances are worked out on your device; your location isn’t sent or saved.', problem: false };
+    case 'denied':
+      return { text: 'Green Leaf can’t use your location. Allow location access for this app or site to see farms near you.', problem: true };
+    case 'unavailable':
+      return { text: 'Your location isn’t available right now. Check that location services are on, then try Near me again.', problem: true };
+    default:
+      return null;
+  }
+}
 type ProductFilter = ProductCategory | 'all';
 type BadgeFilter = FarmPractice | 'all';
 
@@ -74,7 +103,7 @@ const PRODUCT_FILTER_OPTIONS: { value: ProductCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer, onWallet, onOpenFarm }: FarmDiscoveryViewProps) {
+export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer, onWallet, onOpenFarm, nearMe }: FarmDiscoveryViewProps) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('list');
@@ -82,12 +111,23 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
   const [product, setProduct] = useState<ProductFilter>('all');
   const [badge, setBadge] = useState<BadgeFilter>('all');
   const [farmState, setFarmState] = useState('all');
+  const [limit, setLimit] = useState<number | null>(null);
   const farms = useMemo(() => (state.status === 'ready' ? state.data.farms : []), [state]);
   const shown = useMemo(() => filterFarms(farms, query, {
     productCategory: product === 'all' ? undefined : product,
     practice: badge === 'all' ? undefined : badge,
     state: farmState === 'all' ? undefined : farmState,
   } satisfies FarmDiscoveryFilters), [badge, farmState, farms, product, query]);
+  // With Near me on: nearest first, farms without a point last, and only
+  // those within the chosen distance when there is one.
+  const origin = nearMe?.location.status === 'on' ? nearMe.location.point : null;
+  const ranked = useMemo(() => {
+    if (!origin) return shown.map((item) => ({ item, miles: null as number | null }));
+    const sorted = sortByDistance(shown, (farm) => farm.point, origin);
+    return limit === null ? sorted : withinMiles(sorted, limit);
+  }, [shown, origin, limit]);
+  const visible = useMemo(() => ranked.map((entry) => entry.item), [ranked]);
+  const nearMeNote = nearMeMessage(nearMe?.location);
   const ready = state.status === 'ready';
   const filtersActive = product !== 'all' || badge !== 'all' || farmState !== 'all';
   const sample = ready && state.sample === true;
@@ -112,6 +152,13 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
     setProduct('all');
     setBadge('all');
     setFarmState('all');
+    setLimit(null);
+  }
+
+  function chooseNearMe(value: string) {
+    if (value === 'off') nearMe?.onTurnOff();
+    setLimit(value === 'off' || value === 'any' ? null : Number(value));
+    setSheet(null);
   }
 
   const nav = [
@@ -159,13 +206,19 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
       <EmptyState title="No farms found" message="No farms match your search or filters. Try another selection."
         action={filtersActive ? 'Clear filters' : 'Clear search'} onAction={clearDiscovery} />
     );
+  } else if (visible.length === 0) {
+    // Only Near me's distance can leave nothing here.
+    body = (
+      <EmptyState title={`No farms within ${limit} miles`} message="Try a larger distance."
+        action="Show any distance" onAction={() => setLimit(null)} />
+    );
   } else if (mode === 'map') {
-    body = <FarmDiscoveryMap farms={shown} onOpen={onOpenFarm} />;
+    body = <FarmDiscoveryMap farms={visible} onOpen={onOpenFarm} userLocation={origin} />;
   } else {
     body = (
       <View style={styles.list}>
-        {shown.map((farm) => (
-          <FarmDiscoveryCard key={farm.id} farm={farm} onOpen={onOpenFarm} />
+        {ranked.map(({ item, miles }) => (
+          <FarmDiscoveryCard key={item.id} farm={item} onOpen={onOpenFarm} miles={origin ? miles : undefined} />
         ))}
       </View>
     );
@@ -173,7 +226,9 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
 
   // TODO(design): the frames show the pill in every state; it's disabled
   // while there are no farms to show.
-  const toggleEnabled = ready && shown.length > 0;
+  const toggleEnabled = ready && visible.length > 0;
+  const nearMeOn = nearMe?.location.status === 'on';
+  const nearMeLabel = nearMeOn ? (limit === null ? 'Near me' : `Within ${limit} mi`) : nearMe?.location.status === 'asking' ? 'Finding you…' : 'Near me';
   const toggle = (
     <Pressable
       accessibilityRole="button"
@@ -224,7 +279,25 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
           accessibilityLabel={`State: ${farmState === 'all' ? 'All states' : usStateName(farmState)}`}
           active={farmState !== 'all'} disabled={!ready || farms.length === 0} onPress={() => setSheet('state')}
         />
+        {nearMe && (
+          <FilterPill
+            label={nearMeLabel}
+            accessibilityLabel={nearMeOn ? `Near me: ${limit === null ? 'any distance' : `within ${limit} miles`}` : 'Near me'}
+            active={nearMeOn}
+            disabled={!ready || farms.length === 0 || nearMe.location.status === 'asking'}
+            onPress={() => (nearMeOn ? setSheet('near') : nearMe.onRequest())}
+          />
+        )}
       </View>
+      {nearMeNote && (
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole={nearMeNote.problem ? 'alert' : undefined}
+          style={[Typography.homeCaption, { color: nearMeNote.problem ? theme.danger : theme.gray2 }]}
+        >
+          {nearMeNote.text}
+        </Text>
+      )}
       {body}
 
       <ReviewQueueSheet<ProductFilter>
@@ -244,6 +317,12 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
         description="Show farms in one state, or every state."
         options={stateOptions} selected={farmState}
         onSelect={(value) => { setFarmState(value); setSheet(null); }} onClose={() => setSheet(null)}
+      />
+      <ReviewQueueSheet<string>
+        visible={sheet === 'near'} title="Near me"
+        description="Show farms nearest first, and only those within a distance if you like."
+        options={NEAR_ME_OPTIONS} selected={limit === null ? 'any' : String(limit)}
+        onSelect={chooseNearMe} onClose={() => setSheet(null)}
       />
     </HomeShell>
   );

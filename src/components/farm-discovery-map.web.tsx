@@ -36,7 +36,7 @@ const US_ZOOM = 4;
 
 type LoadedMap = { L: typeof Leaflet; map: Leaflet.Map; pins: Leaflet.LayerGroup };
 
-export function FarmDiscoveryMap({ farms, onOpen }: FarmDiscoveryMapProps) {
+export function FarmDiscoveryMap({ farms, onOpen, userLocation }: FarmDiscoveryMapProps) {
   const theme = useTheme();
   const loaded = useRef<LoadedMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -91,17 +91,24 @@ export function FarmDiscoveryMap({ farms, onOpen }: FarmDiscoveryMapProps) {
         .addTo(pins);
     }
 
-    if (placed.length === 0) {
-      map.setView([US_REGION.latitude, US_REGION.longitude], US_ZOOM);
-    } else if (placed.length === 1) {
-      map.setView([placed[0].point.latitude, placed[0].point.longitude], SINGLE_FARM_ZOOM);
-    } else {
-      map.fitBounds(L.latLngBounds(placed.map((farm) => [farm.point.latitude, farm.point.longitude] as Leaflet.LatLngTuple)), {
-        padding: [32, 32],
-        maxZoom: MAX_FIT_ZOOM,
-      });
+    // The member's own location, with Near me on, marked and kept in view.
+    const points: Leaflet.LatLngTuple[] = placed.map((farm) => [farm.point.latitude, farm.point.longitude]);
+    if (userLocation) {
+      const at: Leaflet.LatLngTuple = [userLocation.latitude, userLocation.longitude];
+      L.circleMarker(at, { radius: 7, color: theme.white, weight: 3, fillColor: theme.info, fillOpacity: 1 })
+        .bindTooltip('Your location')
+        .addTo(pins);
+      points.push(at);
     }
-  }, [ready, placed, theme]);
+
+    if (points.length === 0) {
+      map.setView([US_REGION.latitude, US_REGION.longitude], US_ZOOM);
+    } else if (points.length === 1) {
+      map.setView(points[0], SINGLE_FARM_ZOOM);
+    } else {
+      map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: MAX_FIT_ZOOM });
+    }
+  }, [ready, placed, theme, userLocation]);
 
   return (
     <View style={styles.wrap}>
@@ -117,7 +124,7 @@ export function FarmDiscoveryMap({ farms, onOpen }: FarmDiscoveryMapProps) {
           </View>
         )}
       </View>
-      <FarmDiscoveryMapFooter placedCount={placed.length} unplaced={unplaced} selected={selected} onOpen={onOpen} />
+      <FarmDiscoveryMapFooter placedCount={placed.length} unplaced={unplaced} selected={selected} onOpen={onOpen} showsMember={!!userLocation} />
     </View>
   );
 }

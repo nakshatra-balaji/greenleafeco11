@@ -722,6 +722,18 @@ The screen renders loading, empty, and error states from the same hook.
   opens the farm's page. The map fits the pins shown and follows the search
   and filters. The Map pill is disabled while no farms are shown; the sample
   map that stood in for an empty list is gone.
+- **Near me** (farm map plan step 6, 2026-12-04; `TODO(design)`): a fourth pill
+  after the filters. Off, it reads "Near me" and asks for the device's location
+  (the browser's prompt on web); while asking it reads "Finding you…" and is
+  disabled. On, it's selected and reads "Near me" or "Within 25 mi", and opens a
+  sheet: Any distance, Within 10, 25, 50, or 100 miles, and Turn off Near me. A
+  caption line under the pills says "Nearest first. Distances are worked out on
+  your device; your location isn't sent or saved.", or, in danger red, why the
+  location couldn't be used. Cards come nearest first with " · About 12 mi"
+  after the place, and farms without a point last; with a distance chosen and no
+  farm that close, the Playful empty state says "No farms within 25 miles" with
+  **Show any distance**. The map marks the member with a blue dot (`color.info`),
+  keeps it in view, and its line adds "The blue dot is you."
 - **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
   signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
   and 6.3, which record what's built and the open Redeem question). The notification bell is

@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Map and Farms Near Me
 
-**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 5 are built; steps 6 and 7 are next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
+**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 6 are built; step 7, the docs and final check, is next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
 
 ## Goal
 
@@ -121,13 +121,19 @@ The seed's addresses aren't real, so it sets fixed points for its farms instead 
   - Messages say to tap the map, which works everywhere; phones can also drag.
   - Tests: `farm-setup-flow.test.tsx` (6: a match, no match with a tapped pin and the switch, the lookup down, and the existing flow), `farm-settings.test.tsx` (13, 6 for the map), and `farm-pin-map-web.test.tsx` (7, with every state's starting view). Checked in the web app on a throwaway database with the seed and `geocode-farm` served, against the live geocoder: a new farm's real address matched with its pin, a click moved the pin and saved it as the farm's own, the switch saved, `Next` reached Profile, and Fern Valley's Farm settings showed its pin.
 
-### 6. Farms near me · Screens
+### 6. Farms near me · Screens · **Done (2026-12-04)**
 
 - **A `Near me` control** on the Farms tab asks for the device's location (`expo-location`, foreground only; the browser's prompt on web). It sorts the list by distance, adds the distance to each card ("About 12 mi"), and offers distances to narrow to: 10, 25, 50, and 100 miles. It combines with search and the filters.
 - **On the map,** it centres on the member, with their own location marked.
 - **Refused or unavailable location:** says why, and the list and map work as before.
 - **Nothing about the member's location is sent or stored.**
 - **Tests:** sorting and narrowing with the distance helper; refused permission; farms without a point last.
+- **As built:**
+  - `expo-location` 57.0.24 (installed with `npx expo install`; it's in Expo Go, and on web it's the browser's prompt). `useDeviceLocation()` asks only when Near me is turned on, at balanced accuracy, and gives asking, on, refused, or unavailable; turning it off while it's asking wins. Its config plugin's permission message waits for store builds, like `expo-image-picker`'s ([dependencies.md](../dependencies.md)).
+  - The Farms tab's **Near me** pill and sheet (any distance, 10, 25, 50, or 100 miles, or off), the line under the pills, cards with " · About N mi" (and the distance in their screen-reader label), "No farms within N miles" with **Show any distance**, and the member's blue dot on both maps, kept in view. The route holds the location and passes it to the view; farm browsing is called exactly as before.
+  - Tests: `farm-discovery.test.tsx` (8 for Near me on the view, and 1 on the route checking farm browsing is never sent the location), `device-location.test.ts` (5), and 1 more in `farm-discovery-map-web.test.tsx`. Checked in the web app on a throwaway database with the seed, with the browser's location set near Hood River: Willow Creek first at about 1 mile and Fern Valley at about 625; 25 miles left only Willow Creek; the map showed its pin, circle, and the member's dot; none of the 24 requests to the API carried the location; and with location refused, the tab said why and still listed both farms.
+
+### 7. Docs and final check
 
 ### 7. Docs and final check
 

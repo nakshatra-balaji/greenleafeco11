@@ -198,7 +198,9 @@ Signed-in community members browse approved farms that have turned their listing
 5. Tap a farm to open its page: its name, city and state, description, products with their token values, valid badges, each opening its verification result, and its upcoming opportunities, each opening its sign-up page.
 
 Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
-**Gaps:** Farms near me isn't built yet, and the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)).
+6. Tap `Near me` to sort by distance ([farm map plan](../plans/farm-map-plan.md) step 6). The phone, or the browser, asks for location once. Cards come nearest first with "About 12 mi", and farms without a point come last. Tap the pill again to show only farms within 10, 25, 50, or 100 miles, or to turn Near me off. The map marks the member with a blue dot. If location is refused or unavailable, a line says why and the list works as before. The location is used only on the device: it's never sent or saved.
+
+**Gap:** the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)).
 
 ### Find and join an opportunity (admin and volunteering plan entry 5.3)
 **User:** Community member.

@@ -97,6 +97,15 @@ describe('the web farm map', () => {
     expect(onOpen).toHaveBeenCalledWith('sample-farm-willow-bend');
   });
 
+  it('marks the member\'s own location with Near me on, and keeps it in view', async () => {
+    const view = await render(<FarmDiscoveryMap farms={farms.slice(2, 3)} userLocation={{ latitude: 36.0, longitude: -78.9 }} />);
+    await waitFor(() => expect(mockLeaflet.map).toHaveBeenCalled());
+    expect(mockLayers.find((layer) => layer.tooltip === 'Your location')).toMatchObject({ kind: 'marker', at: [36.0, -78.9] });
+    // One farm and the member: fitted to both, not zoomed to the farm alone.
+    expect(mockMap.fitBounds).toHaveBeenLastCalledWith({ points: [[36.04, -78.95], [36.0, -78.9]] }, { padding: [32, 32], maxZoom: 12 });
+    await view.unmount();
+  });
+
   it('removes the Leaflet map when it leaves the page', async () => {
     const { unmount } = await renderMap();
     await unmount();

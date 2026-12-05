@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import FarmsScreen from '@/app/(app)/(community)/farms';
 import { CommunityHomeView } from '@/components/community-home-view';
 import { FarmDiscoveryCard, FarmDiscoveryCardLoading } from '@/components/farm-discovery-card';
-import { FarmDiscoveryView } from '@/components/farm-discovery-view';
+import { FarmDiscoveryView, nearMeMessage } from '@/components/farm-discovery-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { type DiscoveryFarm, type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
@@ -27,6 +27,12 @@ jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ profile: { name: 'Jorda
 const mockListFarms = jest.fn();
 const mockListBadgeTypes = jest.fn();
 jest.mock('@/services/farm-discovery-service', () => ({ listFarms: (...args: unknown[]) => mockListFarms(...args) }));
+// The device's location, near Salinas, for the route's Near me.
+jest.mock('expo-location', () => ({
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 36.7, longitude: -121.65 } })),
+  Accuracy: { Balanced: 3 },
+}));
 jest.mock('@/services/badge-service', () => ({ listBadgeTypes: () => mockListBadgeTypes() }));
 
 function badgeType(name: string, icon: BadgeType['icon'], position: number): BadgeType {
@@ -311,6 +317,82 @@ describe('farm discovery screen', () => {
   });
 });
 
+// Farm map plan step 6: Farms near me, over the sample farms (Durham, Asheville,
+// Greenville, and Athens have points; Fern Hollow Farm has none).
+describe('farms near me', () => {
+  const DURHAM = { latitude: 36.0, longitude: -78.9 };
+  function nearMe(location: Parameters<typeof FarmDiscoveryView>[0]['nearMe'] extends infer T ? T extends { location: infer L } ? L : never : never) {
+    return { location, onRequest: jest.fn(), onTurnOff: jest.fn() };
+  }
+
+  it('sorts nearest first, with each card\'s distance, farms without a point last, and says the location stays on the device', async () => {
+    await renderView(ready(), { nearMe: nearMe({ status: 'on', point: DURHAM }) });
+    expect(cardNames()).toEqual(['Willow Bend Farm', 'Clover Creek Farm', 'Meadow Roots', 'Sunbeam Acres', 'Fern Hollow Farm']);
+    expect(screen.getByText(/Durham, NC · About \d mi/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Willow Bend Farm, .*, about \d miles away$/ })).toBeOnTheScreen();
+    // A farm without a point has no distance.
+    expect(screen.getByRole('button', { name: /^Fern Hollow Farm, Knoxville, Tennessee, 1 badge$/ })).toBeOnTheScreen();
+    expect(screen.getByText(/your location isn’t sent or saved/)).toBeOnTheScreen();
+  });
+
+  it('narrows to a distance, says when no farm is that close, and widens again', async () => {
+    const view = await renderView(ready(), { nearMe: nearMe({ status: 'on', point: DURHAM }) });
+    await fireEvent.press(screen.getByRole('button', { name: 'Near me: any distance' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Within 10 miles' }));
+    expect(cardNames()).toEqual(['Willow Bend Farm']);
+    expect(screen.getByRole('button', { name: 'Near me: within 10 miles' })).toBeSelected();
+
+    // From Oregon, nothing is within 10 miles.
+    await view.rerender(<FarmDiscoveryView name="Jordan Lee" state={ready()} onRefetch={jest.fn()} onHome={jest.fn()}
+      nearMe={nearMe({ status: 'on', point: { latitude: 45.69, longitude: -121.54 } })} />);
+    expect(screen.getByText('No farms within 10 miles')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show farm map' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show any distance' }));
+    expect(cardNames()).toHaveLength(5);
+  });
+
+  it('asks for the location only when turned on, and turns off from its sheet', async () => {
+    const off = nearMe({ status: 'off' });
+    const view = await renderView(ready(), { nearMe: off });
+    expect(screen.queryByText(/your location/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Near me' }));
+    expect(off.onRequest).toHaveBeenCalledTimes(1);
+
+    const on = nearMe({ status: 'on', point: DURHAM });
+    await view.rerender(<FarmDiscoveryView name="Jordan Lee" state={ready()} onRefetch={jest.fn()} onHome={jest.fn()} nearMe={on} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Near me: any distance' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Turn off Near me' }));
+    expect(on.onTurnOff).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ status: 'asking' } as const, 'Finding where you are…'],
+    [{ status: 'denied' } as const, 'Green Leaf can’t use your location. Allow location access for this app or site to see farms near you.'],
+    [{ status: 'unavailable' } as const, 'Your location isn’t available right now. Check that location services are on, then try Near me again.'],
+  ])('says so when the location is %o, and the list works as before', async (location, text) => {
+    await renderView(ready(), { nearMe: nearMe(location) });
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(cardNames()).toEqual(sampleDiscoveryFarms().map((farm) => farm.name));
+    expect(nearMeMessage(location)?.problem).toBe(location.status !== 'asking');
+  });
+
+  it('keeps the button from asking twice while it\'s finding the location', async () => {
+    await renderView(ready(), { nearMe: nearMe({ status: 'asking' }) });
+    expect(screen.getByRole('button', { name: 'Near me' })).toBeDisabled();
+    expect(screen.getByText('Finding you…')).toBeOnTheScreen();
+  });
+
+  it('marks the member on the map, with only the farms within the distance', async () => {
+    await renderView(ready(), { nearMe: nearMe({ status: 'on', point: DURHAM }) });
+    await fireEvent.press(screen.getByRole('button', { name: 'Near me: any distance' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Within 25 miles' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Show farm map' }));
+    expect(screen.getByRole('button', { name: 'Your location' })).toBeOnTheScreen();
+    expect(screen.getByText(/The blue dot is you\.$/)).toBeOnTheScreen();
+    expect(pinNames()).toEqual(['Willow Bend Farm']);
+  });
+});
+
 describe('bottom bar', () => {
   it('selects Farms, opens Home, and keeps Volunteer and Wallet disabled', async () => {
     const onHome = jest.fn();
@@ -357,6 +439,21 @@ describe('farms route', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Search farms'), 'hood river');
     expect(cardNames()).toEqual(['Willow Creek Orchard']);
+  });
+
+  it('sorts by the device\'s location for Near me, without ever sending it to farm browsing', async () => {
+    mockListFarms.mockResolvedValue(page([willowCreek, fernValley]));
+    await render(<FarmsScreen />);
+    expect(await screen.findByText('Willow Creek Orchard')).toBeOnTheScreen();
+    expect(cardNames()).toEqual(['Willow Creek Orchard', 'Fern Valley Farm']);
+    const callsBefore = mockListFarms.mock.calls.length;
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Near me' }));
+    expect(await screen.findByRole('button', { name: 'Near me: any distance' })).toBeOnTheScreen();
+    // Fern Valley, in Salinas, is the nearer.
+    expect(cardNames()).toEqual(['Fern Valley Farm', 'Willow Creek Orchard']);
+    expect(mockListFarms.mock.calls.length).toBe(callsBefore);
+    expect(JSON.stringify(mockListFarms.mock.calls)).not.toMatch(/36\.7|121\.65|latitude/);
   });
 
   it("opens a farm's page from its card, and goes home from the nav", async () => {
