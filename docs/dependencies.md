@@ -13,6 +13,7 @@ Outside services and accounts Green Leaf relies on, with what's still needed bef
 | **Expo** | Running the app on phones (Expo Go); future builds | In use. Team organization: Russ adds members ([dev-env-setup.md](dev-env-setup.md)). | Getting Expo Go working on a phone is still open. Builds (not Expo Go, which has its own) will need the photo library and camera permission messages that `expo-image-picker`'s config plugin adds to `app.json`. |
 | **GitHub** | Code hosting and CI (GitHub Actions runs `npm run verify` on pull requests) | In use: `nakshatra-balaji/greenleafeco11`, owned by a teammate. | Branch protection on `main` isn't on yet; it needs the repository owner. |
 | **Figma** | Design prototype ([ui-spec.md](design/ui-spec.md)) | In use by the design team. | The Figma integration used by Claude Code needs **editor** access to read the file. |
+| **US Census Geocoder** | Turning farms' addresses into map points, from the `geocode-farm` Edge Function ([api.md §6.22](api.md); [farm map plan](plans/farm-map-plan.md)) | In use since 2026-12-03 (decided 2026-12-02). | Free, no key or account. US addresses only, which matches the app's US states. Results are public-domain, so they may be stored. No published rate limit; about 0.3 to 0.5 s per address (measured 2026-12-02). Some rural addresses don't match, and the farm then places its own pin. The hourly job uses the same two Vault secrets as the evidence cleanup. |
 
 ## Interim workarounds
 
@@ -34,6 +35,6 @@ Each developer installs these; [dev-env-setup.md](dev-env-setup.md) has the vers
 
 ## Deferred integrations
 
-The optional farm-setup map pin and real discovery map are deferred. Setup collects address fields only; no map provider, geocoding service, or coordinate storage is introduced. GLE-198 uses the Figma-style drawn placeholder with fixed, explicitly labeled sample positions, including a local demo preview when no farms are listed.
+The real discovery map is in progress ([farm map plan](plans/farm-map-plan.md)). Farms' points are stored and geocoded since 2026-12-03 (the US Census Geocoder, above). The map itself isn't built yet: it will use `react-native-maps` on phones (Apple Maps on iOS, Google Maps on Android) and Leaflet on web, which needs a map tile provider, still to be chosen. Until then, the Farms tab keeps GLE-198's Figma-style drawn placeholder with fixed, explicitly labeled sample positions, including a local demo preview when no farms are listed.
 
 GLE-191 uses durable in-app notifications stored in Supabase. Push, SMS, and email delivery for volunteer-opportunity changes, and notification preferences, are deferred; no outside notification provider is required for the current feature.

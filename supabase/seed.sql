@@ -115,6 +115,14 @@ begin
     'A family farm growing vegetables and herbs with cover crops.');
   perform pg_temp.seed_approve_farm(farm_id);
   update public.farms set listed_status = true where id = farm_id;
+  -- Its map point (farm map plan step 3). The seed's addresses aren't real,
+  -- so points are set here rather than geocoded: as if its address matched,
+  -- and the farm chose to show its exact location.
+  update public.farms
+  set latitude = 36.661200, longitude = -121.604600, location_source = 'geocoded',
+      location_precision = 'address', located_at = now(), geocode_attempted_at = now(),
+      show_exact_location = true
+  where id = farm_id;
   insert into public.products (farm_id, name, category, token_value) values
     (farm_id, 'Heirloom Tomatoes', 'vegetables', 5),
     (farm_id, 'Herb Bundle', 'herbs', 3),
@@ -273,6 +281,11 @@ begin
     'Apples, pears, and honey from a hillside orchard above the river.');
   perform pg_temp.seed_approve_farm(orchard_id);
   update public.farms set listed_status = true where id = orchard_id;
+  -- A pin the farm placed itself, shown only approximately (the default).
+  update public.farms
+  set latitude = 45.689800, longitude = -121.542000, location_source = 'farm',
+      location_precision = 'farm', located_at = now()
+  where id = orchard_id;
   insert into public.products (farm_id, name, category, token_value) values
     (orchard_id, 'Honeycrisp Apples', 'fruits', 4),
     (orchard_id, 'Wildflower Honey', 'honey', 8),
@@ -298,7 +311,8 @@ begin
 
   -- Juniper Ridge Farm: setup finished and waiting for an administrator's
   -- approval, so it shows the waiting notice and can't submit evidence or
-  -- list itself yet.
+  -- list itself yet. It has no map point, as if its address hasn't been
+  -- geocoded.
   perform pg_temp.seed_finished_farm(
     '5eed0000-0000-0000-0000-000000000008', 'pendingfarm@greenleaf.test', 'Parker Pending', 'Juniper Ridge Farm',
     '310 Cinder Road', 'Flagstaff', 'Arizona', '86001',

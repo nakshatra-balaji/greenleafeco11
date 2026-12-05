@@ -22,6 +22,12 @@ const farm: Farm = {
   address_state: 'California',
   address_zip: '93901',
   time_zone: 'America/Los_Angeles',
+  latitude: null,
+  longitude: null,
+  location_source: null,
+  location_precision: null,
+  show_exact_location: false,
+  located_at: null,
   created_at: '2026-11-01T12:00:00Z',
   updated_at: '2026-11-01T12:00:00Z',
 };

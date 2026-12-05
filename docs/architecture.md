@@ -47,6 +47,7 @@ Unauthenticated users may access only badge verification. Farm browsing is for s
 | Application data | Supabase-hosted PostgreSQL | Relational data, constraints, transactions, views, database functions, and row-level security (RLS). |
 | Evidence files | Private Supabase Storage buckets | Temporary upload staging and final evidence-file storage. |
 | Server-side file handling | Supabase Edge Function | Signed upload creation, file validation, final path assignment, file removal, and staging cleanup. |
+| Farm geocoding | Supabase Edge Function (`geocode-farm`) and the US Census Geocoder | Turning a farm's saved address into its private map point, when the farm saves it and hourly for any farm still without one ([api.md](api.md) §6.22). |
 | Audit history | Isolated PostgreSQL schema | Append-only records of creates, updates, and deletes on protected application tables. |
 
 ## 5. Logical architecture

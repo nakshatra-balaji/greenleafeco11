@@ -215,6 +215,8 @@ Opportunities can only be posted for the future, so the seed posts the planting 
 
 **Farm browsing.** As the community member, Fern Valley Farm and Willow Creek Orchard are the two listed farms. They differ in state, product categories, and valid badge, so each filter picks out one of them. Juniper Ridge Farm doesn't appear.
 
+**Map points** ([farm map plan](plans/farm-map-plan.md)). The seed's addresses aren't real, so it sets fixed points instead of geocoding them: Fern Valley's as if its address matched, shown exactly; Willow Creek's as a pin the farm placed, shown approximately (the default); and none for Juniper Ridge. To try geocoding locally, run `npx supabase functions serve geocode-farm` and save a real address as a farm. It calls the US Census Geocoder, so it needs an internet connection. The hourly job does nothing locally unless the two Vault secrets are added.
+
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
 ---

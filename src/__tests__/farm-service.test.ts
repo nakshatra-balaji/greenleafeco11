@@ -26,6 +26,12 @@ const farm: Farm = {
   address_state: null,
   address_zip: null,
   time_zone: null,
+  latitude: null,
+  longitude: null,
+  location_source: null,
+  location_precision: null,
+  show_exact_location: false,
+  located_at: null,
   created_at: '2026-10-27T12:00:00Z',
   updated_at: '2026-10-27T12:00:00Z',
 };

@@ -241,14 +241,14 @@ isOneToOne: false
                   ]
                 },"farms": {
                   Row: {
-                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"id": string,"listed_status": boolean,"profile_id": string,"public_id": string,"setup_at": string | null,"time_zone": string | null,"updated_at": string
+                    "address_city": string | null,"address_state": string | null,"address_street": string | null,"address_zip": string | null,"approval_status": boolean,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"contact_person": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"farm_name": string,"geocode_attempted_at": string | null,"id": string,"latitude": number | null,"listed_status": boolean,"located_at": string | null,"location_precision": Database["public"]['Enums']["farm_location_precision"] | null,"location_source": Database["public"]['Enums']["farm_location_source"] | null,"longitude": number | null,"profile_id": string,"public_id": string,"setup_at": string | null,"show_exact_location": boolean,"time_zone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"id"?: string,"listed_status"?: boolean,"profile_id": string,"public_id"?: string,"setup_at"?: string | null,"time_zone"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name": string,"geocode_attempted_at"?: string | null,"id"?: string,"latitude"?: number | null,"listed_status"?: boolean,"located_at"?: string | null,"location_precision"?: Database["public"]['Enums']["farm_location_precision"] | null,"location_source"?: Database["public"]['Enums']["farm_location_source"] | null,"longitude"?: number | null,"profile_id": string,"public_id"?: string,"setup_at"?: string | null,"show_exact_location"?: boolean,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"id"?: string,"listed_status"?: boolean,"profile_id"?: string,"public_id"?: string,"setup_at"?: string | null,"time_zone"?: string | null,"updated_at"?: string
+                    "address_city"?: string | null,"address_state"?: string | null,"address_street"?: string | null,"address_zip"?: string | null,"approval_status"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"contact_person"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"farm_name"?: string,"geocode_attempted_at"?: string | null,"id"?: string,"latitude"?: number | null,"listed_status"?: boolean,"located_at"?: string | null,"location_precision"?: Database["public"]['Enums']["farm_location_precision"] | null,"location_source"?: Database["public"]['Enums']["farm_location_source"] | null,"longitude"?: number | null,"profile_id"?: string,"public_id"?: string,"setup_at"?: string | null,"show_exact_location"?: boolean,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -571,11 +571,18 @@ isOneToOne: false
 "created_at": string,
 "description": string | null,
 "farm_name": string,
+"geocode_attempted_at": string | null,
 "id": string,
+"latitude": number | null,
 "listed_status": boolean,
+"located_at": string | null,
+"location_precision": Database["public"]['Enums']["farm_location_precision"] | null,
+"location_source": Database["public"]['Enums']["farm_location_source"] | null,
+"longitude": number | null,
 "profile_id": string,
 "public_id": string,
 "setup_at": string | null,
+"show_exact_location": boolean,
 "time_zone": string | null,
 "updated_at": string
             }
@@ -650,11 +657,18 @@ isOneToOne: false
 "created_at": string,
 "description": string | null,
 "farm_name": string,
+"geocode_attempted_at": string | null,
 "id": string,
+"latitude": number | null,
 "listed_status": boolean,
+"located_at": string | null,
+"location_precision": Database["public"]['Enums']["farm_location_precision"] | null,
+"location_source": Database["public"]['Enums']["farm_location_source"] | null,
+"longitude": number | null,
 "profile_id": string,
 "public_id": string,
 "setup_at": string | null,
+"show_exact_location": boolean,
 "time_zone": string | null,
 "updated_at": string
             }
@@ -713,6 +727,11 @@ isOneToOne: false
 "farms_awaiting_approval":
 { Args: { "p_after_id"?: string,"p_after_setup_at"?: string,"p_limit"?: number }; Returns: {
               "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"contact_email": string,"contact_person": string,"contact_phone": string,"description": string,"farm_name": string,"id": string,"setup_at": string,"signed_up_at": string
+            }[]
+                           },
+"farms_needing_location":
+{ Args: { "p_limit"?: number }; Returns: {
+              "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"id": string
             }[]
                            },
 "get_public_badge":
@@ -840,6 +859,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"record_farm_geocode":
+{ Args: { "p_city": string,"p_farm_id": string,"p_latitude"?: number,"p_longitude"?: number,"p_precision"?: Database["public"]['Enums']["farm_location_precision"],"p_state": string,"p_street": string,"p_zip": string }; Returns: boolean
+                           },
 "record_review_decision":
 { Args: { "p_decision": Database["public"]['Enums']["review_decision_outcome"],"p_reason"?: string,"p_submission_id": string }; Returns: {
               "created_at": string,
@@ -861,6 +883,9 @@ isOneToOne: false
 { Args: { "p_submission_id": string }; Returns: undefined
                            },
 "request_evidence_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"request_farm_geocoding":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "restore_invitation":
@@ -906,6 +931,42 @@ isOneToOne: false
 "set_criterion_active":
 { Args: { "p_active": boolean,"p_criterion_id": string }; Returns: string
                            },
+"set_farm_location":
+{ Args: { "p_latitude": number,"p_longitude": number }; Returns: {
+              "address_city": string | null,
+"address_state": string | null,
+"address_street": string | null,
+"address_zip": string | null,
+"approval_status": boolean,
+"approved_at": string | null,
+"approved_by": string | null,
+"contact_email": string | null,
+"contact_person": string | null,
+"contact_phone": string | null,
+"created_at": string,
+"description": string | null,
+"farm_name": string,
+"geocode_attempted_at": string | null,
+"id": string,
+"latitude": number | null,
+"listed_status": boolean,
+"located_at": string | null,
+"location_precision": Database["public"]['Enums']["farm_location_precision"] | null,
+"location_source": Database["public"]['Enums']["farm_location_source"] | null,
+"longitude": number | null,
+"profile_id": string,
+"public_id": string,
+"setup_at": string | null,
+"show_exact_location": boolean,
+"time_zone": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "farms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_reviewer_access":
 { Args: { "p_enabled": boolean,"p_profile_id": string }; Returns: {
               "disabled_at": string,"released_reviews": number
@@ -1022,7 +1083,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","notification_kind": "volunteer_opportunity_changed"|"volunteer_opportunity_cancelled","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","token_transaction_kind": "credit"|"exchange"|"correction","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
+            "badge_status": "valid"|"revoked","consent_type": "data_collection_consent","evidence_field_type": "image"|"file"|"date"|"text","evidence_submission_status": "draft"|"submitted"|"needs_clarification"|"approved"|"rejected","farm_location_precision": "address"|"zip"|"farm","farm_location_source": "geocoded"|"farm","notification_kind": "volunteer_opportunity_changed"|"volunteer_opportunity_cancelled","product_category": "vegetables"|"fruits"|"grains"|"dairy"|"eggs"|"honey"|"herbs"|"flowers"|"meat"|"poultry"|"other","review_decision_outcome": "approved"|"rejected"|"requires_clarification"|"in_progress","token_transaction_kind": "credit"|"exchange"|"correction","user_role": "farm"|"community_member"|"reviewer"|"admin","volunteer_opportunity_status": "accepting_volunteers"|"not_accepting_volunteers","volunteer_signup_status": "signed_up"|"cancelled"|"complete"|"incomplete"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1142,7 +1203,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"notification_kind": ["volunteer_opportunity_changed", "volunteer_opportunity_cancelled"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"token_transaction_kind": ["credit", "exchange", "correction"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
+            "badge_status": ["valid", "revoked"],"consent_type": ["data_collection_consent"],"evidence_field_type": ["image", "file", "date", "text"],"evidence_submission_status": ["draft", "submitted", "needs_clarification", "approved", "rejected"],"farm_location_precision": ["address", "zip", "farm"],"farm_location_source": ["geocoded", "farm"],"notification_kind": ["volunteer_opportunity_changed", "volunteer_opportunity_cancelled"],"product_category": ["vegetables", "fruits", "grains", "dairy", "eggs", "honey", "herbs", "flowers", "meat", "poultry", "other"],"review_decision_outcome": ["approved", "rejected", "requires_clarification", "in_progress"],"token_transaction_kind": ["credit", "exchange", "correction"],"user_role": ["farm", "community_member", "reviewer", "admin"],"volunteer_opportunity_status": ["accepting_volunteers", "not_accepting_volunteers"],"volunteer_signup_status": ["signed_up", "cancelled", "complete", "incomplete"]
           }
         }
 } as const
