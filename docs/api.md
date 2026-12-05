@@ -587,7 +587,7 @@ Community members receive durable in-app notifications when a farm changes an op
 A farm's point ([data model](data-model.md#farms)) is private, like its street address. The farm reads its own `latitude`, `longitude`, `location_source`, `location_precision`, `show_exact_location`, and `located_at`, and changes only `show_exact_location` directly. Changing the street, city, state, or ZIP clears the point; the app then asks `geocode-farm` (§6.22) for the new one ([farm map plan](plans/farm-map-plan.md)).
 
 **RPC:** `set_farm_location(p_latitude, p_longitude)`
-- The signed-in farm places or moves its own pin, for when geocoding found no match or put the pin in the wrong place. Sets `location_source` and `location_precision` to `farm`, rounds to six decimal places, and returns the farm's row.
+- The signed-in farm places or moves its own pin, for when geocoding found no match or put the pin in the wrong place. Sets `location_source` and `location_precision` to `farm`, rounds to six decimal places, and returns only the new point: `latitude`, `longitude`, `location_source`, `location_precision`, and `located_at`. It never returns the farm's whole row, which holds `approved_by` (2026-12-04).
 - Only points in the United States, with its states and Puerto Rico (latitude 18 to 72, longitude -180 to -65).
 - Geocoding never replaces a pin the farm placed, until the address changes.
 - Errors: `FORBIDDEN` for anyone but a farm; `VALIDATION_FAILED` for a missing coordinate or a point outside the United States; `INVALID_STATE_TRANSITION` for a farm account that hasn't started setup.

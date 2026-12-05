@@ -193,11 +193,11 @@ Signed-in community members browse approved farms that have turned their listing
 1. Tap `Farms` in the community bottom bar.
 2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, the badge count, and "Volunteers needed" when an upcoming opportunity has a spot left.
 3. Type in `Search farms` to narrow the list by farm name or city, or use Products, Badges, and State filters. The same result set is used by the list and map. No match shows "No farms found" with a clear action.
-4. Tap `Map` to see the same farms in fixed sample positions on the Figma-style placeholder, and `List` to return. If there are no listed farms, the same `Map` control opens five clearly labeled demo farms without creating data.
+4. Tap `Map` to see the same farms on a map, and `List` to return. Each farm with a point has a pin: green where it's exact, dark where it's approximate (within about 1 km, circled when zoomed in). Tapping a pin shows the farm's card, which opens its page. A line under the map says how many farms aren't on it yet.
 5. Tap a farm to open its page: its name, city and state, description, products with their token values, valid badges, each opening its verification result, and its upcoming opportunities, each opening its sign-up page.
 
 Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
-**Gap:** a real geographic map remains deferred until farms have coordinates and the project chooses geocoding and map providers.
+**Gaps:** Farms near me isn't built yet, and the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)).
 
 ### Find and join an opportunity (admin and volunteering plan entry 5.3)
 **User:** Community member.

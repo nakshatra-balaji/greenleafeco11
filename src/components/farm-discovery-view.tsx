@@ -1,6 +1,8 @@
 // Farm discovery for community members (Figma community-farms, -pressed,
 // -loading, -empty, and -map; GLE-157, GLE-198, and GLE-199). Presentation only: data comes from
-// src/app/(app)/(community)/farms.tsx through use-farm-discovery.ts.
+// src/app/(app)/(community)/farms.tsx through use-farm-discovery.ts. The map
+// is a real one since the farm map plan's step 4; the list and the map show
+// the same farms.
 
 import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,7 +23,6 @@ import {
 } from '@/components/icons';
 import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
-import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import { usStateName } from '@/constants/us-states';
 import type { FarmDiscoveryData, FarmPractice } from '@/hooks/use-farm-discovery';
@@ -77,13 +78,11 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('list');
-  const [demo, setDemo] = useState(false);
   const [sheet, setSheet] = useState<FilterSheet | null>(null);
   const [product, setProduct] = useState<ProductFilter>('all');
   const [badge, setBadge] = useState<BadgeFilter>('all');
   const [farmState, setFarmState] = useState('all');
-  const realFarms = useMemo(() => (state.status === 'ready' ? state.data.farms : []), [state]);
-  const farms = useMemo(() => demo && realFarms.length === 0 ? sampleDiscoveryFarms() : realFarms, [demo, realFarms]);
+  const farms = useMemo(() => (state.status === 'ready' ? state.data.farms : []), [state]);
   const shown = useMemo(() => filterFarms(farms, query, {
     productCategory: product === 'all' ? undefined : product,
     practice: badge === 'all' ? undefined : badge,
@@ -91,7 +90,7 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
   } satisfies FarmDiscoveryFilters), [badge, farmState, farms, product, query]);
   const ready = state.status === 'ready';
   const filtersActive = product !== 'all' || badge !== 'all' || farmState !== 'all';
-  const sample = ready && (state.sample === true || demo);
+  const sample = ready && state.sample === true;
 
   const productOptions = useMemo(() => {
     const used = new Set(farms.flatMap(farm => farm.productCategories));
@@ -113,12 +112,6 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
     setProduct('all');
     setBadge('all');
     setFarmState('all');
-  }
-
-  function showDemoMap() {
-    clearDiscovery();
-    setDemo(true);
-    setMode('map');
   }
 
   const nav = [
@@ -157,7 +150,7 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
         title="Good things are growing"
         message={'Farms will appear here.\nCheck back as we grow.'}
         action="Check again"
-        onAction={() => { setDemo(false); onRefetch(); }}
+        onAction={onRefetch}
       />
     );
   } else if (shown.length === 0) {
@@ -178,22 +171,16 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
     );
   }
 
-  // The Figma map is a labeled demo when no live farms exist. Other states
-  // keep the control disabled until there is something safe to show.
-  const emptyDemoAvailable = ready && realFarms.length === 0;
-  const toggleEnabled = ready && (shown.length > 0 || emptyDemoAvailable);
-  const toggleLabel = mode === 'map' ? 'Show farm list' : emptyDemoAvailable ? 'Show sample farm map' : 'Show farm map';
+  // TODO(design): the frames show the pill in every state; it's disabled
+  // while there are no farms to show.
+  const toggleEnabled = ready && shown.length > 0;
   const toggle = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={toggleLabel}
+      accessibilityLabel={mode === 'map' ? 'Show farm list' : 'Show farm map'}
       accessibilityState={{ disabled: !toggleEnabled }}
       disabled={!toggleEnabled}
-      onPress={() => {
-        if (mode === 'map') setMode('list');
-        else if (emptyDemoAvailable) showDemoMap();
-        else setMode('map');
-      }}
+      onPress={() => setMode(mode === 'map' ? 'list' : 'map')}
       style={[styles.pill, { backgroundColor: theme.accent }, !toggleEnabled && styles.disabled]}
     >
       <View style={styles.pillIcon}>{mode === 'list' ? <FarmMapIcon /> : <FarmListIcon />}</View>

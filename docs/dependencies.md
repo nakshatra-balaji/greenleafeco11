@@ -22,6 +22,7 @@ Each of these stands in for a dependency that isn't set up yet, and has to be re
 | Workaround | Stands in for | Replace by |
 |---|---|---|
 | Supabase's built-in email server. It delivers only to the project's team members, at 2 emails per hour, and isn't meant for production, so on a hosted project invitations reach only team members. | Email provider | Setting up the email provider (for any auth email, not only invitations). |
+| OpenStreetMap's own tile server for the web map (`tile.openstreetmap.org`, with its credit shown). Its usage policy allows light use, such as development and demos, but not an app's public traffic. | A map tile provider (MapTiler, Stadia Maps, or another free tier), with a public key limited to our domains | Choosing the provider and setting `EXPO_PUBLIC_MAP_TILE_URL` and `EXPO_PUBLIC_MAP_TILE_ATTRIBUTION` to its tiles and credit (farm map plan, open question 1). |
 | Invite links: an admin can create an invitation link to send themselves instead of having it emailed ([api.md §6.10](api.md)), for addresses the project can't email yet. | Email provider | Once the provider is set up, deciding whether to keep the link option. |
 | [Consent disclosures](design/consent-disclosures.md) with a placeholder contact address, undefined withdrawal/retention rules, and draft community member text. | Approved disclosures from the client | Getting WunderGrubs' approval and the missing details, and changing the consent version if the text changes, before real pilot sign-ups. |
 
@@ -35,6 +36,6 @@ Each developer installs these; [dev-env-setup.md](dev-env-setup.md) has the vers
 
 ## Deferred integrations
 
-The real discovery map is in progress ([farm map plan](plans/farm-map-plan.md)). Farms' points are stored and geocoded since 2026-12-03 (the US Census Geocoder, above). The map itself isn't built yet: it will use `react-native-maps` on phones (Apple Maps on iOS, Google Maps on Android) and Leaflet on web, which needs a map tile provider, still to be chosen. Until then, the Farms tab keeps GLE-198's Figma-style drawn placeholder with fixed, explicitly labeled sample positions, including a local demo preview when no farms are listed.
+The discovery map ([farm map plan](plans/farm-map-plan.md)) is built since 2026-12-04, replacing GLE-198's drawn placeholder. Farms' points are geocoded by the US Census Geocoder (above). On phones it uses `react-native-maps`: Apple Maps on iOS, free in apps, and Google Maps on Android, which works in Expo Go without our own key; a store build for Android will need a Google Maps API key in `app.json`. On web it uses Leaflet, whose map tiles come from OpenStreetMap's own server for now (interim workarounds, above) until a tile provider is chosen.
 
 GLE-191 uses durable in-app notifications stored in Supabase. Push, SMS, and email delivery for volunteer-opportunity changes, and notification preferences, are deferred; no outside notification provider is required for the current feature.

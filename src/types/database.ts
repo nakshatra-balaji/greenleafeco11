@@ -933,40 +933,9 @@ isOneToOne: false
                            },
 "set_farm_location":
 { Args: { "p_latitude": number,"p_longitude": number }; Returns: {
-              "address_city": string | null,
-"address_state": string | null,
-"address_street": string | null,
-"address_zip": string | null,
-"approval_status": boolean,
-"approved_at": string | null,
-"approved_by": string | null,
-"contact_email": string | null,
-"contact_person": string | null,
-"contact_phone": string | null,
-"created_at": string,
-"description": string | null,
-"farm_name": string,
-"geocode_attempted_at": string | null,
-"id": string,
-"latitude": number | null,
-"listed_status": boolean,
-"located_at": string | null,
-"location_precision": Database["public"]['Enums']["farm_location_precision"] | null,
-"location_source": Database["public"]['Enums']["farm_location_source"] | null,
-"longitude": number | null,
-"profile_id": string,
-"public_id": string,
-"setup_at": string | null,
-"show_exact_location": boolean,
-"time_zone": string | null,
-"updated_at": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "farms"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
+              "latitude": number,"located_at": string,"location_precision": Database["public"]['Enums']["farm_location_precision"],"location_source": Database["public"]['Enums']["farm_location_source"],"longitude": number
+            }[]
+                           },
 "set_reviewer_access":
 { Args: { "p_enabled": boolean,"p_profile_id": string }; Returns: {
               "disabled_at": string,"released_reviews": number

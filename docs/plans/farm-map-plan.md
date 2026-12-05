@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Map and Farms Near Me
 
-**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-03:** steps 1 and 3 are built, and step 2's Edge Function; step 2's remaining services and steps 4 to 7 are next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
+**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 4 are built; steps 5 to 7 are next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
 
 ## Goal
 
@@ -69,7 +69,7 @@
   - the audit log hides the coordinates.
 - **As built:** migration `20261203100000_farm_locations.sql`, with the columns, two enums (`farm_location_source`, `farm_location_precision`), the column grants, the clearing trigger, `set_farm_location()`, the server-only `record_farm_geocode()` and `farms_needing_location()`, `request_farm_geocoding()` scheduled at 41 minutes past each hour, the public point in `list_public_farms()` and `get_public_farm()`, and the audit log's hidden fields. `farm_locations.test.sql` has 42 checks; the 44 earlier files pass unchanged. [api.md](../api.md) §5.1, §6.21, §6.22, and §8, the [data model](../data-model.md#farms), [security.md](../security.md), [architecture.md](../architecture.md), [dependencies.md](../dependencies.md), the codebase guide, and AGENTS.md are updated. Types regenerated; `getMyFarm()` reads the farm's own point, and `Farm` leaves out `geocode_attempted_at`.
 
-### 2. Geocoding, the farm's pin, and services · Edge Function and services · **Edge Function done (2026-12-03)**
+### 2. Geocoding, the farm's pin, and services · Edge Function and services · **Done (2026-12-04)**
 
 - **`geocode-farm` Edge Function,** with `handler.ts` and `handler.test.ts` like `invite-user`:
   - **Called by a farm** after its address saves: checks the caller owns a farm, reads the farm's address with the secret key, and asks the Census geocoder. On a match, it saves the point (`geocoded`, `address`) and returns it with the address the geocoder matched, which the screen shows for the farm to confirm. With no match, it saves nothing and says so, and the screen asks the farm to place its pin.
@@ -81,13 +81,18 @@
 - **Tests:** the handler with the geocoder and Supabase faked (a match, no match, the provider down, a caller without a farm, the scheduled run); the services' calls and mappings; the distance helper.
 - **ZIP fallback, if needed:** when the Census geocoder misses rural addresses often, the function falls back to Nominatim's postal-code search (`zip` precision), within its one-request-a-second limit. Decide after trying the pilot farms' real addresses.
 - **As built (the Edge Function):** `supabase/functions/geocode-farm`, with `handler.test.ts` (21 tests) under Jest like the other functions. It uses the geocoder's one-line address endpoint, which accepts state names as the farms store them. Checked on a throwaway database against the live geocoder (2026-12-03): a farm's real address matched and saved in 0.8 s end to end, with the matched address returned; a pin the farm then placed wasn't replaced by a second lookup; an unmatchable address saved no point but recorded the attempt; a member was refused (403) and a call without a session too (401); and the hourly run with the server's key checked the one farm without a point and reported counts only.
-- **Still to do in this step:** the farm service's `geocodeMyFarm()`, `setFarmLocation()`, and `setShowExactLocation()`; the farm discovery service's mapping of `location`; and the distance helper.
+- **As built (services, 2026-12-04):**
+  - The farm service's `geocodeMyFarm()` (through `functions.invoke`, passing on the function's own errors, and retryable with "Your address is saved" when it can't be reached), `setFarmLocation()` (US points refused before any call), and `setShowExactLocation()`. `FarmGeocodeResult` and `SavedFarmPin` are its types.
+  - The farm discovery service gives each farm summary and detail a `point`, `{ latitude, longitude, exact }` or null. It's named `point` because `location` already means the city and state there; an unusable point counts as none.
+  - `src/utils/distance.ts`: `distanceInMiles()`, `formatDistance()` and `spokenDistance()`, `sortByDistance()` (farms without a point last), `withinMiles()`, and `NEAR_ME_DISTANCES`.
+  - **A fix to step 1:** `set_farm_location()` returned the farm's whole row, which carries `approved_by`, which farms can't read (decided 2026-11-13). Migration `20261204100000_farm_location_return.sql` makes it return only the new point; `farm_locations.test.sql` checks that (43 checks). A new migration, not an edit, since the first may already be applied locally.
+  - Tests: the farm service (13 more), the discovery service (1 more, and points in its mappings), and `distance.test.ts` (9). Checked through the real API: placing a pin returns one point and nothing else, and a point outside the US is refused.
 
 ### 3. The seed's coordinates · Database · **Done (2026-12-03)**
 
 The seed's addresses aren't real, so it sets fixed points for its farms instead of calling the geocoder: Fern Valley exact and shown exactly, Willow Creek approximate, Juniper Ridge with no point yet. Tests and local runs stay offline. [dev-env-setup.md](../dev-env-setup.md) lists them.
 
-### 4. The map on the Farms tab · Screens
+### 4. The map on the Farms tab · Screens · **Done (2026-12-04)**
 
 - **`farm-discovery-map.tsx`** uses `react-native-maps`, and **`farm-discovery-map.web.tsx`** uses Leaflet with the same props. Leaflet touches the browser's `window`, and the web app is first rendered in Node (static output), so it loads only in the browser.
 - **Synchronized with the list:** one pin for each farm the search and filters show that has a point (not five). It fits the map to the pins. An approximate point is drawn as a soft circle and an exact one as a pin, so it's clear which is which.
@@ -95,6 +100,13 @@ The seed's addresses aren't real, so it sets fixed points for its farms instead 
 - **"N farms not on the map"** when some farms have no point.
 - **The placeholder drawing and its sample map** (GLE-198) go, along with their tests. Development builds keep `?preview=sample` with sample points.
 - **Tests:** the view with points, without points, and filtered; the web map's file loads without `window`.
+- **As built:**
+  - Packages: `react-native-maps` 1.27.2 (installed with `npx expo install`, so it matches the SDK) and `leaflet` 1.9.4, with `@types/leaflet`. Leaflet is used directly, not through `react-leaflet`.
+  - `farm-discovery-map.tsx` (phones) and `farm-discovery-map.web.tsx` (web) share `farm-discovery-map-footer.tsx` and `src/utils/farm-map.ts`. Exact points are green pins; approximate ones are dark pins with a 1 km green circle. At a zoom showing several states the circle is too small to see, so the line under the map explains the colours rather than the circle. The web map is made in a callback ref when its container mounts and removed when it goes; Leaflet is `require`d there, so it runs only in the browser.
+  - **Tiles (open question 1, still open):** the web map reads `EXPO_PUBLIC_MAP_TILE_URL` and `EXPO_PUBLIC_MAP_TILE_ATTRIBUTION`, and until a provider is chosen defaults to OpenStreetMap's own tile server, which is fine for development but not public traffic. Recorded as an interim workaround in [dependencies.md](../dependencies.md).
+  - `DiscoveryFarm` carries the public `point`, and the samples have sample points (one exact, three approximate, one with none). The empty-state sample map is gone, and the Map pill is disabled while no farms are shown.
+  - Jest has no native map, so `jest/react-native-maps.tsx` stands in for it (`moduleNameMapper` in `package.json`), drawing each marker as a labelled button.
+  - Tests: `farm-discovery.test.tsx`'s map tests rewritten (32), `farm-discovery-map-web.test.tsx` (5, Leaflet faked), and `farm-map.test.ts` (7). Checked in the web app on a throwaway database with the seed: `/farms` renders on the server without error; the Map shows OpenStreetMap tiles with their credit, Fern Valley's green pin and Willow Creek's dark one; a clicked pin shows its card, which opens the farm's page; and narrowed to Willow Creek, the map zooms in and its circle shows. Phones weren't checked here: that needs Expo Go on a device (step 7).
 
 ### 5. The pin on the Location step and in Farm settings · Screens
 

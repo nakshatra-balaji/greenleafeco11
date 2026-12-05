@@ -8,7 +8,7 @@
 -- so the seed's farms don't matter.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(43);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000a10c0001', 'zgeo-exact@example.com', '{"name": "Exact Owner", "role": "farm", "consent_version": "v1"}'),
@@ -64,6 +64,11 @@ select is(
   'a farm places its own pin, rounded to six places'
 );
 select ok((select located_at is not null from public.farms where farm_name = 'Zgeo Pinner'), 'with when it was placed');
+select is(
+  (select array_agg(key order by key) from public.set_farm_location(42.03, -93.62) r, jsonb_object_keys(to_jsonb(r)) key),
+  array['latitude', 'located_at', 'location_precision', 'location_source', 'longitude'],
+  'and it returns only the new point, never who approved the farm (20261204100000)'
+);
 select is((select latitude from public.farms where farm_name = 'Zgeo Exact'), null::numeric,
   'other farms'' rows aren''t visible to it') ;
 select throws_ok($$select public.set_farm_location(null, -93)$$, '22023', null, 'both coordinates are needed');

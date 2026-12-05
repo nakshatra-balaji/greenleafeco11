@@ -4,7 +4,12 @@ import { useCallback, useRef, useState } from 'react';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type BadgeIcon, listBadgeTypes } from '@/services/badge-service';
 import { isAppError, mapError } from '@/services/errors';
-import { listFarms, type ProductCategory, type PublicFarmSummary } from '@/services/farm-discovery-service';
+import {
+  listFarms,
+  type ProductCategory,
+  type PublicFarmPoint,
+  type PublicFarmSummary,
+} from '@/services/farm-discovery-service';
 
 /**
  * Farm discovery for community members (GLE-157; badges plan step 3.5). The
@@ -33,6 +38,8 @@ export interface DiscoveryFarm {
   productCategories: ProductCategory[];
   /** An upcoming opportunity accepting volunteers has a spot left (decided 2026-11-16). */
   volunteersNeeded: boolean;
+  /** Its public point on the map: exact only if the farm chose that, otherwise about 1 km off. Null when it has none. */
+  point: PublicFarmPoint | null;
 }
 
 export interface FarmDiscoveryData {
@@ -70,6 +77,7 @@ function toDiscoveryFarm(farm: PublicFarmSummary, practices: ReadonlyMap<string,
     badgeCount: farm.badges.length,
     productCategories: farm.productCategories,
     volunteersNeeded: farm.volunteersNeeded,
+    point: farm.point,
   };
 }
 

@@ -569,8 +569,8 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Each card's farm carries its public ID for detail links (api.md §5.1).
     - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
     - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, and whether it needs volunteers, but not any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
-    - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
+    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, whether it needs volunteers, and, since 2026-12-03, its public point: exact if the farm chose that, otherwise about 1 km off ([farm map plan](../plans/farm-map-plan.md)). Anything else needs an owner decision and its own public rule; the private `farms` table stays closed.
+    - Map pins. The frame's map is a drawing with five pins; the app has a real map since 2026-12-04 (below), so every farm with a point gets a pin. How exact and approximate pins look isn't designed (`TODO(design)`).
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
 ### Farm setup implementation alignment (2026-10-30)
@@ -696,10 +696,18 @@ The screen renders loading, empty, and error states from the same hook.
 - **Working:** search by farm name or city on the device, with a no-results
   state and Clear search; product category, earned badge, and state filter
   sheets shared by list and map; the Map and List pill, switching between the
-  cards and a drawn placeholder map with a labeled pin per farm; Check again
-  and Retry, which load the list again; and the bottom bar's Home and Farms
-  items, now on the community home too. With no listed farms, the existing
-  `Map` control opens the five labeled Figma samples for a demo.
+  cards and the map; Check again and Retry, which load the list again; and
+  the bottom bar's Home and Farms items, now on the community home too.
+- **The map** (farm map plan step 4, 2026-12-04; `TODO(design)` beyond the
+  frame): a real map, `react-native-maps` on phones and Leaflet on web, in a
+  rounded frame at the frame's height. Every farm the search and filters show
+  that has a public point gets a pin: green for an exact location, dark for an
+  approximate one, with a soft green circle of about 1 km around it when
+  zoomed in. Under the map, a line says how to read the pins and how many
+  farms aren't on the map yet. Tapping a pin shows that farm's card, which
+  opens the farm's page. The map fits the pins shown and follows the search
+  and filters. The Map pill is disabled while no farms are shown; the sample
+  map that stood in for an empty list is gone.
 - **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
   signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
   and 6.3, which record what's built and the open Redeem question). The notification bell is
