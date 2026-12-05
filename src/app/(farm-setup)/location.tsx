@@ -2,16 +2,21 @@ import { useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { FarmLocationPicker } from '@/components/farm-location-picker';
 import { FarmSetupPage } from '@/components/farm-setup-page';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Typography } from '@/constants/theme';
 import { US_STATES, isZipCode } from '@/constants/us-states';
 import { useAuth } from '@/hooks/use-auth';
+import { useFarmPin } from '@/hooks/use-farm-pin';
 import { useTheme } from '@/hooks/use-theme';
 import { isAppError, mapError } from '@/services/errors';
 import { saveLocation } from '@/services/farm-service';
 
+// The Location step: the address, then "Is this your farm?" with its pin on a
+// map (farm map plan step 5). The pin is optional here: the farm can place it
+// later in Farm settings, and the hourly job geocodes farms without one.
 export default function FarmLocationScreen() {
   const auth = useAuth();
   const router = useRouter();
@@ -21,6 +26,8 @@ export default function FarmLocationScreen() {
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const pin = useFarmPin(auth.setFarm);
   const valid = Object.values(fields).every((value) => value.trim()) && isZipCode(fields.zip);
 
   if (!farm) return <Redirect href="/contact" />;
@@ -29,12 +36,30 @@ export default function FarmLocationScreen() {
     if (!farm || !valid || busy) return;
     setBusy(true); setError(null);
     try {
-      await saveLocation(farm.id, fields);
-      await auth.reload();
-      router.replace('/profile');
+      // setFarm, not reload: reloading shows the loading screen, which would
+      // leave this step before the farm sees its pin.
+      auth.setFarm(await saveLocation(farm.id, fields));
+      setConfirming(true);
+      void pin.locate();
     } catch (err) {
       setError((isAppError(err) ? err : mapError(err)).message);
     } finally { setBusy(false); }
+  }
+
+  if (confirming) {
+    const working = pin.status.kind === 'locating' || pin.status.kind === 'placing';
+    return (
+      <FarmSetupPage
+        step={2}
+        title="Is this your farm?"
+        subtitle="Check your pin on the map. You can also place it later in Farm settings."
+        busy={working}
+        onBack={() => setConfirming(false)}
+        onNext={() => router.replace('/profile')}
+      >
+        <FarmLocationPicker farm={farm} pin={pin} />
+      </FarmSetupPage>
+    );
   }
 
   return (

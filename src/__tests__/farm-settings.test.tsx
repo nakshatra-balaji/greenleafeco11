@@ -1,7 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { FarmSettings } from '@/components/farm-settings';
-import { setListed, saveSettings, type Farm } from '@/services/farm-service';
+import { pinMessage } from '@/components/farm-location-picker';
+import {
+  geocodeMyFarm,
+  getMyFarm,
+  setFarmLocation,
+  setListed,
+  saveSettings,
+  setShowExactLocation,
+  type Farm,
+} from '@/services/farm-service';
 
 // Farm settings edits the farm's stored details after setup and saves them together.
 const farm: Farm = {
@@ -46,12 +55,21 @@ jest.mock('@/services/farm-service', () => ({
   ...jest.requireActual('@/services/farm-service'),
   saveSettings: jest.fn(),
   setListed: jest.fn(),
+  geocodeMyFarm: jest.fn(),
+  getMyFarm: jest.fn(),
+  setFarmLocation: jest.fn(),
+  setShowExactLocation: jest.fn(),
 }));
 
 const mockSave = jest.mocked(saveSettings);
+const mockGeocode = jest.mocked(geocodeMyFarm);
+const mockGetMyFarm = jest.mocked(getMyFarm);
 
 beforeEach(() => {
   mockSave.mockReset();
+  mockGeocode.mockReset();
+  mockGetMyFarm.mockReset();
+  mockGetMyFarm.mockImplementation(async () => mockFarm);
   mockFarm = farm;
   mockSetFarm.mockReset();
   mockSetFarm.mockImplementation((updated: Farm) => {
@@ -94,6 +112,75 @@ it('saves changed details together and shows they were saved', async () => {
   });
   expect(mockSetFarm).toHaveBeenCalledWith(updated);
   expect(await screen.findByText('Changes saved.')).toBeOnTheScreen();
+  // The new address cleared the pin, so it's looked up again (farm map plan step 5).
+  await waitFor(() => expect(mockGeocode).toHaveBeenCalledTimes(1));
+});
+
+describe('Map location', () => {
+  const pinned: Farm = { ...farm, latitude: 36.6612, longitude: -121.6046, location_source: 'geocoded', location_precision: 'address', located_at: '2026-12-03T12:00:00Z' };
+
+  it('shows a farm\'s pin and says where it came from', async () => {
+    mockFarm = pinned;
+    await render(<FarmSettings />);
+    expect(screen.getByRole('header', { name: 'Map location' })).toBeOnTheScreen();
+    expect(screen.getByText('This pin is from your address. Tap the map to move it.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Your farm’s pin' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Find my address on the map' })).toBeNull();
+  });
+
+  it('finds the saved address on the map for a farm without a pin', async () => {
+    mockGeocode.mockImplementation(async () => {
+      mockFarm = pinned;
+      return { status: 'matched', point: { latitude: 36.6612, longitude: -121.6046 }, precision: 'address', matchedAddress: '1 ROAD, SALINAS, CA, 93901' };
+    });
+    await render(<FarmSettings />);
+    expect(screen.getByText(/Your farm isn’t on the map yet/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find my address on the map' }));
+    expect(await screen.findByText(/We found 1 ROAD, SALINAS, CA, 93901/)).toBeOnTheScreen();
+    expect(mockSetFarm).toHaveBeenCalledWith(pinned);
+  });
+
+  it('moves the pin where the farm taps or drags it', async () => {
+    mockFarm = pinned;
+    jest.mocked(setFarmLocation).mockResolvedValue({ latitude: 36.67, longitude: -121.61, source: 'farm', precision: 'farm', locatedAt: '2026-12-04T12:00:00Z' });
+    await render(<FarmSettings />);
+    await act(() => screen.getByRole('button', { name: 'Your farm’s pin' }).props.onDragEnd({ nativeEvent: { coordinate: { latitude: 36.67, longitude: -121.61 } } }));
+    expect(setFarmLocation).toHaveBeenCalledWith(36.67, -121.61);
+    expect(await screen.findByText('Your pin is saved.')).toBeOnTheScreen();
+  });
+
+  it('saves the exact-location choice, and shows a failure', async () => {
+    jest.mocked(setShowExactLocation).mockResolvedValueOnce({ ...farm, show_exact_location: true })
+      .mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Unable to connect.', retryable: true });
+    await render(<FarmSettings />);
+    await fireEvent(screen.getByRole('switch', { name: 'Show my exact location on the public map' }), 'valueChange', true);
+    expect(setShowExactLocation).toHaveBeenCalledWith('farm-1', true);
+    expect(mockSetFarm).toHaveBeenCalledWith(expect.objectContaining({ show_exact_location: true }));
+    await fireEvent(screen.getByRole('switch', { name: 'Show my exact location on the public map' }), 'valueChange', false);
+    expect(await screen.findByText('Unable to connect.')).toBeOnTheScreen();
+  });
+
+  it('says to save a new address first, and doesn\'t look anything up when the address stays the same', async () => {
+    mockSave.mockResolvedValue({ ...farm, farm_name: 'Maple Hollow Farm' });
+    await render(<FarmSettings />);
+    await fireEvent.changeText(screen.getByLabelText('City'), 'Monterey');
+    expect(screen.getByText(/Save your new address first/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('City'), 'Salinas ');
+    expect(screen.queryByText(/Save your new address first/)).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('Farm name'), 'Maple Hollow Farm');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Changes saved.')).toBeOnTheScreen();
+    expect(mockGeocode).not.toHaveBeenCalled();
+  });
+
+  it('words each moment', () => {
+    const none = { latitude: null, location_precision: null };
+    expect(pinMessage({ kind: 'locating' }, none)).toBe('Finding your farm on the map…');
+    expect(pinMessage({ kind: 'not_found' }, none)).toMatch(/Tap the map where your farm is/);
+    expect(pinMessage({ kind: 'idle' }, { latitude: 1, location_precision: 'farm' })).toBe('This is the pin you placed. Tap the map to move it.');
+    expect(pinMessage({ kind: 'matched', matchedAddress: '' }, none)).toMatch(/^We found your address\./);
+  });
 });
 
 it('keeps Save unavailable while a field is invalid', async () => {

@@ -2,8 +2,10 @@ import { US_TIME_ZONES } from '@/constants/us-time-zones';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
+import { FarmLocationPicker } from '@/components/farm-location-picker';
 import { isZipCode, US_STATES } from '@/constants/us-states';
 import { useAuth } from '@/hooks/use-auth';
+import { useFarmPin } from '@/hooks/use-farm-pin';
 import { isAppError, mapError } from '@/services/errors';
 import {
   MAX_FARM_DESCRIPTION_LENGTH,
@@ -33,6 +35,14 @@ function required(value: string, message: string): string | undefined {
   return value.trim() ? undefined : message;
 }
 
+const ADDRESS_FIELDS = ['street', 'city', 'state', 'zip'] as const;
+
+/** Whether the address in the form differs from the farm's saved one, ignoring surrounding spaces as saving does. */
+function addressChanged(form: FarmSettingsInput, farm: Farm | null): boolean {
+  const saved = formFrom(farm);
+  return ADDRESS_FIELDS.some((key) => form[key].trim() !== saved[key].trim());
+}
+
 /**
  * Edits the farm's stored details after setup (docs/api.md §6.1): the Contact,
  * Location, and Profile step fields. TODO(design): the wireframe's land area
@@ -46,6 +56,7 @@ export function FarmSettings() {
   const [error, setError] = useState<string | null>(null);
   const [listingBusy, setListingBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const pin = useFarmPin(setFarm);
 
   const errors: Partial<Record<keyof FarmSettingsInput, string>> = {
     farmName: farmNameError(form.farmName),
@@ -74,10 +85,13 @@ export function FarmSettings() {
     setBusy(true);
     setError(null);
     try {
+      const moved = addressChanged(form, farm);
       const updated = await saveSettings(farm.id, form);
       setFarm(updated);
       setForm(formFrom(updated));
       setSaved(true);
+      // A new address clears the pin (farm map plan); find the new one.
+      if (moved) void pin.locate();
     } catch (caught) {
       setError((isAppError(caught) ? caught : mapError(caught)).message);
     } finally {
@@ -129,6 +143,11 @@ export function FarmSettings() {
       {(form.timeZone !== farm?.time_zone || form.state !== farm?.address_state) && <Text accessibilityRole="alert" style={ui.muted}>Changing your time zone keeps existing opportunities at the same instant. Check their displayed times after saving.</Text>}
 
     </Card>
+    {farm && <Card>
+      <Text accessibilityRole="header" style={ui.heading}>Map location</Text>
+      {addressChanged(form, farm) && <Text style={ui.muted}>Save your new address first: the pin is for your saved address, and saving a new one finds it again.</Text>}
+      <FarmLocationPicker farm={farm} pin={pin} />
+    </Card>}
     <Card>
       <Text accessibilityRole="header" style={ui.heading}>About your farm</Text>
       {field('description', 'Description', { multiline: true, placeholder: 'Tell visitors about your farm...' })}

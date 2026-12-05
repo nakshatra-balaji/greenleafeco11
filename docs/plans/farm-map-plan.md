@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Map and Farms Near Me
 
-**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 4 are built; steps 5 to 7 are next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
+**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 5 are built; steps 6 and 7 are next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
 
 ## Goal
 
@@ -108,12 +108,18 @@ The seed's addresses aren't real, so it sets fixed points for its farms instead 
   - Jest has no native map, so `jest/react-native-maps.tsx` stands in for it (`moduleNameMapper` in `package.json`), drawing each marker as a labelled button.
   - Tests: `farm-discovery.test.tsx`'s map tests rewritten (32), `farm-discovery-map-web.test.tsx` (5, Leaflet faked), and `farm-map.test.ts` (7). Checked in the web app on a throwaway database with the seed: `/farms` renders on the server without error; the Map shows OpenStreetMap tiles with their credit, Fern Valley's green pin and Willow Creek's dark one; a clicked pin shows its card, which opens the farm's page; and narrowed to Willow Creek, the map zooms in and its circle shows. Phones weren't checked here: that needs Expo Go on a device (step 7).
 
-### 5. The pin on the Location step and in Farm settings · Screens
+### 5. The pin on the Location step and in Farm settings · Screens · **Done (2026-12-04)**
 
 - **Location step:** after `Next` saves the address, the app geocodes it and shows "Is this your farm?" with a map, the pin, and the address the geocoder matched. The farm can drag the pin, which saves through `setFarmLocation()`. With no match, the map opens on the farm's state and asks the farm to place its pin. Either way, the farm can go on without a pin; the hourly job tries again.
 - **The choice:** "Show my exact location on the public map", off by default, with a line saying that otherwise people see an approximate area. (Open question: whether the consent wording needs a line about this.)
 - **Farm settings:** the same map and switch. Saving a new address clears the pin and geocodes the new one.
 - **Tests:** the matched, not-matched, dragged, and provider-down states, and the switch.
+- **As built:**
+  - `farm-pin-map.tsx` (phones: tap the map or drag the pin) and `farm-pin-map.web.tsx` (web: click the map; Leaflet's draggable markers need image icons, so the web pin is a drawn circle and moves by clicking). `farm-location-picker.tsx` shows the pin, a line saying what happened or where the pin came from, **Find my address on the map** when there's no pin, and the exact-location switch. `useFarmPin()` does the geocoding, placing, and switch, and hands the farm read again to `setFarm()`. With no pin the map opens on the farm's state (`src/constants/us-state-centers.ts`, rough centres for the 50 states and DC).
+  - **Location step:** `Next` saves the address and turns the same screen into "Is this your farm?", which looks the address up. `Back` returns to the address; `Next` goes on to Profile, with or without a pin. The save now uses `setFarm()` in place of `auth.reload()`: reloading shows the loading screen, which left the step for Profile before the farm saw its pin. The unit test missed this, since its faked reload doesn't route; the browser check caught it.
+  - **Farm settings:** a **Map location** card after Location. Saving a new address looks the new one up; while the address fields hold unsaved changes, it says to save first.
+  - Messages say to tap the map, which works everywhere; phones can also drag.
+  - Tests: `farm-setup-flow.test.tsx` (6: a match, no match with a tapped pin and the switch, the lookup down, and the existing flow), `farm-settings.test.tsx` (13, 6 for the map), and `farm-pin-map-web.test.tsx` (7, with every state's starting view). Checked in the web app on a throwaway database with the seed and `geocode-farm` served, against the live geocoder: a new farm's real address matched with its pin, a click moved the pin and saved it as the farm's own, the switch saved, `Next` reached Profile, and Fern Valley's Farm settings showed its pin.
 
 ### 6. Farms near me · Screens
 

@@ -26,13 +26,14 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
+   - **Is this your farm?** After the Location step saves the address, the same step looks it up and shows the farm's pin on a map with the address as matched ([farm map plan](../plans/farm-map-plan.md) step 5). Tapping the map moves the pin, and on phones it can be dragged too. With no match, the map opens on the farm's state for the farm to place its pin. "Show my exact location on the public map" is off by default. The pin is optional here: `NEXT STEP →` goes on either way, and it can be placed later in Farm settings, which has the same map.
 7. On the Profile step, review the public farm card preview. Add an optional short bio.
 8. Tap `FINISH SETUP →`. Land on **Farm dashboard**, the Home tab of the farm's bottom bar (Home, Badges, Farm settings).
 
 **Leaving setup partway:** signing in or reopening the app returns to the next unfinished step: Contact if no farm has been saved, Location if the address is incomplete, and Profile otherwise.
 **Products:** added afterwards from the dashboard's **Your products** section, not during setup.
 **Approval (decided 2026-11-11):** after setup, the farm waits for an administrator to check that it actually exists and approve it. Until then it can't submit evidence, post volunteer opportunities, or list itself for browsing. There's no declined state. The waiting state isn't designed ([badges plan](../plans/badges-and-discovery-plan.md), step 3.4).
-**Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin is deferred by agreement.
+**Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin step isn't designed (`TODO(design)`).
 
 ### Flow 2: Community member sign-up
 **User:** Community member.

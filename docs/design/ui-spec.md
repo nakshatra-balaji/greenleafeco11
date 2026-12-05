@@ -609,7 +609,21 @@ record stores (decision, 2026-11-04): Farm profile (name, contact person, phone,
 contact email), Location (street, city, a US-state dropdown, ZIP), and About your
 farm (the optional bio, with a character count). Save changes is enabled once
 something has changed and every field is valid. It saves all of them at once and
-then shows "Changes saved." The wireframe's land area units and notification
+then shows "Changes saved."
+
+**The farm's pin** ([farm map plan](../plans/farm-map-plan.md) step 5, 2026-12-04;
+`TODO(design)`): Farm settings has a **Map location** card after Location, and
+the Location step shows the same thing as "Is this your farm?" once the address
+is saved. A line says what happened or where the pin came from ("We found …",
+"We couldn't find that address on the map…", "This pin is from your address",
+"This is the pin you placed"), above a map 280 high with the farm's green pin.
+Tapping the map moves the pin; on phones it can be dragged too. With no pin, the
+map opens on the farm's state, with an outline **Find my address on the map**
+button. Below is the **Show my exact location on the public map** switch, off by
+default, explaining that otherwise people see the farm's area within about 1 km
+and never its street address. Saving a new address in Farm settings looks the new
+one up; while the address fields hold unsaved changes, the card says to save the
+address first. The wireframe's land area units and notification
 switches are left out because nothing stores them (`TODO(design)`). Public
 listing is an opt-in switch for approved farms (GLE-155, 2026-11-12). While
 approval is pending, it is disabled with explanatory text; see the

@@ -10,7 +10,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 |---|---|
 | `src/app/` | **Screens.** Each file is a route (Expo Router). The `_layout.tsx` files hold the routing rules. |
 | `src/app/(public)/` | Signed-out screens: Landing (`index`), Login, Register, Disclosures, Create Admin, Accept Invitation |
-| `src/app/(farm-setup)/` | Farm Welcome and the Contact step |
+| `src/app/(farm-setup)/` | Farm Welcome and the Contact, Location (with "Is this your farm?"), and Profile steps |
 | `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User; `(admin)/audit` is the Audit log tab, and `(admin)/audit-event` its Log Detail. `(admin)/admin-more` is the More tab, which holds Sign out. `(admin)/admin-farm-badges` is a farm's badges, opened from its account on the Users tab, where an administrator expires one early or revokes it. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
 | `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups. `?id={badge ID}` looks a badge up as it opens |
@@ -128,6 +128,8 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Services | `auth-service`, `profile-service`, `farm-service`, `invitation-service`, `errors` | The right Supabase calls in the right order, and failures turned into readable app errors; revoking an invitation through the invite function, with its reasons passed on; whether the signed-in reviewer's access is off; the farm's own point read without `geocode_attempted_at`, geocoding through `geocode-farm` (a match, no match, the function's own error, unreachable, an unusable reply), placing a pin (US points only, checked before any call), and the exact-location choice |
 | Helpers | `distance` | Great-circle miles, their wording ("About 12 mi"), sorting nearest first with ties and farms without a point in order and last, and narrowing to a distance |
 | Helpers | `farm-map` | Which farms go on the map and how many don't, pin labels, the region shown (the country with no points, room around several, not closer than about 9 km for one), and the approximate area's fill colour |
+| Screens | `farm-setup-flow`, `farm-settings` | Setup's three steps, with "Is this your farm?" after Location: a match and its pin, no match with the map on the farm's state and a tapped pin saved, the exact-location switch, the lookup being down without blocking, and Back to the address. Farm settings' Map location: where a pin came from, finding a farm without one, moving it, the switch and its failure, looking up a saved new address, and the "save your new address first" note |
+| Screens | `farm-pin-map-web` | The web pin map with Leaflet faked: opening on the farm's state, a click placing the pin, following the pin, ignoring clicks while saving, and removing the map; a starting view for every state in the list |
 | Screens | `farm-discovery-map-web` | The web map with Leaflet faked: Leaflet starts only once the map is on the page, with tiles and their credit; a pin per farm with a point and a circle per approximate one; fitting several, zooming to one, the country for none; a clicked pin's card opening the farm; and removing the map when it leaves the page |
 | Services | `criteria-service`, `evidence-service`, `review-service` | Active criteria; for administrators, every criterion with its status (draft, inactive, or active), saving one with its fields, turning it on or off, and the checks and messages for each; evidence drafts, answers, summaries, and submission; reviewer queue/detail/stats/history, review locks, a required reason for every decision, approvals included, and protected review transitions |
 | Services | `badge-service` | Active badge types in order; for administrators, every type, adding and editing one, turning it on or off, and the checks and messages for each; a farm's progress toward each badge type, with each criterion's status, the approved count, and its current badge; verifying a badge by its public ID, with unknown, blank, and malformed IDs; a badge's approvals with each reviewer, a refusal, and a bad ID refused before any call |
@@ -216,7 +218,11 @@ contact details, address, and bio. **Save changes** saves them together through
 `saveSettings()` in `farm-service`, then replaces the farm in the signed-in state
 with `setFarm()`, so the page doesn't reload. The **Public farm profile** switch
 saves through `setListed()` once the farm is approved (GLE-155). Sign-out is
-functional and appears only in this tab.
+functional and appears only in this tab. The **Map location** card shows the
+farm's pin and the exact-location switch (`farm-location-picker.tsx`), and saving
+a new address looks the new one up. The Location step saves the address with
+`setFarm()`, not `reload()`, since reloading shows the loading screen and would
+leave the step before "Is this your farm?".
 
 `farm-service` selects the farm's columns by name. Signed-in users can't read
 `approved_by`, the administrator who approved the farm, so `select('*')` on
@@ -294,6 +300,8 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 | `src/components/farm-discovery-card.tsx` | `FarmDiscoveryCard` (default and pressed), `FarmDiscoveryCardLoading`, and `FarmMedal` (an earned medal, ui-spec §3.6). Cards are disabled until a farm page exists. |
 | `src/components/farm-discovery-map.tsx` | The map on phones ([farm map plan](plans/farm-map-plan.md) step 4): `react-native-maps`, Apple Maps on iOS and Google Maps on Android, in Expo Go. A pin per farm shown that has a public point, green when exact and dark with a 1 km circle when approximate; the map follows search and filters. Jest uses `jest/react-native-maps.tsx` in its place. |
 | `src/components/farm-discovery-map.web.tsx` | The same map on web, with Leaflet, loaded only in the browser (the web app is first rendered in Node). Map tiles come from `EXPO_PUBLIC_MAP_TILE_URL` and `EXPO_PUBLIC_MAP_TILE_ATTRIBUTION`, and default to OpenStreetMap's own server until a provider is chosen. |
+| `src/components/farm-pin-map.tsx`, `farm-pin-map.web.tsx` | The map for placing the farm's own pin ([farm map plan](plans/farm-map-plan.md) step 5): tap where the farm is, and on phones drag the pin. With no pin it opens on the farm's state (`src/constants/us-state-centers.ts`). The web version uses Leaflet like the Farms tab's. |
+| `src/components/farm-location-picker.tsx`, `src/hooks/use-farm-pin.ts` | The pin and the exact-location switch, on the Location step ("Is this your farm?") and in Farm settings' Map location card. `useFarmPin()` geocodes the saved address, places the pin, and saves the switch, handing the farm read again to the signed-in state. |
 | `src/components/farm-discovery-map-footer.tsx` | Under both maps: how to read the pins, how many farms aren't on the map yet, and the tapped pin's farm card. |
 | `src/utils/farm-map.ts` | The farms that can be placed, the region to show, pin labels, the approximate circle's size, and the "not on the map yet" wording. |
 | `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its medal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID, and "volunteers needed" comes from farm browsing. |
