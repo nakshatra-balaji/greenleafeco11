@@ -1,0 +1,89 @@
+---
+config:
+  flowchart:
+    curve: stepAfter
+---
+flowchart TD
+  Launch([Launch app]) --> Session[Signed in?]
+  Session -->|Yes| Destination
+  Session -->|No| Landing[Landing]
+  Landing -->|Log in| Login[Enter email and password]
+  Login --> Credentials[Valid credentials?]
+  Credentials -->|Yes| Destination
+  Credentials -->|No| LoginError[Show login error] --> Login
+  Destination[Farm setup complete?] -->|Yes| Home[Farm Home]
+  Destination -->|No| Contact[Resume first unfinished setup step]
+  Landing -->|I'm a Farm| Register[Enter name, email, password and confirm password, then give consent]
+  Register -->|Error| RegistrationError[Show errors and keep form input] --> Register
+  Register -->|Account created| Welcome[Welcome] -->|Set up my farm| Contact
+  Contact --> SetupContact[Farm Contact] --> Location[Farm Location: address and optional map pin]
+  Location --> SetupProducts[Select farm products] --> Preview[Public Profile Preview]
+  Preview -->|Finish setup| Home
+  Home -->|Account in header| Account[Account details: name, email and role]
+  Account -->|Back| Home
+  Account -->|Sign out| Landing
+
+  Home -->|Your products| Products[Add, edit or remove products]
+  Home -->|Farm settings| Settings[Edit farm profile, contact details or time zone]
+  Settings -->|Save changes| SettingsSaved[Farm settings saved] --> Settings
+  Settings -->|Save fails| SettingsError[Show error and keep form input] --> Settings
+  Settings -->|Back| Home
+  Home --> Approval[Farm approved?]
+  Approval -->|No| Waiting[Awaiting approval on Home]
+  Waiting -->|Refresh after admin approval| Approval
+  Approval -->|Yes| Ready[Evidence, opportunity posting and public listing available]
+  Ready -->|Farm settings| Listing[Turn public listing on or off]
+
+  subgraph Evidence["Badges and Evidence"]
+    Badges[Badges overview] --> Criterion[Open a badge and select a criterion]
+    Criterion -->|Back| Badges
+    Criterion -->|Approved farm: submit evidence or continue draft| Draft[Add or update required evidence]
+    Draft --> Check[Review evidence]
+    Check -->|Edit| Draft
+    Check -->|Submit for review| Pending[Pending review]
+    Check -->|Submission fails| SubmitError[Show error and keep evidence] --> Check
+    Pending --> Outcome[View submission status on Home or Badges]
+    Outcome -->|Approved| Progress[Criterion approved and badge progress updated]
+    Progress -->|All required criteria approved| Earned[Badge issued]
+    Outcome -->|Needs more info| Clarify[Read clarification request]
+    Clarify -->|Respond to reviewer| Draft
+    Outcome -->|Rejected| Rejected[Read rejection reason]
+    Rejected -->|Start a new submission| Draft
+    Badges -->|Open earned badge with own approval details| Badge
+    Badges -->|Verify a badge| Verify
+  Verify[Enter badge ID] --> Found[Badge found?]
+  Found -->|No| BadgeError[Show lookup error] --> Verify
+  Found -->|Yes| Badge[View badge details: Valid, Expired or Revoked]
+  Badge -->|Verify another badge| Verify
+  end
+
+  subgraph Volunteering["Volunteer Opportunities"]
+    Post[Enter opportunity details, schedule, requirements and token terms]
+    Post -->|Post opportunity| Published[Opportunity published] --> Manage
+    Post -->|Error| PostError[Show error and keep form input] --> Post
+    Opportunities[Open an opportunity from Home] --> Manage[Manage opportunity]
+    Manage -->|Edit opportunity| Edit[Edit permitted fields] -->|Save changes| Manage
+    Edit -->|Save fails| EditError[Show error and keep form input] --> Edit
+    Edit -->|Cancel| Manage
+    Manage -->|Manage signup availability| Availability[Stop or restart accepting volunteers when eligible] --> Manage
+    Manage -->|Cancel opportunity| Cancel[Before the start, confirm cancellation and add an optional reason] --> Cancelled[Cancelled by farm. Affected volunteers are notified] --> Manage
+    Manage -->|Delete if nobody ever signed up| Delete[Confirm deletion] --> Home
+    Manage -->|From the start of an active opportunity| Volunteers[Open an active signup]
+    Volunteers -->|Mark complete and confirm| Complete[Signup status is Completed. Tokens are credited automatically] --> Manage
+    Volunteers -->|Mark incomplete and enter reason| Incomplete[Signup status is Incomplete. Member can read the reason] --> Manage
+    Manage -->|Back| Home
+  end
+  Home -->|Badges| Badges
+  Ready -->|Post opportunity| Post
+  Home -->|Your opportunities| Opportunities
+
+  class Launch,Home hub
+  class Session,Credentials,Destination,Approval,Found decision
+  class SettingsSaved,Pending,Progress,Earned,Published,Cancelled,Complete success
+  class LoginError,RegistrationError,SettingsError,SubmitError,BadgeError,PostError,EditError issue
+
+  classDef default fill:#e8f1e2,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef hub fill:#5f9929,stroke:#4a7921,color:#fff,rx:14,ry:14
+  classDef decision fill:#fff3d4,stroke:#d3a743,stroke-dasharray:3 3,color:#6b5220,rx:14,ry:14
+  classDef success fill:#d4f5a5,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef issue fill:#fbe6e6,stroke:#ee8080,color:#8c3030,rx:14,ry:14

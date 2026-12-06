@@ -1,0 +1,81 @@
+---
+config:
+  flowchart:
+    curve: stepAfter
+---
+flowchart TD
+  Launch([Launch app]) --> Session[Signed in?]
+  Session -->|Yes| Home
+  Session -->|No| Landing[Landing]
+  Landing -->|Log in| Login[Enter email and password]
+  Login --> Credentials[Valid credentials?]
+  Credentials -->|Yes| Home
+  Credentials -->|No| LoginError[Show login error] --> Login
+  Home[Admin Home]
+  Invite([Open invitation]) --> Link[Invitation valid?]
+  Link -->|No| InviteError[Show expired or unavailable invitation]
+  Link -->|Yes| Activate[Accept invitation and set password]
+  Activate -->|Success| Activated[Account activated] --> Home
+  Activate -->|Error| ActivationError[Show error and keep form input] --> Activate
+  Home -->|Account in header| Account[Account details: name, email and role]
+  Account -->|Back| Home
+  Account -->|Sign out| Landing
+
+  Launch -->|First run with no admin| Setup[Create admin account]
+  Setup -->|Success| Home
+  Setup -->|Error| SetupError[Show error and keep form input] --> Setup
+
+  subgraph Farms["Farm Approvals"]
+    Pending[Farms awaiting approval] --> Farm[Open farm and review contact details]
+    Farm -->|Back or still checking| Pending
+    Farm -->|Verified| Approve[Confirm farm approval]
+    Approve -->|Cancel| Farm
+    Approve -->|Success| Approved[Farm approved. Evidence, opportunity posting and public listing become available] --> Pending
+    Approve -->|Approval fails| ApprovalError[Show error and allow retry] --> Approve
+  end
+
+  subgraph Users["Users and Invitations"]
+    UsersList[Search or filter users and invitations] -->|Open user or invitation actions| Actions[View available actions for this account or invitation]
+    UsersList -->|Invite user| InviteForm[Enter email and select Reviewer or Admin]
+    InviteForm -->|Send invite or create private link| Sent[Invitation created] --> UsersList
+    InviteForm -->|Error| InviteFailed[Show error and keep form input] --> InviteForm
+    Actions -->|Pending invitation| Revoke[Confirm invitation revocation] --> UsersList
+    Actions -->|Expired or revoked invitation| Resend[Resend invitation] --> UsersList
+    Actions -->|Reviewing enabled| Disable[Confirm turning off reviewing]
+    Disable --> Released[Reviewer can still log in. In-progress reviews return to Queue] --> UsersList
+    Actions -->|Reviewing disabled| Enable[Turn on reviewing] --> UsersList
+  end
+
+  subgraph Program["Criteria and Badge Types"]
+    Criteria[Criteria overview] -->|Add criterion| Fields[Edit criterion details, rubric and evidence fields]
+    Criteria -->|Open criterion| Criterion[View criterion details]
+    Criterion -->|No submission started| Fields
+    Fields -->|Save changes| Saved[Criterion saved] --> Criterion
+    Fields -->|Save fails| SaveError[Show error and keep form input] --> Fields
+    Fields -->|Cancel| Criterion
+    Criterion -->|Change availability| Toggle[Turn criterion on or off] --> Criterion
+    Criterion -->|Back| Criteria
+    Criteria -->|Badge types| BadgeTypes[Badge types overview]
+    BadgeTypes -->|Open badge type or add one| BadgeType[Create, edit or change badge type availability]
+    BadgeType -->|Save changes| BadgeTypes
+    BadgeType -->|Cancel| BadgeTypes
+    BadgeType -->|Save fails| BadgeTypeError[Show error and keep form input] --> BadgeType
+    BadgeTypes -->|Back| Criteria
+  end
+
+  Home -->|Needs attention| Pending
+  Home -->|Users| UsersList
+  Home -->|Criteria| Criteria
+  Home -->|Audit log| Audit[Browse and filter audit events]
+  Audit -->|Open event| Event[View event details] -->|Back| Audit
+
+  class Launch,Home hub
+  class Session,Credentials,Link decision
+  class Activated,Approved,Sent,Released,Saved success
+  class LoginError,InviteError,ActivationError,SetupError,InviteFailed,SaveError,ApprovalError,BadgeTypeError issue
+
+  classDef default fill:#e8f1e2,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef hub fill:#5f9929,stroke:#4a7921,color:#fff,rx:14,ry:14
+  classDef decision fill:#fff3d4,stroke:#d3a743,stroke-dasharray:3 3,color:#6b5220,rx:14,ry:14
+  classDef success fill:#d4f5a5,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef issue fill:#fbe6e6,stroke:#ee8080,color:#8c3030,rx:14,ry:14

@@ -1,0 +1,60 @@
+---
+config:
+  flowchart:
+    curve: stepAfter
+---
+flowchart TD
+  Launch([Launch app]) --> Session[Signed in?]
+  Session -->|Yes| Home
+  Session -->|No| Landing[Landing]
+  Landing -->|Log in| Login[Enter email and password]
+  Login --> Credentials[Valid credentials?]
+  Credentials -->|Yes| Home
+  Credentials -->|No| LoginError[Show login error] --> Login
+  Home[Reviewer Home]
+  Invite([Open invitation]) --> Link[Invitation valid?]
+  Link -->|No| InviteError[Show expired or unavailable invitation]
+  Link -->|Yes| Activate[Accept invitation and set password]
+  Activate -->|Success| Activated[Account activated] --> Home
+  Activate -->|Error| ActivationError[Show error and keep form input] --> Activate
+  Home -->|Account in header| Account[Account details: name, email and role]
+  Account -->|Back| Home
+  Account -->|Sign out| Landing
+
+  subgraph Work["Queue and History within Home"]
+    Access[Reviewing enabled?] -->|No| Disabled[Show access notice on Home]
+    Access -->|Yes| Queue[Queue]
+    Queue -->|Open submission| Submission[Review submission]
+    Submission -->|Back| Queue
+    Submission --> Claim[Available to review?]
+    Claim -->|Held by another reviewer| Held[Show who is reviewing] --> Queue
+    Claim -->|Yes| Evidence[Read rubric and inspect evidence]
+    Evidence -->|Approve submission| Approval[Enter approval rationale]
+    Evidence -->|Request clarification| Clarify[Write request for the farm]
+    Evidence -->|Reject submission| Reject[Enter rejection reason]
+    Approval -->|Confirm approval| Approved[Submission status is Approved. Badge progress updates] --> Queue
+    Clarify -->|Send request| Requested[Submission status is Needs more info. Farm can resubmit] --> Queue
+    Reject -->|Confirm rejection| Rejected[Submission status is Rejected. Farm can start a new submission] --> Queue
+    Approval & Clarify & Reject -->|Cancel| Evidence
+    Approval -->|Save fails| ApprovalError[Show error and keep approval rationale] --> Approval
+    Clarify -->|Save fails| ClarifyError[Show error and keep clarification request] --> Clarify
+    Reject -->|Save fails| RejectError[Show error and keep rejection reason] --> Reject
+    Queue -->|History| History[Read past review outcomes]
+    History -->|Queue| Access
+  end
+
+  Home --> Access
+  Home -->|Criteria| Criteria[Browse active criteria]
+  Criteria -->|Open criterion| Rubric[Read description, rubric and evidence requirements]
+  Rubric -->|Back| Criteria
+
+  class Launch,Home hub
+  class Session,Credentials,Link,Access,Claim decision
+  class Activated,Approved,Requested,Rejected success
+  class LoginError,InviteError,ActivationError,ApprovalError,ClarifyError,RejectError issue
+
+  classDef default fill:#e8f1e2,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef hub fill:#5f9929,stroke:#4a7921,color:#fff,rx:14,ry:14
+  classDef decision fill:#fff3d4,stroke:#d3a743,stroke-dasharray:3 3,color:#6b5220,rx:14,ry:14
+  classDef success fill:#d4f5a5,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef issue fill:#fbe6e6,stroke:#ee8080,color:#8c3030,rx:14,ry:14

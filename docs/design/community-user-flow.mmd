@@ -1,0 +1,71 @@
+---
+config:
+  flowchart:
+    curve: stepAfter
+---
+flowchart TD
+  Launch([Launch app]) --> Session[Signed in?]
+  Session -->|Yes| Home
+  Session -->|No| Landing[Landing]
+  Landing -->|Log in| Login[Enter email and password]
+  Login --> Credentials[Valid credentials?]
+  Credentials -->|Yes| Home
+  Credentials -->|No| LoginError[Show login error] --> Login
+  Home[Community Home]
+  Landing -->|I'm a Community Member| Register[Enter name, email, password and confirm password, then give consent]
+  Register -->|Error| RegistrationError[Show errors and keep form input] --> Register
+  Register -->|Account created| Welcome[Welcome] -->|Explore Green Leaf| Home
+  Home -->|Account in header| Account[Account details: name, email and role]
+  Account -->|Back| Home
+  Account -->|Sign out| Landing
+  Account -->|Edit profile| Edit[Update name]
+  Edit -->|Save changes| Saved[Name updated] --> Account
+  Edit -->|Save fails| SaveError[Show error and keep form input] --> Edit
+  Edit -->|Cancel| Account
+
+  subgraph Discovery["Farms and Badge Verification"]
+    Farms[Browse, search or filter approved listed farms] --> Farm[Open farm details]
+    Farm -->|Back| Farms
+    Farm -->|View a badge| Badge
+  Verify[Enter badge ID] --> Found[Badge found?]
+  Found -->|No| BadgeError[Show lookup error] --> Verify
+  Found -->|Yes| Badge[View badge details: Valid, Expired or Revoked]
+  Badge -->|Verify another badge| Verify
+  end
+
+  subgraph Volunteer["Volunteer"]
+    Opportunities[Browse available opportunities] --> Details[Open opportunity and review schedule, requirements, safety and token terms]
+    Details -->|Join opportunity after accepting the terms| Check[Signups open, spot available and terms current?]
+    Check -->|Yes| Joined[Signup confirmed] --> Mine
+    Check -->|Terms changed| Reread[Review updated terms before joining] --> Details
+    Check -->|Closed or full| JoinError[Show why signup is unavailable] --> Opportunities
+    Mine[My volunteering] --> Signup[Open signup details]
+    Signup -->|Back| Mine
+    Signup -->|Withdraw signup| Withdraw[Confirm withdrawal before the opportunity starts] --> Withdrawn[Signup withdrawn] --> Mine
+    Withdraw -->|Withdrawal fails| WithdrawError[Show error and refresh signup status] --> Signup
+    Signup -->|Completed| Credit[View tokens automatically credited by the farm]
+    Signup -->|Incomplete| Incomplete[Read incomplete status and reason]
+    Signup -->|Cancelled by farm| Cancelled[Read cancellation status and any reason]
+  end
+  Home -->|Farms| Farms
+  Home -->|Verify a badge| Verify
+  Landing -->|Verify a badge| Verify
+  Home -->|Volunteer| Opportunities
+  Opportunities -->|My volunteering| Mine
+  Farm -->|View opportunities| Opportunities
+  Home -->|Wallet| Wallet[View token balances by farm]
+  Credit -->|Wallet| Wallet
+  Wallet --> History[Open farm wallet and view token history] -->|Back| Wallet
+  Home -->|Notifications| Notices[Open opportunity update or cancellation notice]
+  Notices -->|Back| Home
+
+  class Launch,Home hub
+  class Session,Credentials,Found,Check decision
+  class Saved,Joined,Withdrawn,Credit success
+  class LoginError,RegistrationError,SaveError,BadgeError,JoinError,WithdrawError issue
+
+  classDef default fill:#e8f1e2,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef hub fill:#5f9929,stroke:#4a7921,color:#fff,rx:14,ry:14
+  classDef decision fill:#fff3d4,stroke:#d3a743,stroke-dasharray:3 3,color:#6b5220,rx:14,ry:14
+  classDef success fill:#d4f5a5,stroke:#80b34d,color:#24432a,rx:14,ry:14
+  classDef issue fill:#fbe6e6,stroke:#ee8080,color:#8c3030,rx:14,ry:14

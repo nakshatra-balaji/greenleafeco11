@@ -3,7 +3,7 @@
 **Status:** Draft
 **Source:** Figma: https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=127-1163&t=4BtXbpCKyKW5rfLs-1 . Shared components and tokens are in `docs/design/ui-spec.md`.
 
-Flows show only what the prototype shows. A step marked **(assumed)** is a reasonable guess the team must confirm. A **Gap** is something that is Not designed. Do not fill gaps with invented designs.
+The numbered flows below document the prototype and implementation notes. A step marked **(assumed)** needs team confirmation. A **Gap** records missing design work. The companion Mermaid files describe the proposed consistent experience.
 
 ## Roles
 
@@ -13,6 +13,34 @@ Flows show only what the prototype shows. A step marked **(assumed)** is a reaso
 | Community Member | Self-registers | Volunteer. Verify badges. Track tokens. |
 | Reviewer | Invited by an admin | Review evidence and decide. |
 | Admin | First admin created at setup. Others invited. | Run the pilot: users, criteria, audit, reports. |
+
+## Companion diagrams
+
+The proposed flows use one Log in entry, role-specific onboarding, and a Home
+tab for each role. Account lives in the Home header across all four roles.
+Account details and Sign out share labels and placement. Farm settings holds
+farm-specific controls, and account editing follows each role's existing permissions.
+
+Open an item from a list to see its details and available actions. Back returns
+to the parent view. Cancel exits the current edit or confirmation. Save changes
+keeps edits, and errors keep entered values available for retry. Use specific
+confirmation labels for decisions that affect other users.
+
+- [Farm](farm-user-flow.mmd) covers setup, approval, farm settings, evidence and badges, and managing volunteer opportunities. The proposed setup keeps an optional map pin on Location and Products as step 3. Farms can manage products from Home after setup. The map pin backend is planned.
+- [Community member](community-user-flow.mmd) covers farm discovery, badge verification, volunteering, wallet, notifications, and account details.
+- [Reviewer](reviewer-user-flow.mmd) covers the Queue and History views in Home, evidence decisions, criteria reference, and account details.
+- [Admin](admin-user-flow.mmd) covers farm approvals, users and invitations, criteria and badge types, audit, and account details.
+
+| Action | What other roles see |
+|---|---|
+| Admin sends an invitation | The Reviewer or Admin follows **Accept invitation**. A revoked or expired invitation shows the same unavailable-invitation message for both roles. |
+| Admin approves a farm | Farm Home refreshes its **Awaiting approval** status. The farm can submit evidence, post opportunities, and enable its public listing. Community members can find the farm once its listing is on. |
+| Reviewer records a decision | The farm sees **Approved**, **Needs more info**, or **Rejected**. The farm can respond to a clarification request or start a new submission after rejection. Approval updates badge progress. When every required criterion is approved, the badge is issued and can be verified. |
+| Admin turns reviewing off | The reviewer can still log in and open Account. Reviewer Home shows an access notice, and in-progress reviews return to the Queue. |
+| Farm changes or cancels an opportunity | Members with active signups see an in-app notification. A cancellation appears as **Cancelled by farm** in **My volunteering**. |
+| Farm marks a signup complete or incomplete | **Completed** credits tokens automatically and updates Wallet. **Incomplete** shows the reason in the member's signup details. |
+
+These dependencies follow the [API specification](../api.md).
 
 ---
 
