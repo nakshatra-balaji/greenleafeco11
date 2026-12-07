@@ -1,13 +1,16 @@
+import { FarmNavigation, FarmSetupNavigation } from '@/components/farm-navigation';
+import { useRouteAccess } from '@/hooks/use-route-access';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDate } from '@/components/evidence-ui';
-import { FarmBrand, FarmButton as Button, ui } from '@/components/farm-dashboard-ui';
+import { FarmButton as Button, ui } from '@/components/farm-dashboard-ui';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { PracticeIcon } from '@/components/practice-icon';
 import { badgeCriteriaPreviews } from '@/constants/evidence-preview';
+import { FarmColors } from '@/constants/farm-theme';
 import { Colors } from '@/constants/theme';
 import { getBadgeApprovals, verifyBadge, type BadgeApproval, type BadgeVerification, type BadgeVerificationStatus } from '@/services/badge-service';
 import { isAppError, mapError } from '@/services/errors';
@@ -65,11 +68,10 @@ function sampleResultView(practice: string | undefined): ResultView {
   };
 }
 
-// TODO(design): only Valid and Expired are in the frames; Revoked uses the error colors.
 const tones: Record<BadgeVerificationStatus, { label: string; text: string; tint: string; border: string }> = {
-  valid: { label: 'Valid', text: Colors.light.primary, tint: Colors.light.accent, border: Colors.light.primary },
-  expired: { label: 'Expired', text: Colors.light.warningText, tint: Colors.light.warningTint, border: Colors.light.warningBorder },
-  revoked: { label: 'Revoked', text: Colors.light.danger, tint: Colors.light.dangerTint, border: Colors.light.danger },
+  valid: { label: 'Valid', text: FarmColors.primary, tint: FarmColors.accent, border: FarmColors.primary },
+  expired: { label: 'Expired', text: Colors.light.forest, tint: FarmColors.warning, border: FarmColors.warning },
+  revoked: { label: 'Revoked', text: Colors.light.forest, tint: FarmColors.danger, border: FarmColors.danger },
 };
 
 /**
@@ -86,6 +88,7 @@ export default function VerifyBadgeScreen() {
 
 function VerifyBadge({ linkedId }: { linkedId: string }) {
   const router = useRouter();
+  const access = useRouteAccess();
   const { preview, practice, audience, source, badge: badgeTypeId } = useLocalSearchParams<{ preview?: string; practice?: string; audience?: string; source?: string; badge?: string }>();
   const sample = preview === 'valid';
   const [id, setId] = useState(sample ? '' : linkedId);
@@ -164,49 +167,46 @@ function VerifyBadge({ linkedId }: { linkedId: string }) {
   const badId = problem?.kind === 'invalid' || problem?.kind === 'not_found';
 
   return <SafeAreaView style={ui.screen}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.scroll}><View style={styles.page}>
-    {result && source === 'earned' ? <FarmBrand /> : <View style={styles.banner}>
-      {audience === 'farm' ? <FarmSetupHeader compact /> : <FarmBrand />}
-      <View style={styles.bannerText}>
-        <Text style={ui.muted}>Badge lookup</Text>
-        <Text style={ui.heading}>{result ? 'Badge status' : 'Verify a badge'}</Text>
-      </View>
+    <FarmSetupHeader />
+    {!result && <View style={styles.bannerText}>
+      <Text style={ui.muted}>Badges</Text>
+      <Text style={ui.heading}>Verify a badge</Text>
     </View>}
     <Pressable accessibilityRole="button" accessibilityLabel="Back to badges" onPress={back} style={styles.back}><Text style={ui.green}>← Back</Text></Pressable>
     {result
-      ? <Result view={result} approvals={approvals} onStartOver={startOver}
+      ? <Result view={result} earned={source === 'earned'} approvals={approvals} onStartOver={startOver}
           onOpenCriteria={audience === 'farm' && badgeTypeId && !result.sample
             ? () => router.push({ pathname: '/submit-evidence', params: { badge: badgeTypeId } })
             : undefined} />
       : <>
         <Text accessibilityRole="header" style={styles.title}>Verify a badge</Text>
-        <Text style={styles.subtitle}>Confirm a badge is valid before you trust it.</Text>
+        <Text style={styles.subtitle}>Enter a badge ID to check its status.</Text>
         <View style={styles.hero}><View style={[styles.heroInner, problem?.kind === 'not_found' && { backgroundColor: Colors.light.dangerTint }]}>
-          <PracticeIcon name="badge" size={36} color={problem?.kind === 'not_found' ? Colors.light.danger : Colors.light.primary} />
+          <PracticeIcon name="verified badge" size={40} color={problem?.kind === 'not_found' ? Colors.light.danger : Colors.light.primary} />
         </View></View>
         <View style={ui.field}>
           <Text style={ui.label}>Badge ID</Text>
-          <View style={styles.inputRow}>
-            <TextInput accessibilityLabel="Badge ID" aria-invalid={badId} autoCapitalize="none" autoCorrect={false} value={id} onChangeText={change}
-              placeholder="Enter badge ID" style={[ui.input, styles.input, badId && { borderColor: Colors.light.danger }]} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Scan badge QR code" accessibilityState={{ disabled: true }} disabled style={styles.scan}><PracticeIcon name="scan" /></Pressable>
-          </View>
+          <TextInput accessibilityLabel="Badge ID" aria-invalid={badId} autoCapitalize="none" autoCorrect={false} value={id} onChangeText={change}
+            placeholder="Enter badge ID" style={[ui.input, styles.input, badId && { borderColor: Colors.light.danger }]} />
+          {!!problem && <Text accessibilityRole="alert" style={ui.error}>{problem.message}</Text>}
         </View>
-        {/* TODO(design): the frames have no checking, not-found, bad-ID, or failure state. */}
         <Button label={busy ? 'Verifying…' : 'Verify'} disabled={busy} onPress={verify} />
-        {!!problem && <Text accessibilityRole="alert" style={ui.error}>{problem.message}</Text>}
-        <Text style={ui.muted}>QR scanning is not available yet.</Text>
       </>}
-    <View style={styles.footer}><View style={styles.line} /><PracticeIcon name="lock" color={Colors.light.gray3} size={16} /><Text style={ui.muted}>Public badge details only</Text><View style={styles.line} /></View>
-  </View></ScrollView></KeyboardAvoidingView></SafeAreaView>;
+    <View style={styles.footer}><View style={styles.line} /><PracticeIcon name="lock" color={Colors.light.gray3} size={16} /><Text style={ui.muted}>{source === 'earned' && result ? 'Your farm’s badge details' : 'Public badge details only'}</Text><View style={styles.line} /></View>
+  </View></ScrollView>
+    {access.farm && <FarmNavigation selected="Badges" />}
+    {access.farmSetupGroup && <FarmSetupNavigation />}
+  </KeyboardAvoidingView></SafeAreaView>;
 }
 
-function Result({ view, approvals, onStartOver, onOpenCriteria }: {
-  view: ResultView; approvals: BadgeApproval[] | null; onStartOver: () => void; onOpenCriteria?: () => void;
+function Result({ view, earned, approvals, onStartOver, onOpenCriteria }: {
+  view: ResultView;
+  earned: boolean; approvals: BadgeApproval[] | null; onStartOver: () => void; onOpenCriteria?: () => void;
 }) {
   const tone = tones[view.status];
   const valid = view.status === 'valid';
   return <>
-    <Text style={styles.statusLabel}>BADGE STATUS</Text>
+    <Text style={styles.statusLabel}>{earned ? 'Your earned badge' : 'Badge status'}</Text>
     {valid && <View style={[styles.statusCircle, { backgroundColor: tone.tint, borderColor: tone.border }]}><View style={[styles.statusInner, { backgroundColor: tone.text }]}><PracticeIcon name="check" size={36} color="white" /></View></View>}
     <Text accessibilityRole="header" style={[styles.status, { color: tone.text }, !valid && styles.pill, !valid && { backgroundColor: tone.tint, borderColor: tone.border }]}>{tone.label}</Text>
     {view.sample && <Text style={styles.sample}>Design preview · sample badge, not a verification result</Text>}
@@ -214,17 +214,17 @@ function Result({ view, approvals, onStartOver, onOpenCriteria }: {
       <Text style={ui.muted}>{label}</Text>
       <Text selectable style={styles.value}>{value}</Text>
     </View>)}</View>
-    {!!view.inactive && <View style={[styles.callout, { backgroundColor: tone.tint, borderColor: tone.border }]}>
-      <View style={styles.calloutIcon}><PracticeIcon name={view.status === 'revoked' ? 'warning' : 'clock'} color={tone.text} /></View>
-      <View style={ui.grow}><Text style={[ui.label, { color: tone.text }]}>{view.status === 'revoked' ? 'Badge revoked' : 'Badge inactive'}</Text><Text style={[ui.body, styles.calloutBody]}>{view.inactive}</Text></View>
-    </View>}
     {/* The frames' evidence summary is left out for now (API §5.2); the criteria take its place. */}
-    {view.criteria.length > 0 && <View style={[styles.callout, valid ? { backgroundColor: tone.tint, borderColor: tone.border } : styles.neutral]}>
+    {view.criteria.length > 0 && <View style={[styles.callout, styles.neutral]}>
       <View style={styles.calloutIcon}><PracticeIcon name="shield" color={valid ? tone.text : Colors.light.gray3} /></View>
       <View style={ui.grow}>
         <Text accessibilityRole="header" style={[ui.label, valid && { color: tone.text }]}>{valid ? 'Verified criteria' : 'Criteria it was issued for'}</Text>
         <View style={styles.criteria}>{view.criteria.map((name, index) => <Text key={`${index}:${name}`} style={ui.body}>{name}</Text>)}</View>
       </View>
+    </View>}
+    {!!view.inactive && <View style={[styles.callout, { backgroundColor: tone.tint, borderColor: tone.border }]}>
+      <View style={styles.calloutIcon}><PracticeIcon name={view.status === 'revoked' ? 'warning' : 'clock'} color={tone.text} /></View>
+      <View style={ui.grow}><Text style={[ui.label, { color: tone.text }]}>{view.status === 'revoked' ? 'Badge revoked' : 'Badge inactive'}</Text><Text style={[ui.body, styles.calloutBody]}>{view.inactive}</Text></View>
     </View>}
     {/* TODO(design): not in the frames. Only the badge's own farm sees reviewers' names. */}
     {!!approvals?.length && <View style={[styles.callout, styles.neutral]}>
@@ -244,11 +244,11 @@ function Result({ view, approvals, onStartOver, onOpenCriteria }: {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', padding: 24 }, page: { flexGrow: 1, width: '100%', maxWidth: 480, gap: 20 },
-  banner: { backgroundColor: Colors.light.mist, borderRadius: 24 }, bannerText: { padding: 12, paddingTop: 0, gap: 4 },
+  bannerText: { gap: 4, marginTop: 8 },
   back: { minHeight: 48, justifyContent: 'center' },
   title: { ...ui.title, fontSize: 24, textAlign: 'center', marginTop: 4, color: Colors.light.forest }, subtitle: { ...ui.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
   hero: { width: 120, height: 120, borderWidth: 1, borderColor: Colors.light.gray4, borderRadius: 24, backgroundColor: Colors.light.white, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginVertical: 20 }, heroInner: { width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
-  inputRow: { flexDirection: 'row', gap: 10 }, input: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 2, borderColor: Colors.light.primary }, scan: { width: 48, borderWidth: 1, borderColor: Colors.light.gray4, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 52, borderWidth: 2, borderColor: FarmColors.primary },
   pill: { alignSelf: 'center', borderWidth: 1, borderRadius: 40, paddingVertical: 12, paddingHorizontal: 36, fontSize: 22 },
   statusLabel: { ...ui.label, textAlign: 'center', marginTop: 10 }, statusCircle: { width: 112, height: 112, borderRadius: 56, borderWidth: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }, statusInner: { width: 74, height: 74, borderRadius: 37, alignItems: 'center', justifyContent: 'center' }, status: { ...ui.title, fontSize: 28, textAlign: 'center' }, sample: { ...ui.muted, textAlign: 'center' },
   detail: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 14 }, divider: { borderBottomWidth: 1, borderColor: Colors.light.gray5 }, value: { ...ui.cardTitle, flex: 1, textAlign: 'right' },

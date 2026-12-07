@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FarmColors } from '@/constants/farm-theme';
+import { FarmSetupNavigation } from '@/components/farm-navigation';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
@@ -120,7 +122,7 @@ export default function FarmContactScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -162,7 +164,7 @@ export default function FarmContactScreen() {
               />
             </View>
             {allComplete ? (
-              <View style={[styles.complete, { backgroundColor: theme.accent }]}>
+              <View style={[styles.complete, { backgroundColor: FarmColors.accent }]}>
                 <ThemedText style={[styles.completeText, { color: theme.forest }]}>
                   ✓ All fields complete — ready to continue!
                 </ThemedText>
@@ -184,7 +186,7 @@ export default function FarmContactScreen() {
               >
                 <ThemedText style={[styles.link, { color: theme.primary }]}>Sign out</ThemedText>
               </Pressable>
-              <Button rounded
+              <Button rounded color={FarmColors.primary}
                 disabled={!formValid || loading}
                 fullWidth={false}
                 label="Next Step →"
@@ -193,6 +195,7 @@ export default function FarmContactScreen() {
             </View>
           </View>
         </ScrollView>
+        <FarmSetupNavigation />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

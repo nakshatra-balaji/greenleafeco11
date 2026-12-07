@@ -21,7 +21,7 @@ jest.mock('@/hooks/use-auth', () => ({
 }));
 
 const session = { access_token: 'access-token' } as Session;
-const farm = { id: 'farm-id', setup_at: '2026-10-30T20:00:00Z' } as Farm;
+const farm = { id: 'farm-id', farm_name: 'Maple Farm', setup_at: '2026-10-30T20:00:00Z' } as Farm;
 
 function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
@@ -56,7 +56,11 @@ async function expectRoute(
   if (expectedUrl) {
     await waitFor(() => expect(router.getPathname()).toBe(expectedUrl));
   }
-  expect(await view.findByRole('header', { name: heading })).toBeOnTheScreen();
+  if (heading === 'Wundergrow') {
+    expect(await view.findByRole('image', { name: heading })).toBeOnTheScreen();
+  } else {
+    expect(await view.findByRole('header', { name: heading })).toBeOnTheScreen();
+  }
 }
 
 describe('authentication routing rules', () => {
@@ -83,16 +87,16 @@ describe('authentication routing rules', () => {
   });
 
   it('returns to role selection if an admin already exists', async () => {
-    await expectRoute(authState(), '/create-admin', '/', 'Green Leaf');
+    await expectRoute(authState(), '/create-admin', '/', 'Wundergrow');
   });
 
   it('routes ordinary signed-out users to the landing page', async () => {
-    await expectRoute(authState(), '/home', '/', 'Green Leaf');
+    await expectRoute(authState(), '/home', '/', 'Wundergrow');
   });
 
   it.each([
     ['/register?role=farm', 'Register'],
-    ['/login', 'Login'],
+    ['/login', 'Log in'],
     ['/accept-invite', 'Accept Your Invitation'],
     ['/disclosures', 'Consent Disclosures'],
   ])('allows signed-out users to reach %s', async (path, heading) => {
@@ -123,7 +127,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Welcome to Green Leaf!'
+      'Welcome to Wundergrow!'
     );
   });
 
@@ -164,11 +168,11 @@ describe('authentication routing rules', () => {
     mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
     const view = await renderRouter('./src/app', { initialUrl: '/' });
 
-    // The farm dashboard shows the account line; the other homes greet by name.
+    // The farm dashboard greets by farm name.
     expect(
-      await view.findByText(profile.role === 'farm' ? `Account holder: ${profile.name}` : profile.name)
+      await view.findByText(profile.role === 'farm' ? farm.farm_name : profile.name)
     ).toBeOnTheScreen();
-    expect(view.queryByRole('button', { name: "I'm a Farmer" })).not.toBeOnTheScreen();
+    expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });
 
   it.each([
@@ -224,7 +228,7 @@ describe('authentication routing rules', () => {
 
 
   it.each(['/location', '/profile'])('blocks signed-out access to setup %s', async (path) => {
-    await expectRoute(authState(), path, '/', 'Green Leaf');
+    await expectRoute(authState(), path, '/', 'Wundergrow');
   });
 
   it('routes a configured farm to home', async () => {
@@ -237,7 +241,7 @@ describe('authentication routing rules', () => {
       }),
       '/',
       null,
-      'Green Leaf'
+      farm.farm_name
     );
   });
 

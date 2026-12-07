@@ -1,3 +1,4 @@
+import { FarmColors } from '@/constants/farm-theme';
 import { ApprovalNotice } from '@/components/farm-approval-notice';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'expo-router';
@@ -7,7 +8,7 @@ import { Image, Linking, StyleSheet, Text, TextInput, View } from 'react-native'
 import { ErrorBanner } from '@/components/error-banner';
 import { EvidenceHeader, EvidenceLink, EvidenceNotice, formatFileSize } from '@/components/evidence-ui';
 import { Card, FarmPage, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
-import { FarmNavigation } from '@/components/farm-navigation';
+import { FarmNavigation, type FarmTab } from '@/components/farm-navigation';
 import { PracticeIcon } from '@/components/practice-icon';
 import { evidenceStatusLabels, validEvidenceDate } from '@/constants/evidence-preview';
 import { Colors } from '@/constants/theme';
@@ -74,7 +75,7 @@ function EvidenceFormLoader({ id, fromBadge }: { id: string; fromBadge: boolean 
   }
 
   if (state.status !== 'ready') {
-    return <FarmPage header={<EvidenceHeader eyebrow="Submit evidence" title="Evidence" onBack={leave} />}>
+    return <FarmPage header={<EvidenceHeader eyebrow="Submit evidence" title="Evidence" onBack={leave} />} navigation={<FarmNavigation selected="Badges" />}>
       {state.status === 'loading'
         ? <Card><Text accessibilityLiveRegion="polite" style={ui.body}>Loading…</Text></Card>
         : <>
@@ -113,11 +114,14 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
   const [captions, setCaptions] = useState(() => initialCaptions(submission));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [saving, setSaving] = useState(0);
   // The field whose file is being uploaded or removed.
   const [working, setWorking] = useState<{ fieldId: string; action: 'upload' | 'remove' } | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [switchingTab, setSwitchingTab] = useState(false);
+  const navigating = useRef(false);
   // Edits not saved yet, as `${kind}:${fieldId}`.
   const dirty = useRef(new Set<string>());
   // Saves run one at a time, so an older value can't land after a newer one.
@@ -190,6 +194,23 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
       return !(kind === 'value' && field && invalidDate(field));
     });
     return results.every(Boolean) && !unsaved;
+  }
+
+  async function navigateToTab(tab: FarmTab) {
+    if (busy || working || picking.current || navigating.current) return;
+    navigating.current = true;
+    setSwitchingTab(true);
+    try {
+      if (editable && !(await saveAll())) {
+        setFormError("Some answers couldn't be saved. Check the fields below and try again.");
+        setStep('form');
+        return;
+      }
+      router.replace({ pathname: '/home', params: { tab } });
+    } finally {
+      navigating.current = false;
+      setSwitchingTab(false);
+    }
   }
 
   async function back() {
@@ -273,6 +294,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     if (busy || !approved) return;
     setBusy(true);
     setFormError('');
+    setSubmitFailed(false);
     try {
       if (!(await saveAll())) {
         setStep('form');
@@ -289,6 +311,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
         setStep('form');
       }
       setFormError(error.message);
+      setSubmitFailed(!error.fieldErrors);
     } finally {
       setBusy(false);
     }
@@ -322,8 +345,12 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
       const name = `${file.kind === 'jpeg' ? 'Photo' : 'PDF'} ${index + 1}`;
       const size = formatFileSize(file.sizeBytes);
       return <View key={file.uploadId} style={styles.field}>
+        {file.kind === 'jpeg' && file.url && !canEdit && (
+          <Image source={{ uri: file.url }} style={styles.previewImage} resizeMode="contain"
+            accessibilityLabel={`${field.label} ${name}`} accessibilityIgnoresInvertColors />
+        )}
         <View style={styles.fileRow}>
-          {file.kind === 'jpeg' && file.url
+          {file.kind === 'jpeg' && file.url && canEdit
             ? <Image source={{ uri: file.url }} style={styles.thumbnail} accessibilityIgnoresInvertColors accessible={false} />
             : <PracticeIcon name="check" />}
           <Text style={[ui.body, ui.grow]}>{size ? `${name} · ${size}` : name}</Text>
@@ -398,31 +425,35 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
   const submittedOn = submission.submittedAt ? new Date(submission.submittedAt).toLocaleString() : null;
 
   return <FarmPage
-    header={step === 'sent' ? undefined : <EvidenceHeader
-      eyebrow={showForm ? 'Add evidence' : showReview ? 'Review evidence' : 'Submission details'}
-      title={criterion.name} onBack={() => void back()} />}
+    header={showDetails ? undefined : <EvidenceHeader
+      eyebrow={showForm ? undefined : showReview ? 'Review evidence' : 'Your submissions'}
+      title={criterion.name} onBack={step !== 'sent' ? () => void back() : undefined} />}
+    title={showDetails ? 'Submission details' : undefined}
+    onBack={() => void back()}
+    fixedFooter={showForm || showReview}
     footer={<View style={styles.footer}>
       {!approved && <ApprovalNotice />}
       {showForm && <Button label="Continue" disabled={busy} onPress={() => void continueToReview()} />}
       {showReview && <>
         {!complete && <Text accessibilityRole="alert" style={ui.error}>Complete required fields and correct any invalid dates before submitting.</Text>}
-        <Button label={busy ? 'Submitting…' : submission.status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'}
+        <Button label={busy ? 'Submitting…' : submitFailed ? 'Retry submission' : submission.status === 'needs_clarification' ? 'Resubmit for review' : 'Submit for review'}
           disabled={!approved || !complete || busy} onPress={() => void send()} />
       </>}
       {step === 'sent' && <>
         <Button accent label="Back to badge" onPress={backToBadge} />
         <EvidenceLink label="View submission" onPress={() => setStep('form')} />
+        <EvidenceLink label="Go to home" onPress={() => router.replace({ pathname: '/home', params: { tab: 'Home' } })} />
       </>}
       {showDetails && submission.status === 'rejected' && <Button label="Start a new submission" disabled={!approved || busy} onPress={() => void startAgain()} />}
     </View>}
-    navigation={step === 'sent' || showDetails ? <FarmNavigation selected="Home" /> : undefined}
+    navigation={<FarmNavigation selected="Badges" disabled={busy || !!working || switchingTab}
+      onSelect={tab => void navigateToTab(tab)} />}
   >
     {!!formError && <ErrorBanner message={formError} />}
     {(showForm || showReview) && <Text style={styles.step}>STEP {showForm ? 1 : 2} OF 2 · {showForm ? 'ADD EVIDENCE' : 'CHECK & SUBMIT'}</Text>}
     {showForm && submission.status === 'draft' && !decision && <Text style={ui.muted}>First submission • Not yet reviewed</Text>}
     {saving > 0 && <Text accessibilityLiveRegion="polite" style={ui.muted}>Saving…</Text>}
 
-    {/* TODO(design): the farm's views of a clarification request and a rejection aren't designed. */}
     {submission.status === 'needs_clarification' && step !== 'sent' && <Card title="Clarification requested">
       <Text style={ui.body}>{decision?.reason ?? 'The reviewer asked for more information.'}</Text>
     </Card>}
@@ -437,7 +468,6 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
       <EvidenceNotice text="Your answers save as you go. New evidence is reviewed before badges update." />
     </>}
     {showReview && <>
-      <Text style={styles.description}>Check your evidence before sending it for review.</Text>
       <Card>
         <View style={styles.labelRow}>
           <Text style={[ui.heading, ui.grow]}>{criterion.name}</Text>
@@ -449,8 +479,8 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     </>}
     {step === 'sent' && <>
       <View style={styles.success}>
-        <View style={styles.successIcon}><PracticeIcon name="check" size={44} /></View>
-        <Text accessibilityRole="header" style={ui.title}>Submission received</Text>
+        <View style={styles.successIcon}><PracticeIcon name="check" size={26} color={Colors.light.white} /></View>
+        <Text accessibilityRole="header" style={ui.title}>Awaiting review</Text>
         <Text style={[styles.description, styles.center]}>Thank you for sharing how you care for your farm.</Text>
       </View>
       <Card title={criterion.name}>
@@ -463,8 +493,8 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     {showDetails && <>
       <Card>
         <View style={styles.labelRow}>
-          <Text style={[ui.body, ui.grow]}>Status</Text>
-          <Text style={styles.status}>{submission.status === 'submitted' ? '◷ ' : ''}{evidenceStatusLabels[submission.status]}</Text>
+          <Text selectable style={[ui.body, ui.grow]}>{submission.id}</Text>
+          <Text style={[styles.status, submission.status === 'rejected' && styles.rejectedStatus]}>{submission.status === 'submitted' ? '◷ ' : ''}{evidenceStatusLabels[submission.status]}</Text>
         </View>
         {!!submittedOn && <Text style={ui.muted}>Submitted {submittedOn}</Text>}
         {submission.status === 'submitted' && <Text style={ui.body}>Your evidence is in the review queue. No action is needed right now.</Text>}
@@ -485,11 +515,13 @@ const styles = StyleSheet.create({
   input: { borderRadius: 24, padding: 16, backgroundColor: Colors.light.white },
   statement: { minHeight: 140, textAlignVertical: 'top', lineHeight: 23 },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 16, padding: 8 },
+  previewImage: { width: '100%', height: 160, borderRadius: 8, backgroundColor: Colors.light.mist },
   thumbnail: { width: 48, height: 48, borderRadius: 8, backgroundColor: Colors.light.mist },
   pickers: { flexDirection: 'row', gap: 8 },
   footer: { gap: 8 },
   success: { alignItems: 'center', gap: 16, paddingVertical: 20 },
-  successIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
+  successIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: FarmColors.primary, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
+  rejectedStatus: { backgroundColor: FarmColors.danger },
   status: { ...ui.body, backgroundColor: Colors.light.mist, padding: 12, borderRadius: 18 },
 });

@@ -42,7 +42,7 @@ it('shows validation and lets the farm retry a failed post', async () => {
   jest.mocked(postOpportunity).mockRejectedValueOnce(new Error('Network unavailable'));
   await fireEvent.press(screen.getByRole('button', { name: 'Post opportunity' }));
   expect(await screen.findByText('Network unavailable')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Post opportunity' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry posting' }));
   expect(await screen.findByText(/Opportunity posted/)).toBeOnTheScreen();
 });
 it('locks signed-up terms and saves other changes', async () => {

@@ -7,7 +7,7 @@ import { Colors } from '@/constants/theme';
 /** Shared pieces of the farm's live evidence screens, in the style of the GLE-138 previews. */
 export function EvidenceHeader({ eyebrow, title, onBack }: { eyebrow?: string; title: string; onBack?: () => void }) {
   return <View style={styles.header}>
-    <FarmSetupHeader compact />
+    <FarmSetupHeader />
     <View style={styles.headerText}>
       <View style={[ui.row, styles.eyebrowRow]}>
         <Text style={ui.muted}>{eyebrow}</Text>
@@ -48,8 +48,8 @@ export function formatDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 },
-  headerText: { paddingHorizontal: 12, gap: 4 },
+  header: { paddingBottom: 8 },
+  headerText: { gap: 4 },
   eyebrowRow: { justifyContent: 'space-between' },
   back: { minHeight: 48, justifyContent: 'center' },
   link: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },

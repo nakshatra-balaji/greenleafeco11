@@ -85,20 +85,22 @@ it('updates the community preview without claiming to publish', async () => {
   expect(screen.getByRole('button', { name: 'Post opportunity' })).toBeDisabled();
 });
 
-it('opens Farm settings with sign-out, and keeps sign-out off Home', async () => {
+it('opens Farm settings and keeps sign-out in Account details', async () => {
   await renderRouter({ home: HomeScreen }, { initialUrl: '/home' });
   // The settings form itself is tested in farm-settings.test.tsx.
   await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
   expect(screen.getByRole('header', { name: 'Farm settings' })).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Farm settings', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
   expect(screen.getByRole('tab', { name: 'Home', selected: false })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(screen.getByText('Maple Farm')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
   expect(screen.getByRole('tab', { name: 'Home', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
   expect(screen.getByRole('tab', { name: 'Farm settings', selected: false })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Account' }));
+  expect(screen.getByRole('header', { name: 'Account details' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
 });
 
 it('separates sample badge progress from the farm’s records', async () => {
@@ -318,7 +320,7 @@ it('updates opportunity preview options and opens Settings from its navigation',
 it('shows waiting approval and prevents posting while approval is pending', async () => {
   mockApproved = false;
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
-  expect(screen.getByText('Waiting for approval')).toBeOnTheScreen();
+  expect(screen.getByText('Awaiting approval')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: '＋ Post a volunteer opportunity' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Preview sample badges' }));

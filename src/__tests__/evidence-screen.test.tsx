@@ -31,7 +31,7 @@ it('keeps answers through the two-step review flow and previews a submission wit
   expect(screen.getByLabelText('Farmer practice statement')).toHaveDisplayValue('We planted rye.');
   await press('Continue');
   await press('Preview sample submission');
-  expect(screen.getByText('Submission received')).toBeOnTheScreen();
+  expect(screen.getByText('Awaiting review')).toBeOnTheScreen();
   expect(screen.getByText('This is a local preview. No evidence has been sent for review.')).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'View submission' })).toBeNull();

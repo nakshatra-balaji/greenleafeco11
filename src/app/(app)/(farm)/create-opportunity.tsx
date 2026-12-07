@@ -6,6 +6,7 @@ import { listMyOpportunities, postOpportunity, updateOpportunity, type MyOpportu
 import { isAppError } from '@/services/errors';
 import { opportunityInstant, opportunityParts, opportunitySchedule } from '@/utils/opportunity-time';
 import { Pressable, Text, View } from 'react-native';
+import { ErrorBanner } from '@/components/error-banner';
 import { Colors } from '@/constants/theme';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useAuth } from '@/hooks/use-auth';
@@ -23,6 +24,7 @@ export default function CreateOpportunityScreen() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
   const [notice, setNotice] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -65,15 +67,14 @@ export default function CreateOpportunityScreen() {
   const cancelled = !!existing?.cancelledAt;
   const readOnly = busy || cancelled;
   const allowed = !!farm?.approval_status && !!zone && (!id || !!existing);
-  async function perform(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true); setError(''); setNotice('');
-    try { await action(); } catch (caught) { setError(isAppError(caught) ? caught.message : caught instanceof Error ? caught.message : 'Unable to save opportunity. Please try again.'); }
-    finally { setBusy(false); }
-  }
   async function save() {
-    if (!allowed || !zone || cancelled) return;
-    await perform(async () => {
+    if (busy || !allowed || !zone || cancelled) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setSaveFailed(false);
+    let requestStarted = false;
+    try {
       if (!title.trim() || title.length > 100) throw new Error('Enter an activity title of 1–100 characters.');
       if ([description, completion, safety, access].some(value => value.length > 1000)) throw new Error('Descriptions and details must be at most 1,000 characters each.');
       if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 500) throw new Error('Capacity must be a whole number from 1 to 500.');
@@ -88,6 +89,7 @@ export default function CreateOpportunityScreen() {
       if (rescheduled && Date.parse(startAt) <= Date.now()) throw new Error('The start must be in the future.');
       const input = { title, description, capacity: Number(capacity), startAt, endAt, tokenAmount: Number(tokens), completionRequirements: completion, safetyInfo: safety, accessibilityInfo: access,
         accessibilityFeatures: accessTags.map(label => ({ 'Wheelchair accessible': 'wheelchair_accessible', 'Moderate physical activity': 'moderate_physical_activity', 'Outdoor terrain': 'outdoor_terrain' })[label] as AccessibilityFeature) };
+      requestStarted = true;
       if (existing) {
         const updated = await updateOpportunity(existing.id, input);
         setExisting({ ...existing, ...updated }); setNotice('Changes saved.');
@@ -96,35 +98,39 @@ export default function CreateOpportunityScreen() {
         setNotice(farm?.listed_status ? 'Opportunity posted.' : 'Opportunity posted. Volunteers cannot see it until you turn on Public farm profile in Farm settings.');
         router.setParams({ id: posted.id });
       }
-    });
+    } catch (caught) {
+      setError(isAppError(caught) ? caught.message : caught instanceof Error ? caught.message : 'Unable to save opportunity. Please try again.');
+      setSaveFailed(requestStarted);
+    } finally {
+      setBusy(false);
+    }
   }
   if (id && (!zone || loading || !existing)) return <FarmPage title="Edit opportunity" navigation={<FarmNavigation selected="Home" />}>
     <Text style={ui.body}>{!zone ? 'Set your farm time zone in Farm settings.' : loading ? 'Loading opportunity…' : error}</Text>
     {!loading && <FarmButton label="Retry" onPress={() => { setLoading(true); setError(''); setAttempt(value => value + 1); }} />}
   </FarmPage>;
   return <FarmPage title="Create opportunity"
-    header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
-      <FarmSetupHeader compact />
-      <View style={{ paddingHorizontal: 12, gap: 4 }}>
-        <Text style={ui.muted}>{id ? 'Edit opportunity' : 'New opportunity'}</Text>
-        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Edit your opportunity' : 'Invite your community to help'}</Text>
+    header={<View style={{ paddingBottom: 8 }}>
+      <FarmSetupHeader />
+      <View style={{ gap: 4 }}>
+        <Text style={ui.muted}>{'Volunteer opportunities'}</Text>
+        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Edit opportunity' : 'Post opportunity'}</Text>
       </View>
     </View>}
     navigation={<FarmNavigation selected="Home" />}
   >
-    <Text style={ui.body}>Share the essentials volunteers need to arrive ready.</Text>
     {existing && zone && <Text style={ui.muted}>Saved schedule: {opportunitySchedule(existing.startAt, existing.endAt, zone)}</Text>}
     <Card title="Opportunity basics" icon="soil">
       <View style={[ui.chip, { alignSelf: 'flex-start', backgroundColor: Colors.light.accent }]}><Text style={ui.body}>Required</Text></View>
       <Field label="Activity title" editable={!readOnly} placeholder="Activity title" value={title} onChangeText={setTitle} />
       <Field label="Short description" editable={!readOnly} value={description} onChangeText={setDescription} multiline placeholder="Help prepare garden beds and plant fall seedlings with our farm team." />
-      <Field label="Volunteer capacity" editable={!readOnly} value={capacity} onChangeText={setCapacity} numeric placeholder="Number of spots" />
     </Card>
-    <Card title="Schedule" icon="calendar">
+    <Card title="Schedule & capacity" icon="calendar">
       <Text style={ui.muted}>All times in {zone ?? 'your farm time zone (set it in Farm settings)'}. Select times in 15-minute increments (24-hour format).</Text>
       {locked && !cancelled && <Text style={ui.muted}>Schedule, tokens, and completion requirements are locked while volunteers are signed up.</Text>}
       <Field label="Date" editable={!readOnly && !locked} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
       <View style={ui.row}><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Starts" disabled={readOnly || locked} value={starts} onChange={setStarts} /></View><View style={[ui.grow, { minWidth: 120 }]}><OpportunityTimeSelect label="Ends" disabled={readOnly || locked} value={ends} onChange={setEnds} /></View></View>
+      <Field label="Volunteer capacity" editable={!readOnly} value={capacity} onChangeText={setCapacity} numeric placeholder="Number of spots" />
       <Field label="Completion requirements" editable={!readOnly && !locked}  value={completion} onChangeText={setCompletion} placeholder="Example: complete assigned planting row" multiline />
     </Card>
     <Card title="Safety & access" icon="shield">
@@ -145,11 +151,13 @@ export default function CreateOpportunityScreen() {
     <Card><View style={ui.row}><View style={ui.chip}><Text style={ui.green}>Community view · Preview</Text></View></View><Text style={ui.cardTitle}>{title.trim() || 'Activity title'}</Text><Text style={ui.body}>{description.trim() || 'Your description will appear here.'}</Text><Text style={ui.muted}>{date || 'Date'} · {starts ? formatTime12(starts) : 'Start'}–{ends ? formatTime12(ends) : 'End'} · {zone ?? 'Farm time zone'}</Text>
     {accessTags.length > 0 && <Text style={ui.muted}>{accessTags.join(' · ')}</Text>}<Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'} · {capacity || '—'} spots · {tokens || '0'} tokens</Text></Card>
     {!farm?.approval_status && <Text style={ui.muted}>An administrator must approve your farm before you can post or manage opportunities.</Text>}
-    {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+    {!!error && <ErrorBanner message={error} />}
     {!!notice && <Text accessibilityRole="alert" style={ui.green}>{notice}</Text>}
-    {!cancelled && <FarmButton label={busy ? 'Saving…' : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />}
+    {!cancelled && <FarmButton label={busy ? 'Saving…' : saveFailed ? (id ? 'Retry save' : 'Retry posting') : id ? 'Save changes' : 'Post opportunity'} disabled={busy || !allowed || !title.trim() || !date || !starts || !ends || !capacity || !tokens} onPress={() => void save()} />}
     {cancelled && <Card title="Cancelled"><Text style={ui.body}>Your farm cancelled this opportunity. It can no longer be changed.</Text>{!!existing?.cancelledReason && <Text style={ui.muted}>Reason given: {existing.cancelledReason}</Text>}</Card>}
-    {existing && <FarmButton label="Back to opportunity" disabled={busy} onPress={() => router.replace({ pathname: '/manage-opportunity', params: { id: existing.id } })} />}
-    <FarmButton label="Back to dashboard" disabled={busy} onPress={() => router.replace('/home')} />
+    <FarmButton label="Cancel" secondary disabled={busy} onPress={() => {
+      if (existing) router.replace({ pathname: '/manage-opportunity', params: { id: existing.id } });
+      else router.replace('/home');
+    }} />
   </FarmPage>;
 }

@@ -30,7 +30,7 @@ export function CriteriaSelection({ state, onSelect, onRetry, onBack, descriptio
   icon?: PracticeIconName;
   onRetry?: () => void;
   onBack?: () => void;
-  description?: string;
+  description?: string | null;
 }) {
   if (state.status === 'loading') return <View style={styles.list} accessibilityLabel="Loading criteria" accessibilityState={{ busy: true }}>
     <Text accessibilityLiveRegion="polite" style={ui.muted}>Loading criteria…</Text>
@@ -68,7 +68,7 @@ export function CriteriaSelection({ state, onSelect, onRetry, onBack, descriptio
   </View>;
 
   return <View style={styles.list}>
-    <Text style={ui.muted}>{description ?? 'Choose a criterion to submit evidence for.'}</Text>
+    {description !== null && <Text style={ui.muted}>{description ?? 'Choose a criterion to submit evidence for.'}</Text>}
     {available.map(item => <View key={item.id} style={styles.card}>
       <View style={styles.criterionRow}>
         <View style={styles.practiceIcon}><PracticeIcon name={icon} size={24} color={Colors.light.primary} /></View>

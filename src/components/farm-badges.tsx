@@ -151,7 +151,6 @@ export function FarmBadges({ state, onRetry }: { state: Loadable<BadgeProgress[]
         </View>)}</View>
       </View>}
     </>}
-    <Text style={styles.caption}>New evidence is reviewed before badges update.</Text>
     {/* The labeled sample is a development preview, never shown to real farms. */}
     {SHOW_SAMPLE_HOME_DATA && <View style={styles.preview}>
       {example && <Text style={ui.muted}>Sample badge progress · not your farm’s records.</Text>}

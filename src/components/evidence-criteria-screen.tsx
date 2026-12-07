@@ -114,7 +114,7 @@ export function EvidenceCriteriaScreen({ badgeTypeId }: { badgeTypeId: string })
     {!farm?.approval_status && <ApprovalNotice />}
     <CriteriaSelection
       submissionDisabled={!farm?.approval_status}
-      description="Choose a criterion to submit evidence for."
+      description={null}
       icon={badge?.badgeType.icon}
       state={toSelectionState(state, badge)}
       onSelect={(criterion) => void start(criterion)}

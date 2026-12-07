@@ -1,6 +1,7 @@
 import { FarmOpportunities } from '@/components/farm-opportunities';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
+import { FarmColors } from '@/constants/farm-theme';
 import { Colors } from '@/constants/theme';
 import { useState } from 'react';
 import { FarmEvidence, type EvidenceSectionState } from '@/components/farm-evidence';
@@ -25,12 +26,16 @@ const practiceRow = [
 
 export function FarmDashboard() {
   const router = useRouter();
-  const { farm, profile, signOut } = useAuth();
+  const { farm, profile, session, signOut } = useAuth();
   // A farm waiting for approval sees it here without signing out (admin plan entry 1.3).
   useFarmApprovalRefresh();
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const tab = requestedTab === 'Badges' || requestedTab === 'Farm settings' ? requestedTab : 'Home';
-  function setTab(value: string) { router.setParams({ tab: value }); }
+  const [showAccount, setShowAccount] = useState(false);
+  function setTab(value: string) {
+    setShowAccount(false);
+    router.setParams({ tab: value });
+  }
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
   const [sample, setSample] = useState(false);
@@ -53,16 +58,30 @@ export function FarmDashboard() {
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={ui.scroll}>
       <View style={ui.page}>
-      <View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 12 }}>
-        <FarmSetupHeader compact />
-        <View style={{ paddingHorizontal: 12, gap: 4 }}>
-          <Text style={ui.muted}>{tab === 'Home' ? 'Welcome back' : tab === 'Farm settings' ? 'Settings' : 'Your badges'}</Text>
-          <Text accessibilityRole="header" style={ui.title}>{tab === 'Home' || tab === 'Badges' ? farm?.farm_name ?? 'Your farm' : tab}</Text>
-        </View>
+      <FarmSetupHeader action={!showAccount && tab === 'Home' && (
+        <Pressable accessibilityRole="button" onPress={() => setShowAccount(true)}
+          style={[ui.backButton, ui.chip, { backgroundColor: Colors.light.white, paddingHorizontal: 18 }]}>
+          <Text style={ui.green}>Account</Text>
+        </Pressable>
+      )} />
+      <View style={{ gap: 4 }}>
+        <Text style={ui.muted}>{showAccount ? 'Your account' : tab === 'Home' ? 'Welcome back' : tab === 'Farm settings' ? 'Settings' : 'Your badges'}</Text>
+        <Text accessibilityRole="header" style={ui.title}>{showAccount ? 'Account details' : tab === 'Farm settings' ? tab : farm?.farm_name ?? 'Your farm'}</Text>
       </View>
-      {tab === 'Home' && <>
-        {/* TODO(design): approval notice uses the existing card layout. */}
-        {!farm?.approval_status && <Card title="Waiting for approval"><Text style={ui.body}>An administrator needs to approve your farm before you can submit evidence, post volunteer opportunities, or list your farm.</Text></Card>}
+      {showAccount && <>
+        <Card title="Account information">
+          <View><Text style={ui.muted}>Name</Text><Text style={ui.body}>{profile?.name}</Text></View>
+          {!!session?.user.email && <View><Text style={ui.muted}>Email</Text><Text style={ui.body}>{session.user.email}</Text></View>}
+          <View><Text style={ui.muted}>Role</Text><Text style={ui.body}>Farm</Text></View>
+        </Card>
+        <Button label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={() => void logout()} />
+        {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+      </>}
+      {!showAccount && tab === 'Home' && <>
+        {!farm?.approval_status && <View style={[ui.card, { backgroundColor: FarmColors.warning, borderColor: FarmColors.warning }]}>
+          <Text accessibilityRole="header" style={ui.heading}>Awaiting approval</Text>
+          <Text style={ui.body}>An administrator needs to approve your farm before you can submit evidence, post volunteer opportunities, or list your farm.</Text>
+        </View>}
         {badgeRow ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
             {badgeRow.map(item => <View key={item.name} accessible accessibilityLabel={`${item.name}: ${item.earned ? 'badge earned' : 'not earned yet'}`} style={ui.category}><View style={[ui.categoryIcon, item.earned && { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary }]}><PracticeIcon size={20} name={item.icon} color={item.earned ? "#FFFFFF" : "#BDBDBD"} /></View><Text style={[ui.muted, ui.categoryLabel]}>{item.name}</Text></View>)}
@@ -89,13 +108,8 @@ export function FarmDashboard() {
         ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" /></View><View style={ui.grow}><Text style={ui.cardTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 8 }]}><Text style={ui.green}>{item.date}</Text><View style={ui.chip}><Text style={ui.green}>{item.status}</Text></View><Text style={ui.muted}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={[ui.backButton, { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 24, paddingHorizontal: 12 }]}><Text style={ui.cardTitle}>⋮ Manage</Text></Pressable></View></Card>)}</View> : <FarmOpportunities />}
         <FarmProducts />
       </>}
-      {tab === 'Badges' && <FarmBadges state={badges.state} onRetry={badges.reload} />}
-      {tab === 'Farm settings' && <FarmSettings />}
-      <Text style={ui.muted}>Account holder: {profile?.name}</Text>
-      {tab === 'Farm settings' && <>
-      <Button label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={() => void logout()} />
-      {!!error && <Text accessibilityRole="alert" style={ui.body}>{error}</Text>}
-      </>}
+      {!showAccount && tab === 'Badges' && <FarmBadges state={badges.state} onRetry={badges.reload} />}
+      {!showAccount && tab === 'Farm settings' && <FarmSettings />}
       </View>
     </ScrollView>
     </KeyboardAvoidingView>

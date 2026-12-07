@@ -51,9 +51,9 @@ function SampleEvidenceScreen() {
   const [selected, setSelected] = useState<EvidenceCriterionPreview | null>(null);
   const criterion = selected ?? (status ? badge?.criteria[0] ?? evidenceCriterionPreview : null);
   if (!criterion) return <FarmPage title={badge?.name ?? "Criteria"} onBack={backToDashboard}
-    header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
-      <FarmSetupHeader compact />
-      <View style={{ paddingHorizontal: 12, gap: 4 }}>
+    header={<View style={{ paddingBottom: 8 }}>
+      <FarmSetupHeader />
+      <View style={{ gap: 4 }}>
         <View style={[ui.row, { justifyContent: 'space-between' }]}>
           <Text style={ui.muted}>Select Criterion</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={backToDashboard} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>← Back</Text></Pressable>
@@ -64,7 +64,7 @@ function SampleEvidenceScreen() {
     navigation={<EvidenceNavigation />}
   >
     {!farm?.approval_status && <ApprovalNotice />}
-    <CriteriaSelection submissionDisabled={!farm?.approval_status} description="Choose a criterion to submit evidence for." state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
+    <CriteriaSelection submissionDisabled={!farm?.approval_status} description={null} state={pickerState} onSelect={setSelected} onOpenSubmission={setSelected} onRetry={() => router.setParams({ selectionState: 'ready' })} onBack={backToDashboard} />
     <Text style={ui.muted}>All criteria are required. Sample criteria • Not the live program requirements.</Text>
   </FarmPage>;
   return <EvidencePreview key={`${criterion.id}:${status ?? 'draft'}`} criterion={criterion} initialStatus={savedSamples[criterion.id] ? 'submitted' : status ?? sampleSubmissions.find(item => item.criterionId === criterion.id)?.status ?? 'draft'} sample={savedSamples[criterion.id]} onChoose={() => setSelected(null)} canChoose={!status} badgeName={badge?.name} onPreviewSubmit={!status ? sample => { setSavedSamples(current => ({ ...current, [criterion.id]: sample })); setSampleSubmissions(current => [...current.filter(item => item.criterionId !== criterion.id), { criterionId: criterion.id, status: 'submitted' }]); } : undefined} />;
@@ -123,9 +123,9 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
     </View>);
   }
   return <FarmPage key={title ?? 'sent'} title={title} onBack={back}
-    header={step !== 'details' ? <View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
-      <FarmSetupHeader compact />
-      <View style={{ paddingHorizontal: 12, gap: 4 }}>
+    header={step !== 'details' ? <View style={{ paddingBottom: 8 }}>
+      <FarmSetupHeader />
+      <View style={{ gap: 4 }}>
         <Text style={ui.muted}>{step === 'form' ? 'Add evidence' : step === 'review' ? 'Review evidence' : 'Your submissions'}</Text>
         <Text accessibilityRole="header" style={ui.heading}>{criterion.name}</Text>
         {step !== 'sent' && <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={back} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>← Back</Text></Pressable>}
@@ -144,14 +144,14 @@ function EvidencePreview({ initialStatus, criterion, onChoose, canChoose, onPrev
       </>}
       {step === 'details' && status === 'rejected' && <Link label="Preview a new submission" onPress={() => { setStatus('draft'); setStep('form'); setValues({}); setFiles({}); }} />}
     </View> : undefined}
-    navigation={step === 'sent' || step === 'details' ? <EvidenceNavigation /> : undefined}>
+    navigation={<EvidenceNavigation />}>
     <Text style={styles.preview}>Screen preview • Sample evidence only. Nothing is uploaded, sent, or saved.</Text>
     {editable && (step === 'form' || step === 'review') && <Text style={styles.step}>STEP {step === 'form' ? 1 : 2} OF 2 · {step === 'form' ? 'ADD EVIDENCE' : 'CHECK & SUBMIT'}</Text>}
     {status === 'needs_clarification' && <Card title="Clarification requested"><Text style={ui.body}>Sample request: Please explain which field was planted and add a clearer photo.</Text></Card>}
     {status === 'rejected' && <Card title="Rejection reason"><Text style={ui.body}>Sample reason: The evidence does not demonstrate this criterion. Start a new submission with evidence of this practice.</Text></Card>}
     {step === 'form' && <><Text style={styles.description}>{criterion.description}</Text>{evidenceFields(false)}<Notice text="New evidence is reviewed before badges update." /></>}
-    {step === 'review' && <><Text style={styles.description}>Check your evidence before sending it for review.</Text><Card><View style={styles.labelRow}><Text style={[ui.heading, ui.grow]}>{criterion.name}</Text><Link label="Edit" onPress={() => setStep('form')} /></View>{evidenceFields(true)}</Card><Notice text="Submitting sends this evidence for review. Your badges will not change until it has been reviewed." /></>}
-    {step === 'sent' && <><View style={styles.success}><View style={styles.successIcon}><PracticeIcon name="check" size={44} /></View><Text style={ui.title}>Submission received</Text><Text style={[styles.description, styles.center]}>Thank you for sharing how you care for your farm.</Text></View><Card title={criterion.name}><Text style={styles.status}>◷ Pending review · Sample</Text><Text style={ui.muted}>Sample submission · {submittedAt}</Text></Card><Text style={ui.heading}>What happens next?</Text><Text style={ui.body}>A reviewer will check your evidence. You can follow its status in your submission details.</Text><Notice text="This is a local preview. No evidence has been sent for review." /></>}
+    {step === 'review' && <><Card><View style={styles.labelRow}><Text style={[ui.heading, ui.grow]}>{criterion.name}</Text><Link label="Edit" onPress={() => setStep('form')} /></View>{evidenceFields(true)}</Card><Notice text="Submitting sends this evidence for review. Your badges will not change until it has been reviewed." /></>}
+    {step === 'sent' && <><View style={styles.success}><View style={styles.successIcon}><PracticeIcon name="check" size={44} /></View><Text style={ui.title}>Awaiting review</Text><Text style={[styles.description, styles.center]}>Thank you for sharing how you care for your farm.</Text></View><Card title={criterion.name}><Text style={styles.status}>◷ Pending review · Sample</Text><Text style={ui.muted}>Sample submission · {submittedAt}</Text></Card><Text style={ui.heading}>What happens next?</Text><Text style={ui.body}>A reviewer will check your evidence. You can follow its status in your submission details.</Text><Notice text="This is a local preview. No evidence has been sent for review." /></>}
     {step === 'details' && <><Card><View style={styles.labelRow}><Text style={[ui.body, ui.grow]}>Sample submission</Text><Text style={styles.status}>{status === 'submitted' ? '◷ Pending review' : evidenceStatusLabels[status]}</Text></View><Text style={ui.muted}>{submittedAt ?? 'Sample submission date · 8 Nov 2026'}</Text><Text style={ui.body}>{status === 'submitted' ? 'Your evidence is in the review queue. No action is needed right now.' : `Sample status: ${evidenceStatusLabels[status]}`}</Text></Card><Card title={criterion.name}>{evidenceFields(true)}</Card><Notice text="New evidence is reviewed before badges update. This preview does not change your badges." /></>}
 
   </FarmPage>;

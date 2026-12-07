@@ -1,7 +1,9 @@
+import { FarmColors } from '@/constants/farm-theme';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FarmSetupNavigation } from '@/components/farm-navigation';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
@@ -26,7 +28,7 @@ type Props = {
 export function FarmSetupPage({ step, title, subtitle, children, error, busy, disabled, onBack, onNext, nextLabel = 'Next Step →' }: Props) {
   const theme = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.canvas }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: FarmColors.canvas }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           <View style={styles.content}>
@@ -43,10 +45,11 @@ export function FarmSetupPage({ step, title, subtitle, children, error, busy, di
               <Pressable accessibilityRole="button" accessibilityLabel="Back" style={{ minHeight: 48, justifyContent: 'center' }} disabled={busy} onPress={onBack}>
                 <ThemedText style={{ ...Typography.homeSmallBold, color: theme.gray3 }}>← Back</ThemedText>
               </Pressable>
-              <Button rounded label={nextLabel} fullWidth={false} disabled={busy || disabled} onPress={onNext} />
+              <Button rounded color={FarmColors.primary} label={nextLabel} fullWidth={false} disabled={busy || disabled} onPress={onNext} />
             </View>
           </View>
         </ScrollView>
+        <FarmSetupNavigation />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

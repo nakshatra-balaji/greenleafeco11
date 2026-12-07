@@ -1,3 +1,4 @@
+import { FarmColors } from '@/constants/farm-theme';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -10,7 +11,8 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlertTriangleIcon, SproutHeroIcon } from '@/components/icons';
+import { AlertTriangleIcon } from '@/components/icons';
+import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Sizes, Spacing, Typography } from '@/constants/theme';
@@ -27,7 +29,10 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const canSignIn = !loading && !!email.trim() && !!password;
+
   async function handleSignIn() {
+    if (!canSignIn) return;
     setLoading(true);
     setErrorMessage(null);
 
@@ -55,7 +60,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -66,10 +71,7 @@ export default function LoginScreen() {
           keyboardDismissMode="interactive"
         >
           <View style={styles.content}>
-            <View style={styles.brand}>
-              <View style={[styles.logo, { backgroundColor: theme.white }]}><SproutHeroIcon /></View>
-              <ThemedText style={[Typography.homeTitle, { color: theme.forest }]}>Green Leaf</ThemedText>
-            </View>
+            <FarmSetupHeader />
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
@@ -82,7 +84,7 @@ export default function LoginScreen() {
               accessibilityRole="header"
               style={[styles.title, { color: theme.forest }]}
             >
-              Login
+              Log in
             </ThemedText>
             <View style={styles.fields}>
               <TextField
@@ -133,12 +135,12 @@ export default function LoginScreen() {
               </ThemedText>
             </View>
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Log In" accessibilityState={{ disabled: loading }} disabled={loading} onPress={handleSignIn} style={[styles.loginButton, { backgroundColor: theme.primary, opacity: loading ? 0.6 : 1 }]}>
-                <ThemedText style={[Typography.homeButton, { color: theme.white }]}>Log In</ThemedText>
+              <Pressable accessibilityRole="button" accessibilityLabel="Log In" accessibilityState={{ disabled: !canSignIn }} disabled={!canSignIn} onPress={handleSignIn} style={[styles.loginButton, { backgroundColor: canSignIn ? FarmColors.primary : theme.gray5 }]}>
+                <ThemedText style={[Typography.homeButton, { color: canSignIn ? theme.white : theme.gray2 }]}>Log In</ThemedText>
               </Pressable>
               <View style={styles.signUpRow}>
                 <ThemedText style={[styles.signUpPrompt, { color: theme.gray2 }]}>
-                  New to Green Leaf?
+                  New to Wundergrow?
                 </ThemedText>
                 <Pressable
                   accessibilityRole="link"
@@ -161,8 +163,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-  logo: { width: 36, height: 36, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
   loginButton: { width: '100%', minHeight: 56, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
   error: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 100, padding: 16 },
   safeArea: {

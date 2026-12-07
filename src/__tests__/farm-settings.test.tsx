@@ -122,7 +122,7 @@ it('shows a failed save and keeps the edits', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to connect.');
   expect(screen.getByLabelText('Contact person')).toHaveDisplayValue('Pat');
   expect(mockSetFarm).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Retry save' })).toBeEnabled();
 });
 
 
@@ -145,6 +145,7 @@ it('explains why an unapproved farm cannot list itself', async () => {
 it('warns before changing the zone and saves the selection', async () => {
   mockSave.mockResolvedValue({ ...farm, time_zone: 'America/Phoenix' });
   await render(<FarmSettings />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Select farm time zone' }));
   expect(screen.getByRole('radio', { name: 'Pacific', checked: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Arizona (no daylight saving)' }));
   expect(screen.getByText(/keeps existing opportunities at the same instant/)).toBeOnTheScreen();

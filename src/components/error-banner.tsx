@@ -14,6 +14,7 @@ export function ErrorBanner({ message }: ErrorBannerProps) {
 
   return (
     <View
+      accessible
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       style={[

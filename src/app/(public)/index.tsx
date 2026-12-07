@@ -1,3 +1,5 @@
+import { FarmColors } from '@/constants/farm-theme';
+import { FarmBrandLeaf } from '@/components/farm-setup-header';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -5,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   HousePlugIcon,
-  SproutHeroIcon,
   UsersIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -33,7 +34,7 @@ function RoleCard({ label, description, icon, onPress, disabled = false }: RoleC
       onPress={onPress}
       style={({ pressed }) => [styles.card, {
         backgroundColor: pressed ? theme.primaryTint : theme.white,
-        borderColor: pressed ? theme.primary : theme.borderSubtle,
+        borderColor: pressed ? FarmColors.primary : FarmColors.border,
       }]}
     >
       <View style={styles.cardContent}>
@@ -63,31 +64,11 @@ export default function RoleSelectionScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
           <View style={styles.topSpacer} />
-          <View style={styles.hero}>
-            <View style={styles.logoContainer}>
-              <View
-                accessible={false}
-                importantForAccessibility="no"
-                accessibilityElementsHidden
-                style={[
-                  styles.logo,
-                  { backgroundColor: theme.white, borderColor: theme.borderSubtle },
-                ]}
-              >
-                <SproutHeroIcon />
-              </View>
-              <ThemedText
-                accessibilityRole="header"
-                style={[styles.title, { color: theme.forest }]}
-              >
-                Green Leaf
-              </ThemedText>
-            </View>
-          </View>
+          <View style={styles.hero}><FarmBrandLeaf /></View>
           <ThemedText style={[styles.tagline, { color: theme.gray2 }]}>Grow trust. Earn recognition.</ThemedText>
           <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
           <View style={styles.cards}>
@@ -100,7 +81,7 @@ export default function RoleSelectionScreen() {
                 }
               />
               <RoleCard
-                label="I'm a Farmer"
+                label="I'm a Farm"
                 description="Set up your farm and share your sustainable practices."
                 icon={<HousePlugIcon />}
                 onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
@@ -149,23 +130,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     gap: 12,
-  },
-  logoContainer: {
-    width: '100%',
-    alignItems: 'center',
-    gap: Spacing.iconGap,
-  },
-  logo: {
-    width: Sizes.logoHero,
-    height: Sizes.logoHero,
-    borderWidth: 0,
-    borderRadius: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...Typography.heading5,
-    textAlign: 'center',
   },
   tagline: {
     ...Typography.homeBody,

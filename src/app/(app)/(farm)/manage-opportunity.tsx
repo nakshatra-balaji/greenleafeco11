@@ -52,11 +52,10 @@ export default function ManageOpportunityScreen() {
     catch (caught) { setError(isAppError(caught) ? caught.message : 'Unable to update opportunity. Please try again.'); }
     finally { sending.current = false; setBusy(false); }
   }
-  return <FarmPage title="Manage opportunity" header={<View style={{ backgroundColor: Colors.light.mist, borderRadius: 24, paddingBottom: 16 }}>
-    <FarmSetupHeader compact />
-    <View style={{ paddingHorizontal: 12, gap: 4 }}><Text style={ui.muted}>Volunteer opportunities</Text><Text accessibilityRole="header" style={ui.heading}>Manage opportunity</Text></View>
+  return <FarmPage title="Manage opportunity" header={<View style={{ paddingBottom: 8 }}>
+    <FarmSetupHeader />
+    <View style={{ gap: 4 }}><Text style={ui.muted}>Volunteer opportunities</Text><Text accessibilityRole="header" style={ui.heading}>Manage opportunity</Text></View>
   </View>} navigation={<FarmNavigation selected="Home" />}>
-    <FarmButton label="Back to dashboard" secondary disabled={busy} onPress={() => router.replace('/home')} />
     {loading ? <Text style={ui.muted}>Loading opportunity…</Text> : !item ? <>
       <Text accessibilityRole="alert" style={ui.error}>{error}</Text><FarmButton label="Retry opportunity" onPress={() => void load()} />
     </> : <>

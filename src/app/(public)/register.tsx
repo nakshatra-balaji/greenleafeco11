@@ -1,3 +1,5 @@
+import { FarmColors } from '@/constants/farm-theme';
+import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -137,7 +139,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: role === 'farm' ? theme.canvas : theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: role === 'farm' ? FarmColors.canvas : theme.white }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -148,7 +150,7 @@ export default function RegisterScreen() {
           keyboardDismissMode="interactive"
         >
           <View style={[styles.content, role === 'farm' && styles.farmContent]}>
-            <BrandHeader />
+            {role === 'farm' ? <FarmSetupHeader /> : <BrandHeader />}
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
@@ -167,6 +169,7 @@ export default function RegisterScreen() {
             </View>
             <View style={styles.fields}>
               <TextField
+                rounded={role === 'farm'}
                 autoCapitalize="words"
                 autoComplete="name"
                 editable={!loading}
@@ -180,6 +183,7 @@ export default function RegisterScreen() {
                 value={fields.name}
               />
               <TextField
+                rounded={role === 'farm'}
                 autoComplete="email"
                 editable={!loading}
                 icon="mail"
@@ -193,6 +197,7 @@ export default function RegisterScreen() {
                 value={fields.email}
               />
               <TextField
+                rounded={role === 'farm'}
                 autoComplete="new-password"
                 editable={!loading}
                 icon="user-key"
@@ -207,6 +212,7 @@ export default function RegisterScreen() {
                 value={fields.password}
               />
               <TextField
+                rounded={role === 'farm'}
                 autoComplete="new-password"
                 editable={!loading}
                 icon="user-key"
@@ -234,6 +240,8 @@ export default function RegisterScreen() {
             {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
             <View style={styles.actions}>
               <Button
+                rounded={role === 'farm'}
+                color={role === 'farm' ? FarmColors.primary : undefined}
                 disabled={!formValid || loading}
                 label={config.submitLabel}
                 onPress={handleSubmit}

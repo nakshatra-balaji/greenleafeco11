@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 type ButtonProps = {
   rounded?: boolean;
+  color?: string;
   label: string;
   disabled?: boolean;
   /** Full width by default; `false` sizes to the label, like the setup steps' Next Step. */
@@ -16,6 +17,7 @@ type ButtonProps = {
 
 export function Button({
   rounded = false,
+  color,
   label,
   disabled = false,
   fullWidth = true,
@@ -24,8 +26,9 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const theme = useTheme();
+  const primary = color ?? theme.primary;
   const outline = variant === 'outline';
-  const labelColor = disabled ? theme.gray3 : outline ? theme.primary : theme.white;
+  const labelColor = disabled ? theme.gray3 : outline ? primary : theme.white;
 
   return (
     <Pressable
@@ -39,8 +42,8 @@ export function Button({
         !fullWidth && styles.compact,
         rounded && { borderRadius: 100, minHeight: 56 },
         outline
-          ? [styles.outline, { backgroundColor: theme.white, borderColor: disabled ? theme.gray4 : theme.primary }]
-          : { backgroundColor: disabled ? theme.gray5 : theme.primary },
+          ? [styles.outline, { backgroundColor: theme.white, borderColor: disabled ? theme.gray4 : primary }]
+          : { backgroundColor: disabled ? theme.gray5 : primary },
       ]}
     >
       <ThemedText

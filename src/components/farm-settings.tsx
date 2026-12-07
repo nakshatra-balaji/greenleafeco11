@@ -1,3 +1,4 @@
+import { ErrorBanner } from '@/components/error-banner';
 import { US_TIME_ZONES } from '@/constants/us-time-zones';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -41,9 +42,10 @@ function required(value: string, message: string): string | undefined {
 export function FarmSettings() {
   const { farm, setFarm } = useAuth();
   const [form, setForm] = useState<FarmSettingsInput>(() => formFrom(farm));
+  const [choosingZone, setChoosingZone] = useState(false);
   const [choosingState, setChoosingState] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; action: 'save' | 'listing' } | null>(null);
   const [listingBusy, setListingBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -79,7 +81,7 @@ export function FarmSettings() {
       setForm(formFrom(updated));
       setSaved(true);
     } catch (caught) {
-      setError((isAppError(caught) ? caught : mapError(caught)).message);
+      setError({ action: 'save', message: (isAppError(caught) ? caught : mapError(caught)).message });
     } finally {
       setBusy(false);
     }
@@ -90,7 +92,7 @@ export function FarmSettings() {
     setListingBusy(true);
     setError(null);
     try { setFarm(await setListed(listed)); }
-    catch (caught) { setError((isAppError(caught) ? caught : mapError(caught)).message); }
+    catch (caught) { setError({ action: 'listing', message: (isAppError(caught) ? caught : mapError(caught)).message }); }
     finally { setListingBusy(false); }
   }
 
@@ -121,12 +123,6 @@ export function FarmSettings() {
         {!!errors.state && <Text style={ui.error}>{errors.state}</Text>}
       </View>
       {field('zip', 'ZIP code', { keyboardType: 'numbers-and-punctuation' })}
-      <Text style={ui.label}>Time zone</Text>
-      <Text style={ui.muted}>Saved farm zone: {US_TIME_ZONES.find(zone => zone.value === farm?.time_zone)?.label ?? 'Set when your address is saved'}. Saving a different state detects its zone again.</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Farm time zone">
-        {US_TIME_ZONES.map(zone => <Pressable key={zone.value} accessibilityRole="radio" accessibilityLabel={zone.label} accessibilityState={{ checked: form.timeZone === zone.value, disabled: busy }} disabled={busy} onPress={() => change('timeZone', zone.value)} style={styles.option}><Text style={form.timeZone === zone.value ? ui.green : ui.body}>{form.timeZone === zone.value ? '✓ ' : ''}{zone.label}</Text></Pressable>)}
-      </View>
-      {(form.timeZone !== farm?.time_zone || form.state !== farm?.address_state) && <Text accessibilityRole="alert" style={ui.muted}>Changing your time zone keeps existing opportunities at the same instant. Check their displayed times after saving.</Text>}
 
     </Card>
     <Card>
@@ -135,17 +131,33 @@ export function FarmSettings() {
       <Text style={ui.muted}>{form.description.length} / {MAX_FARM_DESCRIPTION_LENGTH} characters · Optional</Text>
     </Card>
     <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Visibility</Text>
-      {/* TODO(design): approval and listing feedback use existing settings styles. */}
-      <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>Public farm profile</Text><Text style={[ui.muted, styles.description]}>Let the community discover your farm.</Text></View>
+      <Text accessibilityRole="header" style={ui.heading}>Preferences</Text>
+      <View style={ui.field}>
+        <Text style={ui.label}>Farm time zone</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Select farm time zone"
+          accessibilityState={{ expanded: choosingZone, disabled: busy }}
+          disabled={busy} onPress={() => setChoosingZone(!choosingZone)} style={[ui.input, styles.select]}>
+          <Text style={ui.body}>{US_TIME_ZONES.find(zone => zone.value === form.timeZone)?.label ?? 'Select a time zone'}</Text>
+          <Text style={ui.muted}>⌄</Text>
+        </Pressable>
+        {choosingZone && <View accessibilityRole="radiogroup" accessibilityLabel="Farm time zone">
+          {US_TIME_ZONES.map(zone => <Pressable key={zone.value} accessibilityRole="radio" accessibilityLabel={zone.label}
+            accessibilityState={{ checked: form.timeZone === zone.value, disabled: busy }} disabled={busy}
+            onPress={() => { change('timeZone', zone.value); setChoosingZone(false); }} style={styles.option}>
+            <Text style={form.timeZone === zone.value ? ui.green : ui.body}>{zone.label}</Text>
+          </Pressable>)}
+        </View>}
+      </View>
+      {(form.timeZone !== farm?.time_zone || form.state !== farm?.address_state) && <Text accessibilityRole="alert" style={ui.muted}>Changing your time zone keeps existing opportunities at the same instant. Check their displayed times after saving.</Text>}
+      <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>Public farm profile</Text><Text style={[ui.muted, styles.description]}>{farm?.listed_status ? 'Your public farm profile is visible.' : 'Show your farm in community discovery.'}</Text></View>
         <Switch accessibilityLabel="Public farm profile" accessibilityState={{ disabled: !farm?.approval_status || listingBusy || busy, checked: farm?.listed_status ?? false }} value={farm?.listed_status ?? false} disabled={!farm?.approval_status || listingBusy || busy} onValueChange={(value) => void changeListing(value)} />
       </View>
       {!farm?.approval_status && <Text style={ui.muted}>You can list your farm once an administrator approves it.</Text>}
       {listingBusy && <Text accessibilityLiveRegion="polite" style={ui.muted}>Saving visibility…</Text>}
     </Card>
-    {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+    {!!error && <ErrorBanner message={error.message} />}
     {saved && !changed && <Text accessibilityRole="alert" style={ui.green}>Changes saved.</Text>}
-    <Button label={busy ? 'Saving…' : 'Save changes'} disabled={!changed || !valid || busy || listingBusy} onPress={() => void save()} />
+    <Button label={busy ? 'Saving…' : error?.action === 'save' ? 'Retry save' : 'Save changes'} disabled={!changed || !valid || busy || listingBusy} onPress={() => void save()} />
   </>;
 }
 

@@ -102,7 +102,7 @@ it('removes a product only after confirming', async () => {
 
   await fireEvent.press(await screen.findByRole('button', { name: 'Remove Eggs (dozen)' }));
   expect(screen.getByText('Remove Eggs (dozen)?')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep product' }));
   expect(mockDelete).not.toHaveBeenCalled();
   expect(screen.getByText('Eggs (dozen)')).toBeOnTheScreen();
 
@@ -121,6 +121,7 @@ it('keeps the product when removing fails', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Remove Eggs (dozen)' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Confirm removing Eggs (dozen)' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('That product could not be found.');
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep product' }));
   expect(screen.getByText('Eggs (dozen)')).toBeOnTheScreen();
 });
 

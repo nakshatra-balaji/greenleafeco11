@@ -13,7 +13,7 @@
 - Colors now have hex values: Leaf, Lime, Forest, Mist, and Canvas. Ink now means primary text (`#1D1D1D`), not the brand green. Button hover and active use Forest tints, not navy and slate. Success is Leaf.
 - Shape is set by mode: Playful cards 24px with pill controls, Calm cards and controls 12px. Buttons are 56px tall. Spacing is a 4px rhythm.
 - New components, in Section 3.11 and where they fit in 3.4, 3.6, 3.7, 3.8, and 3.10: floating pill nav, segmented toggle, streak calendar, progress ring, stat pill, badge medals, status chips, bottom sheet, toast, empty state, top app bar.
-- The frames restyled so far are `community-home`, `reviewer-home`, and `admin-home`. Sections that describe other screens (auth, farm setup, farm dashboard, admin and reviewer tools) are unchanged until those screens are redone.
+- The frames restyled so far are `community-home`, `reviewer-home`, and `admin-home`. The farm and shared sign-in entry screens follow the December farm design notes below.
 - Section 9 lists contrast problems in the new palette and a conflict inside the guide about the Calm header.
 
 ---
@@ -321,7 +321,7 @@ Orange and purple are not in the style guide palette. Provisional.
 - Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. These are the badge types, and each criterion belongs to one of them (decided 2026-11-11; [data model](../data-model.md#badge_types)).
 - Only the Earned medal is built: the Farms tab's cards show one for each valid badge, chosen by its badge type's icon (GLE-157). No screen uses the three-state medal yet, so "in progress" and "locked" aren't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
 - A badge's ID is shown in the Code style. IDs are UUIDs (decided 2026-11-11); the guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
-- The farm dashboard still shows the earlier version: a row of six circular icons, earned (solid green with white icon) and not earned (outline). It becomes a row of medals when the dashboard is restyled.
+- The farm dashboard shows a row of practice icons. Earned badges have a solid green circle with a white icon, and unearned badges have an outlined circle.
 - Use the outline and fill icon sets from Section 2.
 
 ### 3.7 Modals and confirmation screens
@@ -582,7 +582,10 @@ After farm registration and Welcome, setup follows Contact → Location → Prof
 Screens use a fluid, centered content column capped at 480px, with 24px page
 padding, matching the existing authentication and farm-setup screens. Larger
 browser windows keep this same content width. Farm bottom navigation follows the
-same column width; practice categories scroll horizontally rather than wrapping.
+same column width. The Home, Badges, and Settings bar appears on signed-in
+farm screens, including evidence editing and badge verification. During
+onboarding it is visible with disabled tabs until setup is complete
+([API §6.1](../api.md#61-onboarding)). Practice categories scroll horizontally.
 Farm form fields stack vertically to stay usable on narrow phones. Primary buttons
 have a minimum height of 55px and grow for wrapped labels; farm back and tab
 controls have a minimum 48px touch target. These provisional layout values live
@@ -598,10 +601,9 @@ examples, not persisted criteria or awards.
 Practice cards open the evidence criterion-selection preview.
 
 `/verify-badge` is accessible signed in or signed out and implements the supplied
-entry, Valid, and Expired layouts. It shows real results from
+entry, Valid, Expired, Revoked, and earned badge layouts. It shows real results from
 [API §5.2](../api.md#52-public-badge-verification), with UUID public IDs rather
-than the prototype’s human-readable IDs (see Live badge screens below). QR
-scanning is disabled. The only sample result is the labeled one the Badges tab's
+than the prototype’s human-readable IDs (see Live badge screens below). Verification uses manual entry. The only sample result is the labeled one the Badges tab's
 sample preview opens.
 
 Farm settings keeps the wireframe's card layout but shows only what the farm
@@ -613,18 +615,27 @@ then shows "Changes saved." The wireframe's land area units and notification
 switches are left out because nothing stores them (`TODO(design)`). Public
 listing is an opt-in switch for approved farms (GLE-155, 2026-11-12). While
 approval is pending, it is disabled with explanatory text; see the
-[badges plan](../plans/badges-and-discovery-plan.md#steps). Sign out stays at the bottom of this tab.
+[badges plan](../plans/badges-and-discovery-plan.md#steps). The Home tab’s Account button opens account details and Sign out. Preferences contains the farm time-zone picker and public profile switch.
+
+### December farm design update
+
+The shared role selection and login, farm registration and setup, and farm
+dashboard use the Wundergrow artwork and pale green canvas from the supplied
+screens. The farm evidence, volunteering, and badge screens share the rounded cards
+and controls. The farm navigation uses an outlined ribbon and gear for Badges
+and Settings. Account details returns to the dashboard through the Home tab.
+The farm headers omit notifications. The evidence entry and review actions stay
+visible below the scrollable form. The evidence review and details screens show
+previews of the farm’s uploaded images through the existing private file flow
+([API §7.3](../api.md#73-download-evidence)).
 
 ### Farm products section (2026-11-04)
 
 The farm dashboard's Home tab ends with **Your products**, below the volunteer
-opportunities. It isn't in the prototype, so it is built from the dashboard's own
-cards, fields, and buttons (`TODO(design)`). Each product shows its name, its
+opportunities. Each product shows its name, its
 category, and its token value ("Honey · 3 tokens"), sorted by name. **＋ Add a
 product** opens a form card with the name, a category dropdown, and the token
-value; Edit opens the same card filled in. Remove asks for confirmation inline
-before deleting; §4.2 calls for a confirmation modal, which remains
-`TODO(design)`. The section covers loading, empty, and load-failure (with Try
+value; Edit opens the same card filled in. Remove opens a confirmation sheet before deleting. The section covers loading, empty, and load-failure (with Try
 again) states, and shows the server's field errors under each field. The rules
 are in the [data model](../data-model.md#products).
 

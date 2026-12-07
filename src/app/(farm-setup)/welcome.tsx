@@ -1,16 +1,17 @@
+import { FarmSetupNavigation } from '@/components/farm-navigation';
+import { FarmColors } from '@/constants/farm-theme';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BrandHeader } from '@/components/brand-header';
+import { FarmBrandLeaf, FarmSetupHeader } from '@/components/farm-setup-header';
 import { Button } from '@/components/button';
 import {
   BadgeApprovedIcon,
   CheckCircleFilledIcon,
   CheckCircleIcon,
   NavigationIcon,
-  SproutWelcomeIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { WelcomeDecoration } from '@/components/welcome-decoration';
@@ -20,7 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 const NEXT_STEPS: { label: string; icon: ReactNode }[] = [
   { label: 'Add your farm details', icon: <CheckCircleFilledIcon /> },
-  { label: 'Set up crop tracking', icon: <CheckCircleIcon /> },
+  { label: 'Preview your public farm profile', icon: <CheckCircleIcon /> },
   { label: 'Explore your dashboard', icon: <NavigationIcon /> },
 ];
 
@@ -37,21 +38,18 @@ export default function FarmWelcomeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
-          <BrandHeader />
+          <FarmSetupHeader />
           <View style={styles.body}>
             <View
               accessible={false}
               importantForAccessibility="no-hide-descendants"
               accessibilityElementsHidden
-              style={[
-                styles.illustration,
-                { backgroundColor: theme.successTint, borderColor: theme.primary },
-              ]}
+              style={styles.illustration}
             >
-              <SproutWelcomeIcon />
+              <FarmBrandLeaf large />
               <View style={styles.badge}>
                 <BadgeApprovedIcon />
               </View>
@@ -67,7 +65,7 @@ export default function FarmWelcomeScreen() {
                 accessibilityRole="header"
                 style={[styles.title, { color: theme.black }]}
               >
-                Welcome to Green Leaf!
+                Welcome to Wundergrow!
               </ThemedText>
               <ThemedText style={[styles.subtitle, { color: theme.gray3 }]}>
                 Your farm account is ready. Let&apos;s set up your farm profile next.
@@ -102,10 +100,11 @@ export default function FarmWelcomeScreen() {
             </View>
           </View>
           <View style={styles.actions}>
-            <Button label="SET UP MY FARM →" onPress={setUpFarm} />
+            <Button rounded color={FarmColors.primary} label="SET UP MY FARM →" onPress={setUpFarm} />
           </View>
         </View>
       </ScrollView>
+      <FarmSetupNavigation />
     </SafeAreaView>
   );
 }
@@ -135,7 +134,6 @@ const styles = StyleSheet.create({
     width: Sizes.welcomeIllustration,
     height: Sizes.welcomeIllustration,
     borderRadius: Sizes.welcomeIllustration / 2,
-    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

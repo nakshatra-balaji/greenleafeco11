@@ -440,7 +440,9 @@ describe('Submit evidence', () => {
     jest.mocked(submit).mockResolvedValue({ ...detail(), status: 'submitted', submittedAt: '2026-11-09T12:00:00Z', criteriaVersion: 1 });
     const router = renderRouter(routes, { initialUrl: '/submit-evidence?submission=sub-1' });
     await router;
+    expect(await screen.findByRole('tab', { name: 'Farm settings' })).toBeEnabled();
     await press('Continue');
+    expect(screen.getByRole('tab', { name: 'Farm settings' })).toBeEnabled();
 
     expect(screen.getByLabelText('Practice statement')).toHaveTextContent('Rye and clover.');
     await press('Edit');
@@ -449,11 +451,11 @@ describe('Submit evidence', () => {
     await press('Submit for review');
 
     expect(submit).toHaveBeenCalledWith('sub-1');
-    expect(await screen.findByRole('header', { name: 'Submission received' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Awaiting review' })).toBeOnTheScreen();
     await press('View submission');
     expect(screen.getByText('Your evidence is in the review queue. No action is needed right now.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Take photo for Field photo' })).toBeNull();
-    await press('Back');
+    await press('Back to dashboard');
     expect(await screen.findByRole('tab', { name: 'Home', selected: true })).toBeOnTheScreen();
   });
 
@@ -465,7 +467,7 @@ describe('Submit evidence', () => {
     await router;
     await press('Continue');
     await press('Submit for review');
-    expect(await screen.findByRole('header', { name: 'Submission received' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Awaiting review' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Back to home' })).toBeNull();
     await press('Back to badge');
 
@@ -522,7 +524,7 @@ describe('Submit evidence', () => {
     expect(screen.getByLabelText('Practice statement')).toHaveDisplayValue('Rye and clover.');
     await press('Continue');
     await press('Resubmit for review');
-    expect(await screen.findByRole('header', { name: 'Submission received' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Awaiting review' })).toBeOnTheScreen();
   });
 
   it('shows a rejection read-only and starts a new submission', async () => {

@@ -49,6 +49,9 @@ beforeEach(() => {
 it('saves all three steps, supports Back, previews public fields, and completes setup', async () => {
   await renderFlow();
   const user = userEvent.setup();
+  for (const name of ['Home', 'Badges', 'Farm settings']) {
+    expect(await screen.findByRole('tab', { name })).toBeDisabled();
+  }
   await user.type(await screen.findByLabelText('Farm Name'), 'Sun Valley');
   await user.press(screen.getByRole('button', { name: 'Next Step →' }));
   expect(await screen.findByRole('header', { name: 'Farm Location' })).toBeOnTheScreen();

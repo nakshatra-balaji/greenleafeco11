@@ -1,5 +1,6 @@
+import { FarmColors } from '@/constants/farm-theme';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { useAuth } from '@/hooks/use-auth';
 import type { AppError } from '@/services/errors';
@@ -118,6 +119,13 @@ export function FarmProducts() {
   }
 
   const canSave = form.name.trim().length > 0 && form.category !== null && form.tokenValue.trim().length > 0;
+  const productToRemove = products.find(product => product.id === removing);
+  function closeRemoval() {
+    if (busy) return;
+    setRemoving(null);
+    setError(null);
+  }
+
   const fieldError = (field: string) => error?.fieldErrors?.[field];
 
   return <>
@@ -150,29 +158,42 @@ export function FarmProducts() {
       <Text style={ui.body}>No products yet</Text>
       <Text style={ui.muted}>Add what community members can exchange your farm’s tokens for.</Text>
     </Card>}
-    {status === 'ready' && products.length > 0 && <Card>
-      {products.map((product, index) => <View key={product.id} style={[styles.product, index > 0 && styles.divider]}>
-        <View style={styles.productRow}>
-          <View style={ui.grow}>
-            <Text style={[ui.body, styles.productName]}>{product.name}</Text>
-            <Text style={ui.muted}>{categoryLabel(product.category)} · {tokens(product.tokenValue)}</Text>
+    {status === 'ready' && editing === null && products.map(product => <Card key={product.id}>
+      <View>
+        <Text style={ui.cardTitle}>{product.name}</Text>
+        <Text style={ui.muted}>{categoryLabel(product.category)} · {tokens(product.tokenValue)}</Text>
+      </View>
+      <View style={styles.actions}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${product.name}`} disabled={busy}
+          onPress={() => openForm(product)} style={styles.action}>
+          <Text style={ui.green}>Edit</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${product.name}`} disabled={busy}
+          onPress={() => { setRemoving(product.id); setError(null); }} style={[styles.action, styles.removeAction]}>
+          <Text style={ui.body}>Remove</Text>
+        </Pressable>
+      </View>
+    </Card>)}
+    {productToRemove && <Modal transparent animationType="fade" onRequestClose={closeRemoval}>
+      <View style={styles.overlay}>
+        <View accessibilityViewIsModal style={styles.sheet}>
+          <Text accessibilityRole="header" style={ui.heading}>Remove {productToRemove.name}?</Text>
+          <Text style={ui.body}>This permanently removes the product from your farm.</Text>
+          <View style={[ui.chip, styles.summary]}>
+            <Text style={ui.cardTitle}>{productToRemove.name}</Text>
+            <Text style={ui.muted}>{categoryLabel(productToRemove.category)} · {tokens(productToRemove.tokenValue)}</Text>
           </View>
-          {removing !== product.id && <View style={styles.actions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${product.name}`} disabled={busy} onPress={() => openForm(product)} style={styles.link}><Text style={ui.green}>Edit</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${product.name}`} disabled={busy} onPress={() => { setRemoving(product.id); setError(null); }} style={styles.link}><Text style={styles.danger}>Remove</Text></Pressable>
-          </View>}
+          {!!error && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Confirm removing ${productToRemove.name}`}
+            disabled={busy} onPress={() => void remove(productToRemove)} style={[ui.primaryButton, styles.destructive, busy && ui.disabledButton]}>
+            <Text style={ui.body}>{busy ? 'Removing…' : 'Remove product'}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={closeRemoval} style={styles.link}>
+            <Text style={ui.body}>Keep product</Text>
+          </Pressable>
         </View>
-        {removing === product.id && <View style={styles.confirm}>
-          {/* TODO(design): ui-spec §4.2 asks for a confirmation modal. */}
-          <Text style={ui.body}>Remove {product.name}?</Text>
-          {error && editing === null && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
-          <View style={styles.actions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Confirm removing ${product.name}`} disabled={busy} onPress={() => void remove(product)} style={styles.link}><Text style={styles.danger}>{busy ? 'Removing…' : 'Remove'}</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setRemoving(null); setError(null); }} style={styles.link}><Text style={ui.muted}>Cancel</Text></Pressable>
-          </View>
-        </View>}
-      </View>)}
-    </Card>}
+      </View>
+    </Modal>}
   </>;
 }
 
@@ -180,12 +201,12 @@ const styles = StyleSheet.create({
   select: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   options: { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10 },
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
-  product: { gap: 10 },
-  divider: { borderTopWidth: 1, borderColor: '#E0E0E0', paddingTop: 16 },
-  productRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  productName: { fontWeight: '700' },
-  actions: { flexDirection: 'row', gap: 16, alignItems: 'center' },
-  confirm: { gap: 8 },
-  link: { minHeight: 44, justifyContent: 'center' },
-  danger: { fontFamily: ui.green.fontFamily, fontSize: 13, fontWeight: '700', color: '#EB5757' },
+  actions: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: FarmColors.border },
+  removeAction: { borderColor: FarmColors.danger },
+  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(15, 35, 24, 0.32)' },
+  sheet: { width: '100%', maxWidth: 480, gap: 16, padding: 24, paddingBottom: 36, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF' },
+  summary: { padding: 16, gap: 4 },
+  destructive: { backgroundColor: FarmColors.danger },
+  link: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
 });

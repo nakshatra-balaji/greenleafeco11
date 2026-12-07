@@ -5,7 +5,12 @@ import VerifyBadgeScreen from '@/app/verify-badge';
 import { formatDate } from '@/components/evidence-ui';
 import { getBadgeApprovals, verifyBadge, type BadgeVerification } from '@/services/badge-service';
 
-jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: null }) }));
+let mockFarmSignedIn = false;
+jest.mock('@/hooks/use-auth', () => ({
+  useAuth: () => mockFarmSignedIn
+    ? { status: 'signedIn', profile: { role: 'farm' }, farm: { setup_at: '2026-11-10' } }
+    : { status: 'signedOut', farm: null },
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/services/badge-service', () => ({ verifyBadge: jest.fn(), getBadgeApprovals: jest.fn() }));
 
@@ -46,6 +51,7 @@ async function lookUp(id: string) {
 }
 
 beforeEach(() => {
+  mockFarmSignedIn = false;
   jest.mocked(verifyBadge).mockReset().mockResolvedValue(badge());
   jest.mocked(getBadgeApprovals).mockReset().mockResolvedValue([]);
 });
@@ -54,6 +60,7 @@ it('shows a valid badge with its farm, dates, and criteria', async () => {
   await open();
   await lookUp(ID);
 
+  expect(screen.queryByRole('tablist')).toBeNull();
   expect(await screen.findByRole('header', { name: 'Valid' })).toBeOnTheScreen();
   expect(verifyBadge).toHaveBeenCalledWith(ID);
   for (const text of ['Maple Farm', 'Salinas, California', 'Soil Health', ID, formatDate('2026-11-12T12:00:00Z'), formatDate('2027-11-12T12:00:00Z')]) {
@@ -227,11 +234,10 @@ it('shows the farm its badge without reviewers if they can\'t load', async () =>
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('keeps QR scanning disabled and offers no sample results', async () => {
+it('offers manual badge lookup without a scanner or sample results', async () => {
   await open();
 
-  expect(screen.getByRole('button', { name: 'Scan badge QR code' })).toBeDisabled();
-  expect(screen.getByText('QR scanning is not available yet.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Scan badge QR code' })).toBeNull();
   expect(screen.queryByRole('button', { name: /^Preview / })).toBeNull();
   expect(verifyBadge).not.toHaveBeenCalled();
 });
@@ -245,4 +251,18 @@ it('shows the Badges tab’s sample badge only as a labeled sample', async () =>
   expect(screen.getByText('Sample · soil-health')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'View criteria and submissions' })).toBeNull();
   expect(verifyBadge).not.toHaveBeenCalled();
+});
+
+it('keeps farm navigation on a public verification link when a farm is signed in', async () => {
+  mockFarmSignedIn = true;
+  const router = renderRouter({
+    'verify-badge': VerifyBadgeScreen,
+    home: () => <Text>Home</Text>,
+  }, { initialUrl: '/verify-badge' });
+  await router;
+
+  expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Farm settings' }));
+  expect(router.getPathname()).toBe('/home');
+  expect(router.getSearchParams()).toEqual({ tab: 'Farm settings' });
 });

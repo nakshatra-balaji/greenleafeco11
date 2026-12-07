@@ -38,6 +38,9 @@ it('shows a failed login and lets the user retry successfully', async () => {
 it('signs out when the authenticated account has no usable profile', async () => {
   jest.mocked(getCurrentProfile).mockRejectedValueOnce(new Error('Missing profile'));
   await render(<LoginScreen />);
+  expect(screen.getByRole('button', { name: 'Log In' })).toBeDisabled();
+  await fireEvent.changeText(screen.getByLabelText('Email Address'), 'maria@farm.com');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'secret');
   await fireEvent.press(screen.getByRole('button', { name: 'Log In' }));
   expect(await screen.findByRole('alert')).toBeOnTheScreen();
   expect(signOut).toHaveBeenCalledTimes(1);
