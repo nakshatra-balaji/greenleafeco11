@@ -2,6 +2,8 @@
 
 **Status:** Draft, written 2026-11-13 as the admin plan and widened on 2026-11-15 to volunteering and tokens. It covers only what isn't built: the database side of farm approval is already built (GLE-149, [api.md](../api.md) §6.12) and isn't repeated here. Progress is recorded in the individual entries below. Its decisions were made by the project owner on 2026-11-15; the specs are updated to match as each step is built. On 2026-11-16 the project owner cut the admin part down to approving farms, adding criteria and badge types, and viewing farms, and split each step into separate database and services, and screens, entries. The rest of the admin work waits under [Later admin work](#later-admin-work). Exchanging tokens for products, formerly step 7, waits under [Later volunteering work](#later-volunteering-work). Work starts once the [badges plan](badges-and-discovery-plan.md) is finished. This plan takes over that plan's "Admin to-do" list. On 2026-11-17 the project owner brought cancelling an opportunity that has signups into the plan, as entry 4.3, to meet the iteration plan's 3A, and accepted terms versions and final decisions, as entry 5.4, to meet 3B and 3C.
 
+**Progress, 2026-11-30:** every entry in steps 1 to 6 and 8 to 10 is built, and all of it is merged into `main` (PR #51). Step 7's docs and seed are done; its by-hand list hasn't been run as one pass (step 7). [Later admin work](#later-admin-work) and [Later volunteering work](#later-volunteering-work) haven't started.
+
 ## Goal
 
 - **Admin:** an administrator approves farms, adds criteria and badge types, views every farm, and finds and manages users from the app, without SQL. Managing users means re-sending and revoking invitations, and turning a reviewer's access off and on. Revoking a badge or expiring it early is done from a farm's account on the Users tab (entry 9.2). Releasing a stuck review, correcting ledger mistakes, and real numbers on the admin home come later ([Later admin work](#later-admin-work)).
@@ -11,22 +13,22 @@ The audit log has its own plan, the [audit log plan](audit-log-plan.md). It was 
 
 ## Where things stand
 
-**Admin.** The admin home was built from the Figma `admin-home` frame with labeled sample data (GLE-114). Its bottom bar is Home, Users, Criteria, Audit log, and More; only Home works.
+**Admin.** Updated 2026-11-30. The admin home was built from the Figma `admin-home` frame (GLE-114); its figures are now real, apart from tokens credited (see [Later admin work](#later-admin-work)). Every tab in its bottom bar works: Home, Users, Criteria, Audit log, and More.
 
 | Task | Today |
 |---|---|
-| Approve a farm | No screens, so SQL meanwhile. The database functions exist (GLE-149) |
-| Create or edit criteria, evidence fields, and rubrics | SQL only. Administrators can read every criterion, but nothing lets them write one |
-| Add or edit badge types | Migration only. Administrators can read every badge type |
+| Approve a farm | Needs attention, the waiting list, and the farm's page with `Approve` (entry 1.2, GLE-169) |
+| Create or edit criteria, evidence fields, and rubrics | The Criteria tab, a criterion's page, and Add New Criterion (entries 2.1 and 2.2) |
+| Add or edit badge types | In the Criteria tab (entries 2.3 and 2.4) |
 | Revoke a badge | From a farm account on the Users tab, with Expire early and each badge's history (entry 9.2, 2026-11-18) |
-| Release a stuck review | The database function and service exist ([evidence plan](evidence-review-plan.md)); no screen |
-| Find a user | Not built. Profiles are readable only by their owner, invitations are server-only, and email addresses are in Supabase's own account table |
-| Revoke an invitation, or turn a reviewer's access off | Not possible. An invitation can only expire, and a reviewer can only be removed by deleting the account, which their decisions prevent |
-| Home numbers, Needs attention | Sample data. Recent activity is live from the audit log ([audit log plan](audit-log-plan.md)) |
-| Audit log | Not in this plan. Built on the `audit-log` branch: the log, reading it as events, the Audit log tab, and Log Detail ([audit log plan](audit-log-plan.md)) |
+| Release a stuck review | The database function and service exist ([evidence plan](evidence-review-plan.md)); no screen ([Later admin work](#later-admin-work)) |
+| Find a user | The Users tab, with search and the role and status filters (entries 8.1 and 8.2) |
+| Revoke an invitation, or turn a reviewer's access off | From the Users tab's `•••` menu (entries 8.3 to 8.5) |
+| Home numbers, Needs attention | Real, apart from tokens credited, which shows a dash. Recent activity is live from the audit log ([audit log plan](audit-log-plan.md)) |
+| Audit log | Built in its own plan: the log, reading it as events, the Audit log tab, and Log Detail ([audit log plan](audit-log-plan.md)) |
 | Reports | Not built |
 
-Two of these block ordinary use. A new farm can do nothing until it's approved, and no badge can be earned outside local testing. The only criteria are the seed's six placeholders, one for each badge type (badges plan step 1.6), so a real database has none until they're added by SQL or, after step 2, by an administrator.
+Before steps 1 and 2, a new farm couldn't be approved and criteria couldn't be added without SQL. Both are done in the app now. The seed's six criteria are still placeholders until the client supplies the real ones.
 
 **Volunteering and tokens.** Specified in the [data model](../data-model.md#volunteer_opportunities) (`volunteer_opportunities`, `volunteer_signups`, `token_transactions`, `profile_token_balances`), [api.md](../api.md) §5.3 and §6.4 to §6.9, and [architecture.md](../architecture.md) §6.4. The database and services are implemented as recorded below; GLE-178 also connects farm opportunity publishing and management.
 
@@ -74,7 +76,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 - Badge types are managed inside the Criteria tab, where criteria are already grouped by badge type.
 
 **Farms and badges: decided 2026-11-15**
-- **Revoking a badge** happens on the farm's page, reached from an administrator's list of all farms. A reason is required, and a confirm step says the farm must resubmit to earn the badge again.
+- **Revoking a badge** happens on the farm's badges page, reached from the farm's account on the Users tab (changed 2026-11-18 from an administrator's list of all farms; entries 3.2 and 9.2). A reason is required, and a confirm step says the farm must resubmit to earn the badge again.
 - **Badge records: decided 2026-11-17** (step 9, for the iteration plan's 4B and 4C):
   - each criterion a badge was earned from records its approving reviewer. The farm and administrators see the reviewers' names; public verification doesn't;
   - every manual status change is kept in an append-only history, with the administrator, the reason, and the date, which is when the administrator acts;
@@ -513,7 +515,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
     - with two database sessions completing the same signup at once: the second waited, then returned it, with one credit;
     - through the services on a throwaway seeded stack, as the seeded farm and member.
 
-**6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. **Frontend implemented:** the separate Manage page has the volunteer list and completion/incomplete controls with screen tests. Ended dashboard cards read the existing roster service and show the unmarked signup count, omitting completed, incomplete, and withdrawn volunteers; the count reloads on return to Home. Live completion-to-token testing remains outstanding. The Manage layout follows the supplied mobile reference; decision-dialog designs remain unspecified.
+**6.2 The farm's volunteers on Manage** · Screens, over 4.2, 5.1, and 6.1. **Frontend implemented:** the separate Manage page has the volunteer list and completion/incomplete controls with screen tests. Ended dashboard cards read the existing roster service and show the unmarked signup count, omitting completed, incomplete, and withdrawn volunteers; the count reloads on return to Home. Live completion-to-token testing was done on 2026-11-30, in the web app on a throwaway database with the seed: the dashboard showed last week's opportunity with a volunteer to confirm, `Complete` and its confirm step marked them, the database held exactly one credit of the opportunity's 10 tokens, and the volunteer's Wallet showed them. The Manage layout follows the supplied mobile reference; decision-dialog designs remain unspecified.
 - The list of signups with each volunteer's name and status. Volunteers who withdrew aren't listed.
 - From the opportunity's start onward, each signup gets `Complete`, which asks the farm to confirm, or `Incomplete`, which asks for the reason and says the volunteer will see it.
 - Both decisions are final (entry 5.4), so each confirm step says so, and a marked signup shows its decision and when it was made, with no actions.
@@ -530,6 +532,11 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - Tests: `wallet.test.tsx` (24) and `community-home-data.test.tsx`, with the token service mocked; the web app check under 5.3.
 
 ### 7. Docs and final check
+
+**Progress, 2026-11-30:**
+- **Specs:** api.md, data-model.md, security.md, ui-spec.md, and the codebase guide were updated with each entry, as its "As built" notes record. User flows now have Approve a farm, Find and join an opportunity, and Wallet, Flow 15's View badges, and Flows 17 and 19 as built; confirming volunteers is Flow 10's step 5. Viewing farms was dropped with 3.2's Farms list. dev-env-setup.md's SQL for approving a farm is gone.
+- **The seed** has Fern Valley's upcoming "Weekend garden workday" (two spots, one taken) and last week's "Fall cover crop planting", where one member is complete with their 10-token credit and a second member, `volunteer@greenleaf.test`, is still to be marked. Members join, and the farm completes, through the app's own functions. `volunteer_opportunities.test.sql` no longer assumes an empty table, so the database tests pass on a seeded database.
+- **By hand:** most items below were checked in the web app as their entries were built (each entry's "As built" notes). The list hasn't been run as one pass on a freshly seeded database.
 
 **Spec updates,** in the same branches as the work:
 - [api.md](../api.md): a section for each new function, and §4, §5.3, §6.4 to §6.6, and §8 where they change, including §8's "Program-policy only" cells.

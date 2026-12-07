@@ -65,10 +65,17 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | address_state | text | yes | | |
 | address_zip | text | yes | | |
 | time_zone | text | yes | | A standard zone name, such as `America/Chicago`, from the US zones: Eastern, Central, Mountain, Arizona (no daylight saving), Pacific, Alaska, and Hawaii. The server sets it from `address_state` when the state is set or changed, using `state_time_zones`; the farm may pick another, and a zone picked in the same change as the state wins. A state with no known zone leaves it as it was (decided 2026-11-15) |
+| latitude | numeric(8,6) | yes | | The farm's point, for the map and Farms near me ([farm map plan](plans/farm-map-plan.md)). Private, like `address_street`: only the farm reads it, and the audit log hides it. Written only by `set_farm_location()` ([api.md](api.md) §6.21) and the `geocode-farm` Edge Function (§6.22). Cleared when the address changes |
+| longitude | numeric(9,6) | yes | | As `latitude` |
+| location_source | farm_location_source | yes | | `geocoded` (from the address) or `farm` (the farm placed its pin). Set exactly when there's a point |
+| location_precision | farm_location_precision | yes | | `address` (matched the street address), `zip` (matched only the ZIP code), or `farm` (placed by the farm). Set exactly when there's a point |
+| show_exact_location | boolean | no | false | The farm's choice: whether farm browsing shows its exact point. Otherwise browsing shows the point rounded to two decimal places, about 1 km (decided 2026-12-02). The farm changes it itself |
+| located_at | timestamptz | yes | | When the point was last set |
+| geocode_attempted_at | timestamptz | yes | | When geocoding last tried the address, matched or not, so the hourly job tries an unmatched address at most once a day. Internal: the farm can't read it |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at), check (time_zone is one of the US zones), check (once setup_at is set, time_zone is not null)
+**Constraints:** unique (profile_id), unique (public_id), check (farm_name is not blank), check (description is at most 2,000 characters), check (latitude, longitude, location_source, location_precision, and located_at are all set or all null), check (latitude is from -90 to 90 and longitude from -180 to 180), check (location_source is `farm` exactly when location_precision is `farm`), check (once setup_at is set, address_street, address_city, address_state, and address_zip are not blank), check (listed_status only while approval_status), check (approved_at only while approval_status), check (approved_by only with approved_at), check (time_zone is one of the US zones), check (once setup_at is set, time_zone is not null)
 
 **Time zone:** each farm has its own, which replaces the single fixed zone (decided 2026-11-15). A farm's volunteer opportunity times are entered in its zone and shown to everyone in that zone, with a label such as "9:00 AM CT".
 

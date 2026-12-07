@@ -53,7 +53,8 @@ update public.volunteer_opportunities set title = 'Taken over';
 select is((select count(*)::integer from public.my_volunteer_opportunities()), 0, 'another farm''s own list is empty');
 
 reset role;
-select is((select title from public.volunteer_opportunities), 'Garden workday', 'another farm''s edit changes nothing');
+select is((select title from public.volunteer_opportunities where id = current_setting('vo.id')::uuid), 'Garden workday',
+  'another farm''s edit changes nothing');
 set local role anon;
 select throws_ok($$select * from public.volunteer_opportunities$$, '42501', null, 'signed out, the table can''t be read');
 select throws_ok($$select * from public.my_volunteer_opportunities()$$, '42501', null, 'or the farm list called');

@@ -1,136 +1,98 @@
-// Placeholder farm map (Figma community-farms-map; GLE-198). A drawing, not a map: no
-// map library and no real locations. Pins sit in the frame's five positions, in
-// list order, and each one names its farm for screen readers.
+// The Farms tab's map on phones (farm map plan step 4; replaces GLE-198's
+// placeholder drawing). react-native-maps: Apple Maps on iOS and Google Maps
+// on Android, both in Expo Go. farm-discovery-map.web.tsx is the web version,
+// with the same props. Every farm the search and filters show that has a
+// point gets a pin; an approximate point also gets a soft circle.
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import MapView, { Circle, Marker } from 'react-native-maps';
 
-import { NavFarmsIcon } from '@/components/icons';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
-import { usStateName } from '@/constants/us-states';
+import { FarmDiscoveryMapFooter } from '@/components/farm-discovery-map-footer';
+import { HomeLayout, Radii, Sizes } from '@/constants/theme';
 import type { DiscoveryFarm } from '@/hooks/use-farm-discovery';
 import { useTheme } from '@/hooks/use-theme';
-
-// The frame's drawing is 342 × 576; the drawing keeps that size and centers.
-const MAP_WIDTH = 342;
-const FIELD = { width: 88, height: 120 };
-const FIELD_COLUMNS = [16, 128, 240];
-const FIELD_ROWS = [92, 244, 396];
-const ROADS_X = [112, 224];
-const ROADS_Y = [228, 380];
-const ROAD_TOP = 80;
-/** Pin centers and label positions from the frame. TODO(design): only five positions exist. */
-const PIN_SLOTS = [
-  { pin: { x: 40, y: 126 }, label: { x: 16, y: 180 } },
-  { pin: { x: 222, y: 206 }, label: { x: 190, y: 260 } },
-  { pin: { x: 72, y: 304 }, label: { x: 32, y: 358 } },
-  { pin: { x: 220, y: 392 }, label: { x: 190, y: 446 } },
-  { pin: { x: 80, y: 476 }, label: { x: 36, y: 530 } },
-];
+import type { Coordinates } from '@/utils/distance';
+import {
+  APPROXIMATE_RADIUS_METERS,
+  farmPinLabel,
+  placeFarms,
+  regionForPoints,
+  withOpacity,
+} from '@/utils/farm-map';
 
 export interface FarmDiscoveryMapProps {
   farms: DiscoveryFarm[];
-  /** Opens the farm's page. Undefined until that page exists, so pins are disabled. */
+  /** Opens the farm's page from the tapped pin's card. */
   onOpen?: (farmId: string) => void;
+  /** The member's own location, with Near me on (farm map plan step 6): marked, and kept in view. */
+  userLocation?: Coordinates | null;
 }
 
-export function FarmDiscoveryMap({ farms, onOpen }: FarmDiscoveryMapProps) {
+export function FarmDiscoveryMap({ farms, onOpen, userLocation }: FarmDiscoveryMapProps) {
   const theme = useTheme();
-  const shown = farms.slice(0, PIN_SLOTS.length);
-  const unplaced = farms.length - shown.length;
+  const map = useRef<MapView>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { placed, unplaced } = useMemo(() => placeFarms(farms), [farms]);
+  const region = useMemo(
+    () => regionForPoints([...placed.map((farm) => farm.point), ...(userLocation ? [userLocation] : [])]),
+    [placed, userLocation],
+  );
+  // A farm the filters have taken off the map isn't selected any more.
+  const selected = placed.find((farm) => farm.id === selectedId) ?? null;
+
+  // Follow the search and filters to the farms now shown.
+  useEffect(() => {
+    map.current?.animateToRegion(region, 300);
+  }, [region]);
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.mist }]}>
-      <View style={styles.drawing}>
-        {/* The streets and fields are decoration. */}
-        <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {FIELD_ROWS.flatMap((top) =>
-            FIELD_COLUMNS.map((left) => (
-              <View key={`${left}-${top}`} style={[styles.field, { left, top, backgroundColor: theme.canvas }]} />
-            )),
+    <View style={styles.wrap}>
+      <View style={[styles.frame, { borderColor: theme.borderSubtle, backgroundColor: theme.mist }]}>
+        <MapView
+          ref={map}
+          style={styles.map}
+          initialRegion={region}
+          accessibilityLabel={`Map of ${placed.length} ${placed.length === 1 ? 'farm' : 'farms'}`}
+          showsPointsOfInterests={false}
+          toolbarEnabled={false}
+        >
+          {placed.map((farm) => {
+            const coordinate = { latitude: farm.point.latitude, longitude: farm.point.longitude };
+            return (
+              <Fragment key={farm.id}>
+                {!farm.point.exact && (
+                  <Circle
+                    center={coordinate}
+                    radius={APPROXIMATE_RADIUS_METERS}
+                    strokeColor={theme.primary}
+                    strokeWidth={1}
+                    fillColor={withOpacity(theme.primary, 0.18)}
+                  />
+                )}
+                <Marker
+                  coordinate={coordinate}
+                  title={farm.name}
+                  accessibilityLabel={farmPinLabel(farm)}
+                  pinColor={farm.point.exact ? theme.primary : theme.forest}
+                  tracksViewChanges={false}
+                  onPress={() => setSelectedId(farm.id)}
+                />
+              </Fragment>
+            );
+          })}
+          {userLocation && (
+            <Marker coordinate={userLocation} title="Your location" accessibilityLabel="Your location" pinColor={theme.info} tracksViewChanges={false} />
           )}
-          {ROADS_X.map((left) => (
-            <View key={`x${left}`} style={[styles.roadVertical, { left, backgroundColor: theme.white }]} />
-          ))}
-          {ROADS_Y.map((top) => (
-            <View key={`y${top}`} style={[styles.roadHorizontal, { top, backgroundColor: theme.white }]} />
-          ))}
-        </View>
-
-        <View style={styles.title}>
-          <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
-            Farm map
-          </Text>
-          <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Placeholder · sample locations</Text>
-        </View>
-
-        {shown.map((farm, index) => {
-          const slot = PIN_SLOTS[index];
-          const label = `${farm.name}, ${farm.city}, ${usStateName(farm.state)}. Sample location`;
-          return (
-            <Pressable
-              key={farm.id}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ disabled: !onOpen }}
-              disabled={!onOpen}
-              onPress={onOpen && (() => onOpen(farm.id))}
-              style={[styles.pinGroup, { left: Math.min(slot.pin.x, slot.label.x), top: slot.pin.y }]}
-            >
-              <View
-                style={[
-                  styles.pin,
-                  { marginLeft: slot.pin.x - Math.min(slot.pin.x, slot.label.x), backgroundColor: theme.accent },
-                ]}
-              >
-                <View style={styles.pinIcon}>
-                  <NavFarmsIcon />
-                </View>
-              </View>
-              <View
-                style={[
-                  styles.label,
-                  {
-                    marginLeft: slot.label.x - Math.min(slot.pin.x, slot.label.x),
-                    marginTop: slot.label.y - slot.pin.y - Sizes.mapPin,
-                    backgroundColor: theme.white,
-                  },
-                ]}
-              >
-                <Text style={[Typography.homeCaption, { color: theme.forest }]}>{farm.name}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
+        </MapView>
       </View>
-      {unplaced > 0 && (
-        <Text style={[Typography.homeCaption, styles.unplaced, { color: theme.gray2 }]}>
-          {unplaced} more {unplaced === 1 ? 'farm isn’t' : 'farms aren’t'} on this placeholder map.
-        </Text>
-      )}
+      <FarmDiscoveryMapFooter placedCount={placed.length} unplaced={unplaced} selected={selected} onOpen={onOpen} showsMember={!!userLocation} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: Radii.homeCommunity, overflow: 'hidden', alignItems: 'center' },
-  drawing: { width: MAP_WIDTH, height: Sizes.mapHeight },
-  field: { position: 'absolute', width: FIELD.width, height: FIELD.height, borderRadius: Radii.homeCommunity },
-  roadVertical: { position: 'absolute', top: ROAD_TOP, bottom: 0, width: Sizes.mapRoad },
-  roadHorizontal: { position: 'absolute', left: 0, right: 0, height: Sizes.mapRoad },
-  title: { position: 'absolute', left: HomeLayout.mapInset, top: HomeLayout.mapInset, gap: HomeLayout.textGap },
-  pinGroup: { position: 'absolute', alignItems: 'flex-start' },
-  pin: {
-    width: Sizes.mapPin,
-    height: Sizes.mapPin,
-    borderRadius: Radii.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pinIcon: { width: Sizes.homeIcon, height: Sizes.homeIcon, alignItems: 'center', justifyContent: 'center' },
-  label: {
-    paddingHorizontal: HomeLayout.mapLabelPaddingX,
-    paddingVertical: HomeLayout.mapLabelPaddingY,
-    borderRadius: Radii.round,
-  },
-  unplaced: { alignSelf: 'stretch', padding: HomeLayout.mapInset },
+  wrap: { gap: HomeLayout.itemGap },
+  frame: { borderRadius: Radii.homeCommunity, borderWidth: Sizes.hairline, overflow: 'hidden' },
+  map: { width: '100%', height: Sizes.mapHeight },
 });

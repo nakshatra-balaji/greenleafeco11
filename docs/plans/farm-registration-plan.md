@@ -1,6 +1,8 @@
 # Implementation Plan: Farm Registration and Role Homes
 
-**Status:** Nearly done (2026-11-04). The database, services, routing, setup steps, farm dashboard with products, Farm settings, Badges tab, and role homes are built. The farm dashboard and its tabs came from PRs #16–18, and the role homes from GLE-114. The specs and user flows are updated, and the by-hand checks are done (2026-11-04). Still to do: CI on a pull request to main. Name editing is deferred (see Decisions), and the shared dropdown and farm card move to later work (2026-11-04). Branch: `finishing-registration`.
+**Status:** Done (updated 2026-11-30): CI, the last item below, now runs on pull requests to `main`, such as PR #51 (2026-11-18). The note below is as of 2026-11-04.
+
+**Earlier status:** Nearly done (2026-11-04). The database, services, routing, setup steps, farm dashboard with products, Farm settings, Badges tab, and role homes are built. The farm dashboard and its tabs came from PRs #16–18, and the role homes from GLE-114. The specs and user flows are updated, and the by-hand checks are done (2026-11-04). Still to do: CI on a pull request to main. Name editing is deferred (see Decisions), and the shared dropdown and farm card move to later work (2026-11-04). Branch: `finishing-registration`.
 
 ## Goal
 
@@ -16,7 +18,7 @@ The rules behind these are in [data-model.md](../data-model.md) (`farms`, `produ
 - **Products live on the farm dashboard**, as the priced `products` from [data-model.md](../data-model.md#products): name, category, and token value (the number of the farm's tokens it can be exchanged for). A farm adds, edits, and removes its own products there.
 - **Product categories:** Vegetables, Fruits, Grains, Dairy, Eggs, Honey, Herbs, Flowers, Meat, Poultry, and Other (the prototype's chips, plus Other for anything else, such as maple syrup). This fills in the placeholder `product_category` enum.
 - **`produce_selections` is dropped.** GLE-105's unpriced list is replaced by products; the farm card's tags come from the categories of the farm's products. No real pilot data exists yet.
-- **No map pin** on the Location step (team decision, 2026-10-28).
+- **No map pin** on the Location step (team decision, 2026-10-28). Superseded on 2026-12-02: the [farm map plan](farm-map-plan.md) adds an optional pin after Location saves.
 - **State / Region** is a dropdown of US states.
 - **Street, city, state, and ZIP are all required** to finish setup. The database enforces this.
 - **Finishing setup** calls `complete_farm_setup()`, which checks the location, saves the bio, and sets `setup_at`. It no longer requires selections. A farm with no farm row, or with no `setup_at`, is still in setup.

@@ -10,6 +10,18 @@ export interface PublicFarmLocation {
   state: string | null;
 }
 
+/**
+ * A farm's public point on the map (api.md §5.1, farm map plan): its exact
+ * point only when the farm chose to show it (`exact`), and otherwise rounded
+ * to about 1 km. Distances are worked out from this point, never sent
+ * anywhere.
+ */
+export interface PublicFarmPoint {
+  latitude: number;
+  longitude: number;
+  exact: boolean;
+}
+
 export interface PublicFarmBadge {
   publicId: string;
   badgeType: string;
@@ -21,6 +33,8 @@ export interface PublicFarmSummary {
   publicId: string;
   name: string;
   location: PublicFarmLocation;
+  /** Null when the farm has no point yet; it isn't on the map. */
+  point: PublicFarmPoint | null;
   productCategories: ProductCategory[];
   badges: PublicFarmBadge[];
   /** At least one upcoming opportunity accepting volunteers has a spot left (decided 2026-11-16). */
@@ -38,6 +52,7 @@ export interface PublicFarmDetail {
   name: string;
   description: string | null;
   location: PublicFarmLocation;
+  point: PublicFarmPoint | null;
   products: PublicFarmProduct[];
   badges: PublicFarmBadge[];
 }
@@ -76,10 +91,17 @@ type PublicLocationRow = {
   state: string | null;
 };
 
+type PublicPointRow = {
+  latitude?: unknown;
+  longitude?: unknown;
+  exact?: unknown;
+} | null;
+
 type PublicFarmSummaryRow = {
   public_id: string;
   farm_name: string;
   public_location: PublicLocationRow;
+  location?: PublicPointRow;
   product_categories: ProductCategory[];
   badges: PublicFarmBadgeRow[];
   volunteers_needed?: boolean;
@@ -90,6 +112,7 @@ type PublicFarmDetailRow = {
   farm_name: string;
   description: string | null;
   public_location: PublicLocationRow;
+  location?: PublicPointRow;
   products: {
     name: string;
     category: ProductCategory;
@@ -169,11 +192,26 @@ function toBadge(row: PublicFarmBadgeRow): PublicFarmBadge {
   };
 }
 
+// The public point, or null when there's none or it isn't a usable point.
+function toPoint(row: PublicPointRow | undefined): PublicFarmPoint | null {
+  if (!row) return null;
+  const { latitude, longitude, exact } = row;
+  if (
+    typeof latitude !== 'number' || typeof longitude !== 'number' ||
+    !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+    latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180
+  ) {
+    return null;
+  }
+  return { latitude, longitude, exact: exact === true };
+}
+
 function toSummary(row: PublicFarmSummaryRow): PublicFarmSummary {
   return {
     publicId: row.public_id,
     name: row.farm_name,
     location: row.public_location,
+    point: toPoint(row.location),
     productCategories: row.product_categories,
     badges: row.badges.map(toBadge),
     volunteersNeeded: row.volunteers_needed === true,
@@ -186,6 +224,7 @@ function toDetail(row: PublicFarmDetailRow): PublicFarmDetail {
     name: row.farm_name,
     description: row.description,
     location: row.public_location,
+    point: toPoint(row.location),
     products: row.products.map((product) => ({
       name: product.name,
       category: product.category,

@@ -569,13 +569,13 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - A farm's own page. Cards and map pins look tappable but are disabled until it exists. Each card's farm carries its public ID for detail links (api.md §5.1).
     - The error state and the no-results state. The app uses §8: the failed-load box with Retry, and the Playful empty state ("No farms found", Clear search).
     - What GLE-158's "tabs for farms on the discovery page" are. The frames show the Map and List pill and the Farms tab in the bottom bar, and the app builds both; no other tabs are drawn.
-    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, and whether it needs volunteers, but not any location a map could use. Each needs an owner decision and its own public rule; the private `farms` table stays closed.
-    - Map pins. The placeholder has five pin positions; more farms are listed as "N more farms aren't on this placeholder map." A real map needs approved, non-address locations.
+    - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, whether it needs volunteers, and, since 2026-12-03, its public point: exact if the farm chose that, otherwise about 1 km off ([farm map plan](../plans/farm-map-plan.md)). Anything else needs an owner decision and its own public rule; the private `farms` table stays closed.
+    - Map pins. The frame's map is a drawing with five pins; the app has a real map since 2026-12-04 (below), so every farm with a point gets a pin. How exact and approximate pins look isn't designed (`TODO(design)`).
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
 ### Farm setup implementation alignment (2026-10-30)
 
-After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. Location collects the address fields; once they're saved, the same step shows the farm's optional pin as "Is this your farm?" (**The farm's pin**, below; added 2026-12-04, replacing the earlier agreement to defer it). Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
 
 ### Implemented mobile layout convention
 
@@ -611,7 +611,21 @@ record stores (decision, 2026-11-04): Farm profile (name, contact person, phone,
 contact email), Location (street, city, a US-state dropdown, ZIP), and About your
 farm (the optional bio, with a character count). Save changes is enabled once
 something has changed and every field is valid. It saves all of them at once and
-then shows "Changes saved." The wireframe's land area units and notification
+then shows "Changes saved."
+
+**The farm's pin** ([farm map plan](../plans/farm-map-plan.md) step 5, 2026-12-04;
+`TODO(design)`): Farm settings has a **Map location** card after Location, and
+the Location step shows the same thing as "Is this your farm?" once the address
+is saved. A line says what happened or where the pin came from ("We found …",
+"We couldn't find that address on the map…", "This pin is from your address",
+"This is the pin you placed"), above a map 280 high with the farm's green pin.
+Tapping the map moves the pin; on phones it can be dragged too. With no pin, the
+map opens on the farm's state, with an outline **Find my address on the map**
+button. Below is the **Show my exact location on the public map** switch, off by
+default, explaining that otherwise people see the farm's area within about 1 km
+and never its street address. Saving a new address in Farm settings looks the new
+one up; while the address fields hold unsaved changes, the card says to save the
+address first. The wireframe's land area units and notification
 switches are left out because nothing stores them (`TODO(design)`). Public
 listing is an opt-in switch for approved farms (GLE-155, 2026-11-12). While
 approval is pending, it is disabled with explanatory text; see the
@@ -707,10 +721,30 @@ The screen renders loading, empty, and error states from the same hook.
 - **Working:** search by farm name or city on the device, with a no-results
   state and Clear search; product category, earned badge, and state filter
   sheets shared by list and map; the Map and List pill, switching between the
-  cards and a drawn placeholder map with a labeled pin per farm; Check again
-  and Retry, which load the list again; and the bottom bar's Home and Farms
-  items, now on the community home too. With no listed farms, the existing
-  `Map` control opens the five labeled Figma samples for a demo.
+  cards and the map; Check again and Retry, which load the list again; and
+  the bottom bar's Home and Farms items, now on the community home too.
+- **The map** (farm map plan step 4, 2026-12-04; `TODO(design)` beyond the
+  frame): a real map, `react-native-maps` on phones and Leaflet on web, in a
+  rounded frame at the frame's height. Every farm the search and filters show
+  that has a public point gets a pin: green for an exact location, dark for an
+  approximate one, with a soft green circle of about 1 km around it when
+  zoomed in. Under the map, a line says how to read the pins and how many
+  farms aren't on the map yet. Tapping a pin shows that farm's card, which
+  opens the farm's page. The map fits the pins shown and follows the search
+  and filters. The Map pill is disabled while no farms are shown; the sample
+  map that stood in for an empty list is gone.
+- **Near me** (farm map plan step 6, 2026-12-04; `TODO(design)`): a fourth pill
+  after the filters. Off, it reads "Near me" and asks for the device's location
+  (the browser's prompt on web); while asking it reads "Finding you…" and is
+  disabled. On, it's selected and reads "Near me" or "Within 25 mi", and opens a
+  sheet: Any distance, Within 10, 25, 50, or 100 miles, and Turn off Near me. A
+  caption line under the pills says "Nearest first. Distances are worked out on
+  your device; your location isn't sent or saved.", or, in danger red, why the
+  location couldn't be used. Cards come nearest first with " · About 12 mi"
+  after the place, and farms without a point last; with a distance chosen and no
+  farm that close, the Playful empty state says "No farms within 25 miles" with
+  **Show any distance**. The map marks the member with a blue dot (`color.info`),
+  keeps it in view, and its line adds "The blue dot is you."
 - **Bottom bar:** Volunteer and Wallet open their tabs, connected to real
   signups and tokens since 2026-11-18 (admin and volunteering plan entries 5.3
   and 6.3, which record what's built and the open Redeem question). The notification bell is
@@ -790,9 +824,10 @@ profile preview across setup. The current step stays numbered; completed steps
 show checks. Keep safe-area insets, scrollable forms, and keyboard avoidance.
 
 The project owner confirmed the existing three-step Contact → Location → Profile
-flow for these frames. Products remain on the dashboard and the map pin remains
-deferred; four-step indicators, product selection, and map states in the supplied
-images do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+flow for these frames. Products remain on the dashboard, and the map pin is part
+of the Location step ("Is this your farm?", 2026-12-04), not a step of its own;
+four-step indicators, product selection, and map states in the supplied images
+do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
 Optional contact fields remain optional. Profile preview shows saved farm data,
 without invented products or earned badges.
 

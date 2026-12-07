@@ -22,6 +22,7 @@ const summaryRow = {
   public_id: FARM_ID,
   farm_name: 'Apple Acres',
   public_location: { city: 'Ithaca', state: 'New York' },
+  location: { latitude: 42.44, longitude: -76.5, exact: false },
   product_categories: ['honey', 'vegetables'],
   badges: [badgeRow],
   volunteers_needed: true,
@@ -46,6 +47,7 @@ describe('farmDiscoveryService', () => {
           publicId: FARM_ID,
           name: 'Apple Acres',
           location: { city: 'Ithaca', state: 'New York' },
+          point: { latitude: 42.44, longitude: -76.5, exact: false },
           productCategories: ['honey', 'vegetables'],
           badges: [{
             publicId: badgeRow.public_id,
@@ -66,6 +68,32 @@ describe('farmDiscoveryService', () => {
         p_after_public_id: undefined,
         p_limit: FARM_PAGE_SIZE,
       });
+    });
+
+    it('gives no point for a farm without one, or with one that isn\'t a usable point, and reads exact only when it\'s true', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: {
+          farms: [
+            { ...summaryRow, location: null },
+            { ...summaryRow, location: undefined },
+            { ...summaryRow, location: { latitude: '42.44', longitude: -76.5, exact: false } },
+            { ...summaryRow, location: { latitude: 95, longitude: -76.5, exact: false } },
+            { ...summaryRow, location: { latitude: 42.44, longitude: -76.5, exact: 'yes' } },
+          ],
+          next_after: null,
+        },
+        error: null,
+      });
+
+      const page = await createFarmDiscoveryService(fake.client).listFarms();
+      expect(page.farms.map((farm) => farm.point)).toEqual([
+        null,
+        null,
+        null,
+        null,
+        { latitude: 42.44, longitude: -76.5, exact: false },
+      ]);
     });
 
     it('trims filters and sends an opaque cursor back as database sort values', async () => {
@@ -173,6 +201,7 @@ describe('farmDiscoveryService', () => {
           farm_name: 'Apple Acres',
           description: 'Apples and vegetables.',
           public_location: { city: 'Ithaca', state: 'New York' },
+          location: { latitude: 42.443961, longitude: -76.501881, exact: true },
           products: [{ name: 'Carrots', category: 'vegetables', token_value: 4 }],
           badges: [badgeRow],
         },
@@ -185,6 +214,7 @@ describe('farmDiscoveryService', () => {
           name: 'Apple Acres',
           description: 'Apples and vegetables.',
           location: { city: 'Ithaca', state: 'New York' },
+          point: { latitude: 42.443961, longitude: -76.501881, exact: true },
           products: [{ name: 'Carrots', category: 'vegetables', tokenValue: 4 }],
           badges: [{
             publicId: badgeRow.public_id,

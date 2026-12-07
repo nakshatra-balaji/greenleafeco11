@@ -48,6 +48,8 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 Farm browsing ([api.md](api.md) §5.1) is for signed-in community members only, for now, and lists only approved, listed farms (decided 2026-11-11). An administrator approves a farm after checking that it actually exists. Until then, the farm can't start or submit evidence, post volunteer opportunities, or list itself. Once approved, a farm turns its own listing on or off. Anyone, signed in or out, can verify a badge by its public ID ([api.md](api.md) §5.2). For submissions they can see, reviewers get the submitting farm's name, city, and state through the submission, never its contact details or street address (team decision, 2026-11-04).
 
+A farm's exact point on the map ([data model](data-model.md#farms)) is private, like its street address: only the farm reads it, it's written only by the farm's own `set_farm_location()` and the `geocode-farm` Edge Function, and the audit log hides it. Farm browsing shows it exactly only when the farm chooses to, and rounded to about 1 km otherwise (decided 2026-12-02; [api.md](api.md) §5.1). Distances for Farms near me are worked out on the device from that public point, so neither the exact point nor the member's location is ever sent.
+
 RLS will be enabled on every table. 
 
 

@@ -202,4 +202,4 @@ Then `npm run verify` and CI pass. Update `docs/dev-env-setup.md`, the README, a
 
 ## Farm setup extension (2026-10-30)
 
-The original Contact-only scope above is superseded for farm setup by [API §6.1](../api.md#61-onboarding). Contact now continues to Location, Products, and Profile. `produce_selections` stores operating categories and custom names independently of token products; `complete_farm_setup` validates completion and controls `setup_at`. The optional map pin remains deferred. Completion opens the shared Home placeholder.
+The original Contact-only scope above is superseded for farm setup by [API §6.1](../api.md#61-onboarding). Contact now continues to Location, Products, and Profile. `produce_selections` stores operating categories and custom names independently of token products; `complete_farm_setup` validates completion and controls `setup_at`. The optional map pin was deferred here; the [farm map plan](farm-map-plan.md) adds it (2026-12-02). Completion opens the shared Home placeholder.

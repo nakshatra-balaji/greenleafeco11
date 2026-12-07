@@ -26,6 +26,12 @@ const farm: Farm = {
   address_state: null,
   address_zip: null,
   time_zone: null,
+  latitude: null,
+  longitude: null,
+  location_source: null,
+  location_precision: null,
+  show_exact_location: false,
+  located_at: null,
   created_at: '2026-10-27T12:00:00Z',
   updated_at: '2026-10-27T12:00:00Z',
 };
@@ -245,4 +251,111 @@ it('saves only listing visibility for the approved owning farm', async () => {
   await expect(createFarmService(fake.client).setListed(true)).resolves.toMatchObject({ listed_status: true });
   expect(fake.query.update).toHaveBeenCalledWith({ listed_status: true });
   expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+});
+
+// Farm map plan step 2: the farm's point.
+describe('the farm\'s point', () => {
+  it('reads the farm\'s own point, but never when geocoding last tried its address', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.maybeSingle.mockResolvedValue({ data: farm, error: null });
+    await createFarmService(fake.client).getMyFarm();
+    const columns = (fake.query.select.mock.calls[0][0] as string).split(',').map((column) => column.trim());
+    expect(columns).toEqual(expect.arrayContaining(['latitude', 'longitude', 'location_source', 'location_precision', 'show_exact_location', 'located_at']));
+    expect(columns).not.toContain('geocode_attempted_at');
+  });
+
+  describe('geocodeMyFarm', () => {
+    it('asks the geocode-farm function, and returns the saved point with the address the geocoder matched', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({
+        data: { status: 'matched', location: { latitude: 38.898703, longitude: -77.035189, precision: 'address' }, matchedAddress: '1600 PENNSYLVANIA AVE NW, WASHINGTON, DC, 20500' },
+        error: null,
+      });
+
+      await expect(createFarmService(fake.client).geocodeMyFarm()).resolves.toEqual({
+        status: 'matched',
+        point: { latitude: 38.898703, longitude: -77.035189 },
+        precision: 'address',
+        matchedAddress: '1600 PENNSYLVANIA AVE NW, WASHINGTON, DC, 20500',
+      });
+      expect(fake.functions.invoke).toHaveBeenCalledWith('geocode-farm', { body: {} });
+    });
+
+    it('says when the address couldn\'t be matched', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({ data: { status: 'not_found' }, error: null });
+      await expect(createFarmService(fake.client).geocodeMyFarm()).resolves.toEqual({ status: 'not_found' });
+    });
+
+    it('passes on the function\'s own error, such as a changed address', async () => {
+      const fake = createFakeSupabaseClient();
+      const body = { error: { code: 'CONFLICT', message: 'Your farm’s address or pin changed while we looked it up. Please try again.', retryable: false } };
+      fake.functions.invoke.mockResolvedValue({ data: null, error: { context: { json: async () => body } } });
+      await expect(createFarmService(fake.client).geocodeMyFarm()).rejects.toEqual(body.error);
+    });
+
+    it('is retryable, saying the address is saved, when the function can\'t be reached', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({ data: null, error: new Error('Failed to send a request to the Edge Function') });
+      await expect(createFarmService(fake.client).geocodeMyFarm()).rejects.toMatchObject({
+        code: 'UNAVAILABLE',
+        retryable: true,
+        message: expect.stringContaining('Your address is saved'),
+      });
+    });
+
+    it('refuses a reply that isn\'t a usable point', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.functions.invoke.mockResolvedValue({ data: { status: 'matched', location: { latitude: 'north', longitude: -77, precision: 'address' } }, error: null });
+      // As the invitation service treats an unexpected reply.
+      await expect(createFarmService(fake.client).geocodeMyFarm()).rejects.toMatchObject({ code: 'UNKNOWN' });
+    });
+  });
+
+  describe('setFarmLocation', () => {
+    it('places the farm\'s pin through set_farm_location() and returns the point it saved', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [{ latitude: 42.034568, longitude: -93.620123, location_source: 'farm', location_precision: 'farm', located_at: '2026-12-04T15:00:00Z' }],
+        error: null,
+      });
+
+      await expect(createFarmService(fake.client).setFarmLocation(42.03456789, -93.62012345)).resolves.toEqual({
+        latitude: 42.034568,
+        longitude: -93.620123,
+        source: 'farm',
+        precision: 'farm',
+        locatedAt: '2026-12-04T15:00:00Z',
+      });
+      expect(fake.rpc).toHaveBeenCalledWith('set_farm_location', { p_latitude: 42.03456789, p_longitude: -93.62012345 });
+    });
+
+    it.each([
+      ['outside the United States', 48.8566, 2.3522],
+      ['south of Puerto Rico', 10, -66],
+      ['not a number', Number.NaN, -93],
+      ['infinite', 42, Number.NEGATIVE_INFINITY],
+    ])('refuses a point %s before calling Supabase', async (_name, latitude, longitude) => {
+      const fake = createFakeSupabaseClient();
+      await expect(createFarmService(fake.client).setFarmLocation(latitude, longitude)).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+        fieldErrors: { location: 'Place the pin in the United States.' },
+      });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it('maps the database\'s refusals', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '55000', message: 'Start your farm\'s setup first' } });
+      await expect(createFarmService(fake.client).setFarmLocation(42, -93)).rejects.toMatchObject({ code: 'INVALID_STATE_TRANSITION' });
+    });
+  });
+
+  it('saves only the exact-location choice, for the farm', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.query.single.mockResolvedValue({ data: { ...farm, show_exact_location: true }, error: null });
+    await expect(createFarmService(fake.client).setShowExactLocation(farm.id, true)).resolves.toMatchObject({ show_exact_location: true });
+    expect(fake.query.update).toHaveBeenCalledWith({ show_exact_location: true });
+    expect(fake.query.eq).toHaveBeenCalledWith('id', farm.id);
+  });
 });

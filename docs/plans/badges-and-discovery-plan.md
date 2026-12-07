@@ -1,6 +1,8 @@
 # Implementation Plan: Badges and Farm Browsing
 
-**Status:** Done except for farm browsing's remaining screens (2026-11-16).
+**Status:** Done except for step 4's by-hand walkthroughs in the app (updated 2026-12-04). Since the note below: farm detail is built (`GLE-157-farm-discovery`), the Products, Badges, and State filters are built (GLE-199), the labeled placeholder map (GLE-198) is replaced by a real one with Farms near me ([farm map plan](farm-map-plan.md), 2026-12-04), and the farm browsing flow is in [user-flows.md](../design/user-flows.md). The Farms tab has no filter for open volunteering yet; its cards show "Volunteers needed". All of it is merged into `main` (PR #51).
+
+**Earlier status:** Done except for farm browsing's remaining screens (2026-11-16).
 - **Done:** steps 1.1 (badge tables), 1.2 (issuing badges on approval), 1.3 (revoking and verifying badges, GLE-148), 1.4 (approval/listing controls and farm public IDs, GLE-155 and GLE-150), 1.5 (farm browsing, GLE-150), 1.6 (seed data), 2.1 (badge and criteria services, GLE-151), 2.2 (farm listing and browsing services, GLE-155 and GLE-152), 3.1, 3.2, and 3.3 (the Badges tab, dashboard badge row, badge page, and Verify a badge, GLE-154), 3.4 (GLE-155 approval controls), and 3.6 (reviewer Criteria and Profile, GLE-160 and GLE159). Step 3.5's Farms tab is connected to live data, and step 4's spec updates and server-side walkthroughs are done.
 - **Left, with the farm cards (a teammate's work):** farm detail and the card's details; whether to build the filters (3.5); then the farm browsing flow and the by-hand walkthroughs in the app (4).
 - **Branch:** `badges-and-discovery`, from `main`, which has the evidence submission and review work ([evidence plan](evidence-review-plan.md)) since PR #24.
@@ -258,6 +260,7 @@ The plan was to connect the existing screen, replacing its sample previews, with
   - The Farms tab (GLE-157's screen) is connected. `use-farm-discovery.ts` loads every page of `listFarms()` and gives each valid badge its medal by its type's icon, and `?preview=sample` keeps the labeled sample farms.
   - Search stays GLE-157's, by farm name or city on the device (project owner, 2026-11-16). So the list loads every page, and the screen has no paging of its own: a pilot exception to "screens must not fetch unbounded tables", recorded in [api.md](../api.md) §2.3.
   - **GLE-198 and GLE-199 (2026-11-18):** the Figma-style map remains a deliberately drawn placeholder because farms have no coordinates. When live results are empty, the existing `Map` control opens five clearly labeled sample locations without writing data. Product category, earned badge type, and state filters use the existing public discovery fields and update the list and map together. A real geographic map still needs coordinates, geocoding, and a provider decision.
+  - **The real map (2026-12-04):** the [farm map plan](farm-map-plan.md) adds farms' points, geocoding, a map on phones and on web, and Farms near me, replacing the placeholder and its sample locations.
   - Farm detail and the card's details are a teammate's work.
 
 **3.6 Reviewer Criteria and Profile tabs · Implemented (GLE-160 and GLE159).** Both follow the supplied reviewer references. The bottom bar is Home, Criteria, and Profile; History remains in Home’s Queue/History toggle.

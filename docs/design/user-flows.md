@@ -54,13 +54,14 @@ These dependencies follow the [API specification](../api.md).
 4. Tap `CREATE FARM ACCOUNT`.
 5. See **Welcome**. Tap `SET UP MY FARM →`.
 6. **Setup:** Contact → Location → Profile. Use `NEXT STEP →` and `Back`. (The prototype's Products step moved to the farm dashboard, team decision 2026-11-03.)
+   - **Is this your farm?** After the Location step saves the address, the same step looks it up and shows the farm's pin on a map with the address as matched ([farm map plan](../plans/farm-map-plan.md) step 5). Tapping the map moves the pin, and on phones it can be dragged too. With no match, the map opens on the farm's state for the farm to place its pin. "Show my exact location on the public map" is off by default. The pin is optional here: `NEXT STEP →` goes on either way, and it can be placed later in Farm settings, which has the same map.
 7. On the Profile step, review the public farm card preview. Add an optional short bio.
 8. Tap `FINISH SETUP →`. Land on **Farm dashboard**, the Home tab of the farm's bottom bar (Home, Badges, Farm settings).
 
 **Leaving setup partway:** signing in or reopening the app returns to the next unfinished step: Contact if no farm has been saved, Location if the address is incomplete, and Profile otherwise.
 **Products:** added afterwards from the dashboard's **Your products** section, not during setup.
 **Approval (decided 2026-11-11):** after setup, the farm waits for an administrator to check that it actually exists and approve it. Until then it can't submit evidence, post volunteer opportunities, or list itself for browsing. There's no declined state. The waiting state isn't designed ([badges plan](../plans/badges-and-discovery-plan.md), step 3.4).
-**Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin is deferred by agreement.
+**Gaps:** setup validation messages are provisional (`TODO(design)`). The map pin step isn't designed (`TODO(design)`).
 
 ### Flow 2: Community member sign-up
 **User:** Community member.
@@ -214,17 +215,37 @@ Ended dashboard opportunities show “N volunteers to confirm” while unmarked 
 
 **Gaps:** ID not found, revoked badge, bad ID format, and loading are built with fallbacks (`TODO(design)`). Where this screen lives in the app isn't designed.
 
-### Browsing farms (decided 2026-11-11, partly built)
+### Browsing farms (decided 2026-11-11)
 Signed-in community members browse approved farms that have turned their listing on, from the community home's `Farms` tab ([API §5.1](../api.md#51-farm-browsing)). Browsing while signed out is deferred.
 
 **Built so far** (GLE-157's frames, on live data since 2026-11-16):
 1. Tap `Farms` in the community bottom bar.
 2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, the badge count, and "Volunteers needed" when an upcoming opportunity has a spot left.
 3. Type in `Search farms` to narrow the list by farm name or city, or use Products, Badges, and State filters. The same result set is used by the list and map. No match shows "No farms found" with a clear action.
-4. Tap `Map` to see the same farms in fixed sample positions on the Figma-style placeholder, and `List` to return. If there are no listed farms, the same `Map` control opens five clearly labeled demo farms without creating data.
+4. Tap `Map` to see the same farms on a map, and `List` to return. Each farm with a point has a pin: green where it's exact, dark where it's approximate (within about 1 km, circled when zoomed in). Tapping a pin shows the farm's card, which opens its page. A line under the map says how many farms aren't on it yet.
+5. Tap a farm to open its page: its name, city and state, description, products with their token values, valid badges, each opening its verification result, and its upcoming opportunities, each opening its sign-up page.
 
 Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
-**Gap:** a real geographic map remains deferred until farms have coordinates and the project chooses geocoding and map providers.
+6. Tap `Near me` to sort by distance ([farm map plan](../plans/farm-map-plan.md) step 6). The phone, or the browser, asks for location once. Cards come nearest first with "About 12 mi", and farms without a point come last. Tap the pill again to show only farms within 10, 25, 50, or 100 miles, or to turn Near me off. The map marks the member with a blue dot. If location is refused or unavailable, a line says why and the list works as before. The location is used only on the device: it's never sent or saved.
+
+**Gap:** the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)).
+
+### Find and join an opportunity (admin and volunteering plan entry 5.3)
+**User:** Community member.
+1. Tap `Volunteer` in the community bottom bar, or `Find volunteer opportunities` on Home. The member's own upcoming signups come first, soonest first, above the open opportunities.
+2. Tap an opportunity. Its page shows the farm, the date and times in the farm's time zone, the spots left, the tokens, the completion requirements, and safety and accessibility.
+3. Tap `Sign up` to accept the terms shown. If the farm has changed them since the page opened, the sign-up is refused, the page says so and shows the new terms, and signing up again accepts them. A full opportunity shows `Full`.
+4. Until it starts, `Cancel sign-up` withdraws and frees the spot.
+5. On Home, My volunteering shows each signup's standing: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason.
+
+A member can be signed up at several farms at once (decided 2026-11-18). A farm's page lists its upcoming opportunities, and `See all` opens the tab narrowed to that farm.
+
+### Wallet (admin and volunteering plan entry 6.3)
+**User:** Community member.
+1. Tap `Wallet`, or the token total on Home ("across N farms"). Each farm where the member has tokens has a card with the balance and when tokens were last earned there.
+2. Tap a card to open that farm's wallet: its balance and its history, newest first, each credit named by its opportunity.
+
+**Gap:** the frames' Redeem isn't offered for real farms. Exchanges are recorded by the farm and come later ([admin and volunteering plan](../plans/admin-volunteering-plan.md), Later volunteering work).
 
 ### Volunteer change notifications (GLE-191)
 1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.
@@ -234,6 +255,13 @@ Search covers every listed farm, by name or city (decided 2026-11-16; [badges pl
 ---
 
 ## Part 5: Admin flows
+
+### Approve a farm (admin and volunteering plan entry 1.2)
+**User:** Administrator.
+1. On the admin home, Needs attention shows "N farms awaiting approval". Tap it.
+2. The list shows each waiting farm's name, city and state, and sign-up date, oldest first.
+3. Tap a farm to see its contact person, phone, email, full address, bio, and sign-up date.
+4. Tap `Approve` and confirm. The confirm step says approval can't be undone. The farm sees the approval the next time its dashboard opens, without signing out, and can then submit evidence, post opportunities, and list itself.
 
 ### Flow 14: Invite a user
 1. Open `Users`. Tap `+ INVITE USER`.
@@ -251,9 +279,10 @@ Search covers every listed farm, by name or city (decided 2026-11-16; [badges pl
    - **Re-send invitation**, on an expired or revoked invitation for a reviewer or admin.
    - **Revoke invitation**, on a pending one. A confirm step says the link will stop working.
    - **Turn off reviewing** or **Turn on reviewing**, on a reviewer. Turning off says they can still sign in but can't review, and that their in-progress reviews go back to the queue.
+   - **View badges**, on a farm account once its farm has started setup (entry 9.2). It opens the farm's badges, each with its status, its dates, and its history: what changed, when, by whom, and why. A valid badge's `•••` offers `Expire early` and `Revoke badge`, and an expired one's `Revoke badge`. Each asks for a required reason and confirms that the farm must submit evidence again to earn it back.
 3. A notice above the list says what happened, and the card shows its new status. A reviewer whose reviewing is off sees why on their home.
 
-**Rules shown:** only an open invitation can be revoked, and only a reviewer's reviewing can be turned off ([admin and volunteering plan](../plans/admin-volunteering-plan.md) step 8).
+**Rules shown:** only an open invitation can be revoked, only a reviewer's reviewing can be turned off, and a revoked badge can't be changed again ([admin and volunteering plan](../plans/admin-volunteering-plan.md) steps 8 and 9).
 
 ### Flow 16: Create a criterion
 1. Open `Criteria`. Tap `+ Add Criterion`.
@@ -264,14 +293,12 @@ Search covers every listed farm, by name or city (decided 2026-11-16; [badges pl
 **Rules shown:** new criteria are Draft until activated. Draft criteria are not visible to farms.
 **Gaps:** Add Evidence Field interaction, validation.
 
-### Flow 17: Edit or delete a criterion
+### Flow 17: Edit or turn off a criterion
 1. Open `Criteria`. Tap a card to open **Criterion detail**.
-2. Edit fields. Tap `Save Changes`.
-3. To delete: tap `Delete Criterion`. The **Delete modal** opens.
-4. If farms have pending submissions, a red warning shows the count. Deleting cancels them.
-5. Tap `Delete` or `Cancel`.
+2. Until a farm first submits evidence for it, edit the name, description, rubric, badge type, and fields. Tap `Save Changes`.
+3. After the first submission it's read-only, and can only be turned on or off. Turning it on needs a badge type, at least one evidence field, and a rubric, and notes that farms working toward that badge will need it too.
 
-**Open decision:** should delete be blocked when submissions are pending?
+**Decided (2026-11-16):** the frames' `Delete Criterion` isn't offered; turning a criterion off stands in for it. Versions and deleting wait ([admin and volunteering plan](../plans/admin-volunteering-plan.md), Later admin work).
 
 ### Flow 18: Investigate an audit event
 1. Open `Audit`. Search, filter by type or date range.
@@ -285,7 +312,7 @@ Search covers every listed farm, by name or city (decided 2026-11-16; [badges pl
 1. Land on **Dashboard**. Read Key Metrics. Scan Recent Activity and Needs Attention.
 2. Tap `See more` to open the **Activity Log**.
 
-**Gaps:** where Needs Attention items lead.
+**Where Needs Attention leads:** "farms awaiting approval" opens the waiting list (see Approve a farm), and "invites not accepted" opens the Users tab filtered to Invited. "Evidence submissions waiting 5+ days" has no list to open yet.
 
 ### Flow 20: Review and export reports
 1. Open `Reports`. Pick a range.

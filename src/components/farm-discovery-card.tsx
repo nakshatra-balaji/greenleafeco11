@@ -17,6 +17,7 @@ import { PracticeIcon, type PracticeIconName } from '@/components/practice-icon'
 import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
 import type { DiscoveryFarm, FarmPractice } from '@/hooks/use-farm-discovery';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDistance, spokenDistance } from '@/utils/distance';
 import { badgeWord, farmCardLabel, hiddenBadgeCount, MAX_MEDALS } from '@/utils/farm-discovery';
 
 // TODO(design): the frame's medal symbols are four unnamed icons; the app uses its
@@ -60,16 +61,19 @@ export interface FarmDiscoveryCardProps {
   farm: DiscoveryFarm;
   /** Opens the farm's page. Undefined until that page is designed and built. */
   onOpen?: (farmId: string) => void;
+  /** How far the farm is, with Near me on (farm map plan step 6); null when it has no point. */
+  miles?: number | null;
 }
 
-export function FarmDiscoveryCard({ farm, onOpen }: FarmDiscoveryCardProps) {
+export function FarmDiscoveryCard({ farm, onOpen, miles }: FarmDiscoveryCardProps) {
   const theme = useTheme();
   const medals = farm.badges.slice(0, MAX_MEDALS);
   const more = hiddenBadgeCount(farm);
+  const distance = typeof miles === 'number' ? miles : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={farmCardLabel(farm)}
+      accessibilityLabel={distance === null ? farmCardLabel(farm) : `${farmCardLabel(farm)}, ${spokenDistance(distance)}`}
       accessibilityState={{ disabled: !onOpen }}
       disabled={!onOpen}
       onPress={onOpen && (() => onOpen(farm.id))}
@@ -81,6 +85,7 @@ export function FarmDiscoveryCard({ farm, onOpen }: FarmDiscoveryCardProps) {
           <Text style={[Typography.homeTitle, { color: theme.forest }]}>{farm.name}</Text>
           <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>
             {farm.city}, {farm.state}
+            {distance !== null ? ` · ${formatDistance(distance)}` : ''}
           </Text>
         </View>
         {/* Kept so the card still looks tappable while the farm page isn't built. */}

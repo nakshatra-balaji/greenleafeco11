@@ -25,9 +25,9 @@ review functions, farm details and review holders for reviewers, the evidence st
 with their upload, viewing, and removal checks and hourly cleanup, and badge types and badges, with
 issuing on approval, revoking, and public verification, administrator criteria and badge-type management, farm listing, and user listing, revoking pending invitations, turning reviewers' access off and on, approving reviewers on badges and badge status history with expiring early, and farm time zones and volunteer
 opportunities with finding, joining with an accepted terms version, withdrawing, and cancelling, the token ledger with confirming
-completion, administrators saving criteria and badge types and turning them on or off, and the audit log with
-reading it as events, with pgTAP tests. The `invite-user`,
-`evidence-upload`, and `evidence-cleanup` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
+completion, administrators saving criteria and badge types and turning them on or off, the audit log with
+reading it as events, and farms' map points with geocoding and their public, rounded form in farm browsing, with pgTAP tests. The `invite-user`,
+`evidence-upload`, `evidence-cleanup`, and `geocode-farm` Edge Functions are under `supabase/functions`, and the sign-up and sign-in services
 and routing are under `src/services` and `src/hooks`, along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token
 exchanges, are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.

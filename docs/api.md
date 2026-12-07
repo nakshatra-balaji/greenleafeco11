@@ -145,6 +145,7 @@ The detail's response:
     "city": "Example City",
     "state": "NY"
   },
+  "location": { "latitude": 42.65, "longitude": -73.76, "exact": false },
   "products": [
     { "name": "Tomatoes", "category": "produce", "token_value": 5 }
   ],
@@ -155,6 +156,8 @@ The detail's response:
 ```
 
 The response must not expose `profile_id`, internal farm or badge IDs, private contact information, the street address, evidence paths, or audit metadata.
+
+**The public point** (farm map plan, decided 2026-12-02): the list and the detail both give each farm's `location`, for the map and Farms near me. It's the farm's exact point only when the farm chose to show it (`show_exact_location`, `exact: true`); otherwise both coordinates are rounded to two decimal places, about 1 km (`exact: false`). It's null when the farm has no point yet. How the point was found is never returned. Distances are worked out on the device from this public point, never from the exact one, and the member's own location isn't sent.
 
 ### 5.2 Public badge verification
 
@@ -221,12 +224,12 @@ Onboarding happens in two stages: the profile is created at sign-up, and a farm'
 
 - The first step (Contact) creates the `farms` row once the farm name is entered. Insertion is allowed only when `profile_id` is the caller's own profile and the caller's role is `farm`; the unique constraint permits one farm per profile.
 - The client may set only the farm's editable fields. `listed_status` and `approval_status` keep their defaults during setup. `approval_status` changes only through administrators. Once approved, the farm can turn `listed_status` on or off itself (decided 2026-11-11; §5.1).
-- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. The optional map pin is deferred; no map service or coordinates are collected. Saving the state sets the farm's time zone ([data model](data-model.md#farms)), which a farm that has finished setup always has.
+- Location updates the street, city, state/region, and ZIP on the same row. All four are required to finish; the current UI uses US states and ZIP codes. Saving the address clears any map point, and the step then shows "Is this your farm?": the address looked up (§6.22) and its pin, which the farm may move (§6.21). The pin is optional, and a lookup that fails never blocks setup ([farm map plan](plans/farm-map-plan.md), 2026-12-02). Saving the state sets the farm's time zone ([data model](data-model.md#farms)), which a farm that has finished setup always has.
 - Profile previews the farm name and city/state, with an optional bio (maximum 2,000 characters). Finishing calls `complete_farm_setup(p_description)`; only a signed-in farm may complete its own setup. The server locks the farm, checks the location, saves the bio, and sets `setup_at`. Repeated completion returns the completed farm unchanged, preserving the original timestamp. Approval and listing remain unchanged.
 - Setup steps remain protected until completion. Returning to setup resumes Location when a farm exists without a complete address, and Profile otherwise. Back permits editing saved details; each Next saves its step. Changes on a step are saved when Next is pressed.
 - A farm account with no farm row, or with a null `setup_at`, has not finished setup; the app resumes the wizard at the appropriate step.
 
-**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1). The farm may also change `time_zone`, to one of the US zones; changing the state without picking a zone sets the new state's zone.
+**Editing the farm after setup.** Farm settings updates the same editable fields in one request: the name, contact person, phone, and email; the street, city, state, and ZIP; and the bio. Blank optional fields are saved as empty. The database keeps the setup rules for later edits: the farm name stays nonblank, the bio stays within 2,000 characters, and a farm that has finished setup can't blank or clear any address field. A rejected value fails the whole update. `approval_status` and `setup_at` remain outside the client's reach. The listing switch updates `listed_status` separately, only while the farm is approved (§5.1). The farm may also change `time_zone`, to one of the US zones; changing the state without picking a zone sets the new state's zone. A changed address clears the farm's map point and is looked up again; the pin and the choice to show the exact location are §6.21.
 
 ### 6.2 Submit evidence
 
@@ -579,6 +582,26 @@ Community members receive durable in-app notifications when a farm changes an op
 - Access: community members only. Farms, reviewers, administrators, and signed-out callers are refused. Direct table writes are never granted.
 - Errors: `FORBIDDEN` for the wrong role, an unknown notification, or another member's notification; `VALIDATION_FAILED` for a page size outside 1 to 100 or half a cursor.
 
+### 6.21 Place a farm on the map
+
+A farm's point ([data model](data-model.md#farms)) is private, like its street address. The farm reads its own `latitude`, `longitude`, `location_source`, `location_precision`, `show_exact_location`, and `located_at`, and changes only `show_exact_location` directly. Changing the street, city, state, or ZIP clears the point; the app then asks `geocode-farm` (§6.22) for the new one ([farm map plan](plans/farm-map-plan.md)).
+
+**RPC:** `set_farm_location(p_latitude, p_longitude)`
+- The signed-in farm places or moves its own pin, for when geocoding found no match or put the pin in the wrong place. Sets `location_source` and `location_precision` to `farm`, rounds to six decimal places, and returns only the new point: `latitude`, `longitude`, `location_source`, `location_precision`, and `located_at`. It never returns the farm's whole row, which holds `approved_by` (2026-12-04).
+- Only points in the United States, with its states and Puerto Rico (latitude 18 to 72, longitude -180 to -65).
+- Geocoding never replaces a pin the farm placed, until the address changes.
+- Errors: `FORBIDDEN` for anyone but a farm; `VALIDATION_FAILED` for a missing coordinate or a point outside the United States; `INVALID_STATE_TRANSITION` for a farm account that hasn't started setup.
+
+### 6.22 Geocode a farm's address
+
+**Edge Function:** `geocode-farm` (`supabase/functions/geocode-farm`). It looks the address up with the US Census Geocoder, which needs no key and whose results may be stored, and saves the point through `record_farm_geocode()`, which only the server may call. A point is saved only for the address that was looked up, so a slow lookup can't put a farm at an old address, and never over the farm's own pin.
+
+- **A farm calls it** (`POST`, with its session) after saving its address. Responses:
+  - `{ "status": "matched", "location": { "latitude", "longitude", "precision": "address" }, "matchedAddress" }`: the point is saved; `matchedAddress` is the address as the geocoder matched it (a corrected ZIP code, say), for the farm to confirm on the map;
+  - `{ "status": "not_found" }`: no match; the attempt is recorded, and the farm can place its pin (§6.21).
+  - Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but a farm; `INVALID_STATE_TRANSITION` for a farm account with no farm; `VALIDATION_FAILED` for an address not filled in; `CONFLICT` when the address or pin changed during the lookup; `UNAVAILABLE` (retryable) when the geocoder can't be reached. A geocoding failure never blocks saving the address.
+- **The hourly job** calls it with the server's key: `request_farm_geocoding()`, scheduled at 41 minutes past each hour, reads the project's address and key from Vault, as `request_evidence_cleanup()` does, and does nothing until they're set. It geocodes up to 20 farms that finished setup but have no point (`farms_needing_location()`, server only), one at a time: those never tried first, and an unmatched address at most once a day. It responds with counts only.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -715,6 +738,8 @@ Removing a file that's already gone returns the same response, even after the fa
 | Edit own non-role profile fields | No | Own | Own | Own | Own |
 | Edit farm products | No | No | Own | No | Program-policy only |
 | Turn a farm's listing on or off | No | No | Own, while approved | No | No |
+| Read a farm's exact point; place its pin; choose whether it's shown exactly (§6.21) | No | No | Own | No | No |
+| Geocode a farm's address (§6.22) | No | No | Own | No | No (the server's hourly job does it) |
 | Approve a farm | No | No | No | No | Yes |
 | Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
 | Post a volunteer opportunity | No | No | Own, once approved | No | No |
