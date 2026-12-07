@@ -117,6 +117,8 @@ Supabase Studio, a dashboard for browsing your local database, is at http://127.
    ```
    Use your IP address, not `127.0.0.1`: the app runs on your phone, where `127.0.0.1` means the phone itself.
 
+   The web map's tiles are optional settings, explained in `.env.example`. Leave them out to use OpenStreetMap's own tiles, which are fine for development.
+
 `.env.local` is ignored by Git. Never commit it, and never put a secret key in it. If your IP changes (for example, on a different network), update it and restart with `npx expo start --clear`.
 
 ---
@@ -321,7 +323,7 @@ CI installs dependencies with `npm ci`, which uses `package-lock.json` exactly. 
 
 ### Farm setup extension
 
-Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, and Profile; products are added later from the farm dashboard. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening the app with a saved session goes to that user's home (or remaining setup step), not role selection. The optional map pin is deferred.
+Apply new local migrations without clearing accounts with `npx supabase migration up --local`. After registration, farms proceed through Welcome, Contact, Location, and Profile; products are added later from the farm dashboard. Each Next saves progress; Finish Setup opens the shared Home placeholder. A saved farm that completed Contact but has a null `setup_at` now resumes the remaining setup. Opening the app with a saved session goes to that user's home (or remaining setup step), not role selection. After Location saves, the step shows "Is this your farm?" with the address looked up and its pin (see **Map points** above for trying it locally).
 
 
 ### Farm approval (GLE-155)

@@ -14,6 +14,7 @@ Outside services and accounts Green Leaf relies on, with what's still needed bef
 | **GitHub** | Code hosting and CI (GitHub Actions runs `npm run verify` on pull requests) | In use: `nakshatra-balaji/greenleafeco11`, owned by a teammate. | Branch protection on `main` isn't on yet; it needs the repository owner. |
 | **Figma** | Design prototype ([ui-spec.md](design/ui-spec.md)) | In use by the design team. | The Figma integration used by Claude Code needs **editor** access to read the file. |
 | **US Census Geocoder** | Turning farms' addresses into map points, from the `geocode-farm` Edge Function ([api.md §6.22](api.md); [farm map plan](plans/farm-map-plan.md)) | In use since 2026-12-03 (decided 2026-12-02). | Free, no key or account. US addresses only, which matches the app's US states. Results are public-domain, so they may be stored. No published rate limit; about 0.3 to 0.5 s per address (measured 2026-12-02). Some rural addresses don't match, and the farm then places its own pin. The hourly job uses the same two Vault secrets as the evidence cleanup. |
+| **Maps** (Apple Maps, Google Maps, and web map tiles) | The Farms tab's map and the farm's pin, replacing GLE-198's drawn placeholder: `react-native-maps` on phones and Leaflet on web ([farm map plan](plans/farm-map-plan.md)) | In use since 2026-12-04 (decided 2026-12-02). Not yet tried on a phone. | On iOS, Apple Maps, free in apps. On Android, Google Maps, which works in Expo Go without our own key; a store build for Android will need a Google Maps API key in `app.json` (farm map plan, open question 4). On web, tiles come from OpenStreetMap's own server until a tile provider is chosen (interim workarounds, below). Nominatim, considered as a ZIP fallback for geocoding, isn't used. |
 
 ## Interim workarounds
 
@@ -35,7 +36,5 @@ Each developer installs these; [dev-env-setup.md](dev-env-setup.md) has the vers
 - **Expo Go** on a phone, or a browser
 
 ## Deferred integrations
-
-The discovery map ([farm map plan](plans/farm-map-plan.md)) is built since 2026-12-04, replacing GLE-198's drawn placeholder. Farms' points are geocoded by the US Census Geocoder (above). On phones it uses `react-native-maps`: Apple Maps on iOS, free in apps, and Google Maps on Android, which works in Expo Go without our own key; a store build for Android will need a Google Maps API key in `app.json`. On web it uses Leaflet, whose map tiles come from OpenStreetMap's own server for now (interim workarounds, above) until a tile provider is chosen.
 
 GLE-191 uses durable in-app notifications stored in Supabase. Push, SMS, and email delivery for volunteer-opportunity changes, and notification preferences, are deferred; no outside notification provider is required for the current feature.

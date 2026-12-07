@@ -575,7 +575,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
 ### Farm setup implementation alignment (2026-10-30)
 
-After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. The optional map pin is deferred by agreement; Location collects address fields only. Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
+After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. Location collects the address fields; once they're saved, the same step shows the farm's optional pin as "Is this your farm?" (**The farm's pin**, below; added 2026-12-04, replacing the earlier agreement to defer it). Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
 
 ### Implemented mobile layout convention
 
@@ -813,9 +813,10 @@ profile preview across setup. The current step stays numbered; completed steps
 show checks. Keep safe-area insets, scrollable forms, and keyboard avoidance.
 
 The project owner confirmed the existing three-step Contact → Location → Profile
-flow for these frames. Products remain on the dashboard and the map pin remains
-deferred; four-step indicators, product selection, and map states in the supplied
-images do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
+flow for these frames. Products remain on the dashboard, and the map pin is part
+of the Location step ("Is this your farm?", 2026-12-04), not a step of its own;
+four-step indicators, product selection, and map states in the supplied images
+do not change [Flow 1](user-flows.md#flow-1-farm-sign-up-and-setup).
 Optional contact fields remain optional. Profile preview shows saved farm data,
 without invented products or earned badges.
 

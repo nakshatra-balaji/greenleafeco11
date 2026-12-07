@@ -1,6 +1,6 @@
 # Implementation Plan: Farm Map and Farms Near Me
 
-**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 6 are built; step 7, the docs and final check, is next. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
+**Status:** Written 2026-12-02 on branch `farm-map`, cut from `loose-ends`; both go to `main` together once the map is done. **Progress, 2026-12-04:** steps 1 to 6 are built, and step 7's docs check is done; the by-hand checks on a phone, and three on web, are left. The team is busy with the new UI, so Russ builds the screens too (2026-12-03). It replaces the placeholder map (GLE-198) and finishes the iteration plan's 5A ("browse listed farms in a list and, when supported, on a synchronized map"). The decisions below were made by the project owner on 2026-12-02. Steps 1 to 3 are database and services; steps 4 to 6 are screens.
 
 ## Goal
 
@@ -133,9 +133,7 @@ The seed's addresses aren't real, so it sets fixed points for its farms instead 
   - The Farms tab's **Near me** pill and sheet (any distance, 10, 25, 50, or 100 miles, or off), the line under the pills, cards with " · About N mi" (and the distance in their screen-reader label), "No farms within N miles" with **Show any distance**, and the member's blue dot on both maps, kept in view. The route holds the location and passes it to the view; farm browsing is called exactly as before.
   - Tests: `farm-discovery.test.tsx` (8 for Near me on the view, and 1 on the route checking farm browsing is never sent the location), `device-location.test.ts` (5), and 1 more in `farm-discovery-map-web.test.tsx`. Checked in the web app on a throwaway database with the seed, with the browser's location set near Hood River: Willow Creek first at about 1 mile and Fern Valley at about 625; 25 miles left only Willow Creek; the map showed its pin, circle, and the member's dot; none of the 24 requests to the API carried the location; and with location refused, the tab said why and still listed both farms.
 
-### 7. Docs and final check
-
-### 7. Docs and final check
+### 7. Docs and final check · **Docs done (2026-12-04); by-hand checks left**
 
 - **Specs:** [api.md](../api.md) §5.1 and §6.1 and a section for `set_farm_location()` and `geocode-farm`; the [data model](../data-model.md#farms); [security.md](../security.md) on location privacy; [architecture.md](../architecture.md) where it lists Edge Functions; [dependencies.md](../dependencies.md): the Census geocoder, the map tile provider, Apple and Google maps, and Nominatim if used, replacing the deferred-map note; [user-flows.md](../design/user-flows.md) Flow 1's Location step and Browsing farms; [ui-spec.md](../design/ui-spec.md); the [codebase guide](../codebase-guide.md); and [dev-env-setup.md](../dev-env-setup.md), with the tile provider's key in `.env.example` (a public, domain-restricted key, never the secret key).
 - **The badges plan's** step 3.5 and the iteration plan's 5A point here.
@@ -147,6 +145,12 @@ The seed's addresses aren't real, so it sets fixed points for its farms instead 
   - Near me: allow location, sort and narrow by distance; refuse it, and the tab still works.
   - Change a farm's address in Farm settings: its old pin disappears and the new one appears.
 - Then `npm run verify` and CI pass.
+- **Progress, 2026-12-04:**
+  - **Docs:** every document above checked against what was built. Lines that still had the pin deferred or the map a placeholder are fixed: [api.md](../api.md) §6.1 (setup and Farm settings), [ui-spec.md](../design/ui-spec.md)'s setup notes, [dev-env-setup.md](../dev-env-setup.md)'s farm setup note (plus a line on the optional tile settings), [architecture.md](../architecture.md)'s stack table (a Maps row) and its list of Edge Functions, and [dependencies.md](../dependencies.md) (Maps moved from Deferred integrations to Services). The [badges plan](badges-and-discovery-plan.md)'s status and step 3.5 point here, and so do the [registration](farm-registration-plan.md) and [auth](auth-implementation-plan.md) plans where they deferred the pin. All 420 relative links in the docs resolve. The iteration plan isn't kept in the repository, so its 5A isn't changed here.
+  - **Checks:** typecheck and lint clean; Jest 1136 tests in 80 suites; pgTAP 1254 checks in 45 files, on a throwaway database. CI runs when the pull request is opened.
+  - **By hand on web, done in steps 4 to 6:** the member's map with filters and search moving the pins and list together, and a pin opening its farm; the pin at setup with a match, a click moving it, and the switch; Near me allowed, narrowed, and refused.
+  - **Left on web:** an address the geocoder can't match, placed by hand; changing the address in Farm settings; and the network-panel check that an approximate farm's exact point appears in no response.
+  - **Left on a phone (Expo Go):** the whole list, including dragging the pin, Apple or Google Maps drawing the pins and circles, and the location prompt.
 
 ## Open questions
 
