@@ -81,6 +81,82 @@ begin
 end;
 $$;
 
+-- Creates a farm that has finished setup, is approved, is listed, and has a
+-- map point, for the Georgia farms (at the end). p_source is 'geocoded', as
+-- if its address matched, or 'farm', a pin it placed itself; p_exact is
+-- whether it shows its exact location. Returns the farm's ID.
+create function pg_temp.seed_listed_farm(
+  p_profile_id uuid, p_email text, p_person text, p_farm_name text,
+  p_street text, p_city text, p_zip text, p_description text,
+  p_latitude numeric, p_longitude numeric, p_source text, p_exact boolean
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  farm_id uuid;
+begin
+  farm_id := pg_temp.seed_finished_farm(p_profile_id, p_email, p_person, p_farm_name,
+    p_street, p_city, 'Georgia', p_zip, p_description);
+  perform pg_temp.seed_approve_farm(farm_id);
+  update public.farms set listed_status = true where id = farm_id;
+  update public.farms
+  set latitude = p_latitude, longitude = p_longitude,
+      location_source = p_source::public.farm_location_source,
+      location_precision = (case p_source when 'farm' then 'farm' else 'address' end)::public.farm_location_precision,
+      located_at = now(),
+      geocode_attempted_at = case p_source when 'geocoded' then now() end,
+      show_exact_location = p_exact
+  where id = farm_id;
+  return farm_id;
+end;
+$$;
+
+-- Gives a farm a valid badge the way Willow Creek's is written (below): an
+-- approved submission for the badge type's criterion with its one required
+-- answer, Riley's approval p_days_ago days ago, and the badge it completed.
+-- p_n numbers the submission, the badge, and its public ID.
+create function pg_temp.seed_badge(
+  p_farm_id uuid, p_n integer, p_criteria_id uuid, p_badge_type_id uuid,
+  p_field_id uuid, p_answer text, p_summary text, p_days_ago integer
+)
+returns void
+language plpgsql
+as $$
+declare
+  suffix text := lpad(p_n::text, 12, '0');
+  submission_id uuid := ('5eed5000-0000-0000-0000-' || suffix)::uuid;
+  badge_id uuid := ('5eedb000-0000-0000-0000-' || suffix)::uuid;
+  approved_at timestamptz := now() - make_interval(days => p_days_ago);
+begin
+  insert into public.evidence_submissions (id, farm_id, criteria_id, summary, created_at)
+  values (submission_id, p_farm_id, p_criteria_id, p_summary, approved_at - interval '3 days');
+  insert into public.evidence_submission_fields (evidence_submission_id, evidence_field_id, text_value)
+  values (submission_id, p_field_id, p_answer);
+  update public.evidence_submissions
+  set status = 'approved', submitted_at = approved_at - interval '2 days', criteria_version = 1
+  where id = submission_id;
+  insert into public.review_decisions (evidence_submission_id, reviewer_id, decision, reason, created_at, submitted_at, updated_at)
+  values (submission_id, '5eed0000-0000-0000-0000-000000000002', 'approved',
+    'Meets the rubric: the practice is described clearly.', approved_at, approved_at, approved_at);
+  insert into public.badges (id, public_id, farm_id, badge_type_id, granted_at, expires_at)
+  values (badge_id, ('5eedb4d9-e000-0000-0000-' || suffix)::uuid, p_farm_id, p_badge_type_id,
+    approved_at, approved_at + interval '12 months');
+  insert into public.badge_submissions (badge_id, evidence_submission_id)
+  values (badge_id, submission_id);
+end;
+$$;
+
+-- p_days days from today at p_hour o'clock, Georgia time, for the Georgia
+-- farms' volunteer opportunities.
+create function pg_temp.seed_eastern(p_days integer, p_hour numeric)
+returns timestamptz
+language sql
+as $$
+  select (date_trunc('day', now() at time zone 'America/New_York')
+    + make_interval(days => p_days) + p_hour * interval '1 hour') at time zone 'America/New_York';
+$$;
+
 do $$
 declare
   invitation_id uuid;
@@ -401,6 +477,219 @@ begin
   perform set_config('request.jwt.claims',
     '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
   perform public.verify_volunteer_completion(signup_id, 'complete');
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Ten approved, listed farms around Atlanta and across north Georgia
+-- (2026-12-07), so the map, the State filter, and Farms near me have a
+-- cluster to show: from about 6 miles from downtown Atlanta (Decatur) to
+-- about 98 (Clayton), so each Near me distance picks out a different set. Their addresses aren't real, so each has a fixed map
+-- point: four exact, six approximate, two of those placed by the farm. Seven
+-- have a valid badge, and nine have upcoming volunteer opportunities, at
+-- Georgia times. Morgan has joined two and Vic two, which fills Red Clay's
+-- dig.
+do $$
+declare
+  peachtree_id uuid;
+  river_bend_id uuid;
+  red_clay_id uuid;
+  cartecay_id uuid;
+  etowah_id uuid;
+  gold_hollow_id uuid;
+  oconee_id uuid;
+  tallulah_id uuid;
+  sweetgum_id uuid;
+  line_creek_id uuid;
+begin
+  peachtree_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000010', 'peachtree@greenleaf.test', 'Petra Peach', 'Peachtree Commons Urban Farm',
+    '415 Commons Way', 'Decatur', '30030',
+    'A one-acre urban farm two blocks from the square, growing greens, herbs, and cut flowers with our neighbors.',
+    33.771200, -84.280900, 'geocoded', true);
+  river_bend_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000011', 'riverbend@greenleaf.test', 'Cass Creek', 'River Bend Farm',
+    '2280 River Bend Road', 'Roswell', '30075',
+    'Vegetables, pastured eggs, and chickens on bottomland along the Chattahoochee River.',
+    34.001500, -84.387000, 'geocoded', false);
+  red_clay_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000012', 'redclay@greenleaf.test', 'Reggie Roots', 'Red Clay Roots Farm',
+    '960 Red Clay Lane', 'Lawrenceville', '30045',
+    'Sweet potatoes, collards, and field peas grown on Georgia red clay by a first-generation farmer.',
+    33.930100, -83.955500, 'farm', false);
+  cartecay_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000013', 'cartecay@greenleaf.test', 'Callie Cider', 'Cartecay Valley Orchard',
+    '1755 Orchard Ridge Road', 'Ellijay', '30540',
+    'A third-generation apple orchard in the mountains of Gilmer County, with cider, sourwood honey, and pick-your-own in the fall.',
+    34.663000, -84.429000, 'geocoded', true);
+  etowah_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000014', 'etowah@greenleaf.test', 'Dale Dairy', 'Etowah Creek Dairy',
+    '3120 Creamery Road', 'Cartersville', '30120',
+    'A small grass-fed dairy near the Etowah River making milk, butter, and farmstead cheese.',
+    34.152000, -84.772000, 'geocoded', false);
+  gold_hollow_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000015', 'goldhollow@greenleaf.test', 'Holly Hive', 'Gold Hollow Honey and Herbs',
+    '48 Gold Hollow Road', 'Dahlonega', '30533',
+    'Bees, medicinal herbs, and cut flowers on a hillside outside Dahlonega.',
+    34.560200, -83.961100, 'geocoded', false);
+  oconee_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000016', 'oconee@greenleaf.test', 'Gus Grain', 'Oconee Heritage Grains',
+    '700 Mill Pond Road', 'Watkinsville', '30677',
+    'Heirloom corn and wheat, stone-ground in our own mill, with eggs from free-ranging hens.',
+    33.845200, -83.430100, 'geocoded', true);
+  tallulah_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000017', 'tallulah@greenleaf.test', 'Talia Ridge', 'Tallulah Ridge Farm',
+    '5 Laurel Ridge Road', 'Clayton', '30525',
+    'A mountain farm in Rabun County raising heritage pigs, vegetables, and shiitake mushrooms on oak logs.',
+    34.893200, -83.380000, 'farm', false);
+  sweetgum_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000018', 'sweetgum@greenleaf.test', 'Sam Sweetgum', 'Sweetgum Hill Farm',
+    '1210 Sweetgum Hill Road', 'Marietta', '30064',
+    'Okra, blackberries, and duck eggs in the shadow of Kennesaw Mountain.',
+    33.929000, -84.605000, 'geocoded', false);
+  line_creek_id := pg_temp.seed_listed_farm(
+    '5eed0000-0000-0000-0000-000000000019', 'linecreek@greenleaf.test', 'Lena Line', 'Line Creek Pastures',
+    '6400 Line Creek Road', 'Palmetto', '30268',
+    'Pasture-raised turkeys and an old pecan grove southwest of Atlanta.',
+    33.560000, -84.740000, 'geocoded', true);
+
+  insert into public.products (farm_id, name, category, token_value) values
+    (peachtree_id, 'Collard Greens', 'vegetables', 3),
+    (peachtree_id, 'Basil Bundle', 'herbs', 2),
+    (peachtree_id, 'Zinnia Bouquet', 'flowers', 6),
+    (river_bend_id, 'Pastured Eggs', 'eggs', 5),
+    (river_bend_id, 'Whole Chicken', 'poultry', 15),
+    (river_bend_id, 'Seasonal Vegetable Box', 'vegetables', 10),
+    (red_clay_id, 'Sweet Potatoes', 'vegetables', 4),
+    (red_clay_id, 'Field Peas', 'vegetables', 5),
+    (red_clay_id, 'Muscadine Grapes', 'fruits', 5),
+    (cartecay_id, 'Pink Lady Apples', 'fruits', 4),
+    (cartecay_id, 'Fresh-Pressed Cider', 'other', 7),
+    (cartecay_id, 'Sourwood Honey', 'honey', 10),
+    (etowah_id, 'Whole Milk', 'dairy', 4),
+    (etowah_id, 'Farmstead Cheddar', 'dairy', 9),
+    (etowah_id, 'Grass-Fed Ground Beef', 'meat', 12),
+    (gold_hollow_id, 'Mountain Honey', 'honey', 9),
+    (gold_hollow_id, 'Lavender Bundle', 'herbs', 4),
+    (gold_hollow_id, 'Sunflower Bouquet', 'flowers', 6),
+    (oconee_id, 'Stone-Ground Grits', 'grains', 5),
+    (oconee_id, 'Heirloom Cornmeal', 'grains', 5),
+    (oconee_id, 'Free-Range Eggs', 'eggs', 5),
+    (tallulah_id, 'Shiitake Mushrooms', 'other', 6),
+    (tallulah_id, 'Heritage Pork Sausage', 'meat', 11),
+    (tallulah_id, 'Mountain Salad Mix', 'vegetables', 4),
+    (sweetgum_id, 'Okra', 'vegetables', 3),
+    (sweetgum_id, 'Blackberries', 'fruits', 5),
+    (sweetgum_id, 'Duck Eggs', 'eggs', 7),
+    (line_creek_id, 'Pasture-Raised Turkey', 'poultry', 20),
+    (line_creek_id, 'Georgia Pecans', 'other', 8);
+
+  -- Badges, through the criteria with one required written answer.
+  perform pg_temp.seed_badge(peachtree_id, 10, '5eedc000-0000-0000-0000-000000000006',
+    'b4d9e000-0000-0000-0000-000000000006', '5eedf000-0000-0000-0000-000000000061',
+    'Monthly community workdays and a pay-what-you-can farm stand for the neighborhood.',
+    'Community workdays and a neighborhood farm stand.', 20);
+  perform pg_temp.seed_badge(river_bend_id, 11, '5eedc000-0000-0000-0000-000000000003',
+    'b4d9e000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000031',
+    'Drip irrigation fed from a rainwater pond, which has cut our well use by about half.',
+    'A rainwater pond and drip irrigation.', 45);
+  perform pg_temp.seed_badge(cartecay_id, 12, '5eedc000-0000-0000-0000-000000000004',
+    'b4d9e000-0000-0000-0000-000000000005', '5eedf000-0000-0000-0000-000000000041',
+    'Wildflower strips between the apple rows and two owl boxes for rodent control.',
+    'Wildflower strips and owl boxes in the orchard.', 15);
+  perform pg_temp.seed_badge(etowah_id, 13, '5eedc000-0000-0000-0000-000000000005',
+    'b4d9e000-0000-0000-0000-000000000003', '5eedf000-0000-0000-0000-000000000051',
+    'We no-till drill our pasture seed and never plow the hay fields.',
+    'No-till pasture seeding.', 60);
+  perform pg_temp.seed_badge(gold_hollow_id, 14, '5eedc000-0000-0000-0000-000000000004',
+    'b4d9e000-0000-0000-0000-000000000005', '5eedf000-0000-0000-0000-000000000041',
+    'A half-acre pollinator meadow and nesting blocks for native bees.',
+    'A pollinator meadow for native bees.', 5);
+  perform pg_temp.seed_badge(oconee_id, 15, '5eedc000-0000-0000-0000-000000000005',
+    'b4d9e000-0000-0000-0000-000000000003', '5eedf000-0000-0000-0000-000000000051',
+    'Roller-crimped cover crops and no-till planting on every grain field since 2023.',
+    'No-till planting into rolled cover crops.', 90);
+  perform pg_temp.seed_badge(line_creek_id, 16, '5eedc000-0000-0000-0000-000000000003',
+    'b4d9e000-0000-0000-0000-000000000004', '5eedf000-0000-0000-0000-000000000031',
+    'Rotational grazing with portable water lines, so the creek stays fenced off from the turkeys.',
+    'Portable water lines and a fenced creek.', 30);
+
+  -- Upcoming volunteer opportunities, at Georgia times.
+  insert into public.volunteer_opportunities (
+    id, farm_id, title, description, capacity, start_at, end_at, token_amt,
+    completion_requirements, safety_info, accessibility_features, accessibility_info
+  ) values
+    ('5eed0e00-0000-0000-0000-000000000010', peachtree_id, 'Morning harvest crew',
+     'Harvesting greens and herbs for the farm stand, then setting it up.', 8,
+     pg_temp.seed_eastern(2, 8), pg_temp.seed_eastern(2, 11), 6,
+     'Stay for the full shift and sign out at the stand.',
+     'Closed-toe shoes. Gloves, water, and sunscreen are provided.',
+     '{wheelchair_accessible,outdoor_terrain}', 'Paved paths run between the raised beds, and there''s an accessible restroom.'),
+    ('5eed0e00-0000-0000-0000-000000000011', peachtree_id, 'Seedling transplant evening',
+     'Moving fall brassica seedlings from trays into the beds.', 10,
+     pg_temp.seed_eastern(9, 17), pg_temp.seed_eastern(9, 19), 4,
+     'Transplant at least one full tray.',
+     'Bring a water bottle. Trowels are provided.',
+     '{wheelchair_accessible}', null),
+    ('5eed0e00-0000-0000-0000-000000000012', river_bend_id, 'Riverbank cleanup and fence check',
+     'Picking up flood debris along the river field and walking the pasture fence.', 6,
+     pg_temp.seed_eastern(5, 9), pg_temp.seed_eastern(5, 12), 8,
+     'Work the full three hours and check in with Cass at the end.',
+     'Boots recommended; the riverbank can be muddy. The electric fence is off during the workday.',
+     '{outdoor_terrain,moderate_physical_activity}', null),
+    ('5eed0e00-0000-0000-0000-000000000013', red_clay_id, 'Sweet potato dig',
+     'Digging, sorting, and crating the last of the sweet potato harvest.', 2,
+     pg_temp.seed_eastern(4, 8), pg_temp.seed_eastern(4, 12), 10,
+     'Stay for the full dig and help load the crates.',
+     'Expect to kneel and to lift crates of up to 30 pounds.',
+     '{outdoor_terrain,moderate_physical_activity}', null),
+    ('5eed0e00-0000-0000-0000-000000000014', cartecay_id, 'Gleaning apples for the food bank',
+     'Picking the apples left after the harvest, for the county food bank.', 12,
+     pg_temp.seed_eastern(10, 10), pg_temp.seed_eastern(10, 13), 6,
+     'Pick at least two bushels and drop them at the packing shed.',
+     'Ladders are not used; we pick only what can be reached from the ground.',
+     '{outdoor_terrain}', 'The rows are on a gentle slope, and a farm wagon can carry anyone who''d rather ride.'),
+    ('5eed0e00-0000-0000-0000-000000000015', gold_hollow_id, 'Pollinator meadow planting',
+     'Planting native perennials and spreading seed in the new meadow.', 10,
+     pg_temp.seed_eastern(14, 9.5), pg_temp.seed_eastern(14, 12.5), 7,
+     'Plant your assigned section of the meadow.',
+     'Bees are active nearby. Tell us before you come if you have a bee allergy.',
+     '{outdoor_terrain,moderate_physical_activity}', null),
+    ('5eed0e00-0000-0000-0000-000000000016', oconee_id, 'Corn shelling and mill day',
+     'Shelling heirloom corn by hand and helping run the stone mill.', 4,
+     pg_temp.seed_eastern(7, 13), pg_temp.seed_eastern(7, 16), 6,
+     'Shell and bag at least one bushel.',
+     'Hearing protection is provided near the mill.',
+     '{wheelchair_accessible}', 'Indoors in the mill barn, with seating and a level concrete floor.'),
+    ('5eed0e00-0000-0000-0000-000000000017', tallulah_id, 'Mushroom log inoculation',
+     'Drilling and plugging oak logs with shiitake spawn for next year''s crop.', 3,
+     pg_temp.seed_eastern(20, 10), pg_temp.seed_eastern(20, 14), 9,
+     'Inoculate at least ten logs.',
+     'Eye protection is provided. Drills are used under supervision.',
+     '{moderate_physical_activity}', null),
+    ('5eed0e00-0000-0000-0000-000000000018', sweetgum_id, 'Blackberry trellis building',
+     'Setting posts and stringing wire for next season''s blackberry rows.', 5,
+     pg_temp.seed_eastern(12, 9), pg_temp.seed_eastern(12, 12), 7,
+     'Finish at least one row of trellis with your team.',
+     'Gloves are required; the canes have thorns.',
+     '{outdoor_terrain,moderate_physical_activity}', null),
+    ('5eed0e00-0000-0000-0000-000000000019', line_creek_id, 'Pecan harvest',
+     'Gathering fallen pecans under the old grove and running them through the cleaner.', 8,
+     pg_temp.seed_eastern(6, 9), pg_temp.seed_eastern(6, 12), 6,
+     'Gather and clean at least one sack of pecans.',
+     'The ground is uneven under the trees. Sturdy shoes, please.',
+     '{outdoor_terrain}', null);
+
+  -- Morgan joins the harvest crew and the sweet potato dig; Vic joins the dig,
+  -- which fills it, and the apple gleaning.
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000003", "role": "authenticated"}', true);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000010', 1);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000013', 1);
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000009", "role": "authenticated"}', true);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000013', 1);
+  perform public.join_volunteer_opportunity('5eed0e00-0000-0000-0000-000000000014', 1);
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;

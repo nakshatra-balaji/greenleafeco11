@@ -177,13 +177,30 @@ npx supabase stop
 |---|---|---|
 | `admin@greenleaf.test` | Admin | Can send invitations |
 | `reviewer@greenleaf.test` | Reviewer | Joined through an accepted invitation; made the seeded review decisions |
-| `member@greenleaf.test` | Community member | "Morgan Member": signed up for Fern Valley's upcoming workday, and completed last week's planting, with 10 tokens (below) |
-| `volunteer@greenleaf.test` | Community member | "Vic Volunteer": signed up for last week's planting, which Fern Valley hasn't marked yet |
+| `member@greenleaf.test` | Community member | "Morgan Member": signed up for Fern Valley's upcoming workday, and completed last week's planting, with 10 tokens (below); also signed up for Peachtree Commons' harvest crew and Red Clay Roots' sweet potato dig |
+| `volunteer@greenleaf.test` | Community member | "Vic Volunteer": signed up for last week's planting, which Fern Valley hasn't marked yet; also signed up for Red Clay Roots' dig and Cartecay Valley's apple gleaning |
 | `farm@greenleaf.test` | Farm | "Fern Valley Farm" in California: approved and listed, with three products, evidence submissions, and badges (below) |
 | `orchard@greenleaf.test` | Farm | "Willow Creek Orchard" in Oregon: approved and listed, with three products and a valid Soil Health badge |
 | `pendingfarm@greenleaf.test` | Farm | "Juniper Ridge Farm" in Arizona: setup finished, waiting for an administrator's approval |
 | `setupfarm@greenleaf.test` | Farm | "Sage Hollow Farm", partway through setup, so it resumes at the Location step |
 | `newfarm@greenleaf.test` | Farm | No farm yet, so it lands on the Contact step |
+
+**Farms around Atlanta and north Georgia** (added 2026-12-07, for demos of the map and Farms near me). Ten more farm accounts, each approved and listed, with three products (two for Line Creek) and a map point. Distances are from downtown Atlanta.
+
+| Email | Farm | Town | Miles | Map point | Badge | Volunteer opportunities |
+|---|---|---|---|---|---|---|
+| `peachtree@greenleaf.test` | Peachtree Commons Urban Farm | Decatur | 6 | Exact | Community | Morning harvest crew (2 days), seedling transplant evening (9 days) |
+| `riverbend@greenleaf.test` | River Bend Farm | Roswell | 17 | Approximate | Water Care | Riverbank cleanup (5 days) |
+| `sweetgum@greenleaf.test` | Sweetgum Hill Farm | Marietta | 18 | Approximate | | Blackberry trellis building (12 days) |
+| `linecreek@greenleaf.test` | Line Creek Pastures | Palmetto | 24 | Exact | Water Care | Pecan harvest (6 days) |
+| `redclay@greenleaf.test` | Red Clay Roots Farm | Lawrenceville | 28 | Approximate, placed by the farm | | Sweet potato dig (4 days), full: Morgan and Vic have both spots |
+| `etowah@greenleaf.test` | Etowah Creek Dairy | Cartersville | 35 | Approximate | No-Till | None |
+| `oconee@greenleaf.test` | Oconee Heritage Grains | Watkinsville | 55 | Exact | No-Till | Corn shelling and mill day (7 days) |
+| `goldhollow@greenleaf.test` | Gold Hollow Honey and Herbs | Dahlonega | 61 | Approximate | Biodiversity | Pollinator meadow planting (14 days) |
+| `cartecay@greenleaf.test` | Cartecay Valley Orchard | Ellijay | 63 | Exact | Biodiversity | Gleaning apples for the food bank (10 days) |
+| `tallulah@greenleaf.test` | Tallulah Ridge Farm | Clayton | 98 | Approximate, placed by the farm | | Mushroom log inoculation (20 days) |
+
+Their opportunities start at set Georgia times, counted in days from when the seed runs. Each badge comes from one approved submission with Riley's approval. Their badge IDs are `5eedb4d9-e000-0000-0000-0000000000` followed by 10 (Peachtree Commons), 11 (River Bend), 12 (Cartecay Valley), 13 (Etowah Creek), 14 (Gold Hollow), 15 (Oconee), or 16 (Line Creek), all valid.
 
 **Evidence.** The seed adds six placeholder criteria, one for each badge type, each named "(placeholder)" until the client supplies the real ones. Fern Valley Farm has one submission in each state, and two older approvals behind its expired and revoked badges:
 
@@ -215,9 +232,9 @@ No files are seeded.
 
 Opportunities can only be posted for the future, so the seed posts the planting ahead, then moves it back a week with the checks that refuse that turned off for the move.
 
-**Farm browsing.** As the community member, Fern Valley Farm and Willow Creek Orchard are the two listed farms. They differ in state, product categories, and valid badge, so each filter picks out one of them. Juniper Ridge Farm doesn't appear.
+**Farm browsing.** As the community member, twelve farms are listed: Fern Valley Farm, Willow Creek Orchard, and the ten in Georgia. Fern Valley and Willow Creek differ in state, product categories, and valid badge, so each filter picks out one of them; the State filter's Georgia shows the other ten. Juniper Ridge Farm doesn't appear. To try Farms near me, set the browser's location to Atlanta (in its developer tools, under Sensors): 10 miles shows Peachtree Commons, 25 adds three more, 50 two more, and 100 all ten.
 
-**Map points** ([farm map plan](plans/farm-map-plan.md)). The seed's addresses aren't real, so it sets fixed points instead of geocoding them: Fern Valley's as if its address matched, shown exactly; Willow Creek's as a pin the farm placed, shown approximately (the default); and none for Juniper Ridge. To try geocoding locally, run `npx supabase functions serve geocode-farm` and save a real address as a farm. It calls the US Census Geocoder, so it needs an internet connection. The hourly job does nothing locally unless the two Vault secrets are added.
+**Map points** ([farm map plan](plans/farm-map-plan.md)). The seed's addresses aren't real, so it sets fixed points instead of geocoding them: Fern Valley's as if its address matched, shown exactly; Willow Creek's as a pin the farm placed, shown approximately (the default); the Georgia farms' as in their table above; and none for Juniper Ridge. To try geocoding locally, run `npx supabase functions serve geocode-farm` and save a real address as a farm. It calls the US Census Geocoder, so it needs an internet connection. The hourly job does nothing locally unless the two Vault secrets are added.
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
 
@@ -328,8 +345,9 @@ Apply new local migrations without clearing accounts with `npx supabase migratio
 
 ### Farm approval (GLE-155)
 
-Fern Valley Farm and Willow Creek Orchard are seeded as approved, by the seeded
-administrator, so their evidence and badge examples remain usable. Juniper Ridge
+Fern Valley Farm, Willow Creek Orchard, and the ten Georgia farms are seeded as
+approved, by the seeded administrator, so their evidence and badge examples
+remain usable. Juniper Ridge
 Farm is seeded with setup finished and waiting for approval. Other farms default
 to waiting for approval. To approve one, sign in as an administrator: the home's
 Needs attention shows the farms awaiting approval, and a farm's page has
