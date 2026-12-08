@@ -109,7 +109,7 @@ describe('Audit log tab', () => {
     expect(screen.getAllByText('Soil testing — Willow Creek Orchard')).toHaveLength(2);
     expect(screen.getByText('Deleted user')).toBeOnTheScreen();
     expect(screen.getByText('Showing 1–2 of 12 events')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Audit log' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Log' })).toBeSelected();
 
     await fireEvent.press(screen.getByRole('button', { name: /Evidence approved by Riley Reviewer/ }));
     expect(props.onOpenEvent).toHaveBeenCalledWith('event-1');

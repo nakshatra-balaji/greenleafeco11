@@ -1,22 +1,27 @@
 import { FarmOpportunities } from '@/components/farm-opportunities';
 import { FarmNavigation } from '@/components/farm-navigation';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { FarmColors } from '@/constants/farm-theme';
-import { Colors } from '@/constants/theme';
+import { Wundergrow } from '@/constants/theme';
+import { BadgeSeal } from '@/components/badge-seal';
+import type { FarmPractice } from '@/hooks/use-farm-discovery';
 import { useState } from 'react';
 import { FarmEvidence, type EvidenceSectionState } from '@/components/farm-evidence';
 import { FarmBadges } from '@/components/farm-badges';
 import { FarmProducts } from '@/components/farm-products';
-import { PracticeIcon } from '@/components/practice-icon';
+import { PracticeIcon, type PracticeIconName } from '@/components/practice-icon';
 import { FarmSettings } from '@/components/farm-settings';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
-import { FarmSetupHeader } from '@/components/farm-setup-header';
 import { useAuth } from '@/hooks/use-auth';
 import { useFarmApprovalRefresh } from '@/hooks/use-farm-approval-refresh';
 import { useMyBadgeProgress, useMySubmissions } from '@/hooks/use-farm-evidence';
+
+// The style guide's medal for each practice icon; other icons keep their line drawing.
+const medals: Partial<Record<PracticeIconName, FarmPractice>> = {
+  soil: 'soil-health', cover: 'cover-cropping', leaf: 'no-till', water: 'water-care', flower: 'biodiversity', community: 'community',
+};
 
 // The sample dashboard's badge row (development builds only).
 const practiceRow = [
@@ -58,12 +63,11 @@ export function FarmDashboard() {
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={ui.scroll}>
       <View style={ui.page}>
-      <FarmSetupHeader action={!showAccount && tab === 'Home' && (
-        <Pressable accessibilityRole="button" onPress={() => setShowAccount(true)}
-          style={[ui.backButton, ui.chip, { backgroundColor: Colors.light.white, paddingHorizontal: 18 }]}>
-          <Text style={ui.green}>Account</Text>
-        </Pressable>
-      )} />
+      {/* TODO(design): the dashboard frame has no Account entry; it keeps its place as a small outline button. */}
+      {!showAccount && tab === 'Home' && <Pressable accessibilityRole="button" onPress={() => setShowAccount(true)}
+        style={[ui.chip, { alignSelf: 'flex-end', minHeight: 48, justifyContent: 'center', paddingHorizontal: 18 }]}>
+        <Text style={ui.green}>Account</Text>
+      </Pressable>}
       <View style={{ gap: 4 }}>
         <Text style={ui.muted}>{showAccount ? 'Your account' : tab === 'Home' ? 'Welcome back' : tab === 'Farm settings' ? 'Settings' : 'Your badges'}</Text>
         <Text accessibilityRole="header" style={ui.title}>{showAccount ? 'Account details' : tab === 'Farm settings' ? tab : farm?.farm_name ?? 'Your farm'}</Text>
@@ -78,23 +82,30 @@ export function FarmDashboard() {
         {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
         <Pressable accessibilityRole="link" disabled={signingOut} onPress={() => router.push('/delete-account')}
           style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center' }}>
-          <Text style={ui.green}>Delete account</Text>
+          <Text style={ui.link}>Delete account</Text>
         </Pressable>
       </>}
       {!showAccount && tab === 'Home' && <>
-        {!farm?.approval_status && <View style={[ui.card, { backgroundColor: FarmColors.warning, borderColor: FarmColors.warning }]}>
-          <Text accessibilityRole="header" style={ui.heading}>Awaiting approval</Text>
-          <Text style={ui.body}>An administrator needs to approve your farm before you can submit evidence, post volunteer opportunities, or list your farm.</Text>
-        </View>}
         {badgeRow ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ui.categories} accessibilityLabel="Practice categories">
-            {badgeRow.map(item => <View key={item.name} accessible accessibilityLabel={`${item.name}: ${item.earned ? 'badge earned' : 'not earned yet'}`} style={ui.category}><View style={[ui.categoryIcon, item.earned && { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary }]}><PracticeIcon size={20} name={item.icon} color={item.earned ? "#FFFFFF" : "#BDBDBD"} /></View><Text style={[ui.muted, ui.categoryLabel]}>{item.name}</Text></View>)}
-          </ScrollView>
+          <View style={styles.medals} accessibilityLabel="Practice categories">
+            {badgeRow.map(item => {
+              const medal = medals[item.icon];
+              // TODO(design): the frame has no unearned medal; an unearned one is faded.
+              return <View key={item.name} accessible accessibilityLabel={`${item.name}: ${item.earned ? 'badge earned' : 'not earned yet'}`} style={ui.category}>
+                <View style={[ui.categoryIcon, !item.earned && styles.unearned]}>{medal ? <BadgeSeal practice={medal} size={48} /> : <PracticeIcon size={32} name={item.icon} color={Wundergrow.leaf} />}</View>
+                <Text style={ui.categoryLabel}>{item.name}</Text>
+              </View>;
+            })}
+          </View>
         ) : (
           // TODO(design): no frame for the row loading or failing; a muted line, and the Badges tab has Retry.
           <Text style={ui.muted}>{badges.state.status === 'error' ? 'Your badges couldn’t be loaded. Open the Badges tab to try again.' : 'Loading your badges…'}</Text>
         )}
         {/* The labeled sample is a development preview, never shown to real farms. */}
+        {!farm?.approval_status && <View style={ui.card}>
+          <Text accessibilityRole="header" style={ui.subheading}>Awaiting approval</Text>
+          <Text style={ui.muted}>Your farm is being reviewed. Evidence submission, opportunity posting and your public profile unlock after approval.</Text>
+        </View>}
         {SHOW_SAMPLE_HOME_DATA && <Pressable accessibilityRole="button" onPress={() => setSample(!sample)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>{sample ? 'Close dashboard sample' : 'Preview sample dashboard'}</Text></Pressable>}
         {sample && <Text style={ui.muted}>Sample dashboard · not your farm’s records.</Text>}
         {sample
@@ -103,13 +114,13 @@ export function FarmDashboard() {
             { id: 'needs_clarification', criterionName: 'No-Till Practices', status: 'needs_clarification' },
           ] }} onExploreBadges={() => setTab('Badges')} onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { preview: id } })} />
           : <DashboardEvidence onExploreBadges={() => setTab('Badges')} />}
-        <Text accessibilityRole="header" style={ui.heading}>Your volunteer opportunities</Text>
-        <Button accent label="＋ Post a volunteer opportunity" disabled={!farm?.approval_status} onPress={() => router.push('/create-opportunity')} />
-        {!farm?.approval_status && <Text style={ui.muted}>You can post volunteer opportunities once an administrator approves your farm.</Text>}
+        <Text accessibilityRole="header" style={[ui.heading, styles.section]}>Your volunteer opportunities</Text>
         {sample ? <View style={{ gap: 12 }}>{[
           { name: 'Community Garden Workday', date: 'Oct 12', status: 'Active', spots: '3 of 5 spots filled' },
           { name: 'Streambank Planting', date: 'Oct 26', status: 'Full', spots: '5 of 5 spots filled' },
-        ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" /></View><View style={ui.grow}><Text style={ui.cardTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 8 }]}><Text style={ui.green}>{item.date}</Text><View style={ui.chip}><Text style={ui.green}>{item.status}</Text></View><Text style={ui.muted}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={[ui.backButton, { borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 24, paddingHorizontal: 12 }]}><Text style={ui.cardTitle}>⋮ Manage</Text></Pressable></View></Card>)}</View> : <FarmOpportunities />}
+        ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" color={Wundergrow.forest} /></View><View style={ui.grow}><Text style={styles.oppTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 4 }]}><View style={[ui.chip, styles.activeChip]}><Text style={ui.chipText}>{item.status}</Text></View><Text style={styles.oppDate}>{item.date}</Text><Text style={styles.oppMeta}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>Manage</Text></Pressable></View></Card>)}</View> : <FarmOpportunities />}
+        <Button compact label="＋ Post a volunteer opportunity" disabled={!farm?.approval_status} onPress={() => router.push('/create-opportunity')} />
+        {!farm?.approval_status && <Text style={ui.muted}>Post opportunities once your farm is approved.</Text>}
         <FarmProducts />
       </>}
       {!showAccount && tab === 'Badges' && <FarmBadges state={badges.state} onRetry={badges.reload} />}
@@ -131,3 +142,14 @@ function DashboardEvidence({ onExploreBadges }: { onExploreBadges: () => void })
   return <FarmEvidence state={section} onRetry={reload} onExploreBadges={onExploreBadges}
     onOpenSubmission={id => router.push({ pathname: '/submit-evidence', params: { submission: id } })} />;
 }
+
+const styles = StyleSheet.create({
+  // Figma "Criterion medals": two rows of three.
+  medals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, rowGap: 4 },
+  unearned: { opacity: 0.45 },
+  section: { marginTop: 24 },
+  oppTitle: { ...ui.green, color: Wundergrow.forest },
+  oppDate: { ...ui.chipText, color: Wundergrow.leaf },
+  oppMeta: { ...ui.chipText, color: Wundergrow.darkGray },
+  activeChip: { backgroundColor: Wundergrow.lime, borderColor: Wundergrow.lime },
+});

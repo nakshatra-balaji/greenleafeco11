@@ -67,7 +67,7 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(await screen.findByText('Maple Farm')).toBeOnTheScreen();
   expect(await screen.findByText('No evidence submissions yet.')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Badge Evidence Status' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Evidence status' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
   expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
@@ -90,13 +90,14 @@ it('opens Farm settings and keeps sign-out in Account details', async () => {
   // The settings form itself is tested in farm-settings.test.tsx.
   await fireEvent.press(await screen.findByRole('tab', { name: 'Farm settings' }));
   expect(screen.getByRole('header', { name: 'Farm settings' })).toBeOnTheScreen();
-  expect(screen.getByRole('tab', { name: 'Farm settings', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
+  // The selected tab now shows the lime radial (wundergrow nav), not a forest fill.
+  expect(screen.getByRole('tab', { name: 'Farm settings', selected: true })).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Home', selected: false })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to dashboard' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(screen.getByText('Maple Farm')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-  expect(screen.getByRole('tab', { name: 'Home', selected: true })).toHaveStyle({ backgroundColor: '#0F2318' });
+  expect(screen.getByRole('tab', { name: 'Home', selected: true })).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Farm settings', selected: false })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Account' }));
   expect(screen.getByRole('header', { name: 'Account details' })).toBeOnTheScreen();

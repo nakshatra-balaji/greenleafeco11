@@ -162,7 +162,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Welcome to Wundergrow!'
+      'Welcome to wundergrow'
     );
   });
 
@@ -203,9 +203,9 @@ describe('authentication routing rules', () => {
     mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
     const view = await renderRouter('./src/app', { initialUrl: '/' });
 
-    // The farm dashboard greets by farm name, and the community home by first name.
+    // The farm dashboard greets by farm name, the community home by first name, and the admin home is titled Dashboard.
     expect(
-      await view.findByText(profile.role === 'farm' ? farm.farm_name : profile.role === 'community_member' ? `Hi, ${profile.name} 👋` : profile.name)
+      await view.findByText(profile.role === 'farm' ? farm.farm_name : profile.role === 'community_member' ? `Hi, ${profile.name} 👋` : profile.role === 'admin' ? 'Dashboard' : profile.name)
     ).toBeOnTheScreen();
     expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });

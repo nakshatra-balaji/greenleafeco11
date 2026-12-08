@@ -26,7 +26,7 @@ async function openMore() {
     { initialUrl: '/home' },
   );
   await router;
-  expect(await screen.findByText('James Ortiz')).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Dashboard' })).toBeOnTheScreen();
   expect(screen.queryByRole('link', { name: 'Sign out' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'More' }));
   return { router };

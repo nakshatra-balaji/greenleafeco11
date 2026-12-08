@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { CriteriaCard, CriteriaInput, CriteriaSelect, criteriaActionStyle, evidenceTypeLabels } from '@/components/admin-criteria-ui';
 import { HomeActionButton, HomeMutedText } from '@/components/role-home-ui';
-import { HomeLayout, MobileLayout, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { HomeLayout, MobileLayout, Wundergrow, WundergrowType } from '@/constants/theme';
 import type { EvidenceFieldInput, EvidenceFieldType } from '@/services/criteria-service';
 
 type FieldDraft = Omit<EvidenceFieldInput, 'fieldType'> & { fieldType: EvidenceFieldType | '' };
@@ -19,7 +18,6 @@ export function AdminEvidenceFields({ fields, onChange, onEditing, disabled, err
   disabled: boolean;
   errors: Record<string, string>;
 }) {
-  const theme = useTheme();
   const [editor, setEditor] = useState<{ index: number; field: FieldDraft } | null>(null);
   const [checked, setChecked] = useState(false);
 
@@ -51,24 +49,24 @@ export function AdminEvidenceFields({ fields, onChange, onEditing, disabled, err
 
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.forest }]}>Evidence fields</Text>
+      <Text accessibilityRole="header" style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>Evidence fields</Text>
       {fields.map((field, index) => (
         <CriteriaCard key={index}>
-          <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>{field.label}</Text>
-          <HomeMutedText>{`${evidenceTypeLabels[field.fieldType]} · ${field.required ? 'Required' : 'Optional'}`}</HomeMutedText>
-          {field.helpText && <HomeMutedText>{field.helpText}</HomeMutedText>}
+          <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>{field.label}</Text>
+          <HomeMutedText variant="staff">{`${evidenceTypeLabels[field.fieldType]} · ${field.required ? 'Required' : 'Optional'}`}</HomeMutedText>
+          {field.helpText && <HomeMutedText variant="staff">{field.helpText}</HomeMutedText>}
           {Object.entries(errors).filter(([key]) => key.startsWith(`fields.${index}.`)).map(([key, message]) => (
-            <Text key={key} accessibilityRole="alert" style={[Typography.homeCaption, { color: theme.danger }]}>{message}</Text>
+            <Text key={key} accessibilityRole="alert" style={[WundergrowType.caption, { color: Wundergrow.error }]}>{message}</Text>
           ))}
           {onChange && !editor && (
             <View style={styles.row}>
               <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${field.label}`} disabled={disabled}
                 onPress={() => open(index)} style={styles.textAction}>
-                <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>Edit</Text>
+                <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>Edit</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${field.label}`} disabled={disabled}
                 onPress={() => onChange(fields.filter((_, position) => position !== index))} style={styles.textAction}>
-                <Text style={[Typography.homeSmallBold, { color: theme.danger }]}>Remove</Text>
+                <Text style={[WundergrowType.smallStrong, { color: Wundergrow.error }]}>Remove</Text>
               </Pressable>
             </View>
           )}
@@ -76,7 +74,7 @@ export function AdminEvidenceFields({ fields, onChange, onEditing, disabled, err
       ))}
       {editor && onChange ? (
         <CriteriaCard mist>
-          <Text accessibilityRole="header" style={[Typography.homeBody, { color: theme.forest }]}>
+          <Text accessibilityRole="header" style={[WundergrowType.body, { color: Wundergrow.forest }]}>
             {editor.index === fields.length ? 'Add evidence field' : 'Edit evidence field'}
           </Text>
           <CriteriaInput label="Field name" value={editor.field.label} onChange={label => update({ label })}
@@ -85,19 +83,19 @@ export function AdminEvidenceFields({ fields, onChange, onEditing, disabled, err
             onChange={fieldType => update({ fieldType })} error={checked && !editor.field.fieldType ? 'Choose a field type.' : undefined} />
           <CriteriaInput label="Help text (optional)" value={editor.field.helpText} multiline onChange={helpText => update({ helpText })} />
           <View style={styles.row}>
-            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>Required field</Text>
+            <Text style={[WundergrowType.small, styles.grow, { color: Wundergrow.forest }]}>Required field</Text>
             <Switch accessibilityLabel="Required field" value={editor.field.required}
-              trackColor={{ true: theme.primary }} onValueChange={required => update({ required })} />
+              trackColor={{ true: Wundergrow.leaf }} onValueChange={required => update({ required })} />
           </View>
           <HomeActionButton variant="staff" tone="secondary" style={criteriaActionStyle}
             label={editor.index === fields.length ? 'Add field' : 'Update field'} onPress={addOrUpdate} />
           <Pressable accessibilityRole="button" onPress={close} style={styles.textAction}>
-            <Text style={[Typography.homeSmall, { color: theme.forest }]}>Cancel</Text>
+            <Text style={[WundergrowType.small, { color: Wundergrow.forest }]}>Cancel</Text>
           </Pressable>
         </CriteriaCard>
       ) : (
         <>
-          {fields.length === 0 && <HomeMutedText>No evidence fields added yet.</HomeMutedText>}
+          {fields.length === 0 && <HomeMutedText variant="staff">No evidence fields added yet.</HomeMutedText>}
           {onChange && <HomeActionButton variant="staff" tone="secondary" style={criteriaActionStyle}
             label="+ Add evidence field" onPress={disabled ? undefined : () => open(fields.length)} />}
         </>

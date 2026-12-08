@@ -1,22 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ui } from '@/components/farm-dashboard-ui';
-import { FarmSetupHeader } from '@/components/farm-setup-header';
-import { Colors } from '@/constants/theme';
+import { BackLink, ui } from '@/components/farm-dashboard-ui';
 
 /** Shared pieces of the farm's live evidence screens, in the style of the GLE-138 previews. */
 export function EvidenceHeader({ eyebrow, title, onBack }: { eyebrow?: string; title: string; onBack?: () => void }) {
+  // Figma evidence frames: Back, the H2 title, then the step caption.
   return <View style={styles.header}>
-    <FarmSetupHeader />
-    <View style={styles.headerText}>
-      <View style={[ui.row, styles.eyebrowRow]}>
-        <Text style={ui.muted}>{eyebrow}</Text>
-        {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back}>
-          <Text style={ui.green}>← Back</Text>
-        </Pressable>}
-      </View>
-      <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
-    </View>
+    {onBack && <BackLink onPress={onBack} />}
+    <Text accessibilityRole="header" style={ui.title}>{title}</Text>
+    {!!eyebrow && <Text style={ui.muted}>{eyebrow}</Text>}
   </View>;
 }
 
@@ -25,15 +17,13 @@ export function EvidenceLink({ label, accessibilityLabel, onPress, disabled = fa
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }}
     disabled={disabled} onPress={onPress} style={styles.link}>
-    <Text style={[styles.linkText, disabled && { color: Colors.light.gray3 }]}>{label}</Text>
+    <Text style={[styles.linkText, disabled && ui.disabledText]}>{label}</Text>
   </Pressable>;
 }
 
 export function EvidenceNotice({ text }: { text: string }) {
-  return <View style={styles.notice}>
-    <Text style={styles.info}>ⓘ</Text>
-    <Text style={[ui.body, ui.grow]}>{text}</Text>
-  </View>;
+  // The frames set notes as plain body text.
+  return <Text style={ui.body}>{text}</Text>;
 }
 
 export function formatFileSize(bytes: number | null): string | null {
@@ -48,12 +38,7 @@ export function formatDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingBottom: 8 },
-  headerText: { gap: 4 },
-  eyebrowRow: { justifyContent: 'space-between' },
-  back: { minHeight: 48, justifyContent: 'center' },
-  link: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  linkText: { ...ui.green, fontSize: 15 },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: Colors.light.mist, padding: 16, borderRadius: 24 },
-  info: { fontSize: 23, color: Colors.light.primary },
+  header: { gap: 16 },
+  link: { minHeight: 48, minWidth: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  linkText: ui.link,
 });

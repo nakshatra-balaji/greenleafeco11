@@ -1,12 +1,11 @@
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { Colors } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ErrorBanner } from '@/components/error-banner';
 import { formatDate } from '@/components/evidence-ui';
 import { Card, FarmButton, ui } from '@/components/farm-dashboard-ui';
-import { PracticeIcon, ProgressRing, type PracticeIconName } from '@/components/practice-icon';
+import type { PracticeIconName } from '@/components/practice-icon';
+import { WgChevronRightIcon } from '@/components/wundergrow-icons';
 import type { Loadable } from '@/hooks/use-farm-evidence';
 import type { BadgeProgress } from '@/services/badge-service';
 
@@ -110,41 +109,35 @@ export function FarmBadges({ state, onRetry }: { state: Loadable<BadgeProgress[]
   return <>
     <Text accessibilityRole="header" style={ui.title}>Badges</Text>
     <View style={styles.summary}>
-      <ProgressRing value={earned.length} total={Math.max(cards?.length ?? 0, 1)} />
-      <View style={ui.grow}>
-        <Text style={ui.heading}>{cards ? `${earned.length} of ${cards.length} badges earned` : 'Your badge progress'}</Text>
-        <Text style={ui.muted}>Growing a healthier farm, one practice at a time.</Text>
-      </View>
+      <Text style={ui.muted}>{cards ? `${earned.length} of ${cards.length} badges earned` : 'Your badge progress'}</Text>
+      <Text style={ui.body}>Growing a healthier farm, one practice at a time.</Text>
     </View>
     {/* TODO(design): the Badges frame has no loading or load-failure state. */}
     {!cards && state.status === 'loading' && <Card><Text accessibilityLiveRegion="polite" style={ui.body}>Loading your badges…</Text></Card>}
-    {!cards && state.status === 'error' && <View style={styles.group}>
-      <ErrorBanner message={state.message} />
-      <FarmButton label="Try again" onPress={onRetry} />
-    </View>}
+    {!cards && state.status === 'error' && <Card>
+      <Text accessibilityRole="alert" style={ui.body}>{state.message}</Text>
+      <FarmButton compact tone="outline" label="Try again" onPress={onRetry} />
+    </Card>}
     {cards && <>
       <View style={styles.group}>
-        <View style={styles.section}><Text accessibilityRole="header" style={ui.heading}>Earned badges</Text><Text style={styles.verified}>Verified practices</Text></View>
+        <View style={styles.section}><Text accessibilityRole="header" style={ui.body}>Earned badges</Text><Text style={ui.muted}>Verified practices</Text></View>
         {earned.length === 0 && <Card><Text style={ui.muted}>No badges earned yet. A badge is issued once every one of its criteria is approved.</Text></Card>}
         <View style={styles.list}>{earned.map((card) => <Pressable key={card.key} accessibilityRole="button" accessibilityLabel={card.label} onPress={card.onPress} style={styles.earned}>
-          <View style={styles.earnedIcon}><PracticeIcon name={card.icon} color="white" size={22} /></View>
-          <View style={ui.grow}><Text style={styles.name}>{card.name}</Text><Text style={styles.caption}>{card.caption}</Text></View>
-          <View style={styles.check}><PracticeIcon name="check" color="white" size={18} /></View>
+          <Text style={ui.body}>{card.name}</Text>
+          {!!card.caption && <Text style={ui.body}>{card.caption}</Text>}
+          <Text style={ui.body}>{card.count} of {card.total} criteria approved</Text>
         </Pressable>)}</View>
       </View>
       {remaining.length > 0 && <View style={styles.group}>
-        <View style={styles.section}><Text accessibilityRole="header" style={ui.heading}>Keep growing</Text><Text style={ui.muted}>{remaining.length} to unlock</Text></View>
+        <View style={styles.section}><Text accessibilityRole="header" style={ui.body}>Keep growing</Text><Text style={ui.muted}>{remaining.length} to unlock</Text></View>
         <View style={styles.list}>{remaining.map((card) => <View key={card.key} style={[styles.practice, !card.onPress && styles.unavailable]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={card.label} accessibilityState={{ disabled: !card.onPress }} disabled={!card.onPress} onPress={card.onPress} style={styles.practiceContent}>
-            <View style={styles.row}>
-              <View style={styles.pendingIcon}><PracticeIcon name={card.icon} color={card.onPress ? Colors.light.primary : Colors.light.gray3} size={22} /></View>
-              <View style={ui.grow}><Text style={styles.name}>{card.name}</Text><Text style={styles.caption}>{card.caption}</Text></View>
-              {card.onPress && <Text style={styles.chevron}>›</Text>}
+          {/* The count sits under the card, as in the frame, but stays part of the button. */}
+          <Pressable accessibilityRole="button" accessibilityLabel={card.label} accessibilityState={{ disabled: !card.onPress }} disabled={!card.onPress} onPress={card.onPress} style={styles.practice}>
+            <View style={styles.practiceCard}>
+              <View style={ui.grow}><Text style={ui.body}>{card.name}</Text>{!!card.caption && <Text style={ui.body}>{card.caption}</Text>}</View>
+              {card.onPress && <WgChevronRightIcon />}
             </View>
-            {card.total > 0 && <View style={styles.row}>
-              <View style={styles.track}><View style={[styles.fill, { width: `${card.count / card.total * 100}%` }]} /></View>
-              <Text style={styles.caption}>{card.count} of {card.total} criteria approved</Text>
-            </View>}
+            {card.total > 0 && <Text style={ui.muted}>{card.count} of {card.total} criteria approved</Text>}
             {!!card.note && <Text style={styles.note}>{card.note}</Text>}
           </Pressable>
           {card.onCheckStatus && <Pressable accessibilityRole="button" accessibilityLabel={`Check submission status for ${card.name}`} onPress={card.onCheckStatus} style={styles.link}><Text style={ui.green}>Pending review · Check submission status →</Text></Pressable>}
@@ -157,24 +150,19 @@ export function FarmBadges({ state, onRetry }: { state: Loadable<BadgeProgress[]
       <Pressable accessibilityRole="button" onPress={() => setExample(!example)} style={styles.link}><Text style={ui.green}>{example ? 'Close sample' : 'Preview sample badges'}</Text></Pressable>
     </View>}
 
-    <FarmButton label="Lookup existing badges" onPress={() => router.push({ pathname: '/verify-badge', params: { audience: 'farm' } })} />
+    <Pressable accessibilityRole="button" style={styles.link} onPress={() => router.push({ pathname: '/verify-badge', params: { audience: 'farm' } })}><Text style={ui.body}>Verify a badge</Text></Pressable>
   </>;
 }
 const styles = StyleSheet.create({
-  group: { gap: 10 },
-  caption: { ...ui.muted, fontSize: 12, lineHeight: 18 },
-  note: { ...ui.muted, fontSize: 12, lineHeight: 18, color: Colors.light.warningText },
-  verified: { ...ui.green, fontSize: 12, fontWeight: '400' },
+  group: { gap: 12 },
+  summary: { gap: 12 },
+  // TODO(design): the frame has no expired note; it uses the caption in Dark gray.
+  note: { ...ui.muted },
   preview: { gap: 4 }, link: { minHeight: 48, justifyContent: 'center' },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16, borderWidth: 1, borderColor: Colors.light.accent, backgroundColor: Colors.light.accent, borderRadius: 24 },
-  section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
-  list: { gap: 10 }, row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  earned: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 64, borderWidth: 1, borderColor: Colors.light.primary, borderRadius: 24, backgroundColor: Colors.light.white },
-  earnedIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
-  name: { ...ui.cardTitle, marginBottom: 4 }, check: { backgroundColor: Colors.light.primary, borderRadius: 14, padding: 3 },
-  practiceContent: { gap: 12 },
-  practice: { borderWidth: 1, borderColor: Colors.light.gray5, backgroundColor: Colors.light.white, borderRadius: 24, padding: 14, gap: 12 },
+  section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  list: { gap: 12 },
+  earned: { gap: 12, minHeight: 48 },
+  practice: { gap: 12 },
+  practiceCard: { ...ui.card, flexDirection: 'row', alignItems: 'center' },
   unavailable: { opacity: 0.6 },
-  pendingIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
-  chevron: { fontSize: 24, color: Colors.light.forest }, track: { flex: 1, height: 4, borderRadius: 4, backgroundColor: Colors.light.mist, overflow: 'hidden' }, fill: { height: '100%', borderRadius: 4, backgroundColor: Colors.light.primary },
 });

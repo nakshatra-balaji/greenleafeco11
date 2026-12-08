@@ -11,9 +11,8 @@ import { AuditTypeDot } from '@/components/admin-audit-log-view';
 import { adminHomeNav } from '@/components/admin-home-nav';
 import { ErrorBanner } from '@/components/error-banner';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell, HomeTextLink } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, Sizes, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { AuditEventState } from '@/hooks/use-audit-log';
-import { useTheme } from '@/hooks/use-theme';
 import { AUDIT_EVENT_TYPE_LABELS, type AuditEvent } from '@/services/audit-service';
 import {
   auditActorName,
@@ -39,20 +38,19 @@ export interface AdminAuditEventViewProps {
 }
 
 export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria, onUsers, onMore }: AdminAuditEventViewProps) {
-  const theme = useTheme();
   const nav = adminHomeNav({ selected: 'Audit log', onHome, onUsers, onCriteria, onAuditLog: onBack, onMore });
 
   return (
     <HomeShell variant="staff" name="" pageTitle="Log detail" nav={nav} fixedHeader>
-      <HomeTextLink label="‹ Back to audit log" onPress={onBack} />
+      <HomeTextLink variant="staff" label="‹ Back to audit log" onPress={onBack} />
       {state.status === 'loading' ? (
         <HomeCard variant="staff" style={styles.card}>
-          <HomeMutedText>Loading event…</HomeMutedText>
+          <HomeMutedText variant="staff">Loading event…</HomeMutedText>
           <View
             accessible
             accessibilityLabel="Loading event"
             accessibilityState={{ busy: true }}
-            style={[styles.skeleton, { backgroundColor: theme.mist }]}
+            style={[styles.skeleton, { backgroundColor: Wundergrow.lightMist }]}
           />
         </HomeCard>
       ) : state.status === 'error' ? (
@@ -68,7 +66,6 @@ export function AdminAuditEventView({ state, onBack, onRetry, onHome, onCriteria
 }
 
 function EventDetail({ event }: { event: AuditEvent }) {
-  const theme = useTheme();
   const actor = event.performedBy;
   const performedBy =
     actor.kind === 'user' && actor.role ? `${actor.name} (${ROLE_NAMES[actor.role]})` : auditActorName(actor);
@@ -79,9 +76,9 @@ function EventDetail({ event }: { event: AuditEvent }) {
     <HomeCard variant="staff" style={styles.card}>
       <View style={styles.stack}>
         <Label>Event type</Label>
-        <View style={[styles.typePill, { backgroundColor: theme.mist }]}>
+        <View style={[styles.typePill, { backgroundColor: Wundergrow.lightMist }]}>
           <AuditTypeDot type={event.type} />
-          <Text style={[Typography.homeSmall, { color: theme.forest }]}>{AUDIT_EVENT_TYPE_LABELS[event.type]}</Text>
+          <Text style={[WundergrowType.small, { color: Wundergrow.forest }]}>{AUDIT_EVENT_TYPE_LABELS[event.type]}</Text>
         </View>
       </View>
 
@@ -101,14 +98,14 @@ function EventDetail({ event }: { event: AuditEvent }) {
         {event.member && <Row label="Volunteer" value={auditPersonName(event.member.name)} />}
         {status && (
           <View style={styles.row}>
-            <Text style={[Typography.homeSmall, { color: theme.gray3 }]}>Status change</Text>
+            <Text style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>Status change</Text>
             <View style={styles.status}>
-              <View style={[styles.statusPill, { backgroundColor: theme.gray5 }]}>
-                <Text style={[Typography.homeSmallBold, { color: theme.gray2 }]}>{formatAuditValue(status.before)}</Text>
+              <View style={[styles.statusPill, { backgroundColor: Wundergrow.lightMist }]}>
+                <Text style={[WundergrowType.smallStrong, { color: Wundergrow.darkGray }]}>{formatAuditValue(status.before)}</Text>
               </View>
-              <Text accessibilityLabel="to" style={[Typography.homeSmall, { color: theme.gray3 }]}>→</Text>
-              <View style={[styles.statusPill, { backgroundColor: theme.primary }]}>
-                <Text style={[Typography.homeSmallBold, { color: theme.white }]}>{formatAuditValue(status.after)}</Text>
+              <Text accessibilityLabel="to" style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>→</Text>
+              <View style={[styles.statusPill, { backgroundColor: Wundergrow.leaf }]}>
+                <Text style={[WundergrowType.smallStrong, { color: Wundergrow.white }]}>{formatAuditValue(status.after)}</Text>
               </View>
             </View>
           </View>
@@ -120,7 +117,7 @@ function EventDetail({ event }: { event: AuditEvent }) {
       <Section title="Changes">
         {event.changes.map((change, index) => (
           <Fragment key={`${change.table}-${index}`}>
-            <Text style={[Typography.homeSmallBold, { color: theme.gray2 }]}>{auditRowHeading(change)}</Text>
+            <Text style={[WundergrowType.smallStrong, { color: Wundergrow.darkGray }]}>{auditRowHeading(change)}</Text>
             {change.fields.map((field) => (
               <Row
                 key={field.field}
@@ -138,8 +135,8 @@ function EventDetail({ event }: { event: AuditEvent }) {
           <Divider />
           <View style={styles.stack}>
             <Label>Notes</Label>
-            <View style={[styles.notes, { backgroundColor: theme.gray5 }]}>
-              <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{event.notes}</Text>
+            <View style={[styles.notes, { backgroundColor: Wundergrow.lightMist }]}>
+              <Text style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>{event.notes}</Text>
             </View>
           </View>
         </>
@@ -149,36 +146,32 @@ function EventDetail({ event }: { event: AuditEvent }) {
 }
 
 function Label({ children }: { children: string }) {
-  const theme = useTheme();
-  return <Text style={[Typography.homeSmallBold, { color: theme.gray3 }]}>{children}</Text>;
+  return <Text style={[WundergrowType.smallStrong, { color: Wundergrow.darkGray }]}>{children}</Text>;
 }
 
 function Field({ label, value, bold = false }: { label: string; value: string; bold?: boolean }) {
-  const theme = useTheme();
   return (
     <View style={styles.field}>
       <Label>{label}</Label>
-      <Text style={[bold ? Typography.homeSmallBold : Typography.homeSmall, { color: theme.gray1 }]}>{value}</Text>
+      <Text style={[bold ? WundergrowType.smallStrong : WundergrowType.small, { color: Wundergrow.forest }]}>{value}</Text>
     </View>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  const theme = useTheme();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.gray1 }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>{title}</Text>
       <View style={styles.rows}>{children}</View>
     </View>
   );
 }
 
 function Row({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
-  const theme = useTheme();
   return (
     <View style={styles.row}>
-      <Text style={[Typography.homeSmall, styles.rowLabel, { color: theme.gray3 }]}>{label}</Text>
-      <Text style={[muted ? Typography.homeSmall : Typography.homeSmallBold, styles.rowValue, { color: muted ? theme.gray3 : theme.gray1 }]}>
+      <Text style={[WundergrowType.small, styles.rowLabel, { color: Wundergrow.darkGray }]}>{label}</Text>
+      <Text style={[muted ? WundergrowType.small : WundergrowType.smallStrong, styles.rowValue, { color: muted ? Wundergrow.darkGray : Wundergrow.forest }]}>
         {value}
       </Text>
     </View>
@@ -186,8 +179,7 @@ function Row({ label, value, muted = false }: { label: string; value: string; mu
 }
 
 function Divider() {
-  const theme = useTheme();
-  return <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />;
+  return <View style={[styles.divider, { backgroundColor: Wundergrow.mist }]} />;
 }
 
 const styles = StyleSheet.create({
@@ -201,7 +193,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   fields: { gap: 14 },
   field: { gap: 4 },

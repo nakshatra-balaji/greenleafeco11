@@ -10,17 +10,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FarmColors } from '@/constants/farm-theme';
 import { FarmSetupNavigation } from '@/components/farm-navigation';
-import { FarmSetupHeader } from '@/components/farm-setup-header';
+import { setupNextText, setupPage } from '@/components/farm-setup-page';
 import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
 import { SetupSteps } from '@/components/setup-steps';
 import { TextField, type FieldValidation } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { useTheme } from '@/hooks/use-theme';
 import { isAppError, mapError } from '@/services/errors';
 import { createFarm, updateContact } from '@/services/farm-service';
 import {
@@ -33,7 +31,6 @@ import {
 type ContactField = 'farmName' | 'contactPerson' | 'contactPhone' | 'contactEmail';
 
 export default function FarmContactScreen() {
-  const theme = useTheme();
   const auth = useAuth();
   const router = useRouter();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
@@ -76,7 +73,7 @@ export default function FarmContactScreen() {
 
   function fieldProps(field: ContactField, label: string, placeholder: string) {
     return {
-      rounded: true,
+      wundergrow: 'small' as const,
       editable: !loading,
       label,
       onBlur: () => setTouched((current) => ({ ...current, [field]: true })),
@@ -122,24 +119,23 @@ export default function FarmContactScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
+    <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-          <View style={styles.content}>
-            <FarmSetupHeader />
+        <ScrollView contentContainerStyle={setupPage.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+          <View style={setupPage.content}>
             <SetupSteps current={1} currentComplete={allComplete} />
-            <View style={styles.intro}>
-              <ThemedText accessibilityRole="header" style={[styles.title, { color: theme.forest }]}>
+            <View style={setupPage.intro}>
+              <ThemedText accessibilityRole="header" style={setupPage.title}>
                 Farm Contact
               </ThemedText>
-              <ThemedText style={[styles.subtitle, { color: theme.gray3 }]}>
+              <ThemedText style={setupPage.subtitle}>
                 Tell us about your farm and how to reach you.
               </ThemedText>
             </View>
-            <View style={styles.fields}>
+            <View style={setupPage.fields}>
               <TextField
                 {...fieldProps('farmName', 'Farm Name', 'e.g. Sun Valley Organic Farm')}
                 autoCapitalize="words"
@@ -164,17 +160,17 @@ export default function FarmContactScreen() {
               />
             </View>
             {allComplete ? (
-              <View style={[styles.complete, { backgroundColor: FarmColors.accent }]}>
-                <ThemedText style={[styles.completeText, { color: theme.forest }]}>
+              <View style={styles.complete}>
+                <ThemedText style={styles.completeText}>
                   ✓ All fields complete — ready to continue!
                 </ThemedText>
               </View>
             ) : null}
             {loading ? (
-              <ThemedText style={[styles.subtitle, { color: theme.gray3 }]}>Loading…</ThemedText>
+              <ThemedText style={setupPage.status}>Loading…</ThemedText>
             ) : null}
             {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-            <View style={styles.footer}>
+            <View style={setupPage.footer}>
               {/* Provisional sign-out (auth-implementation-plan.md 4.6): step 1 has no Back, so this is the way out. */}
               <Pressable
                 accessibilityRole="link"
@@ -184,12 +180,13 @@ export default function FarmContactScreen() {
                 accessibilityState={{ disabled: loading }}
                 onPress={async () => { try { await auth.signOut(); } catch { setErrorMessage('Unable to sign out. Please try again.'); } }}
               >
-                <ThemedText style={[styles.link, { color: theme.primary }]}>Sign out</ThemedText>
+                <ThemedText style={styles.link}>Sign out</ThemedText>
               </Pressable>
-              <Button rounded color={FarmColors.primary}
+              <Button wundergrow="small"
                 disabled={!formValid || loading}
                 fullWidth={false}
-                label="Next Step →"
+                label={setupNextText('Next Step →')}
+                accessibilityLabel="Next Step →"
                 onPress={handleNext}
               />
             </View>
@@ -202,52 +199,10 @@ export default function FarmContactScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: Sizes.maxAuthWidth,
-    gap: Spacing.stack,
-  },
-  intro: {
-    gap: Spacing.one,
-  },
-  title: {
-    ...Typography.heading5,
-  },
-  subtitle: {
-    ...Typography.homeSmall,
-  },
-  fields: {
-    gap: Spacing.three,
-  },
-  complete: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: Radii.round,
-  },
-  completeText: {
-    ...Typography.homeSmallBold,
-  },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
-  },
-  link: {
-    ...Typography.homeSmallBold,
-  },
+  safeArea: { flex: 1, backgroundColor: Wundergrow.canvas },
+  flex: { flex: 1 },
+  // TODO(design): the frames have no "all complete" note; it keeps the lime highlight.
+  complete: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: WundergrowLayout.controlRadius, backgroundColor: Wundergrow.lime },
+  completeText: { ...WundergrowType.small, color: Wundergrow.forest },
+  link: { ...WundergrowType.smallButton, color: Wundergrow.leaf },
 });

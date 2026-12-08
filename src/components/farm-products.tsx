@@ -1,4 +1,4 @@
-import { FarmColors } from '@/constants/farm-theme';
+import { Wundergrow, WundergrowLayout } from '@/constants/theme';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
@@ -129,8 +129,7 @@ export function FarmProducts() {
   const fieldError = (field: string) => error?.fieldErrors?.[field];
 
   return <>
-    <Text accessibilityRole="header" style={ui.heading}>Your products</Text>
-    {editing === null && status === 'ready' && <Button label="＋ Add a product" onPress={() => openForm()} />}
+    <Text accessibilityRole="header" style={[ui.heading, { marginTop: 24 }]}>Your products</Text>
 
     {editing !== null && <Card title={editing === 'new' ? 'Add a product' : 'Edit product'}>
       <Field editable={!busy} label="Product name" value={form.name} onChangeText={(name) => setForm({ ...form, name })} placeholder="e.g. Heirloom Tomatoes" error={form.name.length > MAX_PRODUCT_NAME_LENGTH ? `Product name must be at most ${MAX_PRODUCT_NAME_LENGTH} characters` : fieldError('name')} />
@@ -139,47 +138,48 @@ export function FarmProducts() {
         <Pressable accessibilityRole="button" accessibilityLabel={`Category: ${form.category ? categoryLabel(form.category) : 'not selected'}`} disabled={busy} accessibilityState={{ expanded: categoryOpen, disabled: busy }} onPress={() => setCategoryOpen(!categoryOpen)} style={[ui.input, styles.select]}>
           <Text style={form.category ? ui.body : ui.muted}>{form.category ? categoryLabel(form.category) : 'Select a category'}</Text><Text style={ui.muted}>⌄</Text>
         </Pressable>
-        {categoryOpen && <View accessibilityRole="radiogroup" style={styles.options}>{PRODUCT_CATEGORIES.map((option) => <Pressable key={option.value} accessibilityRole="radio" disabled={busy} accessibilityState={{ disabled: busy, checked: form.category === option.value }} onPress={() => { setForm({ ...form, category: option.value }); setCategoryOpen(false); }} style={styles.option}><Text style={form.category === option.value ? ui.green : ui.body}>{option.label}</Text></Pressable>)}</View>}
+        {categoryOpen && <View accessibilityRole="radiogroup" style={styles.options}>{PRODUCT_CATEGORIES.map((option) => <Pressable key={option.value} accessibilityRole="radio" disabled={busy} accessibilityState={{ disabled: busy, checked: form.category === option.value }} onPress={() => { setForm({ ...form, category: option.value }); setCategoryOpen(false); }} style={styles.option}><Text style={form.category === option.value ? [ui.body, { color: Wundergrow.leaf }] : ui.body}>{option.label}</Text></Pressable>)}</View>}
       </View>
       {fieldError('category') && <Text style={ui.error}>{fieldError('category')}</Text>}
       <Field editable={!busy} label="Token value" value={form.tokenValue} onChangeText={(tokenValue) => setForm({ ...form, tokenValue })} numeric placeholder="Tokens to exchange for it" error={fieldError('tokenValue')} />
       <Text style={ui.muted}>Members exchange tokens earned at your farm for this product.</Text>
       {error && !error.fieldErrors && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
       <Button label={busy ? 'Saving…' : editing === 'new' ? 'Add product' : 'Save product'} disabled={!canSave || busy} onPress={() => void save()} />
-      <Pressable accessibilityRole="button" onPress={closeForm} disabled={busy} style={styles.link}><Text style={ui.muted}>Cancel</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={closeForm} disabled={busy} style={styles.link}><Text style={ui.link}>Cancel</Text></Pressable>
     </Card>}
 
     {status === 'loading' && <Card><Text style={ui.muted}>Loading…</Text></Card>}
     {status === 'error' && <Card>
       <Text accessibilityRole="alert" style={ui.error}>{loadError}</Text>
-      <Button label="Try again" onPress={retry} />
+      <Button compact tone="outline" label="Try again" onPress={retry} />
     </Card>}
     {status === 'ready' && products.length === 0 && editing === null && <Card>
       <Text style={ui.body}>No products yet</Text>
       <Text style={ui.muted}>Add what community members can exchange your farm’s tokens for.</Text>
     </Card>}
-    {status === 'ready' && editing === null && products.map(product => <Card key={product.id}>
-      <View>
-        <Text style={ui.cardTitle}>{product.name}</Text>
+    {status === 'ready' && editing === null && products.map(product => <View key={product.id} style={styles.product}>
+      <View style={styles.productRow}>
+        <Text style={ui.body}>{product.name}</Text>
         <Text style={ui.muted}>{categoryLabel(product.category)} · {tokens(product.tokenValue)}</Text>
       </View>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${product.name}`} disabled={busy}
-          onPress={() => openForm(product)} style={styles.action}>
-          <Text style={ui.green}>Edit</Text>
+          onPress={() => openForm(product)} style={[styles.action, styles.editAction]}>
+          <Text style={ui.body}>Edit</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${product.name}`} disabled={busy}
           onPress={() => { setRemoving(product.id); setError(null); }} style={[styles.action, styles.removeAction]}>
           <Text style={ui.body}>Remove</Text>
         </Pressable>
       </View>
-    </Card>)}
+    </View>)}
+    {editing === null && status === 'ready' && <Button compact label="＋ Add a product" onPress={() => openForm()} />}
     {productToRemove && <Modal transparent animationType="fade" onRequestClose={closeRemoval}>
       <View style={styles.overlay}>
         <View accessibilityViewIsModal style={styles.sheet}>
           <Text accessibilityRole="header" style={ui.heading}>Remove {productToRemove.name}?</Text>
           <Text style={ui.body}>This permanently removes the product from your farm.</Text>
-          <View style={[ui.chip, styles.summary]}>
+          <View style={[ui.card, styles.summary]}>
             <Text style={ui.cardTitle}>{productToRemove.name}</Text>
             <Text style={ui.muted}>{categoryLabel(productToRemove.category)} · {tokens(productToRemove.tokenValue)}</Text>
           </View>
@@ -189,7 +189,7 @@ export function FarmProducts() {
             <Text style={ui.body}>{busy ? 'Removing…' : 'Remove product'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={busy} onPress={closeRemoval} style={styles.link}>
-            <Text style={ui.body}>Keep product</Text>
+            <Text style={ui.link}>Keep product</Text>
           </Pressable>
         </View>
       </View>
@@ -199,14 +199,18 @@ export function FarmProducts() {
 
 const styles = StyleSheet.create({
   select: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  options: { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10 },
+  options: { borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white, overflow: 'hidden' },
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
-  actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: FarmColors.border },
-  removeAction: { borderColor: FarmColors.danger },
-  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(15, 35, 24, 0.32)' },
-  sheet: { width: '100%', maxWidth: 480, gap: 16, padding: 24, paddingBottom: 36, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF' },
-  summary: { padding: 16, gap: 4 },
-  destructive: { backgroundColor: FarmColors.danger },
+  // Figma "Vegetables product": the row, then Edit and Remove under it.
+  product: { gap: 8, alignItems: 'center' },
+  productRow: { width: '100%', minHeight: 60, justifyContent: 'center', gap: 4, padding: 16, borderWidth: 1, borderColor: Wundergrow.lightGray, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white },
+  actions: { flexDirection: 'row', gap: 8, width: '90%' },
+  action: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: WundergrowLayout.cardRadius, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8 },
+  editAction: { backgroundColor: Wundergrow.white, borderColor: Wundergrow.darkGray },
+  removeAction: { backgroundColor: Wundergrow.error, borderColor: Wundergrow.forest },
+  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: Wundergrow.backdrop },
+  sheet: { width: '100%', maxWidth: 480, gap: 16, padding: 24, paddingBottom: 36, borderTopLeftRadius: WundergrowLayout.cardRadius, borderTopRightRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.canvas },
+  summary: { gap: 4 },
+  destructive: { backgroundColor: Wundergrow.error, borderColor: Wundergrow.forest },
   link: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
 });

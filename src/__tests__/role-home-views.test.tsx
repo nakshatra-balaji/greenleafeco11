@@ -172,7 +172,7 @@ describe('admin home', () => {
     expect(screen.queryByText(/Pilot feedback/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage criteria' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('link', { name: 'See audit log' }));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Audit log' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Log' }));
     expect(onOpenAuditLog).toHaveBeenCalledTimes(2);
   });
 

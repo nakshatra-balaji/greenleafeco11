@@ -76,7 +76,7 @@ it('keeps the selected farm on a failed approval and refreshes the queue on retr
 
   await fireEvent.press(screen.getByRole('tab', { name: 'Criteria' }));
   expect(mockReplace).toHaveBeenLastCalledWith('/criteria');
-  await fireEvent.press(screen.getByRole('tab', { name: 'Audit log' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Log' }));
   expect(mockReplace).toHaveBeenLastCalledWith('/audit');
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(mockDismissTo).toHaveBeenLastCalledWith('/home');

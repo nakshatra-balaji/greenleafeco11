@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+// TODO(design): the guide has no tints or info color; status fills use the nearest token (light mist, warning, error, leaf).
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -10,13 +11,12 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
 import { CheckCircleFilledIcon } from '@/components/icons';
+import { HomeActionButton } from '@/components/role-home-ui';
 import { TextField, type FieldValidation } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Sizes, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { isAppError, mapError } from '@/services/errors';
 import {
   sendInvitation,
@@ -41,7 +41,6 @@ const ROLE_OPTIONS: { value: InvitationRole; label: string }[] = [
  * (docs/dependencies.md).
  */
 export default function InviteUserScreen() {
-  const theme = useTheme();
   const router = useRouter();
 
   const [fields, setFields] = useState({ email: '', name: '' });
@@ -107,7 +106,7 @@ export default function InviteUserScreen() {
   }
 
   return (
-    <View style={[styles.backdrop, { backgroundColor: theme.backdrop }]}>
+    <View style={[styles.backdrop, { backgroundColor: Wundergrow.backdrop }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -115,36 +114,36 @@ export default function InviteUserScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View
             accessibilityViewIsModal
-            style={[styles.card, { backgroundColor: theme.white }]}
+            style={[styles.card, { backgroundColor: Wundergrow.white }]}
           >
             {sent ? (
               <View style={styles.sent}>
-                <View style={[styles.sentIcon, { backgroundColor: theme.primaryTint }]}>
+                <View style={[styles.sentIcon, { backgroundColor: Wundergrow.lightMist }]}>
                   <CheckCircleFilledIcon />
                 </View>
                 {sent.result.delivery === 'email' ? (
                   <>
-                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: theme.black }]}>
+                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: Wundergrow.forest }]}>
                       Invite Sent!
                     </ThemedText>
-                    <ThemedText style={[styles.body, styles.center, { color: theme.gray3 }]}>
+                    <ThemedText style={[styles.body, styles.center, { color: Wundergrow.darkGray }]}>
                       An invitation has been sent to {sent.email}
                     </ThemedText>
                   </>
                 ) : (
                   <>
                     {/* TODO(design): the link option isn't designed. */}
-                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: theme.black }]}>
+                    <ThemedText accessibilityRole="header" style={[styles.title, styles.center, { color: Wundergrow.forest }]}>
                       Invite Link Ready
                     </ThemedText>
-                    <ThemedText style={[styles.body, styles.center, { color: theme.gray3 }]}>
+                    <ThemedText style={[styles.body, styles.center, { color: Wundergrow.darkGray }]}>
                       An invitation is ready for {sent.email}.
                     </ThemedText>
-                    <View style={[styles.linkBox, { backgroundColor: theme.chipBackground }]}>
-                      <ThemedText style={[styles.bodyBold, { color: theme.gray1 }]}>
+                    <View style={[styles.linkBox, { backgroundColor: Wundergrow.lightMist }]}>
+                      <ThemedText style={[styles.bodyBold, { color: Wundergrow.forest }]}>
                         Copy this link and send it to them privately. It works once, for 24 hours.
                       </ThemedText>
-                      <ThemedText selectable style={[styles.link, { color: theme.gray1 }]}>
+                      <ThemedText selectable style={[styles.link, { color: Wundergrow.forest }]}>
                         {sent.result.inviteLink}
                       </ThemedText>
                       <Pressable
@@ -155,22 +154,22 @@ export default function InviteUserScreen() {
                           }
                         }}
                       >
-                        <ThemedText style={[styles.bodyBold, { color: theme.primary }]}>
+                        <ThemedText style={[styles.bodyBold, { color: Wundergrow.leaf }]}>
                           {copied ? 'Copied!' : 'Copy link'}
                         </ThemedText>
                       </Pressable>
                     </View>
                   </>
                 )}
-                <ThemedText style={[styles.helper, styles.center, { color: theme.gray3 }]}>
+                <ThemedText style={[styles.helper, styles.center, { color: Wundergrow.darkGray }]}>
                   They will appear as Invited until they accept.
                 </ThemedText>
-                <Button label="DONE" onPress={close} />
+                <HomeActionButton variant="staff" label="DONE" onPress={close} />
               </View>
             ) : (
               <>
                 <View style={styles.header}>
-                  <ThemedText accessibilityRole="header" style={[styles.title, { color: theme.black }]}>
+                  <ThemedText accessibilityRole="header" style={[styles.title, { color: Wundergrow.forest }]}>
                     Invite User
                   </ThemedText>
                   <Pressable
@@ -178,12 +177,12 @@ export default function InviteUserScreen() {
                     accessibilityLabel="Close"
                     hitSlop={Spacing.two}
                     onPress={close}
-                    style={[styles.close, { backgroundColor: theme.gray5 }]}
+                    style={[styles.close, { backgroundColor: Wundergrow.lightMist }]}
                   >
-                    <ThemedText style={[styles.bodyBold, { color: theme.gray2 }]}>✕</ThemedText>
+                    <ThemedText style={[styles.bodyBold, { color: Wundergrow.darkGray }]}>✕</ThemedText>
                   </Pressable>
                 </View>
-                <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
+                <View style={[styles.divider, { backgroundColor: Wundergrow.forest }]} />
                 <TextField
                   autoComplete="email"
                   editable={!loading}
@@ -196,6 +195,7 @@ export default function InviteUserScreen() {
                   textContentType="emailAddress"
                   validation={validationFor('email')}
                   value={fields.email}
+                  wundergrow="small"
                 />
                 {/* TODO(design): not in the prototype; the profile is created when the invitation is sent, so it needs a name (auth-implementation-plan.md 4.7). */}
                 <TextField
@@ -209,9 +209,10 @@ export default function InviteUserScreen() {
                   textContentType="name"
                   validation={validationFor('name')}
                   value={fields.name}
+                  wundergrow="small"
                 />
                 <View style={styles.field}>
-                  <ThemedText style={[styles.bodyBold, { color: theme.gray2 }]}>Role</ThemedText>
+                  <ThemedText style={[styles.label, { color: Wundergrow.darkGray }]}>Role</ThemedText>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Role: ${role ? ROLE_OPTIONS.find((option) => option.value === role)?.label : 'not selected'}`}
@@ -220,16 +221,16 @@ export default function InviteUserScreen() {
                     onPress={() => setMenuOpen((open) => !open)}
                     style={[
                       styles.select,
-                      { borderColor: menuOpen ? theme.primary : theme.gray4, backgroundColor: theme.white },
+                      { borderColor: menuOpen ? Wundergrow.leaf : Wundergrow.mist, backgroundColor: Wundergrow.white },
                     ]}
                   >
-                    <ThemedText style={[styles.body, { color: role ? theme.gray1 : theme.gray3 }]}>
+                    <ThemedText style={[styles.body, { color: role ? Wundergrow.forest : Wundergrow.darkGray }]}>
                       {role ? ROLE_OPTIONS.find((option) => option.value === role)?.label : 'Select role'}
                     </ThemedText>
-                    <ThemedText style={[styles.body, { color: theme.gray2 }]}>{menuOpen ? '▴' : '▾'}</ThemedText>
+                    <ThemedText style={[styles.body, { color: Wundergrow.darkGray }]}>{menuOpen ? '▴' : '▾'}</ThemedText>
                   </Pressable>
                   {menuOpen ? (
-                    <View style={[styles.menu, { borderColor: theme.gray4, backgroundColor: theme.white }]}>
+                    <View style={[styles.menu, { borderColor: Wundergrow.mist, backgroundColor: Wundergrow.white }]}>
                       {ROLE_OPTIONS.map((option) => {
                         const selected = option.value === role;
                         return (
@@ -241,9 +242,9 @@ export default function InviteUserScreen() {
                               setRole(option.value);
                               setMenuOpen(false);
                             }}
-                            style={[styles.option, selected && { backgroundColor: theme.primary }]}
+                            style={[styles.option, selected && { backgroundColor: Wundergrow.leaf }]}
                           >
-                            <ThemedText style={[styles.body, { color: selected ? theme.white : theme.gray1 }]}>
+                            <ThemedText style={[styles.body, { color: selected ? Wundergrow.white : Wundergrow.forest }]}>
                               {option.label}
                             </ThemedText>
                           </Pressable>
@@ -252,24 +253,24 @@ export default function InviteUserScreen() {
                     </View>
                   ) : null}
                 </View>
-                <ThemedText style={[styles.helper, { color: theme.gray3 }]}>
+                <ThemedText style={[styles.helper, { color: Wundergrow.darkGray }]}>
                   Only Reviewer and Admin roles can be invited
                 </ThemedText>
                 {loading ? (
-                  <ThemedText style={[styles.body, { color: theme.gray3 }]}>Loading…</ThemedText>
+                  <ThemedText style={[styles.body, { color: Wundergrow.darkGray }]}>Loading…</ThemedText>
                 ) : null}
                 {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-                <Button
-                  disabled={!formValid || loading}
+                <HomeActionButton
+                  variant="staff"
                   label="SEND INVITE"
-                  onPress={() => void handleSend('email')}
+                  onPress={!formValid || loading ? undefined : () => void handleSend('email')}
                 />
                 {/* TODO(design): the link option isn't in the prototype. */}
-                <Button
-                  disabled={!formValid || loading}
+                <HomeActionButton
+                  variant="staff"
+                  tone="secondary"
                   label="CREATE INVITE LINK"
-                  onPress={() => void handleSend('link')}
-                  variant="outline"
+                  onPress={!formValid || loading ? undefined : () => void handleSend('link')}
                 />
               </>
             )}
@@ -298,8 +299,10 @@ const styles = StyleSheet.create({
     maxWidth: Sizes.maxAuthWidth,
     gap: Spacing.three,
     padding: Spacing.four,
-    borderRadius: Radii.card,
-    boxShadow: '0px 4px 24px rgba(9, 44, 76, 0.4)',
+    borderRadius: WundergrowLayout.cardRadius,
+    borderWidth: 1,
+    borderColor: Wundergrow.mist,
+    boxShadow: `0px 6px 20px ${Wundergrow.navShadow}`,
   },
   header: {
     flexDirection: 'row',
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   close: {
     width: 28,
     height: 28,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -317,20 +320,22 @@ const styles = StyleSheet.create({
     height: 1,
   },
   title: {
-    ...Typography.heading5,
+    ...WundergrowType.body,
   },
   center: {
     textAlign: 'center',
   },
   body: {
-    ...Typography.bodySmall,
+    ...WundergrowType.small,
   },
   bodyBold: {
-    ...Typography.bodySmallBold,
+    ...WundergrowType.smallStrong,
   },
   helper: {
-    ...Typography.bodySmall,
-    fontStyle: 'italic',
+    ...WundergrowType.caption,
+  },
+  label: {
+    ...WundergrowType.caption,
   },
   field: {
     gap: Spacing.fieldGap,
@@ -342,11 +347,11 @@ const styles = StyleSheet.create({
     minHeight: Sizes.inputHeight,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderRadius: Radii.control,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   menu: {
     borderWidth: 1,
-    borderRadius: Radii.control,
+    borderRadius: WundergrowLayout.controlRadius,
     overflow: 'hidden',
   },
   option: {
@@ -359,17 +364,17 @@ const styles = StyleSheet.create({
   linkBox: {
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: Radii.callout,
+    borderRadius: WundergrowLayout.cardRadius,
   },
   link: {
-    ...Typography.bodySmall,
+    ...WundergrowType.small,
     fontSize: 12,
   },
   sentIcon: {
     alignSelf: 'center',
     width: 56,
     height: 56,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
     alignItems: 'center',
     justifyContent: 'center',
   },

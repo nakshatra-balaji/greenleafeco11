@@ -1,27 +1,31 @@
 import { useId, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
-import { FarmColors } from '@/constants/farm-theme';
-import { Colors, Fonts, MobileLayout } from '@/constants/theme';
+import { MobileLayout, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { PracticeIcon, type PracticeIconName } from '@/components/practice-icon';
+import { WgBackIcon } from '@/components/wundergrow-icons';
 
+/**
+ * The farm screens' page (revamped Figma farm screens): Back and an H2 title
+ * over the content, on the canvas, with the bottom bar below.
+ */
 export function FarmPage({ title, children, onBack, footer, navigation, header, fixedFooter = false }: { title?: string; children: ReactNode; onBack?: () => void; footer?: ReactNode; navigation?: ReactNode; header?: ReactNode; fixedFooter?: boolean }) {
   const router = useRouter();
   return <SafeAreaView style={ui.screen}>
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={ui.scroll}>
         <View style={ui.page}>
-        {header ?? <FarmSetupHeader />}
-        {!header && title && <View style={ui.pageHeading}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" onPress={() => {
+        {header ?? (!title && <FarmSetupHeader />)}
+        {!header && title && <>
+          <BackLink accessibilityLabel="Back to dashboard" onPress={() => {
             if (onBack) { onBack(); return; }
             if (router.canGoBack()) router.back();
             else router.replace('/home');
-          }} style={ui.backButton}><Text style={ui.back}>‹</Text></Pressable>
-          <Text accessibilityRole="header" style={[ui.title, ui.grow]}>{title}</Text>
-        </View>}
+          }} />
+          <Text accessibilityRole="header" style={ui.title}>{title}</Text>
+        </>}
         {children}
         {footer && !fixedFooter && <View style={ui.pageFooter}>{footer}</View>}
         </View>
@@ -31,65 +35,114 @@ export function FarmPage({ title, children, onBack, footer, navigation, header, 
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
-export function FarmButton({ label, onPress, disabled = false, accessibilityLabel, accent = false, secondary = false }: {
-  label: string; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accent?: boolean; secondary?: boolean;
-}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [ui.primaryButton, secondary && { backgroundColor: Colors.light.mist }, accent && { backgroundColor: FarmColors.accent }, disabled && ui.disabledButton, pressed && { opacity: 0.8 }]}>
-    <Text style={[ui.buttonText, (accent || secondary) && { color: Colors.light.forest }, disabled && { color: Colors.light.gray3 }]}>{label.replace(/^＋ /, '')}</Text>
+
+/** Figma "backButton": a chevron and "Back". */
+export function BackLink({ onPress, accessibilityLabel = 'Back', label = 'Back', disabled = false }: { onPress: () => void; accessibilityLabel?: string; label?: string; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={8} style={ui.backButton}>
+    <WgBackIcon />
+    <Text style={ui.backLabel}>{label}</Text>
   </Pressable>;
 }
-export function Card({ title, icon, children }: { title?: string; icon?: PracticeIconName; children: ReactNode }) {
-  return <View style={ui.card}>{title && <View style={ui.cardHeading}>{icon && <View style={ui.iconTile}><PracticeIcon name={icon} size={20} /></View>}<Text accessibilityRole="header" style={ui.cardTitle}>{title}</Text></View>}{children}</View>;
+
+export type FarmButtonTone = 'lime' | 'leaf' | 'danger' | 'outline' | 'link';
+
+/**
+ * Buttons from the style guide: Lime (the main action), Leaf (Complete),
+ * Error (Remove, Confirm incomplete), an outline (Edit), and a Leaf text link
+ * (Cancel, Incomplete). `compact` hugs its label and centers it, as on the
+ * dashboard. A label starting with "＋ " shows the guide's plus.
+ */
+export function FarmButton({ label, onPress, disabled = false, accessibilityLabel, accent = false, secondary = false, tone, compact = false, style }: {
+  label: string; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string;
+  /** The Lime button; now the default, kept for callers. */
+  accent?: boolean;
+  /** A Leaf text link. */
+  secondary?: boolean;
+  tone?: FarmButtonTone; compact?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  const kind: FarmButtonTone = tone ?? (secondary ? 'link' : 'lime');
+  void accent;
+  const plus = label.startsWith('＋ ');
+  const text = label.replace(/^＋ /, '');
+  const link = kind === 'link';
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [link ? ui.linkButton : ui.primaryButton, compact && ui.compactButton, !link && toneStyles[kind], disabled && !link && ui.disabledButton, pressed && { opacity: 0.8 }, style]}>
+    {plus && <Text accessible={false} importantForAccessibility="no" style={[ui.buttonPlus, disabled && ui.disabledText]}>+</Text>}
+    <Text style={[link ? ui.link : ui.buttonText, kind === 'leaf' && { color: Wundergrow.white }, disabled && ui.disabledText]}>{text}</Text>
+  </Pressable>;
+}
+
+const toneStyles = StyleSheet.create({
+  lime: { backgroundColor: Wundergrow.lime, borderColor: Wundergrow.mist },
+  leaf: { backgroundColor: Wundergrow.leaf, borderColor: Wundergrow.leaf },
+  danger: { backgroundColor: Wundergrow.error, borderColor: Wundergrow.forest },
+  outline: { backgroundColor: Wundergrow.white, borderColor: Wundergrow.darkGray },
+  link: {},
+});
+
+/** `large` sets the title in Subheading, as the form frames do; `aside` sits at the title's end. */
+export function Card({ title, icon, children, style, large = false, aside }: { title?: string; icon?: PracticeIconName; children: ReactNode; style?: StyleProp<ViewStyle>; large?: boolean; aside?: ReactNode }) {
+  return <View style={[ui.card, style]}>{title && <View style={ui.cardHeading}>{icon && <View style={ui.iconTile}><PracticeIcon name={icon} size={20} color={Wundergrow.forest} /></View>}<Text accessibilityRole="header" style={[large ? ui.subheading : ui.cardTitle, ui.grow]}>{title}</Text>{aside}</View>}{children}</View>;
 }
 export function Field({ label, value, onChangeText, placeholder = '', multiline = false, numeric = false, keyboardType, maxLength, editable = true, error }: {
   label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; numeric?: boolean;
   keyboardType?: KeyboardTypeOptions; maxLength?: number; editable?: boolean; error?: string;
 }) {
   const id = useId();
-  return <View style={ui.field}><Text nativeID={id} style={ui.label}>{label}</Text><TextInput accessibilityLabelledBy={id} aria-invalid={!!error} accessibilityHint={error} accessibilityState={{ disabled: !editable }} accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={Colors.light.gray3} multiline={multiline} keyboardType={keyboardType ?? (numeric ? 'number-pad' : 'default')} maxLength={maxLength} editable={editable} autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'} autoCorrect={keyboardType !== 'email-address'} style={[ui.input, multiline && ui.multiline, !!error && ui.inputError]} />{!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}</View>;
+  return <View style={ui.field}><Text nativeID={id} style={ui.label}>{label}</Text><TextInput accessibilityLabelledBy={id} aria-invalid={!!error} accessibilityHint={error} accessibilityState={{ disabled: !editable }} accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={Wundergrow.darkGray} multiline={multiline} keyboardType={keyboardType ?? (numeric ? 'number-pad' : 'default')} maxLength={maxLength} editable={editable} autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'} autoCorrect={keyboardType !== 'email-address'} style={[ui.input, multiline && ui.multiline, !!error && ui.inputError]} />{!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}</View>;
 }
 export function Unavailable({ evidence = false }: { evidence?: boolean }) {
   return <><Text style={ui.muted}>{evidence ? 'Uploads and review submission are not available yet. Answers stay on this page only and are cleared when you leave.' : 'Publishing and saved drafts are not available yet. This preview is not saved and is cleared when you leave.'}</Text><FarmButton label={evidence ? 'Submit for review' : 'Post opportunity'} disabled /></>;
 }
 export const ui = StyleSheet.create({
-  fixedFooter: { backgroundColor: Colors.light.white, paddingHorizontal: MobileLayout.pagePadding },
-  pageFooter: { width: '100%', maxWidth: MobileLayout.contentWidth + MobileLayout.pagePadding * 2, alignSelf: 'center', borderTopWidth: 1, borderColor: Colors.light.gray5, paddingVertical: 16, gap: 8 },
+  fixedFooter: { backgroundColor: Wundergrow.canvas, paddingHorizontal: WundergrowLayout.pagePaddingX },
+  pageFooter: { width: '100%', maxWidth: MobileLayout.contentWidth + WundergrowLayout.pagePaddingX * 2, alignSelf: 'center', paddingVertical: 16, gap: 8 },
   pageHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  iconTile: { width: 28, height: 28, borderRadius: 9, backgroundColor: Colors.light.mist, alignItems: 'center', justifyContent: 'center' },
-  primaryButton: { width: '100%', minHeight: 56, borderRadius: 100, backgroundColor: FarmColors.primary, padding: 12, alignItems: 'center', justifyContent: 'center' },
-  disabledButton: { backgroundColor: Colors.light.gray5 },
-  buttonText: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '700', color: Colors.light.white, textAlign: 'center' },
+  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconTile: { width: 40, height: 40, borderRadius: WundergrowLayout.controlRadius, backgroundColor: Wundergrow.canvas, alignItems: 'center', justifyContent: 'center' },
+  primaryButton: { width: '100%', minHeight: MobileLayout.minTouchTarget, borderRadius: WundergrowLayout.controlRadius, borderWidth: 1, borderColor: Wundergrow.mist, backgroundColor: Wundergrow.lime, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' },
+  compactButton: { width: 'auto', alignSelf: 'center', paddingVertical: 8 },
+  linkButton: { minHeight: MobileLayout.minTouchTarget, justifyContent: 'center', alignItems: 'center', alignSelf: 'center', paddingHorizontal: 8 },
+  disabledButton: { backgroundColor: Wundergrow.lightMist, borderColor: Wundergrow.mist },
+  // As the frames draw it; light gray on light mist is 2.56:1 (reported).
+  disabledText: { color: Wundergrow.lightGray },
+  buttonText: { ...WundergrowType.body, color: Wundergrow.forest, textAlign: 'center', flexShrink: 1 },
+  buttonPlus: { ...WundergrowType.subheading, color: Wundergrow.forest },
 
-  screen: { flex: 1, backgroundColor: FarmColors.canvas },
-  scroll: { flexGrow: 1, alignItems: 'center', padding: 20 },
-  page: { gap: 16, width: '100%', maxWidth: MobileLayout.contentWidth, paddingBottom: 16 },
-  navigation: { width: '92%', maxWidth: MobileLayout.contentWidth, alignSelf: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 8, paddingVertical: 8, marginBottom: 8, borderRadius: 40, backgroundColor: Colors.light.white, shadowColor: Colors.light.forest, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 4 } },
-  activeTab: { backgroundColor: Colors.light.forest },
-  activeTabLabel: { color: Colors.light.accent, fontWeight: '700' },
-  tab: { flex: 1, minWidth: 0, minHeight: MobileLayout.minTouchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, gap: 4, borderRadius: 24 },
-  categories: { gap: 8, paddingVertical: 4 },
-  category: { alignItems: 'center', width: 54, gap: 6 },
-  categoryIcon: { borderWidth: 2, borderColor: Colors.light.gray4, borderRadius: 32, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  categoryLabel: { textAlign: 'center', fontSize: 12 },
+  screen: { flex: 1, backgroundColor: Wundergrow.canvas },
+  scroll: { flexGrow: 1, alignItems: 'center', paddingHorizontal: WundergrowLayout.pagePaddingX, paddingTop: WundergrowLayout.pagePaddingTop, paddingBottom: 16 },
+  page: { gap: WundergrowLayout.pageGap, width: '100%', maxWidth: MobileLayout.contentWidth, paddingBottom: 16 },
+  // Figma "Farm navigation": a white pill with a soft shadow; the selected tab has the lime radial.
+  navigation: { width: '92%', maxWidth: MobileLayout.contentWidth, alignSelf: 'center', flexDirection: 'row', gap: WundergrowLayout.navGap, paddingHorizontal: WundergrowLayout.navPaddingX, paddingVertical: WundergrowLayout.navPaddingY, marginBottom: 16, borderRadius: WundergrowLayout.controlRadius, backgroundColor: Wundergrow.white, shadowColor: Wundergrow.forest, shadowOpacity: 0.1, shadowRadius: WundergrowLayout.navShadowRadius, shadowOffset: { width: 0, height: WundergrowLayout.navShadowOffsetY }, elevation: 4 },
+  activeTab: {},
+  activeTabLabel: { color: Wundergrow.forest },
+  tab: { flex: 1, minWidth: 0, minHeight: MobileLayout.minTouchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 10, gap: 4, borderRadius: WundergrowLayout.controlRadius, overflow: 'hidden' },
+  tabLabel: { ...WundergrowType.small, color: Wundergrow.darkGray },
+  categories: { gap: 4 },
+  category: { alignItems: 'center', width: 99, gap: 4 },
+  categoryIcon: { width: WundergrowLayout.medal, height: WundergrowLayout.medal, alignItems: 'center', justifyContent: 'center' },
+  categoryLabel: { ...WundergrowType.caption, color: Wundergrow.forest, textAlign: 'center' },
   brandTitle: { flex: 1, flexShrink: 1, minWidth: 0 },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingBottom: 18, borderBottomWidth: 1, borderColor: Colors.light.gray5 },
+  header: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingBottom: 18 },
   grow: { flex: 1, minWidth: 0 },
-  backButton: { minWidth: MobileLayout.minTouchTarget, minHeight: MobileLayout.minTouchTarget, justifyContent: 'center', alignItems: 'center' },
-  back: { fontSize: 36, color: Colors.light.primary },
-  title: { fontFamily: Fonts.sans, fontSize: 24, fontWeight: '700', color: Colors.light.forest },
-  heading: { fontFamily: Fonts.sans, fontSize: 20, fontWeight: '700', color: Colors.light.forest },
-  muted: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 20, color: Colors.light.gray2 },
-  body: { fontFamily: Fonts.sans, fontSize: 14, lineHeight: 21, color: Colors.light.forest },
-  card: { borderWidth: 1, borderColor: FarmColors.border, borderRadius: 24, backgroundColor: Colors.light.white, padding: 16, gap: 16 },
-  cardTitle: { flexShrink: 1, fontFamily: Fonts.sans, fontWeight: '700', fontSize: 15, color: Colors.light.forest },
-  field: { gap: 8, width: '100%', minWidth: 0 }, label: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '700', color: Colors.light.forest },
-  input: { backgroundColor: Colors.light.white, borderWidth: 1, borderColor: FarmColors.border, borderRadius: 100, padding: 12, minHeight: 48, fontFamily: Fonts.sans, fontSize: 14, color: Colors.light.forest },
-  multiline: { borderRadius: 24, minHeight: 100, textAlignVertical: 'top' },
-  inputError: { borderColor: Colors.light.danger },
-  error: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 20, color: Colors.light.danger },
+  backButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MobileLayout.minTouchTarget, paddingHorizontal: 7 },
+  backLabel: { ...WundergrowType.body, color: Wundergrow.forest },
+  back: { ...WundergrowType.body, color: Wundergrow.forest },
+  title: { ...WundergrowType.h2, color: Wundergrow.forest },
+  heading: { ...WundergrowType.h3, color: Wundergrow.forest },
+  subheading: { ...WundergrowType.subheading, color: Wundergrow.forest },
+  muted: { ...WundergrowType.caption, color: Wundergrow.darkGray },
+  body: { ...WundergrowType.body, color: Wundergrow.forest },
+  card: { borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white, padding: WundergrowLayout.cardPadding, gap: WundergrowLayout.cardGap },
+  cardTitle: { flexShrink: 1, ...WundergrowType.body, color: Wundergrow.forest },
+  field: { gap: WundergrowLayout.fieldGap, width: '100%', minWidth: 0 }, label: { ...WundergrowType.body, color: Wundergrow.forest },
+  input: { backgroundColor: Wundergrow.white, borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.controlRadius, paddingHorizontal: 12, paddingVertical: 12, minHeight: WundergrowLayout.inputHeight, ...WundergrowType.body, color: Wundergrow.forest },
+  multiline: { borderRadius: WundergrowLayout.cardRadius, minHeight: 100, textAlignVertical: 'top' },
+  inputError: { borderColor: Wundergrow.error },
+  error: { ...WundergrowType.small, color: Wundergrow.error },
   row: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', alignItems: 'center' },
-  chip: { backgroundColor: Colors.light.mist, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  green: { fontFamily: Fonts.sans, color: FarmColors.primary, fontSize: 13, fontWeight: '700' },
+  chip: { backgroundColor: Wundergrow.white, borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.controlRadius, paddingHorizontal: 8, paddingVertical: 3 },
+  chipText: { ...WundergrowType.chip, color: Wundergrow.forest },
+  green: { ...WundergrowType.small, color: Wundergrow.leaf },
+  link: { ...WundergrowType.body, color: Wundergrow.leaf, textAlign: 'center' },
 });

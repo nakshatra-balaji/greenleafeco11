@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { PracticeIcon } from '@/components/practice-icon';
-import { Colors } from '@/constants/theme';
+import { WgClockIcon, WgWarningIcon } from '@/components/wundergrow-icons';
+import { Wundergrow } from '@/constants/theme';
 import { FarmEvidence, type EvidenceStatus } from '@/components/farm-evidence';
 
-jest.mock('@/components/practice-icon', () => {
-  const actual = jest.requireActual('@/components/practice-icon');
-  return { ...actual, PracticeIcon: jest.fn(actual.PracticeIcon) };
+jest.mock('@/components/wundergrow-icons', () => {
+  const actual = jest.requireActual('@/components/wundergrow-icons');
+  return { ...actual, WgClockIcon: jest.fn(actual.WgClockIcon), WgWarningIcon: jest.fn(actual.WgWarningIcon) };
 });
 
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ farm: null }) }));
@@ -69,14 +69,17 @@ it('gives the whole row an accessible open action for each status, including lon
   expect(open).toHaveBeenCalledTimes(5);
 });
 
-it('distinguishes waiting and clarification with icons, labels, and an amber row', async () => {
+it('distinguishes waiting and clarification with icons and labels', async () => {
+  jest.mocked(WgClockIcon).mockClear();
+  jest.mocked(WgWarningIcon).mockClear();
   await render(<FarmEvidence state={{ status: 'ready', submissions: [
     { id: 'waiting', criterionName: 'Soil care', status: 'submitted' },
     { id: 'clarification', criterionName: 'Cover crops', status: 'needs_clarification' },
   ] }} onOpenSubmission={jest.fn()} />);
-  const warningRow = screen.getByRole('button', { name: 'Cover crops — Needs more info' });
-  expect(warningRow).toHaveStyle({ backgroundColor: Colors.light.warningTint });
-  expect(screen.getByText('Cover crops — Needs more info')).toHaveStyle({ color: Colors.light.gray1 });
-  expect(PracticeIcon).toHaveBeenCalledWith(expect.objectContaining({ name: 'clock' }), undefined);
-  expect(PracticeIcon).toHaveBeenCalledWith(expect.objectContaining({ name: 'warning', color: Colors.light.gray1 }), undefined);
+  // The wundergrow frame puts both rows in one white card; the icon and label tell them apart.
+  expect(screen.getByRole('button', { name: 'Soil care — Awaiting review' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Cover crops — Needs more info' })).toBeOnTheScreen();
+  expect(screen.getByText('Cover crops — Needs more info')).toHaveStyle({ color: Wundergrow.forest });
+  expect(WgClockIcon).toHaveBeenCalledTimes(1);
+  expect(WgWarningIcon).toHaveBeenCalledTimes(1);
 });

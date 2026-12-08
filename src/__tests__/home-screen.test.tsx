@@ -55,13 +55,13 @@ it('shows the community home with a greeting and its navigation', async () => {
   expect(screen.getByRole('tab', { name: 'Wallet' })).toBeEnabled();
 });
 
-it('shows the admin home with its name and navigation', async () => {
+it('shows the admin home with its title and navigation', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
   await renderHome();
 
-  expect(await screen.findByRole('header', { name: 'Green Leaf' })).toBeOnTheScreen();
-  expect(screen.getByText('Welcome back,')).toBeOnTheScreen();
-  expect(screen.getByText('Ana')).toBeOnTheScreen();
+  // The wundergrow admin-home frame opens on a Dashboard title, with no app bar or greeting.
+  expect(await screen.findByRole('header', { name: 'Dashboard' })).toBeOnTheScreen();
+  expect(screen.queryByText('Welcome back,')).toBeNull();
   expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
   // Every administrator destination is built; More holds the account details and Sign out.
   expect(screen.getByRole('tab', { name: 'More' })).toBeEnabled();
@@ -90,7 +90,7 @@ it('keeps Sign out off the admin home', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
   await renderHome();
 
-  expect(await screen.findByText('Ana')).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Dashboard' })).toBeOnTheScreen();
   expect(screen.queryByRole('link', { name: 'Sign out' })).toBeNull();
 });
 

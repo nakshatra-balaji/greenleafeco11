@@ -1,4 +1,4 @@
-import { ErrorBanner } from '@/components/error-banner';
+import { Wundergrow, WundergrowLayout } from '@/constants/theme';
 import { US_TIME_ZONES } from '@/constants/us-time-zones';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -116,14 +116,14 @@ export function FarmSettings() {
 
   return <>
     <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Farm profile</Text>
+      <Text accessibilityRole="header" style={ui.subheading}>Farm profile</Text>
       {field('farmName', 'Farm name')}
       {field('contactPerson', 'Contact person')}
       {field('contactPhone', 'Phone', { keyboardType: 'phone-pad' })}
       {field('contactEmail', 'Contact email', { keyboardType: 'email-address' })}
     </Card>
     <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Location</Text>
+      <Text accessibilityRole="header" style={ui.subheading}>Location</Text>
       {field('street', 'Street address')}
       {field('city', 'City')}
       <View style={ui.field}>
@@ -140,17 +140,18 @@ export function FarmSettings() {
 
     </Card>
     {farm && <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Map location</Text>
+      <Text accessibilityRole="header" style={ui.subheading}>Map location</Text>
       {addressChanged(form, farm) && <Text style={ui.muted}>Save your new address first: the pin is for your saved address, and saving a new one finds it again.</Text>}
       <FarmLocationPicker farm={farm} pin={pin} />
     </Card>}
     <Card>
-      <Text accessibilityRole="header" style={ui.heading}>About your farm</Text>
+      <Text accessibilityRole="header" style={ui.subheading}>About your farm</Text>
       {field('description', 'Description', { multiline: true, placeholder: 'Tell visitors about your farm...' })}
       <Text style={ui.muted}>{form.description.length} / {MAX_FARM_DESCRIPTION_LENGTH} characters · Optional</Text>
     </Card>
-    <Card>
-      <Text accessibilityRole="header" style={ui.heading}>Preferences</Text>
+    {/* The frame sets Preferences on the page, with the public profile in its own card. */}
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={ui.subheading}>Preferences</Text>
       <View style={ui.field}>
         <Text style={ui.label}>Farm time zone</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Select farm time zone"
@@ -168,13 +169,13 @@ export function FarmSettings() {
         </View>}
       </View>
       {(form.timeZone !== farm?.time_zone || form.state !== farm?.address_state) && <Text accessibilityRole="alert" style={ui.muted}>Changing your time zone keeps existing opportunities at the same instant. Check their displayed times after saving.</Text>}
-      <View style={styles.preference}><View style={ui.grow}><Text style={ui.label}>Public farm profile</Text><Text style={[ui.muted, styles.description]}>{farm?.listed_status ? 'Your public farm profile is visible.' : 'Show your farm in community discovery.'}</Text></View>
+      <View style={[ui.card, styles.preference]}><View style={[ui.grow, styles.section]}><Text style={ui.body}>Public farm profile</Text><Text style={ui.body}>{farm?.listed_status ? 'Your public farm profile is visible.' : 'Show your farm in community discovery.'}</Text></View>
         <Switch accessibilityLabel="Public farm profile" accessibilityState={{ disabled: !farm?.approval_status || listingBusy || busy, checked: farm?.listed_status ?? false }} value={farm?.listed_status ?? false} disabled={!farm?.approval_status || listingBusy || busy} onValueChange={(value) => void changeListing(value)} />
       </View>
       {!farm?.approval_status && <Text style={ui.muted}>You can list your farm once an administrator approves it.</Text>}
       {listingBusy && <Text accessibilityLiveRegion="polite" style={ui.muted}>Saving visibility…</Text>}
-    </Card>
-    {!!error && <ErrorBanner message={error.message} />}
+    </View>
+    {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={ui.body}>{error.message}</Text>}
     {saved && !changed && <Text accessibilityRole="alert" style={ui.green}>Changes saved.</Text>}
     <Button label={busy ? 'Saving…' : error?.action === 'save' ? 'Retry save' : 'Save changes'} disabled={!changed || !valid || busy || listingBusy} onPress={() => void save()} />
   </>;
@@ -182,8 +183,8 @@ export function FarmSettings() {
 
 const styles = StyleSheet.create({
   preference: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  description: { marginTop: 6 },
+  section: { gap: 12 },
   select: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  options: { maxHeight: 240, borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10 },
+  options: { maxHeight: 240, borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white },
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
 });

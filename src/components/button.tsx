@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { Radii, Sizes, Spacing, Typography, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ButtonProps = {
@@ -13,6 +13,11 @@ type ButtonProps = {
   fullWidth?: boolean;
   /** Solid green by default; `outline` is white with a green border and label (ui-spec Buttons). */
   variant?: 'primary' | 'outline';
+  /**
+   * The wundergrow style guide's main button (lime, mist border, Subheading). Off
+   * by default; `small` is the setup steps' Next step (51px, Bold 16).
+   */
+  wundergrow?: boolean | 'small';
 } & Pick<PressableProps, 'onPress' | 'accessibilityLabel'>;
 
 export function Button({
@@ -22,6 +27,7 @@ export function Button({
   disabled = false,
   fullWidth = true,
   variant = 'primary',
+  wundergrow = false,
   onPress,
   accessibilityLabel,
 }: ButtonProps) {
@@ -44,6 +50,7 @@ export function Button({
         outline
           ? [styles.outline, { backgroundColor: theme.white, borderColor: disabled ? theme.gray4 : primary }]
           : { backgroundColor: disabled ? theme.gray5 : primary },
+        wundergrow && [wg.button, wundergrow === 'small' && wg.smallButton, disabled && wg.disabled],
       ]}
     >
       <ThemedText
@@ -51,6 +58,7 @@ export function Button({
           styles.label,
           rounded && Typography.homeButton,
           { color: labelColor },
+          wundergrow && [wg.label, wundergrow === 'small' && wg.smallLabel, disabled && wg.disabledLabel],
         ]}
       >
         {label}
@@ -82,4 +90,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flexShrink: 1,
   },
+});
+
+const wg = StyleSheet.create({
+  button: { minHeight: WundergrowLayout.largeControlHeight, borderRadius: WundergrowLayout.controlRadius, borderWidth: 1, borderColor: Wundergrow.mist, backgroundColor: Wundergrow.lime, padding: 16 },
+  smallButton: { minHeight: 51, paddingVertical: 12.8, paddingHorizontal: 16 },
+  disabled: { backgroundColor: Wundergrow.lightMist },
+  label: { ...WundergrowType.subheading, color: Wundergrow.forest },
+  smallLabel: WundergrowType.smallButton,
+  // As the register frame draws it; light gray on light mist is 2.56:1 (reported).
+  disabledLabel: { color: Wundergrow.lightGray },
 });

@@ -406,3 +406,88 @@ export const ReviewerTypography = {
 } as const satisfies Record<string, TextStyle>;
 
 export const MaxContentWidth = MobileLayout.contentWidth;
+
+/**
+ * The wundergrow style guide (Figma "wundergrow Style Guide", 2026-12-08).
+ * The farm screens use these; the other roles keep the tokens above until
+ * their screens are revamped. Lime and the lime radial are only for buttons
+ * and points of interest.
+ */
+export const Wundergrow = {
+  lime: '#B8F548',
+  leaf: '#3E780F',
+  canvas: '#F2F6EF',
+  mist: '#97B67E',
+  /** Figma "light mist": a card or control that's waiting or disabled. */
+  lightMist: '#F3F7F1',
+  white: '#FFFFFF',
+  lightGray: '#989D93',
+  darkGray: '#51564E',
+  forest: '#18230F',
+  success: '#70B736',
+  warning: '#F5E448',
+  error: '#EB5757',
+  /** The bottom bar's shadow (Figma: 0 6 20, forest at 10%). */
+  navShadow: 'rgba(15, 35, 24, 0.1)',
+  // TODO(design): the style guide has no backdrop; the farm sheets' earlier dim.
+  backdrop: 'rgba(15, 35, 24, 0.32)',
+} as const;
+
+// Figma sets every style at 1.18 line height.
+const wgLine = (size: number) => Math.round(size * 1.18 * 10) / 10;
+
+/** Font faces loaded in the root layout. */
+export const WundergrowFonts = {
+  light: 'Figtree_300Light',
+  regular: 'Figtree_400Regular',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
+  mono: 'IBMPlexMono_400Regular',
+} as const;
+
+/** Figtree Bold for H1 to H3, Semibold for subheadings, Regular for body, Light for captions; IBM Plex Mono for numbers and code. */
+export const WundergrowType = {
+  h1: { fontFamily: WundergrowFonts.bold, fontSize: 44, lineHeight: wgLine(44), fontWeight: '700' },
+  h2: { fontFamily: WundergrowFonts.bold, fontSize: 36, lineHeight: wgLine(36), fontWeight: '700' },
+  h3: { fontFamily: WundergrowFonts.bold, fontSize: 28, lineHeight: wgLine(28), fontWeight: '700' },
+  subheading: { fontFamily: WundergrowFonts.semibold, fontSize: 22, lineHeight: wgLine(22), fontWeight: '600' },
+  body: { fontFamily: WundergrowFonts.regular, fontSize: 18, lineHeight: wgLine(18), fontWeight: '400' },
+  caption: { fontFamily: WundergrowFonts.light, fontSize: 14, lineHeight: wgLine(14), fontWeight: '300' },
+  /** Figma "NavBar": the bottom bar's labels, field labels, and small links. */
+  small: { fontFamily: WundergrowFonts.regular, fontSize: 14, lineHeight: wgLine(14), fontWeight: '400' },
+  /** Status chips and card details (Figma: Figtree Light 12/16). */
+  chip: { fontFamily: WundergrowFonts.light, fontSize: 12, lineHeight: 16, fontWeight: '300' },
+  /** Footer and step buttons (Figma: Figtree Bold 16/22.5). */
+  smallButton: { fontFamily: WundergrowFonts.bold, fontSize: 16, lineHeight: 22.5, fontWeight: '700' },
+  numbers: { fontFamily: WundergrowFonts.mono, fontSize: 16, lineHeight: 22.4, fontWeight: '400' },
+  // TODO(design): the guide has no emphasized small text; the admin screens' names and row values use NavBar in Semibold.
+  smallStrong: { fontFamily: WundergrowFonts.semibold, fontSize: 14, lineHeight: wgLine(14), fontWeight: '600' },
+} as const satisfies Record<string, TextStyle>;
+
+/** Shapes and spacing from the style guide's components and the farm frames. */
+export const WundergrowLayout = {
+  /** Cards and multi-line fields. */
+  cardRadius: 24,
+  /** Buttons, fields, chips, and the bottom bar. */
+  controlRadius: 999,
+  cardPadding: 16,
+  cardGap: 12,
+  sectionGap: 40,
+  pageGap: 16,
+  pagePaddingX: 24,
+  pagePaddingTop: 40,
+  fieldGap: 6,
+  inputHeight: 48,
+  largeControlHeight: 56,
+  icon: 24,
+  medal: 48,
+  roleIcon: 48,
+  stepNode: 42,
+  stepBorder: 2,
+  progressHeight: 8,
+  navPaddingX: 5,
+  navPaddingY: 7,
+  navGap: 4,
+  navShadowOffsetY: 6,
+  navShadowRadius: 20,
+} as const;

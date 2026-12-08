@@ -67,7 +67,7 @@ it('shows a valid badge with its farm, dates, and criteria', async () => {
     expect(screen.getByText(text)).toBeOnTheScreen();
   }
   expect(screen.getByText('Valid until')).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Verified criteria' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Criteria covered' })).toBeOnTheScreen();
   expect(screen.getByText('Soil testing')).toBeOnTheScreen();
   expect(screen.getByText('Compost use')).toBeOnTheScreen();
   // A real result isn't labeled a sample, and nothing calls it inactive.
@@ -88,7 +88,7 @@ it('shows an expired badge as inactive, and leaves out a location the farm has n
   expect(await screen.findByRole('header', { name: 'Expired' })).toBeOnTheScreen();
   expect(screen.getByText('Badge inactive')).toBeOnTheScreen();
   expect(screen.getByText(`This badge expired on ${formatDate('2026-10-12T12:00:00Z')} and is no longer active.`)).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Criteria it was issued for' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Criteria covered' })).toBeOnTheScreen();
   expect(screen.getByText('Soil testing')).toBeOnTheScreen();
   expect(screen.queryByText('Location')).toBeNull();
   expect(screen.queryByRole('header', { name: 'Valid' })).toBeNull();
@@ -104,7 +104,7 @@ it('shows a revoked badge with the date it was revoked', async () => {
   expect(screen.getByText(`This badge was revoked on ${formatDate('2026-12-01T12:00:00Z')} and is no longer active.`)).toBeOnTheScreen();
   // The expiry date would suggest the badge still counts.
   expect(screen.queryByText('Valid until')).toBeNull();
-  expect(screen.queryByRole('header', { name: 'Verified criteria' })).toBeNull();
+  expect(screen.getByRole('header', { name: 'Criteria covered' })).toBeOnTheScreen();
 });
 
 it('reports a badge that is not found, and clears the error when the ID changes', async () => {
