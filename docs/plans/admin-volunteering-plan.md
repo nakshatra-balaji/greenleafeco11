@@ -193,6 +193,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - `Correct` on a row asks for the adjustment, shows the balance that would result, and asks to confirm. No reason is asked.
   - Administrators only. Farms can't correct their own exchanges.
 - **Exchanges: the farm picks the member from its own volunteers.** There's no member code. (Built later: [Later volunteering work](#later-volunteering-work).)
+  - **Replaced 2026-12-08:** the member asks for an exchange from the farm's wallet, and the farm records it, and each product gets an ID in the public farm detail so a request can name it ([remaining work plan](remaining-work-plan.md) §2). The points below about the farm picking the member no longer apply. The farm still never sees the balance.
   - Only someone who has completed an opportunity at a farm can hold that farm's tokens, so everyone who could pay is among the people the farm has marked complete.
   - `Record an exchange` lists them, searchable, each with their name and their most recent opportunity and date, so two people with the same name can be told apart.
   - The farm sends that completed signup, and the server works out the member from it. The exchange function stops taking the member's profile ID ([api.md](../api.md) §6.8).
@@ -705,7 +706,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
 
 ## Later volunteering work
 
-Exchanging tokens for products, formerly step 7, moved here on 2026-11-16 by the project owner's decision. It's built once the entries above are done, as two entries again, and the exchange decisions under Tokens in [Decisions](#decisions) still stand.
+Exchanging tokens for products, formerly step 7, moved here on 2026-11-16 by the project owner's decision. It's built once the entries above are done, as two entries again. On 2026-12-08 the exchange decision under Tokens in [Decisions](#decisions) changed: the member asks, and the farm records it. The two entries below describe the earlier plan; the [remaining work plan](remaining-work-plan.md) §2 has the current one.
 
 Until then, members earn tokens and see them in their Wallet, but can't spend them in the app. A farm's products keep their token values for when exchanges arrive.
 

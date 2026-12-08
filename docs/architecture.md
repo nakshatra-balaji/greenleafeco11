@@ -109,7 +109,7 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 4. The owning farm marks a signup complete or incomplete, once; either decision is final. An incomplete result requires a reason.
 5. Marking a signup complete and inserting its token transaction, for the token amount of the terms version the member accepted, occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
 6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
-7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
+7. When a member exchanges tokens for products, the member asks for it and the offering farm records it (decided 2026-12-08; not built yet), inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
 8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
 
 ## 7. Security and privacy architecture

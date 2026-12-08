@@ -169,6 +169,7 @@ Returns only farms that an administrator has approved and that have turned their
 
 - **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, valid badges, and `volunteers_needed`: whether it has at least one upcoming opportunity accepting volunteers with a spot left (decided 2026-11-16). It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
+- **Planned (decided 2026-12-08), not built:** each product in the detail gains an ID, so a member can name it when asking for an exchange (§6.8). Suggested: a public UUID like the farm's and badges' `public_id`, not the internal `id`. Add it to the response below when it's built ([remaining work plan](plans/remaining-work-plan.md) §2).
 
 The detail's response:
 
@@ -393,6 +394,8 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 ### 6.8 Exchange tokens for a product
 
 **Proposed RPC:** `exchange_tokens_for_product(p_profile_id, p_product_id, p_quantity, p_request_id)`
+
+**Changing (decided 2026-12-08), not built:** the member starts an exchange by asking for a product and quantity from the farm's wallet, and the farm then records that request; the farm no longer names the member. Each product gets an ID in the public farm detail (§5.1) so the request can name it. The amount, balance lock, and retry rules below still apply. Rewrite this section when it's built ([remaining work plan](plans/remaining-work-plan.md) §2, which lists what's still to decide).
 
 - Access: the farm that offers the product, recording the exchange when the goods change hands. `p_profile_id` must be a community member.
 - Inserts one negative entry in `token_transactions` for `p_quantity` units of the product, in the tokens of the product's farm. See the [data model](data-model.md#token_transactions) for the row rules.

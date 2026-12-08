@@ -699,7 +699,9 @@ decisions below.
   large, then **Redeem** and **Activity**, each row with a token pill (Lime for
   tokens earned). Redeeming stays limited to the labeled samples, since token
   exchanges aren't built ([admin volunteering plan](../plans/admin-volunteering-plan.md)
-  6.3).
+  6.3). Once they are, Redeem sends the farm a request, and the farm records the
+  exchange (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md)
+  §2).
 - **Notifications:** no frame; the GLE-191 notification center in the same shell,
   with Back to home.
 - **Frames not matched in detail** (`TODO(design)`): the empty and error frames for

@@ -261,7 +261,7 @@ A member can be signed up at several farms at once (decided 2026-11-18). A farm'
 1. Tap `Wallet` in the community bottom bar. Each farm where the member has tokens has a card with the balance and when tokens were last earned there.
 2. Tap a card to open that farm's wallet: its balance and its history, newest first, each credit named by its opportunity.
 
-**Gap:** the frames' Redeem isn't offered for real farms. Exchanges are recorded by the farm and come later ([admin and volunteering plan](../plans/admin-volunteering-plan.md), Later volunteering work).
+**Gap:** the frames' Redeem isn't offered for real farms yet. When exchanges are built, Redeem will ask the farm for a product, and the farm records the exchange when the member collects it (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md) §2).
 
 ### Volunteer change notifications (GLE-191)
 1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.

@@ -91,6 +91,8 @@ Each US state's time zone, used to set `farms.time_zone` (decided 2026-11-15). R
 ### products
 One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
 
+**Planned (decided 2026-12-08), not built:** members will ask for exchanges, naming the product, so each product gets an ID that browsing can show. Suggested: a `public_id` column like farms' and badges', rather than exposing `id` ([remaining work plan](plans/remaining-work-plan.md) §2).
+
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |

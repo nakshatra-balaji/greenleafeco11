@@ -24,7 +24,10 @@ Each of these blocks the work beside it. Record the answer in the affected speci
 | The terms of use, and whether accepting them is recorded like consent | WunderGrubs for the text, project owner for recording it | Reporting and moderation; policy links in the app |
 | A minimum age for accounts, with legal advice on state age-verification laws | WunderGrubs | Minimum age |
 | iPhone only, or iPad too | WunderGrubs | Store build configuration |
-| How exchanging tokens works: who starts it, who confirms it, and what happens when a product runs out | WunderGrubs and project owner | Token exchanges |
+| Exchanges: whether a member's request holds the tokens until the farm records it, or the balance is checked only when it's recorded. (Decided 2026-12-08: the member asks, and the farm records it.) | WunderGrubs and project owner | Token exchanges |
+| Exchanges: whether requests expire, and whether a farm can decline one, with a reason | WunderGrubs and project owner | Token exchanges |
+| Exchanges: which token value counts if the farm changes a product's price while a request is open | WunderGrubs and project owner | Token exchanges |
+| Exchanges: what happens when a product runs out. Products have no stock count today | WunderGrubs and project owner | Token exchanges |
 | Whether to check email addresses at sign-up | WunderGrubs | Email confirmation |
 | Opening invitation and reset links on phones: through a hosted web version, or app links into the installed app | Project owner | Invitation and reset links on phones |
 | Whether the consent text mentions the map, and how far a farm may move its pin from its address | WunderGrubs | Small map changes |
@@ -166,8 +169,19 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 - **Exchanging tokens for products (L).**
   - The ledger already allows exchange rows, with a product, quantity, and request ID ([token ledger migration](../../supabase/migrations/20261116235000_token_ledger.sql)). Nothing writes them.
   - It needs the workflow decided, a function that refuses to overspend a balance when two requests arrive at once, screens for members and farms, notifications, and audit.
-  - **What's decided so far** (2026-11-15; [admin and volunteering plan](admin-volunteering-plan.md), Tokens and Later volunteering work): the farm records the exchange, picking the member from its own completed volunteers, and never sees the member's balance. The new community frames instead show the member starting it (Redeem on a farm's wallet), which is the open decision in the table above.
-  - **Where it plugs in:** a real farm's wallet has no Redeem section yet (`items: null` in [use-wallet.ts](../../src/hooks/use-wallet.ts)); only the labeled samples redeem, in memory. If members start exchanges, they need a way to name the product: the public farm detail gives each product's name, category, and token value, but no ID.
+  - **Decided 2026-12-08: the member asks, and the farm records it.** The member starts an exchange from that farm's wallet (Redeem, as the community frames show), choosing a product and quantity. The farm then records it when the goods change hands. This replaces the 2026-11-15 plan, where the farm picked the member from its own completed volunteers ([admin and volunteering plan](admin-volunteering-plan.md), Tokens). What still stands from that plan: amounts and owners come from the server, the farm never sees the member's balance, and the balance lock and request IDs.
+  - **Products need IDs (decided 2026-12-08).** The public farm detail (`get_public_farm`, [API §5.1](../api.md#51-farm-browsing)) gives each product's name, category, and token value, but no ID, so a member's request can't name the product. Add an ID to each product there. Suggested: a separate public UUID, like farms' and badges' `public_id`, rather than the internal `id`. That's a new column on `products` and a change to a public interface, so update the data model and API §5.1 with it.
+  - **What to build:**
+    - a request table, written through a function: the member, the product, the quantity, its status, and when;
+    - the member's side: Redeem on a real farm's wallet, which today has no Redeem section (`items: null` in [use-wallet.ts](../../src/hooks/use-wallet.ts); only the labeled samples redeem, in memory). The member can see and cancel their requests;
+    - the farm's side: a list of open requests on its dashboard, where recording one writes the exchange row through the existing balance lock and request-ID rules;
+    - rewriting `exchange_tokens_for_product()` ([API §6.8](../api.md#68-exchange-tokens-for-a-product)) to record a request rather than take a member;
+    - notifications to the farm for a new request and to the member once it's recorded, plus audit, pgTAP tests, and a by-hand check.
+  - **Still to decide** (also in [Decisions needed first](#decisions-needed-first)):
+    - whether a request holds the tokens until it's recorded, or the balance is checked only when the farm records it;
+    - whether requests expire, and whether a farm can decline one, with a reason;
+    - which token value counts if the farm changes the product's price while a request is open;
+    - what happens when a product runs out. Products have no stock count today.
   - Products are now deleted along with their farm. Once exchanges point at products, exchanged products need protecting instead (see the comment in the products migration).
 - **Invitation and reset links on phones (S to M).** Both open the web version of the app at `localhost:8081` today, so they only work on the computer running it. Hosting the web version (`npx expo export -p web` on a free static host) and making it the Site URL makes the links work anywhere. App links that open the installed app are more work.
 - **The web map's tile provider (S).** The web map uses OpenStreetMap's own tile server, which isn't for public traffic.
