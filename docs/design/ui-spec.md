@@ -345,14 +345,14 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 |---|---|
 | Farm | Home, Badges, Farm settings |
 | Community | Home, Farms, Volunteer, Wallet |
-| Reviewer | Home, Criteria, Profile |
+| Reviewer | Home, Criteria |
 | Admin | Home, Users, Criteria, Audit log, More |
 
 Community Home has an **Edit profile** action. The form prefills the member's name.
 Save updates the name and returns to Home, where the updated name appears. Cancel
 returns to Home without saving.
 
-The reviewer bottom navigation is Home, Criteria, and Profile. Home returns to Queue; review history remains accessible through the Queue/History toggle inside Home (updated decision, 2026-11-15). The Home navigation item remains selected because both lists belong to Home. Criteria follows the supplied 2026-11-15 read-only reference screens; Profile follows the supplied 2026-11-15 account screen ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
+The reviewer bottom navigation is Home and Criteria. Home returns to Queue; review history remains accessible through the Queue/History toggle inside Home. The account icon in the top-right header opens Profile (updated reference, 2026-12-07). The Home navigation item remains selected because both lists belong to Home. Criteria follows the supplied read-only reference screens; Profile remains the signed-in reviewer's account screen ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
 
 - The bar floats above the content as a rounded pill with a soft shadow.
 - One destination is selected at a time. The selected item is a Forest-filled pill with a Lime icon and a white label. Other items use an Ink icon and label. The white pill floats above Canvas.
@@ -957,39 +957,38 @@ separate work. Once an administrator approves the farm, the waiting notice and
 disabled controls clear when the dashboard next comes into view or the app
 returns to the foreground, without signing out (admin plan entry 1.3).
 
-### Reviewer dashboard reference update (2026-11-15)
+### Reviewer dashboard reference update (2026-12-07)
 
-The supplied reviewer dashboard references supersede the earlier flat staff styling for the dashboard: use a Mist-to-white rounded header with a Reviewer role pill, rounded white queue and summary cards, pill-shaped filters and segmented tabs, circular state illustrations, and a rounded floating bottom navigation. Start review and Retry use white labels on Leaf. The next submission combines criterion and short submission date on one line. Empty, filtered-empty, and error states retain their existing queue behavior. Review submission and decision screens subsequently adopted the same rounded reviewer styling in the consistency pass below.
+The supplied reviewer frames at Figma node `851:3997` supersede the earlier staff styling. Reviewer screens use the Figtree family, Canvas (`#F2F6EF`), Forest text (`#18230F`), Primary green (`#3E780F`), Lime (`#B8F548`), and soft green borders (`#97B67E`). The header is flat and compact, with the page context and title on the left and an account control on the right. Queue and summary cards are white with 24px corners; filters and segmented tabs are pill-shaped; the selected bottom destination uses a local Lime glow rather than a dark filled pill. Start review and Retry use Lime with Forest text. Empty, filtered-empty, paused, error, and history states retain their existing behavior while adopting these surfaces.
 
 ### Reviewer Profile (GLE159, 2026-11-15)
 
-The reviewer-only `/reviewer-profile` route shows a read-only Account details card with the signed-in profile name, Auth-session email, and Authorized Reviewer pill. The gradient header says Your account / Profile and retains the disabled notifications control. Profile is selected in the bottom navigation; Home opens Queue, whose toggle provides History. Criteria opens the read-only reference. The lime Sign out button replaces the home-page sign-out link, disables during the request, and shows a safe retryable error on failure. Successful sign-out uses the existing authentication routing and clears the private account state.
+The reviewer-only `/reviewer-profile` route shows a read-only Account details card with the signed-in profile name, Auth-session email, and Authorized Reviewer pill. The header says Your account / Profile and shows the selected account control. Profile is no longer a bottom destination; Home opens Queue, whose toggle provides History, and Criteria opens the read-only reference. The Lime Sign out button disables during the request and shows a safe retryable error on failure. Successful sign-out uses the existing authentication routing and clears the private account state.
 
 ### Reviewer Criteria reference (2026-11-15)
 
 The reviewer Criteria list and detail use the supplied reference screens and the
 reviewer HomeShell, with Review reference in the header and Criteria selected in
-the three-item bottom navigation (Home, Criteria, Profile). Rounded cards group active criteria by badge
+the two-item bottom navigation (Home, Criteria). Rounded cards group active criteria by badge
 type. Detail shows description, rubric, and ordered evidence requirements with
 Text, Date, Image, or File labels, Required/Optional status, and available help
-text. Field types on list cards use readable text labels rather than unexplained
-icons. Loading uses skeleton cards; empty uses the leaf emblem; error uses a
+text. Field types on list cards pair readable labels with the exact Text, Date,
+Image, and File icons exported from the reference. Loading uses skeleton cards; empty uses the leaf emblem; error uses a
 Try again button. Missing rubrics, descriptions, and unavailable criteria receive
 explicit fallback copy. The live screen reads seeded program data rather than
 copying the designs' sample rubrics.
 
-### Reviewer visual consistency (2026-11-15)
+### Reviewer visual consistency (2026-12-07)
 
-The reviewer screens follow the farmer screens' surface and spacing scale:
-20px page insets, 16px content spacing and card padding, 24px white cards,
-pill-shaped actions at least 48px tall, and 16px-radius notes inputs. Shared
-reviewer layout values live in `src/constants/reviewer-layout.ts`. Home, Criteria,
-and Profile share navigation through `useReviewerNav`, with lime icons and labels
-on the selected forest tab and muted icons on white inactive tabs. Navigation
-can grow with text size.
+Reviewer screens use 24px page insets and content spacing, 24px white cards,
+56px pill-shaped primary actions, and 24px-radius notes inputs. Shared reviewer
+layout values live in `src/constants/reviewer-layout.ts`. Home and Criteria share
+navigation through `useReviewerNav`, with a Lime glow behind the selected icon
+and muted Forest icons on inactive tabs. Profile is reached from the header account
+control. Navigation can grow with text size.
 
-Review submission and all three decision screens use the reviewer gradient
-header and role tag, rounded context and evidence cards, pill actions, and the
+Review submission and all three decision screens use the compact reviewer
+header, rounded context and evidence cards, pill actions, and the
 same content insets. Detail screens retain back navigation instead of bottom
 tabs. Section labels and back links use readable forest text. Decision notes
 use a neutral white input with validation borders; decision-specific colors

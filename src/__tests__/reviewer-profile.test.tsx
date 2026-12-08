@@ -17,7 +17,7 @@ beforeEach(() => { mockAuth.signOut.mockReset().mockResolvedValue(undefined); })
 async function openProfile() {
   await renderRouter({ home: HomeScreen, 'reviewer-profile': ReviewerProfileScreen }, { initialUrl: '/home' });
   expect(screen.queryByRole('link', { name: 'Sign out' })).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
 }
 
 it('opens the live account details from Home and navigates back to History and Queue', async () => {
@@ -26,13 +26,13 @@ it('opens the live account details from Home and navigates back to History and Q
   expect(screen.getByText('Sarah Kim')).toBeOnTheScreen();
   expect(screen.getByText('sarah.kim@example.com')).toBeOnTheScreen();
   expect(screen.getByText('Authorized Reviewer')).toBeOnTheScreen();
-  expect(screen.getByRole('tab', { name: 'Profile' })).toBeSelected();
+  expect(screen.queryByRole('tab', { name: 'Profile' })).toBeNull();
   expect(screen.getByRole('tab', { name: 'Criteria' })).toBeEnabled();
   expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   await fireEvent.press(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' }));
   expect(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'History' })).toBeSelected();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(within(screen.getByLabelText('Review lists')).getByRole('tab', { name: 'Queue' })).toBeSelected();
 });

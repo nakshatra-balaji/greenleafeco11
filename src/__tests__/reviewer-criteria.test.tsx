@@ -37,7 +37,8 @@ it('allows retry and navigation from the error state', async () => {
   expect(actions.onRetry).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(actions.onHome).toHaveBeenCalledWith('Queue');
-  await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+  expect(screen.queryByRole('tab', { name: 'Profile' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
   expect(actions.onProfile).toHaveBeenCalled();
 });
 it('handles an unavailable criterion and missing optional content', async () => {
