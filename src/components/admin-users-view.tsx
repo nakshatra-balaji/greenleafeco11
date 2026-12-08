@@ -4,6 +4,7 @@
 // audit log's search, filters, and Load more, rather than the frame's top tabs
 // and numbered pages.
 
+// TODO(design): the guide has no tints or info color; status fills use the nearest token (light mist, warning, error, leaf).
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -13,9 +14,8 @@ import { FarmSearchIcon, FilterChevronDownIcon } from '@/components/icons';
 import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Sizes, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { AdminUsersFilters, AdminUsersState } from '@/hooks/use-admin-users';
-import { useTheme } from '@/hooks/use-theme';
 import { MAX_USER_SEARCH_LENGTH, type AdminUser, type UserRole, type UserStatus } from '@/services/admin-service';
 import { isAppError } from '@/services/errors';
 import {
@@ -68,7 +68,6 @@ export function AdminUsersView({
   onAuditLog,
   onMore,
 }: AdminUsersViewProps) {
-  const theme = useTheme();
   const [sheet, setSheet] = useState<'role' | 'status' | null>(null);
   const [menuFor, setMenuFor] = useState<AdminUser | null>(null);
   const [confirming, setConfirming] = useState<{ user: AdminUser; action: UserAction } | null>(null);
@@ -118,10 +117,10 @@ export function AdminUsersView({
 
   return (
     <HomeShell variant="staff" name="" pageCaption="Administration" pageTitle="Users" nav={nav} fixedHeader keyboardShouldPersistTaps="handled">
-      <HomeMutedText>Find, invite, and manage everyone in the program.</HomeMutedText>
+      <HomeMutedText variant="staff">Find, invite, and manage everyone in the program.</HomeMutedText>
       <HomeActionButton variant="staff" label="+ Invite user" onPress={busy ? undefined : onInvite} />
 
-      <View style={[styles.search, { backgroundColor: theme.white, borderColor: theme.gray4 }]}>
+      <View style={[styles.search, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}>
         <View style={styles.searchIcon}>
           <FarmSearchIcon />
         </View>
@@ -131,12 +130,12 @@ export function AdminUsersView({
           value={filters.query}
           onChangeText={onQueryChange}
           placeholder="Search by name or email..."
-          placeholderTextColor={theme.gray3}
+          placeholderTextColor={Wundergrow.darkGray}
           maxLength={MAX_USER_SEARCH_LENGTH}
           returnKeyType="search"
           autoCorrect={false}
           autoCapitalize="none"
-          style={[Typography.homeSmall, styles.searchInput, { color: theme.forest }]}
+          style={[WundergrowType.small, styles.searchInput, { color: Wundergrow.forest }]}
         />
       </View>
 
@@ -147,8 +146,8 @@ export function AdminUsersView({
 
       {notice && (
         <Pressable accessibilityRole="button" accessibilityLabel={`${notice} Dismiss`} onPress={onDismissNotice}
-          style={[styles.notice, { backgroundColor: theme.successTint, borderColor: theme.primary }]}>
-          <Text accessibilityLiveRegion="polite" style={[Typography.homeSmall, { color: theme.forest }]}>{notice}</Text>
+          style={[styles.notice, { backgroundColor: Wundergrow.lightMist, borderColor: Wundergrow.leaf }]}>
+          <Text accessibilityLiveRegion="polite" style={[WundergrowType.small, { color: Wundergrow.forest }]}>{notice}</Text>
         </Pressable>
       )}
       {actionError && <ErrorBanner message={actionError} />}
@@ -180,8 +179,8 @@ export function AdminUsersView({
         {menuFor && userActions(menuFor).map((action) => (
           <Pressable key={action.key} accessibilityRole="button" accessibilityLabel={action.label} disabled={busy}
             onPress={() => choose(menuFor, action)}
-            style={[styles.option, { borderColor: theme.borderSubtle, backgroundColor: theme.white }]}>
-            <Text style={[Typography.homeSmallBold, { color: action.key === 'revoke' || action.key === 'access_off' ? theme.danger : theme.forest }]}>
+            style={[styles.option, { borderColor: Wundergrow.mist, backgroundColor: Wundergrow.white }]}>
+            <Text style={[WundergrowType.smallStrong, { color: action.key === 'revoke' || action.key === 'access_off' ? Wundergrow.error : Wundergrow.forest }]}>
               {busy && action.key === 'resend' ? 'Sending…' : action.label}
             </Text>
           </Pressable>
@@ -219,16 +218,15 @@ function Body({
   onLoadMore: () => void;
   onOpenMenu: (user: AdminUser) => void;
 }) {
-  const theme = useTheme();
 
   if (state.status === 'loading') {
     return (
       <View style={styles.list}>
-        <HomeMutedText>Loading users…</HomeMutedText>
+        <HomeMutedText variant="staff">Loading users…</HomeMutedText>
         {[0, 1, 2].map((key) => (
           <HomeCard key={key} variant="staff" style={styles.card}>
             <View accessible accessibilityLabel="Loading user" accessibilityState={{ busy: true }}
-              style={[styles.skeleton, { backgroundColor: theme.mist }]} />
+              style={[styles.skeleton, { backgroundColor: Wundergrow.lightMist }]} />
           </HomeCard>
         ))}
       </View>
@@ -247,8 +245,8 @@ function Body({
   if (state.users.length === 0) {
     return (
       <HomeCard variant="staff" style={styles.card}>
-        <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>No users</Text>
-        <HomeMutedText>{filtered ? 'Nobody matches these filters. Try another role, status, or search.' : 'Nobody has joined yet.'}</HomeMutedText>
+        <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>No users</Text>
+        <HomeMutedText variant="staff">{filtered ? 'Nobody matches these filters. Try another role, status, or search.' : 'Nobody has joined yet.'}</HomeMutedText>
       </HomeCard>
     );
   }
@@ -259,7 +257,7 @@ function Body({
         <UserCard key={user.id} user={user} busy={busy} onOpenMenu={() => onOpenMenu(user)} />
       ))}
       <View style={styles.pagination}>
-        <Text accessibilityLiveRegion="polite" style={[Typography.homeCaption, styles.center, { color: theme.gray2 }]}>
+        <Text accessibilityLiveRegion="polite" style={[WundergrowType.caption, styles.center, { color: Wundergrow.darkGray }]}>
           {`Showing 1–${state.users.length} of ${state.total} ${state.total === 1 ? 'user' : 'users'}`}
         </Text>
         {state.loadMoreError && <ErrorBanner message={state.loadMoreError} />}
@@ -274,7 +272,6 @@ function Body({
 }
 
 function UserCard({ user, busy, onOpenMenu }: { user: AdminUser; busy: boolean; onOpenMenu: () => void }) {
-  const theme = useTheme();
   const actions = userActions(user);
   const role = USER_ROLE_LABELS[user.role];
   const status = USER_STATUS_LABELS[user.status];
@@ -283,20 +280,20 @@ function UserCard({ user, busy, onOpenMenu }: { user: AdminUser; busy: boolean; 
     <View
       accessible={actions.length === 0}
       accessibilityLabel={[user.name, user.farmName ? `contact ${user.personName}` : '', user.email, role, status].filter(Boolean).join(', ')}
-      style={[styles.card, styles.userCard, { backgroundColor: theme.white, borderColor: highlighted ? theme.dangerTint : theme.borderSubtle }]}
+      style={[styles.card, styles.userCard, { backgroundColor: Wundergrow.white, borderColor: highlighted ? Wundergrow.error : Wundergrow.mist }]}
     >
       <View style={styles.cardHeader}>
-        <Text numberOfLines={1} style={[Typography.homeSmallBold, styles.shrink, { color: theme.gray1 }]}>{user.name}</Text>
+        <Text numberOfLines={1} style={[WundergrowType.smallStrong, styles.shrink, { color: Wundergrow.forest }]}>{user.name}</Text>
         <StatusChip status={user.status} />
       </View>
-      {user.farmName && <Text numberOfLines={1} style={[Typography.homeCaption, { color: theme.gray2 }]}>{`Contact: ${user.personName}`}</Text>}
-      <Text numberOfLines={1} style={[Typography.monoCaption, { color: theme.gray2 }]}>{user.email}</Text>
+      {user.farmName && <Text numberOfLines={1} style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{`Contact: ${user.personName}`}</Text>}
+      <Text numberOfLines={1} style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{user.email}</Text>
       <View style={styles.cardHeader}>
         <RoleChip role={user.role} />
         {actions.length > 0 && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Actions for ${user.name}`} disabled={busy} onPress={onOpenMenu}
-            hitSlop={HomeLayout.textGap} style={[styles.more, { backgroundColor: theme.chipBackground }]}>
-            <Text style={[Typography.homeSmallBold, { color: theme.gray2 }]}>•••</Text>
+            hitSlop={HomeLayout.textGap} style={[styles.more, { backgroundColor: Wundergrow.lightMist }]}>
+            <Text style={[WundergrowType.smallStrong, { color: Wundergrow.darkGray }]}>•••</Text>
           </Pressable>
         )}
       </View>
@@ -306,45 +303,42 @@ function UserCard({ user, busy, onOpenMenu }: { user: AdminUser; busy: boolean; 
 
 // TODO(design): the frame's chip colours, from the app's tokens.
 function StatusChip({ status }: { status: UserStatus }) {
-  const theme = useTheme();
   const look: Record<UserStatus, { fill: string; text: string; border?: string }> = {
-    active: { fill: theme.success, text: theme.forest },
-    disabled: { fill: theme.gray5, text: theme.gray1 },
-    invited: { fill: theme.white, text: theme.info, border: theme.info },
-    invitation_expired: { fill: theme.warningTint, text: theme.warningText, border: theme.warningBorder },
-    revoked: { fill: theme.dangerTint, text: theme.danger },
+    active: { fill: Wundergrow.success, text: Wundergrow.forest },
+    disabled: { fill: Wundergrow.lightMist, text: Wundergrow.forest },
+    invited: { fill: Wundergrow.white, text: Wundergrow.leaf, border: Wundergrow.leaf },
+    invitation_expired: { fill: Wundergrow.warning, text: Wundergrow.forest, border: Wundergrow.warning },
+    revoked: { fill: Wundergrow.lightMist, text: Wundergrow.error, border: Wundergrow.error },
   };
   const { fill, text, border } = look[status];
   return (
-    <Text style={[Typography.homeCaption, styles.chip, { backgroundColor: fill, color: text, borderColor: border ?? fill }]}>
+    <Text style={[WundergrowType.caption, styles.chip, { backgroundColor: fill, color: text, borderColor: border ?? fill }]}>
       {USER_STATUS_LABELS[status]}
     </Text>
   );
 }
 
 function RoleChip({ role }: { role: UserRole }) {
-  const theme = useTheme();
   const look: Record<UserRole, { fill: string; text: string }> = {
-    farm: { fill: theme.primaryTint, text: theme.forest },
-    community_member: { fill: theme.primaryTint, text: theme.forest },
-    reviewer: { fill: theme.warningTint, text: theme.warningText },
-    admin: { fill: theme.chipBackground, text: theme.info },
+    farm: { fill: Wundergrow.lightMist, text: Wundergrow.forest },
+    community_member: { fill: Wundergrow.lightMist, text: Wundergrow.forest },
+    reviewer: { fill: Wundergrow.warning, text: Wundergrow.forest },
+    admin: { fill: Wundergrow.lightMist, text: Wundergrow.leaf },
   };
   return (
-    <Text style={[Typography.monoCaption, styles.roleChip, { backgroundColor: look[role].fill, color: look[role].text }]}>
+    <Text style={[WundergrowType.caption, styles.roleChip, { backgroundColor: look[role].fill, color: look[role].text }]}>
       {USER_ROLE_LABELS[role]}
     </Text>
   );
 }
 
 function FilterPill({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
-  const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}
       // The pill is 36px tall; the hit area reaches the 44px minimum (ui-spec §5).
       hitSlop={HomeLayout.textGap}
-      style={[styles.pill, { backgroundColor: theme.white, borderColor: theme.gray4 }]}>
-      <Text style={[Typography.homeSmall, { color: theme.gray1 }]}>{label}</Text>
+      style={[styles.pill, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}>
+      <Text style={[WundergrowType.small, { color: Wundergrow.forest }]}>{label}</Text>
       <View style={styles.pillIcon}>
         <FilterChevronDownIcon />
       </View>
@@ -360,17 +354,16 @@ export function ActionSheet({ visible, title, description, onClose, children }: 
   onClose?: () => void;
   children: ReactNode;
 }) {
-  const theme = useTheme();
   return (
     // onRequestClose handles Android back and Escape on web (ui-spec §5).
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose ?? (() => undefined)}>
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={!onClose} onPress={onClose}
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme.backdrop }]} />
-        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: theme.white }]}>
-          <View style={[styles.handle, { backgroundColor: theme.gray5 }]} />
-          <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>{title}</Text>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{description}</Text>
+          style={[StyleSheet.absoluteFill, { backgroundColor: Wundergrow.backdrop }]} />
+        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: Wundergrow.white }]}>
+          <View style={[styles.handle, { backgroundColor: Wundergrow.lightMist }]} />
+          <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>{title}</Text>
+          <Text style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>{description}</Text>
           <View style={styles.options}>{children}</View>
         </View>
       </View>
@@ -386,7 +379,7 @@ const styles = StyleSheet.create({
     height: Sizes.searchField,
     paddingHorizontal: 12,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   searchIcon: { width: Sizes.homeIcon, height: Sizes.homeIcon },
   searchInput: { flex: 1, minWidth: 0, height: '100%' },
@@ -398,7 +391,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HomeLayout.chipPaddingX,
     paddingVertical: HomeLayout.chipPaddingY,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   pillIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
   notice: { padding: 12, borderWidth: Sizes.hairline, borderRadius: 8 },
@@ -408,7 +401,7 @@ const styles = StyleSheet.create({
   skeleton: { height: 72, borderRadius: 8 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: HomeLayout.itemGap },
   shrink: { flexShrink: 1 },
-  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: Radii.round, borderWidth: Sizes.hairline, overflow: 'hidden' },
+  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: WundergrowLayout.controlRadius, borderWidth: Sizes.hairline, overflow: 'hidden' },
   roleChip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', alignSelf: 'flex-start' },
   more: { minWidth: 32, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   pagination: { alignItems: 'center', gap: 12, paddingTop: HomeLayout.itemGap, paddingBottom: 16 },

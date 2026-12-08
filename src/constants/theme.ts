@@ -460,6 +460,8 @@ export const WundergrowType = {
   /** Footer and step buttons (Figma: Figtree Bold 16/22.5). */
   smallButton: { fontFamily: WundergrowFonts.bold, fontSize: 16, lineHeight: 22.5, fontWeight: '700' },
   numbers: { fontFamily: WundergrowFonts.mono, fontSize: 16, lineHeight: 22.4, fontWeight: '400' },
+  // TODO(design): the guide has no emphasized small text; the admin screens' names and row values use NavBar in Semibold.
+  smallStrong: { fontFamily: WundergrowFonts.semibold, fontSize: 14, lineHeight: wgLine(14), fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
 
 /** Shapes and spacing from the style guide's components and the farm frames. */

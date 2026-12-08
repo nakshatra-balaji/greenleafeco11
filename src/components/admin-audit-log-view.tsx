@@ -19,9 +19,8 @@ import {
   auditDateRangeLabel,
   type AuditDateRange,
 } from '@/constants/audit-events';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, Sizes, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { AuditLogFilters, AuditLogState } from '@/hooks/use-audit-log';
-import { useTheme } from '@/hooks/use-theme';
 import {
   AUDIT_EVENT_TYPE_LABELS,
   AUDIT_EVENT_TYPES,
@@ -65,7 +64,6 @@ export function AdminAuditLogView({
   onUsers,
   onMore,
 }: AdminAuditLogViewProps) {
-  const theme = useTheme();
   const [sheet, setSheet] = useState<'type' | 'range' | null>(null);
   const nav = adminHomeNav({ selected: 'Audit log', onHome, onUsers, onCriteria, onMore });
   const typeLabel = filters.type === 'all' ? 'All types' : AUDIT_EVENT_TYPE_LABELS[filters.type];
@@ -74,7 +72,7 @@ export function AdminAuditLogView({
 
   return (
     <HomeShell variant="staff" name="" pageTitle="Audit log" nav={nav} fixedHeader>
-      <View style={[styles.search, { backgroundColor: theme.white, borderColor: theme.gray4 }]}>
+      <View style={[styles.search, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}>
         <View style={styles.searchIcon}>
           <FarmSearchIcon />
         </View>
@@ -84,12 +82,12 @@ export function AdminAuditLogView({
           value={filters.query}
           onChangeText={onQueryChange}
           placeholder="Search by name..."
-          placeholderTextColor={theme.gray3}
+          placeholderTextColor={Wundergrow.darkGray}
           maxLength={AUDIT_SEARCH_MAX_LENGTH}
           returnKeyType="search"
           autoCorrect={false}
           autoCapitalize="none"
-          style={[Typography.homeSmall, styles.searchInput, { color: theme.forest }]}
+          style={[WundergrowType.small, styles.searchInput, { color: Wundergrow.forest }]}
         />
       </View>
 
@@ -141,19 +139,18 @@ function Body({
   onLoadMore: () => void;
   onOpenEvent: (eventId: string) => void;
 }) {
-  const theme = useTheme();
 
   if (state.status === 'loading') {
     return (
       <View style={styles.list}>
-        <HomeMutedText>Loading events…</HomeMutedText>
+        <HomeMutedText variant="staff">Loading events…</HomeMutedText>
         {[0, 1, 2].map((key) => (
           <HomeCard key={key} variant="staff" style={styles.card}>
             <View
               accessible
               accessibilityLabel="Loading event"
               accessibilityState={{ busy: true }}
-              style={[styles.skeleton, { backgroundColor: theme.mist }]}
+              style={[styles.skeleton, { backgroundColor: Wundergrow.lightMist }]}
             />
           </HomeCard>
         ))}
@@ -173,8 +170,8 @@ function Body({
   if (state.events.length === 0) {
     return (
       <HomeCard variant="staff" style={styles.card}>
-        <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>No events</Text>
-        <HomeMutedText>
+        <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>No events</Text>
+        <HomeMutedText variant="staff">
           {filtered ? 'Nothing matches these filters. Try another type, date range, or search.' : 'Nothing happened in this date range.'}
         </HomeMutedText>
       </HomeCard>
@@ -187,7 +184,7 @@ function Body({
         <EventCard key={event.id} event={event} onPress={() => onOpenEvent(event.id)} />
       ))}
       <View style={styles.pagination}>
-        <Text accessibilityLiveRegion="polite" style={[Typography.homeCaption, styles.center, { color: theme.gray2 }]}>
+        <Text accessibilityLiveRegion="polite" style={[WundergrowType.caption, styles.center, { color: Wundergrow.darkGray }]}>
           {`Showing 1–${state.events.length} of ${state.total} ${state.total === 1 ? 'event' : 'events'}`}
         </Text>
         {state.loadMoreError && <ErrorBanner message={state.loadMoreError} />}
@@ -219,7 +216,6 @@ export function AuditTypeDot({ type }: { type: AuditEventType }) {
 }
 
 function EventCard({ event, onPress }: { event: AuditEvent; onPress: () => void }) {
-  const theme = useTheme();
   const typeLabel = AUDIT_EVENT_TYPE_LABELS[event.type];
   const actor = auditActorName(event.performedBy);
   const context = auditContextLine(event);
@@ -230,28 +226,27 @@ function EventCard({ event, onPress }: { event: AuditEvent; onPress: () => void 
       accessibilityLabel={[typeLabel, `${event.title} by ${actor}`, context, time].filter(Boolean).join(', ')}
       accessibilityHint="Opens the event's details"
       onPress={onPress}
-      style={[styles.card, styles.eventCard, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
+      style={[styles.card, styles.eventCard, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}
     >
       <View style={styles.cardHeader}>
         <View style={styles.type}>
           <AuditTypeDot type={event.type} />
-          <Text numberOfLines={1} style={[Typography.homeSmallBold, styles.shrink, { color: theme.gray3 }]}>{typeLabel}</Text>
+          <Text numberOfLines={1} style={[WundergrowType.smallStrong, styles.shrink, { color: Wundergrow.darkGray }]}>{typeLabel}</Text>
         </View>
-        <Text style={[Typography.monoCaption, { color: theme.gray3 }]}>{time}</Text>
+        <Text style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{time}</Text>
       </View>
-      <Text style={[Typography.homeSmall, { color: theme.gray1 }]}>
-        <Text style={Typography.homeSmallBold}>{actor}</Text>
+      <Text style={[WundergrowType.small, { color: Wundergrow.forest }]}>
+        <Text style={WundergrowType.smallStrong}>{actor}</Text>
         {` · ${event.title}`}
       </Text>
       {context !== '' && (
-        <Text numberOfLines={1} style={[Typography.homeSmall, { color: theme.gray3 }]}>{context}</Text>
+        <Text numberOfLines={1} style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>{context}</Text>
       )}
     </Pressable>
   );
 }
 
 function FilterPill({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
-  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -259,9 +254,9 @@ function FilterPill({ label, accessibilityLabel, onPress }: { label: string; acc
       onPress={onPress}
       // The pill is 36px tall; the hit area reaches the 44px minimum (ui-spec §5).
       hitSlop={HomeLayout.textGap}
-      style={[styles.pill, { backgroundColor: theme.white, borderColor: theme.gray4 }]}
+      style={[styles.pill, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}
     >
-      <Text style={[Typography.homeSmall, { color: theme.gray1 }]}>{label}</Text>
+      <Text style={[WundergrowType.small, { color: Wundergrow.forest }]}>{label}</Text>
       <View style={styles.pillIcon}>
         <FilterChevronDownIcon />
       </View>
@@ -277,7 +272,7 @@ const styles = StyleSheet.create({
     height: Sizes.searchField,
     paddingHorizontal: 12,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   searchIcon: { width: Sizes.homeIcon, height: Sizes.homeIcon },
   searchInput: { flex: 1, minWidth: 0, height: '100%' },
@@ -289,7 +284,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HomeLayout.chipPaddingX,
     paddingVertical: HomeLayout.chipPaddingY,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    borderRadius: WundergrowLayout.controlRadius,
   },
   pillIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
   list: { gap: HomeLayout.itemGap },

@@ -25,7 +25,7 @@ export default function AdminMoreScreen() {
     <HomeShell variant="staff" name="" pageCaption="Administration" pageTitle="More" nav={nav} fixedHeader>
       <HomeActionButton variant="staff" tone="secondary" label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : () => void signOut()} />
       {error && <ErrorBanner message={error} />}
-      <HomeTextLink label="Delete account" onPress={signingOut ? undefined : () => router.push('/delete-account')} />
+      <HomeTextLink variant="staff" label="Delete account" onPress={signingOut ? undefined : () => router.push('/delete-account')} />
     </HomeShell>
   );
 }

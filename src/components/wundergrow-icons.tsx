@@ -272,6 +272,23 @@ const dotGridXml = `<svg preserveAspectRatio="none" overflow="visible" width="20
 </svg>
 `;
 
+// The admin nav's Log tab (guide "clipboard-list", 24px).
+const navLogXml = `<svg preserveAspectRatio="none" overflow="visible" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="clipboard-list">
+<path id="Vector" d="M15.9996 3.99936H17.9994C18.5298 3.99936 19.0384 4.21009 19.4135 4.58519C19.7885 4.9603 19.9992 5.46904 19.9992 5.99952V20.0006C19.9992 20.5311 19.7885 21.0399 19.4135 21.415C19.0384 21.7901 18.5298 22.0008 17.9994 22.0008H6.0006C5.47022 22.0008 4.96156 21.7901 4.58653 21.415C4.21149 21.0399 4.0008 20.5311 4.0008 20.0006V5.99952C4.0008 5.46904 4.21149 4.9603 4.58653 4.58519C4.96156 4.21009 5.47022 3.99936 6.0006 3.99936H8.0004M12 10.9999H15.9996M12 16.0003H15.9996M8.0004 10.9999H8.0104M8.0004 16.0003H8.0104M9.0003 1.9992H14.9997C15.5519 1.9992 15.9996 2.44695 15.9996 2.99928V4.99944C15.9996 5.55177 15.5519 5.99952 14.9997 5.99952H9.0003C8.44807 5.99952 8.0004 5.55177 8.0004 4.99944V2.99928C8.0004 2.44695 8.44807 1.9992 9.0003 1.9992Z" stroke-width="1.8" stroke-linecap="round" stroke="${Wundergrow.forest}"/>
+</g>
+</svg>
+`;
+
+// The admin dashboard's attention rows: a clock on a light mist circle.
+const attentionClockXml = `<svg preserveAspectRatio="none" overflow="visible" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group">
+<path id="Vector" d="M21 11C21 16.5228 16.5228 21 11 21C5.47715 21 1 16.5228 1 11C1 5.47715 5.47715 1 11 1C16.5228 1 21 5.47715 21 11Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="${Wundergrow.forest}"/>
+<path id="Vector_2" d="M14 15L11.586 12.586C11.2109 12.211 11.0001 11.7024 11 11.172V5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="${Wundergrow.forest}"/>
+</g>
+</svg>
+`;
+
 type IconProps = { color?: string };
 
 export function WgNavHomeIcon({ color }: IconProps) {
@@ -317,4 +334,15 @@ export function WgVerifyIcon({ done = false }: { done?: boolean }) {
 /** The dotted grid over the role-selection and login screens. */
 export function WgDotGrid() {
   return <SvgXml {...decorativeProps} xml={dotGridXml} />;
+}
+export function WgNavLogIcon({ color }: IconProps) {
+  return <SvgXml {...decorativeProps} xml={tint(navLogXml, color)} />;
+}
+/** Figma admin-home "Attention row": a 22px clock centered on a 41px light mist circle. */
+export function WgAttentionClockIcon() {
+  return (
+    <View {...decorativeProps} style={{ width: 41, height: 41, borderRadius: 20.5, backgroundColor: Wundergrow.lightMist, alignItems: 'center', justifyContent: 'center' }}>
+      <SvgXml xml={attentionClockXml} width={22} height={22} />
+    </View>
+  );
 }

@@ -1,15 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { HomeCard, HomeMutedText } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { HomeLayout, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { FarmAwaitingApproval } from '@/services/admin-service';
 import { formatLongDate } from '@/utils/home-format';
 
 type FarmDetails = Omit<FarmAwaitingApproval, 'setupAt'>;
 
 export function AdminFarmDetail({ farm, status }: { farm: FarmDetails; status?: string }) {
-  const theme = useTheme();
   const { street, city, state, zip } = farm.address;
   const locality = [city, state].filter(Boolean).join(', ');
   const address = [street, [locality, zip].filter(Boolean).join(' ')].filter(Boolean).join('\n');
@@ -25,17 +23,17 @@ export function AdminFarmDetail({ farm, status }: { farm: FarmDetails; status?: 
   return (
     <>
       <View style={styles.field}>
-        <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>{farm.name}</Text>
-        {locality && <HomeMutedText>{locality}</HomeMutedText>}
+        <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>{farm.name}</Text>
+        {locality && <HomeMutedText variant="staff">{locality}</HomeMutedText>}
         {status && (
-          <Text style={[Typography.homeCaption, styles.status, { backgroundColor: theme.mist, color: theme.forest }]}>{status}</Text>
+          <Text style={[WundergrowType.caption, styles.status, { backgroundColor: Wundergrow.lightMist, color: Wundergrow.forest }]}>{status}</Text>
         )}
       </View>
       <HomeCard variant="staff" style={styles.card}>
         {fields.map(([label, value]) => (
           <View key={label} style={styles.field}>
-            <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{label}</Text>
-            <Text selectable style={[Typography.homeSmall, { color: theme.forest }]}>{value?.trim() || 'Not provided'}</Text>
+            <Text style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{label}</Text>
+            <Text selectable style={[WundergrowType.small, { color: Wundergrow.forest }]}>{value?.trim() || 'Not provided'}</Text>
           </View>
         ))}
       </HomeCard>
@@ -44,7 +42,7 @@ export function AdminFarmDetail({ farm, status }: { farm: FarmDetails; status?: 
 }
 
 const styles = StyleSheet.create({
-  card: { padding: HomeLayout.rowPadding, gap: Spacing.stack, borderRadius: Radii.homeCommunity },
-  status: { alignSelf: 'flex-start', borderRadius: Radii.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
+  card: { padding: HomeLayout.rowPadding, gap: Spacing.stack, borderRadius: WundergrowLayout.cardRadius },
+  status: { alignSelf: 'flex-start', borderRadius: WundergrowLayout.controlRadius, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
   field: { gap: HomeLayout.textGap },
 });

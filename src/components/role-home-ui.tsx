@@ -6,21 +6,27 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type Vie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { LimeGlow } from '@/components/community-ui';
 import { ErrorBanner } from '@/components/error-banner';
 import { BellIcon, ChevronLeftIcon, HomePlantIcon, HomeRowLeafIcon, NavProfileIcon } from '@/components/icons';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, ReviewerTypography, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Radii, ReviewerTypography, Sizes, Typography, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 
-/** The community home is fully rounded; the reviewer and admin homes use the staff radius. */
+/** The community home is fully rounded; the reviewer home has its own look; `staff` is the admin screens' wundergrow look. */
 export type HomeVariant = 'community' | 'staff' | 'reviewer';
 
 function radiusFor(variant: HomeVariant) {
   if (variant === 'reviewer') return { card: 24, control: Radii.round };
   return variant === 'community'
     ? { card: Radii.homeCommunity, control: Radii.round }
-    : { card: Radii.homeStaff, control: Radii.homeStaff };
+    : { card: WundergrowLayout.cardRadius, control: WundergrowLayout.controlRadius };
+}
+
+function canvasFor(variant: HomeVariant, theme: ReturnType<typeof useTheme>) {
+  if (variant === 'reviewer') return theme.reviewerCanvas;
+  return variant === 'staff' ? Wundergrow.canvas : theme.canvas;
 }
 
 export interface HomeNavItem {
@@ -60,6 +66,7 @@ export function HomeShell({
   keyboardShouldPersistTaps,
   notifications,
   account,
+  bare = false,
 }: {
   variant: HomeVariant;
   name: string;
@@ -79,9 +86,11 @@ export function HomeShell({
   notifications?: NotificationControl;
   /** Reviewer account button shown in the top-right app bar. */
   account?: AccountControl;
+  /** No app bar: the screen draws its own title (Figma admin-home). */
+  bare?: boolean;
 }) {
   const theme = useTheme();
-  const header = <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} notifications={notifications} account={account} />;
+  const header = bare ? null : <HomeHeader variant={variant} name={name} pageTitle={pageTitle} pageCaption={pageCaption} notifications={notifications} account={account} />;
 
   // ScrollView's stickyHeaderIndices count its direct children, so the
   // sections are an array rather than a fragment.
@@ -90,7 +99,7 @@ export function HomeShell({
         <View key="above" style={[styles.column, styles.section, styles.sectionFirst, variant === 'reviewer' && styles.reviewerSection, variant === 'reviewer' && styles.reviewerSectionFirst]}>
           {sticky.above}
         </View>,
-        <View key="sticky" style={[styles.column, styles.section, styles.stickySection, variant === 'reviewer' && styles.reviewerSection, { backgroundColor: variant === 'reviewer' ? theme.reviewerCanvas : theme.canvas }]}>
+        <View key="sticky" style={[styles.column, styles.section, styles.stickySection, variant === 'reviewer' && styles.reviewerSection, { backgroundColor: canvasFor(variant, theme) }]}>
           {sticky.header}
         </View>,
         <View key="rest" style={[styles.column, styles.section, styles.sectionLast, variant === 'reviewer' && styles.reviewerSection]}>
@@ -99,15 +108,15 @@ export function HomeShell({
       ]
     : [
         <View key="content" style={styles.column}>
-          <View style={[styles.content, variant === 'reviewer' && styles.reviewerContent]}>{children}</View>
+          <View style={[styles.content, variant === 'reviewer' && styles.reviewerContent, variant === 'staff' && styles.staffContent]}>{children}</View>
         </View>,
       ];
-  const scrollChildren = fixedHeader ? sections : [<View key="header" style={styles.column}>{header}</View>, ...sections];
+  const scrollChildren = fixedHeader || !header ? sections : [<View key="header" style={styles.column}>{header}</View>, ...sections];
   const stickyIndex = sticky ? scrollChildren.findIndex((child) => child.key === 'sticky') : -1;
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: variant === 'reviewer' ? theme.reviewerCanvas : theme.canvas }]}>
-      {fixedHeader && <View style={[styles.column, styles.fixedHeader]}>{header}</View>}
+    <SafeAreaView style={[styles.screen, { backgroundColor: canvasFor(variant, theme) }]}>
+      {fixedHeader && header && <View style={[styles.column, styles.fixedHeader]}>{header}</View>}
       <ScrollView
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         // ScrollView wraps a sticky child in its own view, so sections stretch
@@ -147,7 +156,7 @@ export function HomeHeader({
   const theme = useTheme();
   const radius = radiusFor(variant);
   return (
-    <View style={[styles.header, variant === 'reviewer' && styles.reviewerHeader, { backgroundColor: variant === 'reviewer' ? theme.reviewerCanvas : theme.mist, borderRadius: radius.card }]}>
+    <View style={[styles.header, variant === 'reviewer' && styles.reviewerHeader, { backgroundColor: variant === 'reviewer' ? theme.reviewerCanvas : variant === 'staff' ? Wundergrow.canvas : theme.mist, borderRadius: radius.card }]}>
       {variant !== 'staff' && variant !== 'reviewer' && (
         // Figma "Mode-aware Mist gradient": mist fading to white.
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -161,11 +170,14 @@ export function HomeHeader({
         </Svg>
       )}
       {variant !== 'reviewer' && <View style={styles.brand}>
-        <View style={[styles.leafMark, { backgroundColor: theme.white, borderRadius: radius.control }]}>
+        {/* TODO(design): the admin frames still draw the old leaf mark; the logo isn't replaced here. */}
+        <View style={[styles.leafMark, variant === 'staff'
+          ? { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist, borderWidth: Sizes.hairline, borderRadius: Radii.logo }
+          : { backgroundColor: theme.white, borderRadius: radius.control }]}>
           <HomePlantIcon />
         </View>
-        <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
-          Green Leaf
+        <Text accessibilityRole="header" style={variant === 'staff' ? [WundergrowType.body, { color: Wundergrow.forest }] : [Typography.homeTitle, { color: theme.forest }]}>
+          {variant === 'staff' ? 'wundergrow' : 'Green Leaf'}
         </Text>
       </View>}
       {pageTitle && variant === 'reviewer' ? (
@@ -181,8 +193,8 @@ export function HomeHeader({
         // role tag; the detail frames leave the caption blank and show no role tag or bell.
         <View style={styles.identity}>
           <View style={styles.grow}>
-            {pageCaption && <Text style={[Typography.homeCaption, { color: theme.forest }]}>{pageCaption}</Text>}
-            <Text accessibilityRole="header" style={[variant === 'community' ? Typography.heading5 : Typography.homeTitle, { color: theme.forest }]}>
+            {pageCaption && <Text style={variant === 'staff' ? [WundergrowType.caption, { color: Wundergrow.darkGray }] : [Typography.homeCaption, { color: theme.forest }]}>{pageCaption}</Text>}
+            <Text accessibilityRole="header" style={[variant === 'community' ? Typography.heading5 : variant === 'staff' ? WundergrowType.h3 : Typography.homeTitle, { color: variant === 'staff' ? Wundergrow.forest : theme.forest }]}>
               {pageTitle}
             </Text>
           </View>
@@ -249,7 +261,7 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
             borderRadius: radius.control,
             shadowColor: theme.navShadow,
           },
-          variant === 'staff' && { borderTopWidth: Sizes.hairline, borderColor: theme.borderSubtle },
+          variant === 'staff' && styles.staffNav,
           variant === 'reviewer' && styles.reviewerNav,
         ]}
       >
@@ -265,16 +277,17 @@ function HomeNav({ variant, items }: { variant: HomeVariant; items: HomeNavItem[
               disabled={disabled}
               // A selected item may still act: the reviewer's Home and Criteria return to their first view.
               onPress={item.onPress}
-              style={({ pressed }) => [styles.navItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: variant === 'reviewer' ? 'transparent' : item.selected ? theme.forest : theme.white }]}
+              style={({ pressed }) => [styles.navItem, variant === 'staff' && styles.staffNavItem, { opacity: pressed ? 0.8 : 1, minHeight: MobileLayout.minTouchTarget, borderRadius: radius.control, backgroundColor: variant === 'reviewer' ? 'transparent' : variant === 'staff' ? Wundergrow.white : item.selected ? theme.forest : theme.white }]}
             >
               {variant === 'reviewer' && item.selected && <ReviewerSelectedGlow />}
+              {/* The radial fills the selected tab, as in the guide's admin nav. */}
+              {variant === 'staff' && item.selected && <LimeGlow style={styles.staffGlow} />}
               {/* TODO(design): §3.1's disabled look is a gray-5 fill and grey label; a grey
                   fill would read as selected in the nav, so disabled items dim instead. */}
               <View style={[styles.iconBox, disabled && styles.navDisabledIcon]}>{item.icon}</View>
               <Text
-                style={[
+                style={variant === 'staff' ? [WundergrowType.small, { color: item.selected ? Wundergrow.forest : Wundergrow.darkGray }] : [
                   Typography.homeCaption,
-                  item.selected && variant === 'staff' && styles.bold,
                   variant === 'reviewer' ? ReviewerTypography.caption : undefined,
                   { color: variant === 'reviewer' ? theme.reviewerMuted : item.selected ? theme.white : disabled ? theme.gray3 : theme.gray2 },
                 ]}
@@ -311,16 +324,16 @@ function ReviewerSelectedGlow() {
 export function HomeCard({ variant, style, children }: { variant: HomeVariant; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.white, borderColor: variant === 'reviewer' ? theme.reviewerBorder : theme.borderSubtle, borderRadius: radiusFor(variant).card }, style]}>
+    <View style={[styles.card, { backgroundColor: variant === 'staff' ? Wundergrow.white : theme.white, borderColor: variant === 'reviewer' ? theme.reviewerBorder : variant === 'staff' ? Wundergrow.mist : theme.borderSubtle, borderRadius: radiusFor(variant).card }, style]}>
       {children}
     </View>
   );
 }
 
-export function HomeSectionTitle({ children }: { children: string }) {
+export function HomeSectionTitle({ children, variant }: { children: string; variant?: HomeVariant }) {
   const theme = useTheme();
   return (
-    <Text accessibilityRole="header" style={[Typography.homeTitle, { color: theme.forest }]}>
+    <Text accessibilityRole="header" style={variant === 'staff' ? [WundergrowType.subheading, { color: Wundergrow.forest }] : [Typography.homeTitle, { color: theme.forest }]}>
       {children}
     </Text>
   );
@@ -394,6 +407,29 @@ export function HomeActionButton({
   const reviewerFill = tone === 'danger' ? theme.danger : tone === 'warning' ? theme.warning : theme.reviewerAccent;
   const background = disabled ? (variant === 'reviewer' ? theme.reviewerDisabled : theme.gray5) : variant === 'reviewer' ? reviewerFill : fills[tone];
   const color = disabled ? (variant === 'reviewer' ? theme.reviewerForest : theme.gray3) : variant === 'reviewer' ? theme.reviewerForest : tone === 'primary' || tone === 'danger' ? theme.white : theme.forest;
+  // The guide's buttons: Leaf fill, or white with a Mist outline and Leaf label; disabled is light mist.
+  const staff = {
+    primary: { backgroundColor: Wundergrow.leaf, borderColor: Wundergrow.leaf, color: Wundergrow.white },
+    primaryDarkLabel: { backgroundColor: Wundergrow.lime, borderColor: Wundergrow.lime, color: Wundergrow.forest },
+    secondary: { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist, color: Wundergrow.leaf },
+    danger: { backgroundColor: Wundergrow.error, borderColor: Wundergrow.error, color: Wundergrow.white },
+    warning: { backgroundColor: Wundergrow.warning, borderColor: Wundergrow.warning, color: Wundergrow.forest },
+  }[tone];
+  if (variant === 'staff') {
+    const look = disabled ? { backgroundColor: Wundergrow.lightMist, borderColor: Wundergrow.lightMist, color: Wundergrow.lightGray } : staff;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => [styles.action, styles.staffAction, { backgroundColor: look.backgroundColor, borderColor: look.borderColor, opacity: pressed && !disabled ? 0.8 : 1 }, style]}
+      >
+        <Text style={[WundergrowType.subheading, styles.centered, { color: look.color }]}>{label}</Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
@@ -409,7 +445,7 @@ export function HomeActionButton({
 }
 
 /** A green text link; without `onPress` it isn't interactive yet. */
-export function HomeTextLink({ label, onPress }: { label: string; onPress?: () => void }) {
+export function HomeTextLink({ label, onPress, variant }: { label: string; onPress?: () => void; variant?: HomeVariant }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -419,7 +455,7 @@ export function HomeTextLink({ label, onPress }: { label: string; onPress?: () =
       onPress={onPress}
       style={styles.link}
     >
-      <Text style={[Typography.homeSmall, { color: theme.primary }]}>{label}</Text>
+      <Text style={variant === 'staff' ? [WundergrowType.small, { color: Wundergrow.leaf }] : [Typography.homeSmall, { color: theme.primary }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -435,9 +471,9 @@ export function HomeSampleLabel({ children = 'Sample data · not connected to Gr
 }
 
 /** One line of muted text, for empty and not-connected sections (ui-spec §8). */
-export function HomeMutedText({ children }: { children: string }) {
+export function HomeMutedText({ children, variant }: { children: string; variant?: HomeVariant }) {
   const theme = useTheme();
-  return <Text style={[Typography.homeSmall, { color: theme.gray3 }]}>{children}</Text>;
+  return <Text style={variant === 'staff' ? [WundergrowType.caption, { color: Wundergrow.darkGray }] : [Typography.homeSmall, { color: theme.gray3 }]}>{children}</Text>;
 }
 
 /**
@@ -460,7 +496,7 @@ export function HomeDataState<T>({
     case 'loading':
       return (
         <HomeCard variant={variant}>
-          <HomeMutedText>Loading…</HomeMutedText>
+          <HomeMutedText variant={variant}>Loading…</HomeMutedText>
         </HomeCard>
       );
     case 'error':
@@ -468,7 +504,7 @@ export function HomeDataState<T>({
     case 'unavailable':
       return (
         <HomeCard variant={variant}>
-          <HomeMutedText>{unavailableMessage}</HomeMutedText>
+          <HomeMutedText variant={variant}>{unavailableMessage}</HomeMutedText>
         </HomeCard>
       );
     case 'ready':
@@ -540,10 +576,15 @@ const styles = StyleSheet.create({
     shadowRadius: HomeLayout.navShadowRadius,
     elevation: HomeLayout.navShadowOffsetY,
   },
+  staffContent: { paddingHorizontal: WundergrowLayout.pagePaddingX, gap: WundergrowLayout.pageGap },
+  // The guide's admin nav: a white pill with a soft forest shadow.
+  staffNav: { height: undefined, paddingHorizontal: WundergrowLayout.navPaddingX, paddingVertical: WundergrowLayout.navPaddingX, gap: WundergrowLayout.navGap, shadowColor: Wundergrow.navShadow },
+  staffNavItem: { overflow: 'hidden', paddingVertical: 10, gap: WundergrowLayout.navGap },
+  staffGlow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  staffAction: { minHeight: WundergrowLayout.largeControlHeight, borderRadius: WundergrowLayout.controlRadius, borderWidth: Sizes.hairline },
   reviewerNav: { minHeight: ReviewerLayout.bottomNavHeight, padding: 5, marginBottom: 16 },
   navItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: HomeLayout.textGap },
   selectedGlow: { position: 'absolute', width: 160, height: 64 },
-  bold: { fontWeight: '700' },
   card: { borderWidth: Sizes.hairline, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.cardPadding, borderWidth: Sizes.hairline },
   listRow: { minHeight: Sizes.homeRow, paddingHorizontal: HomeLayout.rowPadding, paddingVertical: HomeLayout.itemGap },

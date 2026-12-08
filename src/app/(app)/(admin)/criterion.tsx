@@ -6,8 +6,7 @@ import { AdminCriteriaShell, CriteriaCard, CriteriaInput, CriteriaSelect, Criter
 import { AdminEvidenceFields } from '@/components/admin-evidence-fields';
 import { ErrorBanner } from '@/components/error-banner';
 import { HomeActionButton, HomeMutedText } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { HomeLayout, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { listAllBadgeTypes, type AdminBadgeType } from '@/services/badge-service';
 import { getAdminCriterion, saveCriterion, setCriterionActive, type AdminCriterion, type CriterionInput } from '@/services/criteria-service';
 import { isAppError, type AppError } from '@/services/errors';
@@ -60,7 +59,7 @@ function CriterionRoute({ id }: { id?: string }) {
     );
   }
 
-  if (state.status === 'loading') return shell(<HomeMutedText>Loading criterion…</HomeMutedText>);
+  if (state.status === 'loading') return shell(<HomeMutedText variant="staff">Loading criterion…</HomeMutedText>);
   if (state.status === 'error') return shell(<>
     <ErrorBanner message={state.message} />
     <HomeActionButton variant="staff" style={criteriaActionStyle} label="Try again" onPress={() => {
@@ -77,7 +76,6 @@ function CriterionEditor({ types, criterion, shell, onCreated }: EditorData & {
   shell: (children: ReactNode, busy: boolean) => ReactNode;
   onCreated: (criterion: AdminCriterion) => void;
 }) {
-  const theme = useTheme();
   const [saved, setSaved] = useState(criterion);
   const [input, setInput] = useState(() => toInput(criterion));
   const [editingField, setEditingField] = useState(false);
@@ -148,12 +146,12 @@ function CriterionEditor({ types, criterion, shell, onCreated }: EditorData & {
     <>
       {saved && (
         <View style={styles.group}>
-          <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>{saved.name}</Text>
+          <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>{saved.name}</Text>
           <CriterionChip status={saved.status} />
-          {locked && <CriteriaCard mist><HomeMutedText>A farm has started an evidence submission. Criterion content is read-only.</HomeMutedText></CriteriaCard>}
+          {locked && <CriteriaCard mist><HomeMutedText variant="staff">A farm has started an evidence submission. Criterion content is read-only.</HomeMutedText></CriteriaCard>}
         </View>
       )}
-      {notice && <Text accessibilityLiveRegion="polite" style={[Typography.homeSmallBold, { color: theme.forest }]}>{notice}</Text>}
+      {notice && <Text accessibilityLiveRegion="polite" style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>{notice}</Text>}
       {locked ? <CriteriaInput label="Badge type" value={badge?.name ?? ''} /> :
         <CriteriaSelect label="Badge type" placeholder="Choose a badge type" value={input.badgeTypeId} options={options}
           disabled={busy || !options.length} error={errors.badgeTypeId} onChange={badgeTypeId => update({ badgeTypeId })} />}
@@ -165,12 +163,12 @@ function CriterionEditor({ types, criterion, shell, onCreated }: EditorData & {
         onChange={locked ? undefined : fields => update({ fields })} onEditing={setEditingField} />
       <CriteriaInput label="Approval rubric" value={input.rubric} placeholder="Describe what constitutes sufficient evidence."
         multiline disabled={busy} onChange={locked ? undefined : rubric => update({ rubric })} />
-      {!saved && <CriteriaCard><CriterionChip status="draft" /><HomeMutedText>Save as a draft, then activate from criterion details when ready.</HomeMutedText></CriteriaCard>}
+      {!saved && <CriteriaCard><CriterionChip status="draft" /><HomeMutedText variant="staff">Save as a draft, then activate from criterion details when ready.</HomeMutedText></CriteriaCard>}
       {!confirming && error && <ErrorBanner message={error.message} />}
       {!locked && <HomeActionButton variant="staff" style={criteriaActionStyle}
         label={busy && !confirming ? 'Saving…' : !saved ? 'Save as draft' : saved.status === 'draft' ? 'Save draft' : 'Save changes'}
         onPress={busy || editingField || !options.length || (saved && !dirty) ? undefined : () => void persist('save')} />}
-      {editingField && <HomeMutedText>Finish adding or editing the evidence field before saving.</HomeMutedText>}
+      {editingField && <HomeMutedText variant="staff">Finish adding or editing the evidence field before saving.</HomeMutedText>}
       {saved && (
         <>
           <HomeActionButton variant="staff" tone="secondary" style={criteriaActionStyle}
@@ -179,17 +177,17 @@ function CriterionEditor({ types, criterion, shell, onCreated }: EditorData & {
               if (saved.active) void persist('deactivate');
               else { setError(null); setConfirming(true); }
             }} />
-          {dirty && !editingField && <HomeMutedText>Save your changes before changing the criterion’s status.</HomeMutedText>}
+          {dirty && !editingField && <HomeMutedText variant="staff">Save your changes before changing the criterion’s status.</HomeMutedText>}
         </>
       )}
       {confirming && saved && (
         <Modal visible transparent animationType="fade" onRequestClose={cancelActivation}>
           <View style={styles.overlay}>
             <ScrollView contentContainerStyle={styles.modalScroll}>
-              <View accessibilityViewIsModal role="dialog" accessibilityLabel="Criterion activation confirmation" style={[styles.dialog, { backgroundColor: theme.white }]}>
-                <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>{`Activate ${saved.name}?`}</Text>
-                <HomeMutedText>Farms can submit evidence for this criterion after activation. Farms working toward this badge will also need to meet it.</HomeMutedText>
-                <CriteriaCard mist><HomeMutedText>{`${badge?.name ?? 'Badge type'} · ${evidenceFieldCount(saved.fields.length)}`}</HomeMutedText></CriteriaCard>
+              <View accessibilityViewIsModal role="dialog" accessibilityLabel="Criterion activation confirmation" style={[styles.dialog, { backgroundColor: Wundergrow.white }]}>
+                <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>{`Activate ${saved.name}?`}</Text>
+                <HomeMutedText variant="staff">Farms can submit evidence for this criterion after activation. Farms working toward this badge will also need to meet it.</HomeMutedText>
+                <CriteriaCard mist><HomeMutedText variant="staff">{`${badge?.name ?? 'Badge type'} · ${evidenceFieldCount(saved.fields.length)}`}</HomeMutedText></CriteriaCard>
                 {error && <ErrorBanner message={error.message} />}
                 <HomeActionButton variant="staff" style={criteriaActionStyle} label={busy ? 'Activating…' : 'Activate criterion'}
                   onPress={busy ? undefined : () => void persist('activate')} />
@@ -207,7 +205,7 @@ function CriterionEditor({ types, criterion, shell, onCreated }: EditorData & {
 
 const styles = StyleSheet.create({
   group: { gap: HomeLayout.itemGap },
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 35, 24, 0.42)' },
+  overlay: { flex: 1, backgroundColor: Wundergrow.backdrop },
   modalScroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.four },
-  dialog: { width: '100%', maxWidth: 420, borderRadius: Radii.homeCommunity, padding: Spacing.four, gap: Spacing.three },
+  dialog: { width: '100%', maxWidth: 420, borderRadius: WundergrowLayout.cardRadius, padding: Spacing.four, gap: Spacing.three },
 });

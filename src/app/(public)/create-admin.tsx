@@ -10,14 +10,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/brand-header';
-import { Button } from '@/components/button';
 import { ErrorBanner } from '@/components/error-banner';
 import { LockChipIcon } from '@/components/icons';
+import { HomeActionButton } from '@/components/role-home-ui';
 import { TextField, type FieldValidation } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { Sizes, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { useTheme } from '@/hooks/use-theme';
 import { adminExists, signUp } from '@/services/auth-service';
 import { isAppError, mapError } from '@/services/errors';
 import {
@@ -34,7 +33,6 @@ const EMPTY_FIELDS: AccountFields = { name: '', email: '', password: '', confirm
 type SetupState = 'checking' | 'open' | 'closed';
 
 export default function CreateAdminScreen() {
-  const theme = useTheme();
   const { reload } = useAuth();
   // First-run setup is only for while no administrator exists (api.md §3).
   const [setupState, setSetupState] = useState<SetupState>('checking');
@@ -135,7 +133,7 @@ export default function CreateAdminScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: Wundergrow.canvas }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -147,40 +145,40 @@ export default function CreateAdminScreen() {
           <View style={styles.content}>
             <BrandHeader />
             <View style={styles.sectionHeader}>
-              <ThemedText style={[styles.sectionLabel, { color: theme.gray2 }]}>
+              <ThemedText style={[styles.sectionLabel, { color: Wundergrow.darkGray }]}>
                 PROGRAM SETUP
               </ThemedText>
-              <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
+              <View style={[styles.divider, { backgroundColor: Wundergrow.mist }]} />
             </View>
             <View style={styles.intro}>
               <ThemedText
                 accessibilityRole="header"
-                style={[styles.title, { color: theme.gray1 }]}
+                style={[styles.title, { color: Wundergrow.forest }]}
               >
                 Create Admin Account
               </ThemedText>
-              <ThemedText style={[styles.subtitle, { color: theme.gray2 }]}>
-                Set up the first administrator for the Green Leaf pilot program.
+              <ThemedText style={[styles.subtitle, { color: Wundergrow.forest }]}>
+                Set up the first administrator for the wundergrow pilot program.
               </ThemedText>
             </View>
             <View
               accessibilityLabel="Role: Administrator (locked)"
-              style={[styles.roleChip, { backgroundColor: theme.chipBackground }]}
+              style={styles.roleChip}
             >
               <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
                 <LockChipIcon />
               </View>
-              <ThemedText style={[styles.roleChipLabel, { color: theme.gray2 }]}>
+              <ThemedText style={[styles.roleChipLabel, { color: Wundergrow.darkGray }]}>
                 Role: Administrator
               </ThemedText>
             </View>
             {setupState === 'checking' ? (
-              <ThemedText style={[styles.loading, { color: theme.gray3 }]}>Loading…</ThemedText>
+              <ThemedText style={[styles.loading, { color: Wundergrow.darkGray }]}>Loading…</ThemedText>
             ) : (
               <View
-                style={[styles.card, { backgroundColor: theme.white, borderColor: theme.cardBorder }]}
+                style={[styles.card, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}
               >
-                {/* TODO(design): the prototype styles these fields differently; the shared form fields are used for consistency. */}
+                {/* TODO(design): the frame's fields show icons; the shared wundergrow field has none. */}
                 <TextField
                   autoCapitalize="words"
                   autoComplete="name"
@@ -193,6 +191,7 @@ export default function CreateAdminScreen() {
                   textContentType="name"
                   validation={validationFor('name')}
                   value={fields.name}
+                  wundergrow="small"
                 />
                 <TextField
                   autoComplete="email"
@@ -206,6 +205,7 @@ export default function CreateAdminScreen() {
                   textContentType="emailAddress"
                   validation={validationFor('email')}
                   value={fields.email}
+                  wundergrow="small"
                 />
                 <TextField
                   autoComplete="new-password"
@@ -220,6 +220,7 @@ export default function CreateAdminScreen() {
                   textContentType="newPassword"
                   validation={validationFor('password')}
                   value={fields.password}
+                  wundergrow="small"
                 />
                 <TextField
                   autoComplete="new-password"
@@ -234,15 +235,16 @@ export default function CreateAdminScreen() {
                   textContentType="newPassword"
                   validation={validationFor('confirmPassword')}
                   value={fields.confirmPassword}
+                  wundergrow="small"
                 />
                 {loading ? (
-                  <ThemedText style={[styles.loading, { color: theme.gray3 }]}>Loading…</ThemedText>
+                  <ThemedText style={[styles.loading, { color: Wundergrow.darkGray }]}>Loading…</ThemedText>
                 ) : null}
                 {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-                <Button
-                  disabled={!formValid || formLocked}
+                <HomeActionButton
+                  variant="staff"
                   label="CREATE ADMIN ACCOUNT"
-                  onPress={handleSubmit}
+                  onPress={!formValid || formLocked ? undefined : handleSubmit}
                 />
                 {adminTaken ? (
                   // TODO(design): the "someone else became admin first" state is not designed.
@@ -253,7 +255,7 @@ export default function CreateAdminScreen() {
                     onPress={() => void reload()}
                     style={styles.back}
                   >
-                    <ThemedText style={[styles.backLabel, { color: theme.gray3 }]}>
+                    <ThemedText style={[styles.backLabel, { color: Wundergrow.darkGray }]}>
                       ← Back
                     </ThemedText>
                   </Pressable>
@@ -291,7 +293,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sectionLabel: {
-    ...Typography.bodySmallBold,
+    ...WundergrowType.caption,
   },
   divider: {
     width: '100%',
@@ -302,12 +304,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   title: {
-    ...Typography.heading4,
-    fontWeight: '800',
+    ...WundergrowType.h2,
   },
   subtitle: {
-    ...Typography.bodyNormal,
-    lineHeight: 22.5,
+    ...WundergrowType.body,
   },
   roleChip: {
     alignSelf: 'flex-start',
@@ -317,21 +317,20 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.iconGap,
     paddingRight: 12,
     paddingVertical: Spacing.fieldGap,
-    borderRadius: Radii.round,
   },
   roleChipLabel: {
-    ...Typography.bodySmallBold,
+    ...WundergrowType.caption,
   },
   card: {
     width: '100%',
     gap: Spacing.three,
     padding: Spacing.stack,
     borderWidth: 1,
-    borderRadius: Radii.panel,
-    boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.05)',
+    borderRadius: WundergrowLayout.cardRadius,
+    boxShadow: `0px 6px 20px ${Wundergrow.navShadow}`,
   },
   loading: {
-    ...Typography.bodySmall,
+    ...WundergrowType.small,
   },
   back: {
     alignSelf: 'center',
@@ -340,6 +339,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backLabel: {
-    ...Typography.bodySmallBold,
+    ...WundergrowType.smallStrong,
   },
 });

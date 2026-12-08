@@ -4,6 +4,7 @@
 // use-admin-farm-badges.ts. Not designed: TODO(design). It follows the Users
 // tab's cards, ••• menu, and bottom-sheet confirm steps.
 
+// TODO(design): the guide has no tints or info color; status fills use the nearest token (light mist, warning, error, leaf).
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -12,10 +13,9 @@ import { ActionSheet } from '@/components/admin-users-view';
 import { ErrorBanner } from '@/components/error-banner';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Sizes, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { AdminFarmBadgeEntry } from '@/hooks/use-admin-farm-badges';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import { useTheme } from '@/hooks/use-theme';
 import type { AdminFarmBadge } from '@/services/admin-service';
 import { isAppError } from '@/services/errors';
 import {
@@ -58,7 +58,6 @@ export function AdminFarmBadgesView({
   onAuditLog,
   onMore,
 }: AdminFarmBadgesViewProps) {
-  const theme = useTheme();
   const [menuFor, setMenuFor] = useState<AdminFarmBadge | null>(null);
   const [confirming, setConfirming] = useState<{ badge: AdminFarmBadge; action: BadgeAction } | null>(null);
   const [reason, setReason] = useState('');
@@ -101,13 +100,13 @@ export function AdminFarmBadgesView({
 
   return (
     <HomeShell variant="staff" name="" pageCaption="Farm badges" pageTitle={farmName} nav={nav} fixedHeader keyboardShouldPersistTaps="handled">
-      <HomeTextLink label="‹ Back to users" onPress={idle(onBack)} />
-      <HomeMutedText>Expire a badge early or revoke it, with a reason. Either way, the farm must submit evidence again to earn it back.</HomeMutedText>
+      <HomeTextLink variant="staff" label="‹ Back to users" onPress={idle(onBack)} />
+      <HomeMutedText variant="staff">Expire a badge early or revoke it, with a reason. Either way, the farm must submit evidence again to earn it back.</HomeMutedText>
 
       {notice && (
         <Pressable accessibilityRole="button" accessibilityLabel={`${notice} Dismiss`} onPress={onDismissNotice}
-          style={[styles.notice, { backgroundColor: theme.successTint, borderColor: theme.primary }]}>
-          <Text accessibilityLiveRegion="polite" style={[Typography.homeSmall, { color: theme.forest }]}>{notice}</Text>
+          style={[styles.notice, { backgroundColor: Wundergrow.lightMist, borderColor: Wundergrow.leaf }]}>
+          <Text accessibilityLiveRegion="polite" style={[WundergrowType.small, { color: Wundergrow.forest }]}>{notice}</Text>
         </Pressable>
       )}
 
@@ -117,8 +116,8 @@ export function AdminFarmBadgesView({
         {menuFor && badgeActions(menuFor).map((action) => (
           <Pressable key={action.key} accessibilityRole="button" accessibilityLabel={action.label}
             onPress={() => choose(menuFor, action)}
-            style={[styles.option, { borderColor: theme.borderSubtle, backgroundColor: theme.white }]}>
-            <Text style={[Typography.homeSmallBold, { color: theme.danger }]}>{action.label}</Text>
+            style={[styles.option, { borderColor: Wundergrow.mist, backgroundColor: Wundergrow.white }]}>
+            <Text style={[WundergrowType.smallStrong, { color: Wundergrow.error }]}>{action.label}</Text>
           </Pressable>
         ))}
       </ActionSheet>
@@ -133,11 +132,11 @@ export function AdminFarmBadgesView({
               value={reason}
               onChangeText={(text) => { setReason(text); if (error) setError(null); }}
               placeholder="Why is this badge changing?"
-              placeholderTextColor={theme.gray3}
+              placeholderTextColor={Wundergrow.darkGray}
               maxLength={MAX_BADGE_REASON_LENGTH}
               multiline
               editable={!busy}
-              style={[Typography.homeSmall, styles.reason, { color: theme.forest, borderColor: error ? theme.danger : theme.gray4 }]}
+              style={[WundergrowType.small, styles.reason, { color: Wundergrow.forest, borderColor: error ? Wundergrow.error : Wundergrow.mist }]}
             />
             {error && <ErrorBanner message={error} />}
             <HomeActionButton variant="staff" tone="danger" label={busy ? 'Working…' : confirming.action.button}
@@ -156,15 +155,14 @@ function Body({ state, busy, onRetry, onOpenMenu }: {
   onRetry: () => void;
   onOpenMenu: (badge: AdminFarmBadge) => void;
 }) {
-  const theme = useTheme();
 
   if (state.status === 'loading' || state.status === 'unavailable') {
     return (
       <View style={styles.list}>
-        <HomeMutedText>Loading badges…</HomeMutedText>
+        <HomeMutedText variant="staff">Loading badges…</HomeMutedText>
         <HomeCard variant="staff" style={styles.card}>
           <View accessible accessibilityLabel="Loading badges" accessibilityState={{ busy: true }}
-            style={[styles.skeleton, { backgroundColor: theme.mist }]} />
+            style={[styles.skeleton, { backgroundColor: Wundergrow.lightMist }]} />
         </HomeCard>
       </View>
     );
@@ -182,8 +180,8 @@ function Body({ state, busy, onRetry, onOpenMenu }: {
   if (state.data.length === 0) {
     return (
       <HomeCard variant="staff" style={styles.card}>
-        <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>No badges</Text>
-        <HomeMutedText>This farm hasn’t earned a badge yet.</HomeMutedText>
+        <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>No badges</Text>
+        <HomeMutedText variant="staff">This farm hasn’t earned a badge yet.</HomeMutedText>
       </HomeCard>
     );
   }
@@ -198,28 +196,27 @@ function Body({ state, busy, onRetry, onOpenMenu }: {
 }
 
 function BadgeCard({ badge, busy, onOpenMenu }: { badge: AdminFarmBadgeEntry; busy: boolean; onOpenMenu: () => void }) {
-  const theme = useTheme();
   const actions = badgeActions(badge);
   return (
-    <View style={[styles.card, styles.badgeCard, { backgroundColor: theme.white, borderColor: badge.status === 'revoked' ? theme.dangerTint : theme.borderSubtle }]}>
+    <View style={[styles.card, styles.badgeCard, { backgroundColor: Wundergrow.white, borderColor: badge.status === 'revoked' ? Wundergrow.error : Wundergrow.mist }]}>
       <View style={styles.row}>
-        <Text accessibilityRole="header" numberOfLines={1} style={[Typography.homeSmallBold, styles.shrink, { color: theme.gray1 }]}>
+        <Text accessibilityRole="header" numberOfLines={1} style={[WundergrowType.smallStrong, styles.shrink, { color: Wundergrow.forest }]}>
           {badge.badgeType}
         </Text>
         <StatusChip status={badge.status} />
       </View>
-      <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{badgeDates(badge)}</Text>
+      <Text style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{badgeDates(badge)}</Text>
       {/* A revocation from before the history was kept still shows its reason. */}
       {badge.status === 'revoked' && badge.revokedReason && !badge.history.some((change) => change.to === 'revoked') && (
-        <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{`Reason: ${badge.revokedReason}`}</Text>
+        <Text style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>{`Reason: ${badge.revokedReason}`}</Text>
       )}
       {badge.history.length > 0 && (
         <View style={styles.history}>
-          <Text style={[Typography.homeCaption, { color: theme.gray1 }]}>History</Text>
+          <Text style={[WundergrowType.caption, { color: Wundergrow.forest }]}>History</Text>
           {badge.history.map((change) => (
-            <View key={change.id} accessible style={[styles.change, { borderColor: theme.borderSubtle }]}>
-              <Text style={[Typography.homeCaption, { color: theme.gray1 }]}>{historyHeading(change)}</Text>
-              <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{change.reason}</Text>
+            <View key={change.id} accessible style={[styles.change, { borderColor: Wundergrow.mist }]}>
+              <Text style={[WundergrowType.caption, { color: Wundergrow.forest }]}>{historyHeading(change)}</Text>
+              <Text style={[WundergrowType.small, { color: Wundergrow.darkGray }]}>{change.reason}</Text>
             </View>
           ))}
         </View>
@@ -227,8 +224,8 @@ function BadgeCard({ badge, busy, onOpenMenu }: { badge: AdminFarmBadgeEntry; bu
       {actions.length > 0 && (
         <View style={styles.actionsRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Actions for the ${badge.badgeType} badge`} disabled={busy} onPress={onOpenMenu}
-            hitSlop={HomeLayout.textGap} style={[styles.more, { backgroundColor: theme.chipBackground }]}>
-            <Text style={[Typography.homeSmallBold, { color: theme.gray2 }]}>•••</Text>
+            hitSlop={HomeLayout.textGap} style={[styles.more, { backgroundColor: Wundergrow.lightMist }]}>
+            <Text style={[WundergrowType.smallStrong, { color: Wundergrow.darkGray }]}>•••</Text>
           </Pressable>
         </View>
       )}
@@ -238,14 +235,13 @@ function BadgeCard({ badge, busy, onOpenMenu }: { badge: AdminFarmBadgeEntry; bu
 
 // TODO(design): the Users tab's chip colours, from the app's tokens.
 function StatusChip({ status }: { status: AdminFarmBadge['status'] }) {
-  const theme = useTheme();
   const look = {
-    valid: { fill: theme.success, text: theme.forest, border: theme.success },
-    expired: { fill: theme.warningTint, text: theme.warningText, border: theme.warningBorder },
-    revoked: { fill: theme.dangerTint, text: theme.danger, border: theme.dangerTint },
+    valid: { fill: Wundergrow.success, text: Wundergrow.forest, border: Wundergrow.success },
+    expired: { fill: Wundergrow.warning, text: Wundergrow.forest, border: Wundergrow.warning },
+    revoked: { fill: Wundergrow.lightMist, text: Wundergrow.error, border: Wundergrow.error },
   }[status];
   return (
-    <Text style={[Typography.homeCaption, styles.chip, { backgroundColor: look.fill, color: look.text, borderColor: look.border }]}>
+    <Text style={[WundergrowType.caption, styles.chip, { backgroundColor: look.fill, color: look.text, borderColor: look.border }]}>
       {BADGE_STATUS_LABELS[status]}
     </Text>
   );
@@ -259,7 +255,7 @@ const styles = StyleSheet.create({
   skeleton: { height: 72, borderRadius: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: HomeLayout.itemGap },
   shrink: { flexShrink: 1 },
-  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: Radii.round, borderWidth: Sizes.hairline, overflow: 'hidden' },
+  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: WundergrowLayout.controlRadius, borderWidth: Sizes.hairline, overflow: 'hidden' },
   history: { gap: HomeLayout.textGap },
   change: { gap: 2, paddingTop: HomeLayout.textGap, borderTopWidth: Sizes.hairline },
   actionsRow: { flexDirection: 'row', justifyContent: 'flex-end' },

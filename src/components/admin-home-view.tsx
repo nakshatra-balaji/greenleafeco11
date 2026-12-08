@@ -5,12 +5,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { adminHomeNav } from '@/components/admin-home-nav';
-import {
-  ArrowRightIcon,
-  ChevronLeftSmallIcon,
-  ClockSmallIcon,
-  PendingRingIcon,
-} from '@/components/icons';
+import { ArrowRightIcon } from '@/components/icons';
 import {
   HomeActionButton,
   HomeDataState,
@@ -19,11 +14,11 @@ import {
   HomeShell,
   HomeTextLink,
 } from '@/components/role-home-ui';
+import { WgAttentionClockIcon, WgChevronRightIcon } from '@/components/wundergrow-icons';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, Sizes, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import type { FarmApprovalQueue } from '@/hooks/use-farms-awaiting-approval';
 import type { AdminHomeData, HomeData, RecentActivityItem } from '@/hooks/use-role-home-data';
-import { useTheme } from '@/hooks/use-theme';
 import { formatActivityTime, formatCount } from '@/utils/home-format';
 
 function plural(count: number, one: string, many: string) {
@@ -50,7 +45,9 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
   const nav = adminHomeNav({ onUsers: onOpenUsers, onCriteria: onManageCriteria, onAuditLog: onOpenAuditLog, onMore: onOpenMore });
 
   return (
-    <HomeShell variant="staff" name={name} nav={nav}>
+    // Figma admin-home has no app bar: the page opens on its "Dashboard" title.
+    <HomeShell variant="staff" name={name} nav={nav} bare>
+      <Text accessibilityRole="header" style={[WundergrowType.h2, { color: Wundergrow.forest }]}>Dashboard</Text>
       <HomeDataState
         variant="staff"
         state={state}
@@ -64,14 +61,15 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
       )}
 
       <View style={styles.actions}>
-        <HomeActionButton variant="staff" label="Invite user" onPress={onInviteUser} style={styles.action} />
-        <HomeActionButton variant="staff" label="Manage criteria" tone="secondary" onPress={onManageCriteria} style={styles.action} />
+        <HomeActionButton variant="staff" label="Invite user" onPress={onInviteUser} />
+        <HomeActionButton variant="staff" label="Manage criteria" tone="secondary" onPress={onManageCriteria} />
       </View>
 
       <View style={styles.activity}>
-        <HomeSectionTitle>Recent activity</HomeSectionTitle>
+        {/* Not in the admin-home frame; kept with the guide's type. */}
+        <HomeSectionTitle variant="staff">Recent activity</HomeSectionTitle>
         <RecentActivity state={recentActivity} />
-        <HomeTextLink label="See audit log" onPress={onOpenAuditLog} />
+        <HomeTextLink variant="staff" label="See audit log" onPress={onOpenAuditLog} />
       </View>
       {/* Pilot feedback stays hidden until it exists (plan, Later admin work). Sign out is on the More tab. */}
     </HomeShell>
@@ -79,7 +77,6 @@ export function AdminHomeView({ name, state, recentActivity, farmApproval, onInv
 }
 
 function Metrics({ data }: { data: AdminHomeData }) {
-  const theme = useTheme();
   const tiles = [
     { label: 'Farms', value: data.metrics.farms },
     { label: 'Pending evidence', value: data.metrics.pendingEvidence },
@@ -95,11 +92,11 @@ function Metrics({ data }: { data: AdminHomeData }) {
               key={tile.label}
               accessible
               accessibilityLabel={tile.value === null ? `${tile.label}, not connected yet` : `${formatCount(tile.value)} ${tile.label}`}
-              style={[styles.tile, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
+              style={[styles.tile, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}
             >
               {/* TODO(design): no frame for a figure that isn't connected; a dash. */}
-              <Text style={[Typography.heading3, { color: theme.primary }]}>{tile.value === null ? '—' : formatCount(tile.value)}</Text>
-              <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{tile.label}</Text>
+              <Text style={[WundergrowType.h2, { color: Wundergrow.leaf }]}>{tile.value === null ? '—' : formatCount(tile.value)}</Text>
+              <Text style={[WundergrowType.caption, { color: Wundergrow.darkGray }]}>{tile.label}</Text>
             </View>
           ))}
         </View>
@@ -113,7 +110,6 @@ function NeedsAttention({ data, farmApproval, onOpenInvites }: {
   farmApproval?: AdminHomeViewProps['farmApproval'];
   onOpenInvites?: () => void;
 }) {
-  const theme = useTheme();
   const items: { label: string; onPress?: () => void }[] = [];
   if (data && data.pendingInvites > 0) {
     items.push({ label: plural(data.pendingInvites, 'invite not accepted', 'invites not accepted'), onPress: onOpenInvites });
@@ -138,9 +134,9 @@ function NeedsAttention({ data, farmApproval, onOpenInvites }: {
 
   return (
     <View style={styles.section}>
-      <HomeSectionTitle>Needs attention</HomeSectionTitle>
+      <HomeSectionTitle variant="staff">Needs attention</HomeSectionTitle>
       {items.length === 0 ? (
-        <HomeMutedText>Nothing needs attention.</HomeMutedText>
+        <HomeMutedText variant="staff">Nothing needs attention.</HomeMutedText>
       ) : (
         items.map(({ label, onPress }) => (
           <Pressable
@@ -150,20 +146,11 @@ function NeedsAttention({ data, farmApproval, onOpenInvites }: {
             accessibilityState={{ disabled: !onPress }}
             disabled={!onPress}
             onPress={onPress}
-            style={[styles.attention, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
+            style={[styles.attention, { backgroundColor: Wundergrow.white, borderColor: Wundergrow.mist }]}
           >
-            <View style={styles.status}>
-              <View style={styles.statusLayer}>
-                <PendingRingIcon />
-              </View>
-              <View style={styles.statusLayer}>
-                <ClockSmallIcon />
-              </View>
-            </View>
-            <Text style={[Typography.homeSmall, styles.grow, { color: theme.forest }]}>{label}</Text>
-            <View style={styles.smallChevron}>
-              <ChevronLeftSmallIcon />
-            </View>
+            <WgAttentionClockIcon />
+            <Text style={[WundergrowType.caption, styles.grow, { color: Wundergrow.darkGray }]}>{label}</Text>
+            <WgChevronRightIcon />
           </Pressable>
         ))
       )}
@@ -172,11 +159,10 @@ function NeedsAttention({ data, farmApproval, onOpenInvites }: {
 }
 
 function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
-  const theme = useTheme();
-  if (state.status === 'loading') return <HomeMutedText>Loading recent activity…</HomeMutedText>;
-  if (state.status === 'error') return <HomeMutedText>{`Recent activity couldn't be loaded. ${state.message}`}</HomeMutedText>;
-  if (state.status === 'unavailable') return <HomeMutedText>Recent activity will appear here.</HomeMutedText>;
-  if (state.data.length === 0) return <HomeMutedText>No activity in the last 30 days.</HomeMutedText>;
+  if (state.status === 'loading') return <HomeMutedText variant="staff">Loading recent activity…</HomeMutedText>;
+  if (state.status === 'error') return <HomeMutedText variant="staff">{`Recent activity couldn't be loaded. ${state.message}`}</HomeMutedText>;
+  if (state.status === 'unavailable') return <HomeMutedText variant="staff">Recent activity will appear here.</HomeMutedText>;
+  if (state.data.length === 0) return <HomeMutedText variant="staff">No activity in the last 30 days.</HomeMutedText>;
   return (
     <View style={styles.entries}>
       {state.data.map((event) => (
@@ -184,9 +170,9 @@ function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
           <View style={styles.arrow}>
             <ArrowRightIcon />
           </View>
-          <Text style={[styles.grow, { color: theme.gray2 }]}>
-            <Text style={Typography.homeSmall}>{event.summary} · </Text>
-            <Text style={Typography.monoCaption}>{formatActivityTime(event.occurredAt)}</Text>
+          <Text style={[styles.grow, { color: Wundergrow.darkGray }]}>
+            <Text style={WundergrowType.small}>{event.summary} · </Text>
+            <Text style={WundergrowType.caption}>{formatActivityTime(event.occurredAt)}</Text>
           </Text>
         </View>
       ))}
@@ -195,6 +181,7 @@ function RecentActivity({ state }: { state: HomeData<RecentActivityItem[]> }) {
 }
 
 const styles = StyleSheet.create({
+  // Figma admin-home: 8 between tiles and rows, tiles padded 14 by 12.
   metrics: { gap: HomeLayout.itemGap },
   metricRow: { flexDirection: 'row', gap: HomeLayout.itemGap },
   tile: {
@@ -202,9 +189,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: HomeLayout.textGap,
     paddingHorizontal: HomeLayout.tilePaddingX,
-    paddingVertical: HomeLayout.tilePaddingY,
+    paddingVertical: WundergrowLayout.cardGap,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
+    borderRadius: WundergrowLayout.cardRadius,
   },
   section: { gap: HomeLayout.itemGap },
   attention: {
@@ -212,16 +199,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: HomeLayout.rowGap,
     paddingHorizontal: HomeLayout.tilePaddingX,
-    paddingVertical: HomeLayout.tilePaddingY,
+    paddingVertical: HomeLayout.rowGap,
     borderWidth: Sizes.hairline,
-    borderRadius: Radii.homeStaff,
+    borderRadius: WundergrowLayout.cardRadius,
   },
-  status: { width: Sizes.homeStatusIcon, height: Sizes.homeStatusIcon },
-  statusLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 0 },
-  smallChevron: { width: Sizes.homeSmallChevron, height: Sizes.homeSmallChevron, transform: [{ rotate: '180deg' }] },
-  actions: { flexDirection: 'row', gap: HomeLayout.itemGap },
-  action: { flex: 1 },
+  actions: { gap: HomeLayout.itemGap },
   activity: { gap: HomeLayout.rowGap },
   entries: { gap: HomeLayout.entryGap },
   entry: { flexDirection: 'row', alignItems: 'flex-start', gap: HomeLayout.entryGap },

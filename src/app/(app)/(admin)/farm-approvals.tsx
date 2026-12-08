@@ -7,16 +7,14 @@ import { adminHomeNav } from '@/components/admin-home-nav';
 import { ErrorBanner } from '@/components/error-banner';
 import { CheckCircleFilledIcon, ChevronLeftSmallIcon } from '@/components/icons';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeShell } from '@/components/role-home-ui';
-import { HomeLayout, MobileLayout, Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Sizes, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useFarmsAwaitingApproval } from '@/hooks/use-farms-awaiting-approval';
-import { useTheme } from '@/hooks/use-theme';
 import { approveFarm, type FarmAwaitingApproval } from '@/services/admin-service';
 import { isAppError } from '@/services/errors';
 import { formatCount, formatLongDate } from '@/utils/home-format';
 
 export default function FarmApprovalsScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { queue, reload } = useFarmsAwaitingApproval();
   const [farm, setFarm] = useState<FarmAwaitingApproval | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -80,7 +78,7 @@ export default function FarmApprovalsScreen() {
   return (
     <HomeShell key={farm?.id ?? 'queue'} variant="staff" name="" pageCaption="Administration" pageTitle={farm ? 'Farm details' : 'Farm approvals'} nav={nav} fixedHeader>
       <Pressable accessibilityRole="button" disabled={saving} style={styles.back} onPress={farm ? closeDetail : goHome}>
-        <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>{farm ? '← Waiting list' : '← Admin home'}</Text>
+        <Text style={[WundergrowType.smallStrong, { color: Wundergrow.forest }]}>{farm ? '← Waiting list' : '← Admin home'}</Text>
       </Pressable>
       {farm ? (
         <>
@@ -90,11 +88,11 @@ export default function FarmApprovalsScreen() {
             <Modal transparent visible animationType="fade" onRequestClose={cancelConfirmation}>
               <View style={styles.overlay}>
                 <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
-                  <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: theme.white }]}>
-                    <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>
+                  <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: Wundergrow.white }]}>
+                    <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>
                       {`Approve ${farm.name}?`}
                     </Text>
-                    <HomeMutedText>Farm approval can’t be undone.</HomeMutedText>
+                    <HomeMutedText variant="staff">Farm approval can’t be undone.</HomeMutedText>
                     {error && <ErrorBanner message={error} />}
                     <HomeActionButton variant="staff" style={styles.action} label={saving ? 'Approving…' : 'Confirm approval'} onPress={saving ? undefined : () => void confirmApproval()} />
                     <HomeActionButton variant="staff" tone="secondary" label="Cancel" style={styles.action} onPress={saving ? undefined : cancelConfirmation} />
@@ -107,22 +105,22 @@ export default function FarmApprovalsScreen() {
       ) : (
         <>
           {approvedName && (
-            <View style={[styles.notice, { backgroundColor: theme.forest }]}>
+            <View style={[styles.notice, { backgroundColor: Wundergrow.forest }]}>
               <View style={styles.icon}><CheckCircleFilledIcon /></View>
               <View accessibilityLiveRegion="polite" style={styles.grow}>
-                <Text style={[Typography.homeSmall, { color: theme.white }]}>{approvedName} was approved.</Text>
-                <Text style={[Typography.homeCaption, { color: theme.white }]}>The farm is now active.</Text>
+                <Text style={[WundergrowType.small, { color: Wundergrow.white }]}>{approvedName} was approved.</Text>
+                <Text style={[WundergrowType.caption, { color: Wundergrow.white }]}>The farm is now active.</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Dismiss approval message" style={styles.dismiss} onPress={() => setApprovedName(null)}>
-                <Text style={[Typography.homeTitle, { color: theme.white }]}>×</Text>
+                <Text style={[WundergrowType.subheading, { color: Wundergrow.white }]}>×</Text>
               </Pressable>
             </View>
           )}
           <View style={styles.heading}>
-            <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>Farms awaiting approval</Text>
-            {countLabel && <HomeMutedText>{countLabel}</HomeMutedText>}
+            <Text accessibilityRole="header" style={[WundergrowType.subheading, { color: Wundergrow.forest }]}>Farms awaiting approval</Text>
+            {countLabel && <HomeMutedText variant="staff">{countLabel}</HomeMutedText>}
           </View>
-          {queue.status === 'loading' && <HomeMutedText>Loading farms awaiting approval…</HomeMutedText>}
+          {queue.status === 'loading' && <HomeMutedText variant="staff">Loading farms awaiting approval…</HomeMutedText>}
           {queue.status === 'error' && (
             <>
               <ErrorBanner message={queue.message} />
@@ -130,7 +128,7 @@ export default function FarmApprovalsScreen() {
             </>
           )}
           {queue.status === 'ready' && (
-            queue.page.farms.length === 0 ? <HomeMutedText>No farms are waiting</HomeMutedText> :
+            queue.page.farms.length === 0 ? <HomeMutedText variant="staff">No farms are waiting</HomeMutedText> :
               <View style={styles.list}>
                 {queue.page.farms.map(item => (
                   <HomeCard key={item.id} variant="staff" style={styles.listCard}>
@@ -139,9 +137,9 @@ export default function FarmApprovalsScreen() {
                       setFarm(item);
                     }}>
                       <View style={styles.grow}>
-                        <Text style={[Typography.homeBody, styles.farmName, { color: theme.forest }]}>{item.name}</Text>
-                        <HomeMutedText>{[item.address.city, item.address.state].filter(Boolean).join(', ') || 'Location not provided'}</HomeMutedText>
-                        <HomeMutedText>{`Signed up ${formatLongDate(item.signedUpAt)}`}</HomeMutedText>
+                        <Text style={[WundergrowType.body, styles.farmName, { color: Wundergrow.forest }]}>{item.name}</Text>
+                        <HomeMutedText variant="staff">{[item.address.city, item.address.state].filter(Boolean).join(', ') || 'Location not provided'}</HomeMutedText>
+                        <HomeMutedText variant="staff">{`Signed up ${formatLongDate(item.signedUpAt)}`}</HomeMutedText>
                       </View>
                       <View style={styles.chevron}><ChevronLeftSmallIcon /></View>
                     </Pressable>
@@ -159,16 +157,16 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: MobileLayout.minTouchTarget },
   heading: { gap: HomeLayout.itemGap },
   list: { gap: Spacing.three },
-  listCard: { borderRadius: Radii.homeCommunity },
+  listCard: { borderRadius: WundergrowLayout.cardRadius },
   row: { flexDirection: 'row', alignItems: 'center', padding: HomeLayout.rowPadding, gap: HomeLayout.rowGap },
   farmName: { marginBottom: HomeLayout.textGap },
   grow: { flex: 1, minWidth: 0 },
   chevron: { width: Sizes.homeSmallChevron, height: Sizes.homeSmallChevron, transform: [{ rotate: '180deg' }] },
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 35, 24, 0.42)' },
+  overlay: { flex: 1, backgroundColor: Wundergrow.backdrop },
   modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.four },
-  dialog: { width: '100%', maxWidth: 420, borderRadius: Radii.homeCommunity, padding: Spacing.four, gap: Spacing.three },
-  action: { minHeight: 56, borderRadius: Radii.round },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.rowGap, borderRadius: Radii.homeCommunity, padding: HomeLayout.cardPadding },
+  dialog: { width: '100%', maxWidth: 420, borderRadius: WundergrowLayout.cardRadius, padding: Spacing.four, gap: Spacing.three },
+  action: { minHeight: 56, borderRadius: WundergrowLayout.controlRadius },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.rowGap, borderRadius: WundergrowLayout.cardRadius, padding: HomeLayout.cardPadding },
   icon: { width: 24, height: 24 },
   dismiss: { minWidth: MobileLayout.minTouchTarget, minHeight: MobileLayout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
 });

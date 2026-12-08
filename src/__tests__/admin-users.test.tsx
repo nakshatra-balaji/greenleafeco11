@@ -133,7 +133,7 @@ describe('the Users tab', () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: '+ Invite user' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/invite');
-    await fireEvent.press(screen.getByRole('tab', { name: 'Audit log' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Log' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/audit');
     await fireEvent.press(screen.getByRole('tab', { name: 'Criteria' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/criteria');
