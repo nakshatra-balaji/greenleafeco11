@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { VolunteerTabView } from '@/components/volunteer-tab-view';
-import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { useVolunteerTab, type VolunteerTabData } from '@/hooks/use-volunteer';
 
@@ -11,7 +10,6 @@ import { useVolunteerTab, type VolunteerTabData } from '@/hooks/use-volunteer';
 // frames' labeled samples.
 export default function VolunteerScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { preview, farm, farmName } = useLocalSearchParams<{ preview?: string; farm?: string; farmName?: string }>();
   const sample = preview === 'sample';
   const { state, refetch, loadMore } = useVolunteerTab({ sample, farmPublicId: farm || undefined });
@@ -26,7 +24,6 @@ export default function VolunteerScreen() {
 
   return (
     <VolunteerTabView
-      name={profile?.name ?? ''}
       state={shown}
       onRetry={() => {
         router.setParams({ preview: undefined });

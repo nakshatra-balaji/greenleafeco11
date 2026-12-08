@@ -203,9 +203,9 @@ describe('authentication routing rules', () => {
     mockUseAuth.mockReturnValue(authState({ status: 'signedIn', session, profile, farm }));
     const view = await renderRouter('./src/app', { initialUrl: '/' });
 
-    // The farm dashboard greets by farm name.
+    // The farm dashboard greets by farm name, and the community home by first name.
     expect(
-      await view.findByText(profile.role === 'farm' ? farm.farm_name : profile.name)
+      await view.findByText(profile.role === 'farm' ? farm.farm_name : profile.role === 'community_member' ? `Hi, ${profile.name} 👋` : profile.name)
     ).toBeOnTheScreen();
     expect(view.queryByRole('button', { name: "I'm a Farm" })).not.toBeOnTheScreen();
   });
@@ -228,7 +228,7 @@ describe('authentication routing rules', () => {
     }));
     const view = await renderRouter('./src/app', { initialUrl: path });
 
-    expect(await view.findByText('Member')).toBeOnTheScreen();
+    expect(await view.findByText('Hi, Member 👋')).toBeOnTheScreen();
   });
 
   it.each([
@@ -320,7 +320,7 @@ describe('authentication routing rules', () => {
       }),
       '/invite',
       '/home',
-      'Green Leaf'
+      'Hi, Member 👋'
     );
   });
 });

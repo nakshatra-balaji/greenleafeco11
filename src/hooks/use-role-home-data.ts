@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { auditRangeFrom, DEFAULT_AUDIT_DATE_RANGE } from '@/constants/audit-events';
 import { EVIDENCE_WAITING_DAYS } from '@/constants/role-home';
 import { useFocusedLoad } from '@/hooks/use-focused-load';
-import { historyTitle } from '@/hooks/use-wallet';
 import { getHomeCounts } from '@/services/admin-service';
 import { listAuditEvents } from '@/services/audit-service';
 import { isAppError, mapError } from '@/services/errors';
@@ -14,9 +13,10 @@ import {
   listQueue,
   type ReviewQueueItem as QueueEntry,
 } from '@/services/review-service';
-import { listMyBalances, listMyHistory as listMyTokenHistory } from '@/services/token-service';
+import { listMyBalances } from '@/services/token-service';
 import { listMySignups } from '@/services/volunteer-service';
 import { auditActivitySummary } from '@/utils/audit-format';
+import { farmParts } from '@/utils/volunteer';
 
 /**
  * Data for the community, reviewer, and administrator homes. Screens render
@@ -38,15 +38,15 @@ export type SignupStatus = 'upcoming' | 'awaiting_confirmation' | 'completed' | 
 export interface CommunityHomeData {
   /** Sum of the member's balances across farms (profile_token_balances). */
   tokenBalance: number;
-  /** How many farms the total is across. */
-  farmCount: number;
-  /** The two most recent ledger entries, newest first. */
-  recentLedger: { id: string; label: string; date: string; amount: number }[];
   /** The member's own signups, latest start first; withdrawn ones aren't listed. */
   signups: {
     id: string;
     title: string;
+    farmName: string;
+    /** When it starts. */
     date: string;
+    /** The day it starts, YYYY-MM-DD, in the farm's zone. */
+    day: string;
     status: SignupStatus;
     /** The farm's reason, for Not completed or Cancelled by the farm. */
     reason?: string | null;
@@ -55,8 +55,8 @@ export interface CommunityHomeData {
   }[];
 }
 
-/** Signups shown on the community home; the Volunteer tab has the rest. */
-export const HOME_SIGNUP_COUNT = 5;
+/** Signups shown on the community home, two rows of two; the Volunteer tab has the rest. */
+export const HOME_SIGNUP_COUNT = 4;
 
 /**
  * One submitted submission in the reviewer queue (plan step 3.4 `listQueue()`).
@@ -106,15 +106,15 @@ export interface AdminHomeData {
 }
 
 async function loadCommunityHome(): Promise<CommunityHomeData> {
-  const [balances, history, signups] = await Promise.all([listMyBalances(), listMyTokenHistory(), listMySignups()]);
+  const [balances, signups] = await Promise.all([listMyBalances(), listMySignups()]);
   return {
     tokenBalance: balances.reduce((total, entry) => total + entry.balance, 0),
-    farmCount: balances.length,
-    recentLedger: history.entries.slice(0, 2).map((entry) => ({ id: entry.id, label: historyTitle(entry), date: entry.createdAt, amount: entry.amount })),
     signups: signups.signups.slice(0, HOME_SIGNUP_COUNT).map((signup) => ({
       id: signup.id,
       title: signup.opportunity.title,
+      farmName: signup.farm.name,
       date: signup.opportunity.startAt,
+      day: farmParts(signup.opportunity.startAt, signup.farm.timeZone).date,
       status: signup.standing,
       reason: signup.standing === 'not_completed' ? signup.reasonIncomplete : signup.standing === 'cancelled_by_farm' ? signup.opportunity.cancelledReason : null,
       tokensEarned: signup.tokensEarned,

@@ -192,7 +192,7 @@ describe('Wallet tab', () => {
   it('shows loading, and the error card whose Retry refetches', async () => {
     mockParams = { preview: 'loading' };
     await render(<WalletScreen />);
-    expect(screen.getByLabelText('Loading your wallet')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading your wallet…')).toBeOnTheScreen();
 
     mockParams = { preview: 'error' };
     await render(<WalletScreen />);
@@ -212,7 +212,7 @@ describe('Wallet tab', () => {
 });
 
 describe('farm wallet', () => {
-  it('shows each reward state: Available, Not enough tokens, and Sold out with no button', async () => {
+  it('shows each reward state: Available, Not enough tokens, and Sold out, each saying why it is off', async () => {
     mockParams = { id: SAMPLE_CLOVER_CREEK };
     await render(<FarmWalletScreen />);
 
@@ -223,11 +223,12 @@ describe('farm wallet', () => {
 
     // 11 tokens against a cost of 14: disabled, and it says why.
     expect(screen.getByRole('button', { name: 'Redeem Jar of local honey, need 3 more tokens' })).toBeDisabled();
-    expect(screen.getByText('Need 3 more', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('Need 3 more tokens', { includeHiddenElements: true })).toBeOnTheScreen();
 
-    expect(screen.getByLabelText('Herb bundle is sold out')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Herb bundle/ })).toBeNull();
-    expect(screen.getByLabelText('Costs 2 tokens')).toBeOnTheScreen();
+    // Sold out: the button stays, off, with the reason under it (Figma "Redeem Card").
+    expect(screen.getByRole('button', { name: 'Herb bundle is sold out' })).toBeDisabled();
+    expect(screen.getByText('Sold out', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getAllByText('Redeem for 5 tokens')).toHaveLength(1);
   });
 
   it('announces earned and redeemed rows in words, newest first', async () => {
@@ -241,8 +242,8 @@ describe('farm wallet', () => {
       'Dozen eggs, October 6, redeemed 4 tokens',
       'Planting help, October 4, earned 6 tokens',
     ]);
-    expect(within(rows[0]).getByText('+2')).toBeOnTheScreen();
-    expect(within(rows[1]).getByText('−5')).toBeOnTheScreen();
+    expect(within(rows[0]).getByText('+2 tokens')).toBeOnTheScreen();
+    expect(within(rows[1]).getByText('−5 tokens')).toBeOnTheScreen();
   });
 
   it('redeems through the sheet: lowers only this farm’s balance, adds a redeemed row, and shows success', async () => {
@@ -253,7 +254,7 @@ describe('farm wallet', () => {
     const sheet = within(screen.getByTestId('redeem-sheet'));
     expect(sheet.getByRole('header', { name: 'Seasonal produce box' })).toBeOnTheScreen();
     expect(sheet.getByText('Your balance: 11 tokens')).toBeOnTheScreen();
-    expect(sheet.getByText('Cost: 5 tokens')).toBeOnTheScreen();
+    expect(sheet.getByLabelText('Costs 5 tokens')).toBeOnTheScreen();
     expect(sheet.getByText('Balance after: 6 tokens')).toBeOnTheScreen();
     await fireEvent.press(sheet.getByRole('button', { name: 'Confirm redeem' }));
 
@@ -330,7 +331,7 @@ describe('farm wallet', () => {
   it('shows loading and the error card with the farm’s name, and Retry refetches', async () => {
     mockParams = { id: SAMPLE_CLOVER_CREEK, preview: 'loading' };
     await render(<FarmWalletScreen />);
-    expect(screen.getByLabelText('Loading this wallet')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading this wallet…')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Clover Creek Farm' })).toBeOnTheScreen();
 
     mockParams = { id: SAMPLE_CLOVER_CREEK, preview: 'error' };
@@ -365,7 +366,6 @@ describe('farm wallet', () => {
     const [clover] = sampleFarmWallets();
     await render(
       <FarmWalletView
-        name="Jordan Lee"
         state={{ status: 'ready', sample: true, data: clover }}
         onBack={jest.fn()}
         onRetry={jest.fn()}

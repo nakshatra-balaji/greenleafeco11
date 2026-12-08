@@ -3,7 +3,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FarmDiscoveryView } from '@/components/farm-discovery-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
-import { useAuth } from '@/hooks/use-auth';
 import { useDeviceLocation } from '@/hooks/use-device-location';
 import { type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
@@ -13,7 +12,6 @@ import type { HomeData } from '@/hooks/use-role-home-data';
 // previews, or `preview=sample` the frames' labeled sample farms.
 export default function FarmsScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { state, refetch } = useFarmDiscovery();
   // Farms near me (farm map plan step 6): asked for only when turned on, and
   // never sent anywhere; farm browsing is called without it.
@@ -32,7 +30,6 @@ export default function FarmsScreen() {
 
   return (
     <FarmDiscoveryView
-      name={profile?.name ?? ''}
       state={shown}
       onRefetch={() => {
         router.setParams({ preview: undefined });

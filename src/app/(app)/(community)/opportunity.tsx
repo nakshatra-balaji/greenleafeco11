@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { OpportunityPageView } from '@/components/opportunity-detail-view';
 import { isSampleId } from '@/constants/volunteer-samples';
-import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type OpportunityPageData, useOpportunity } from '@/hooks/use-volunteer';
 
@@ -12,7 +11,6 @@ import { type OpportunityPageData, useOpportunity } from '@/hooks/use-volunteer'
 // an unknown one shows the error card. `preview` shows the loading or error state.
 export default function OpportunityScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { id, farm, preview } = useLocalSearchParams<{ id?: string; farm?: string; preview?: string }>();
   const { state, refetch, signUp, message, signingUp } = useOpportunity(id, { farmPublicId: farm || undefined });
   const shown: HomeData<OpportunityPageData> =
@@ -25,7 +23,6 @@ export default function OpportunityScreen() {
 
   return (
     <OpportunityPageView
-      name={profile?.name ?? ''}
       state={shown}
       message={message}
       busy={signingUp}

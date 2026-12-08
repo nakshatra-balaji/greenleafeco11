@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FarmDetailView } from '@/components/farm-detail-view';
-import { useAuth } from '@/hooks/use-auth';
 import { type FarmDetail, useFarmDetail } from '@/hooks/use-farm-detail';
 import type { HomeData } from '@/hooks/use-role-home-data';
 
@@ -10,7 +9,6 @@ import type { HomeData } from '@/hooks/use-role-home-data';
 // loading or error state, like the discovery previews.
 export default function FarmDetailScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { id, preview } = useLocalSearchParams<{ id?: string; preview?: string }>();
   const { state, refetch } = useFarmDetail(id);
   const shown: HomeData<FarmDetail> =
@@ -23,7 +21,6 @@ export default function FarmDetailScreen() {
 
   return (
     <FarmDetailView
-      name={profile?.name ?? ''}
       state={shown}
       onBack={backToFarms}
       onRetry={() => {

@@ -29,15 +29,13 @@ function queueItem(
 
 export function sampleCommunityHome(): CommunityHomeData {
   return {
+    // From the Figma community-home frame.
     tokenBalance: 40,
-    farmCount: 2,
-    recentLedger: [
-      { id: 'sample-ledger-1', label: 'Garden workday', date: '2026-10-05T16:00:00Z', amount: 25 },
-      { id: 'sample-ledger-2', label: 'Streambank planting', date: '2026-09-28T16:00:00Z', amount: 15 },
-    ],
     signups: [
-      { id: 'sample-signup-1', title: 'Garden workday', date: '2026-10-12T16:00:00Z', status: 'upcoming' },
-      { id: 'sample-signup-2', title: 'Streambank planting', date: '2026-09-28T16:00:00Z', status: 'awaiting_confirmation' },
+      { id: 'sample-signup-1', title: 'Garden workday', farmName: 'Sunbeam Acres', date: '2026-10-12T16:00:00Z', day: '2026-10-12', status: 'upcoming' },
+      { id: 'sample-signup-2', title: 'Egg collecting', farmName: 'Clover Creek Farm', date: '2026-11-02T16:00:00Z', day: '2026-11-02', status: 'upcoming' },
+      { id: 'sample-signup-3', title: 'Building chicken coops', farmName: 'Sunbeam Acres', date: '2026-11-21T16:00:00Z', day: '2026-11-21', status: 'upcoming' },
+      { id: 'sample-signup-4', title: 'Seeding', farmName: 'Sunbeam Acres', date: '2026-09-28T16:00:00Z', day: '2026-09-28', status: 'awaiting_confirmation' },
     ],
   };
 }

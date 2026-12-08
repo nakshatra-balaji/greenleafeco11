@@ -12,7 +12,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | `src/app/(public)/` | Signed-out screens: Landing (`index`), Login, Forgot password, Choose a new password (`reset-password`), Register, Disclosures, Create Admin, Accept Invitation |
 | `supabase/templates/` | The invitation and password reset emails' wording, which local Supabase reads through `config.toml`. A hosted project needs them pasted into its dashboard. |
 | `src/app/(farm-setup)/` | Farm Welcome and the Contact, Location (with "Is this your farm?"), and Profile steps |
-| `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `delete-account` is Delete your account, opened from each role's account area (the member and farm homes, the reviewer's Profile, the administrator's More tab). `(admin)/invite` is Invite User; `(admin)/audit` is the Audit log tab, and `(admin)/audit-event` its Log Detail. `(admin)/admin-more` is the More tab, which holds Sign out. `(admin)/admin-farm-badges` is a farm's badges, opened from its account on the Users tab, where an administrator expires one early or revokes it. |
+| `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `delete-account` is Delete your account, opened from each role's account area (the member's Profile, the farm home, the reviewer's Profile, the administrator's More tab). `(admin)/invite` is Invite User; `(admin)/audit` is the Audit log tab, and `(admin)/audit-event` its Log Detail. `(admin)/admin-more` is the More tab, which holds Sign out. `(admin)/admin-farm-badges` is a farm's badges, opened from its account on the Users tab, where an administrator expires one early or revokes it. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
 | `src/app/verify-badge.tsx` | Public badge verification, reachable signed in or out, so it sits outside the route groups. `?id={badge ID}` looks a badge up as it opens |
 | `src/hooks/use-auth.tsx` | **The signed-in state:** session, profile, farm, whether an admin exists, pending invitation, "just signed up" |
@@ -155,7 +155,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Routing | `routing-rules` | Each kind of user lands on the right screen and can't reach the wrong ones |
 | Screens | one file per screen | Validation messages, buttons disabled until the form is valid, the right service calls, error display, role-specific content |
 | Screens | `reviewer-queue`, `review-submission` | The reviewer queue, Review submission, and decision screens over sample props, and their hooks and routes with the review service mocked: mapping the service's data, starting and releasing a review, opening files, recording decisions, and failures |
-| Screens | `farm-discovery` | Farm cards, search, product/badge/state filters, the map (a pin per farm with a point, labelled exact or approximate, circles for approximate ones, "N farms aren't on the map yet", a tapped pin's card opening the farm, the map following search and filters, and no map for an empty list), and the Farms screen's states over sample props; plus the route and `useFarmDiscovery()` with the farm discovery and badge services mocked: every page loaded, each medal chosen by its badge type's icon, public product categories retained for filtering, no sample label on real farms, failures with Retry, and a newer load winning over an older one |
+| Screens | `farm-discovery` | Farm cards, search, product/badge/state filters, the map (a pin per farm with a point, labelled exact or approximate, circles for approximate ones, "N farms aren't on the map yet", a tapped pin's card opening the farm, the map following search and filters, and no map for an empty list), and the Farms screen's states over sample props; plus the route and `useFarmDiscovery()` with the farm discovery and badge services mocked: every page loaded, each seal chosen by its badge type's icon, public product categories retained for filtering, no sample label on real farms, failures with Retry, and a newer load winning over an older one |
 | Screens | `notification-center` | Loading, error/retry, empty, unread/read, changed-field chips, mark-one, mark-all, and load-more behavior; the community bell's unread badge and action |
 | Screens | `farm-approval-refresh` | Inside the real auth provider: a waiting farm picks up its approval when the dashboard comes into view or the app returns to the foreground; it stays waiting while not approved; an edit saved during the check is kept; a failed check or another farm changes nothing; an approved farm isn't read again |
 | Screens | `evidence-live` | The farm's evidence rows, the badge page (each criterion's status, starting and continuing submissions, an earned or expired badge, and an unapproved farm), and Submit evidence with the services mocked: saving answers as the farm goes, uploads, removal, viewing, submitting, the fields the server says are missing, clarification, rejection, and approval |
@@ -303,8 +303,9 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 | File | What it does |
 |---|---|
 | `src/app/(app)/(community)/farms.tsx` | Route `/farms`. Loads farms with `useFarmDiscovery()`; Home in the bottom bar goes back to `/home`. `preview=loading`, `preview=error`, or `preview=empty` shows those states, and `preview=sample` the labeled sample farms. |
-| `src/components/farm-discovery-view.tsx` | The screen: search, the list or the map, the Map and List pill, and the loading, empty, no-results, error, and not-connected states. |
-| `src/components/farm-discovery-card.tsx` | `FarmDiscoveryCard` (default and pressed), `FarmDiscoveryCardLoading`, and `FarmMedal` (an earned medal, ui-spec §3.6). Cards are disabled until a farm page exists. |
+| `src/components/farm-discovery-view.tsx` | The screen: search, the Products, Badges, State, and Near me filters, the list or the map, the floating Map and List button, and the loading, empty, no-results, error, and not-connected states. |
+| `src/components/farm-discovery-card.tsx` | `FarmDiscoveryCard` (default and pressed): name, place, up to six badge seals then "+N", and the Volunteers needed pill; the badge count is in its label. Disabled without `onOpen`. |
+| `src/components/badge-seal.tsx` | `BadgeSeal`, an earned badge's scalloped seal with its practice drawing (Figma "badges"), on farm cards and a farm's page. Decorative: the screen says the badge in words. |
 | `src/components/farm-discovery-map.tsx` | The map on phones ([farm map plan](plans/farm-map-plan.md) step 4): `react-native-maps`, Apple Maps on iOS and Google Maps on Android, in Expo Go. A pin per farm shown that has a public point, green when exact and dark with a 1 km circle when approximate; the map follows search and filters. Jest uses `jest/react-native-maps.tsx` in its place. |
 | `src/components/farm-discovery-map.web.tsx` | The same map on web, with Leaflet, loaded only in the browser (the web app is first rendered in Node). Map tiles come from `EXPO_PUBLIC_MAP_TILE_URL` and `EXPO_PUBLIC_MAP_TILE_ATTRIBUTION`, and default to OpenStreetMap's own server until a provider is chosen. |
 | `src/hooks/use-device-location.ts` | `useDeviceLocation()`, for Farms near me ([farm map plan](plans/farm-map-plan.md) step 6): asks for the device's location with `expo-location` only when the member turns Near me on, and gives asking, on, refused, or unavailable. The Farms route holds it; distances are worked out on the device with `src/utils/distance.ts`, and nothing about the location is sent or stored. |
@@ -312,11 +313,11 @@ bottom bar's Farms destination; the community home's Farms item opens it.
 | `src/components/farm-location-picker.tsx`, `src/hooks/use-farm-pin.ts` | The pin and the exact-location switch, on the Location step ("Is this your farm?") and in Farm settings' Map location card. `useFarmPin()` geocodes the saved address, places the pin, and saves the switch, handing the farm read again to the signed-in state. |
 | `src/components/farm-discovery-map-footer.tsx` | Under both maps: how to read the pins, how many farms aren't on the map yet, and the tapped pin's farm card. |
 | `src/utils/farm-map.ts` | The farms that can be placed, the region to show, pin labels, the approximate circle's size, and the "not on the map yet" wording. |
-| `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its medal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID, and "volunteers needed" comes from farm browsing. |
+| `src/hooks/use-farm-discovery.ts` | `useFarmDiscovery()` and the `DiscoveryFarm` type: public fields only. Loads every page of `listFarms()` whenever the tab comes into view, and gives each valid badge its seal by its type's icon from `listBadgeTypes()`. `id` is the farm's public ID, and "volunteers needed" comes from farm browsing. |
 | `src/constants/farm-discovery-samples.ts` | The five sample farms from the frames, for `preview=sample` and the tests, with sample points: one exact, three approximate, and one with none. |
 | `src/app/(app)/(community)/farm-detail.tsx` | Route `/farm-detail?id={farm public ID}`, opened from a farm card or map pin. Back returns to `/farms`; a badge's Verify opens `/verify-badge?id=` with it looked up. `preview=loading` or `error` shows those states. |
-| `src/components/farm-detail-view.tsx`, `farm-badge-row.tsx`, `farm-volunteer-row.tsx` | The farm's page (Figma `community-farm-detail`): name and place, badge count and "Volunteers needed" (an open spot), its valid badges with Verify, and up to two opportunities. A row opens `/opportunity?id=&farm=`, and "See all" opens `/volunteer?farm=&farmName=`; a sample farm's rows stay disabled. |
-| `src/hooks/use-farm-detail.ts` | `useFarmDetail(id)`: the farm and its valid badges from `getFarm()`, medals from `listBadgeTypes()`, and its open opportunities from `findOpportunities({ farmPublicId })`, dated in the farm's zone, reloaded whenever the page comes into view. A sample farm's ID opens its labeled sample (`farm-detail-samples.ts`); any other ID that isn't a public ID, or a farm that isn't listed, shows the error state. |
+| `src/components/farm-detail-view.tsx`, `farm-badge-row.tsx` | The farm's page (Figma `community-farm-detail`): name and place, "Volunteers needed" (an open spot) and its seals, its valid badges as cards with Verify, and up to two opportunities as date cards. A card opens `/opportunity?id=&farm=`, and "See all" opens `/volunteer?farm=&farmName=`; a sample farm's cards stay disabled. |
+| `src/hooks/use-farm-detail.ts` | `useFarmDetail(id)`: the farm and its valid badges from `getFarm()`, seals from `listBadgeTypes()`, and its open opportunities from `findOpportunities({ farmPublicId })`, dated in the farm's zone, reloaded whenever the page comes into view. A sample farm's ID opens its labeled sample (`farm-detail-samples.ts`); any other ID that isn't a public ID, or a farm that isn't listed, shows the error state. |
 | `src/utils/farm-discovery.ts` | Search by name or city; combined product category, earned badge, and state filtering; badge wording; the "+N" count; and the card's accessible label. |
 
 **Volunteering and the Wallet (GLE-181 and the `wallet` branch; plan entries
@@ -341,9 +342,21 @@ Tests are in `src/__tests__/volunteer.test.tsx`, `wallet.test.tsx`, and
 `community-home-data.test.tsx`.
 
 `HomeNavItem` takes an `onPress`: an unselected item without one is disabled and
-dimmed. `HomeShell` takes a `pageTitle` (with the bell) and an `aboveNav` slot,
-used for the Map pill. `usStateName()` in `src/constants/us-states.ts` reads a
-state code as its name. Tests are in `src/__tests__/farm-discovery.test.tsx`.
+dimmed. `usStateName()` in `src/constants/us-states.ts` reads a state code as
+its name. Tests are in `src/__tests__/farm-discovery.test.tsx`.
+
+**Community screens (December design).** Every community member screen (Home,
+Profile, Farms, a farm's page, Volunteer and its opportunity pages, Wallet and a
+farm's wallet, and Notifications) is built from the Figma "new main community
+screens" frames on shared pieces; reviewer, administrator, and farm screens keep
+`HomeShell` and their own UI. Details are in
+[ui-spec.md](design/ui-spec.md#december-community-design-update).
+
+| File | What it does |
+|---|---|
+| `src/constants/community-theme.ts` | The frames' colors (`CommunityColors`), type scale (`CommunityType`, in the app's Manrope), and sizes (`CommunityLayout`). |
+| `src/components/community-ui.tsx` | `CommunityShell` (Back, title, subtitle, header icons, content, a control floating above the bar, and the bottom bar, as a tab page or a narrower detail page), `communityNav()`, `LimeGlow`, cards, `DateCard` and `DateCardGrid`, `GlowNumber`, `CommunityButton`, chips, message cards for empty and error states, sections, the Lime pill, text links, loading, the header's bell and Profile icons, and `CommunitySheet` (the confirm card used by sign-up, cancel, and redeem). |
+| `src/app/(app)/(community)/community-profile.tsx` | Route `/community-profile`, opened from the home's Profile icon: the member's name (editable), email, Sign out, and Delete account. |
 
 
 The Home tab’s **Explore badges** action opens the Badges tab. With its sample

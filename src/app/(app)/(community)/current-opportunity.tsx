@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { CurrentOpportunityView } from '@/components/opportunity-detail-view';
 import { isSampleId } from '@/constants/volunteer-samples';
-import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type CurrentOpportunity, useCurrentOpportunity } from '@/hooks/use-volunteer';
 
@@ -11,7 +10,6 @@ import { type CurrentOpportunity, useCurrentOpportunity } from '@/hooks/use-volu
 // the route's `id`. `preview` shows the loading or error state.
 export default function CurrentOpportunityScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { id, preview } = useLocalSearchParams<{ id?: string; preview?: string }>();
   const { state, refetch, cancel, message, cancelling } = useCurrentOpportunity(id);
   const shown: HomeData<CurrentOpportunity> =
@@ -24,7 +22,6 @@ export default function CurrentOpportunityScreen() {
 
   return (
     <CurrentOpportunityView
-      name={profile?.name ?? ''}
       state={shown}
       message={message}
       busy={cancelling}

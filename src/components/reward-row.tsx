@@ -1,15 +1,13 @@
-// A reward row (Figma community-wallet-farm "Reward row": Available, Not enough
-// tokens, Sold out, Loading): one of a farm's items, priced in that farm's tokens.
+// A redeem card (Figma community-wallet-farm "Redeem Card", December community
+// design): one of a farm's items, priced in that farm's tokens, with a
+// full-width "Redeem for N tokens" button. Short of tokens or sold out, the
+// button is off and a line under it says why.
 
 import { forwardRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SkeletonBar } from '@/components/volunteer-ui';
-import { TokenPill } from '@/components/wallet-ui';
-import { Radii, Typography } from '@/constants/theme';
-import { WalletLayout } from '@/constants/wallet-layout';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
 import type { RewardItem } from '@/hooks/use-wallet';
-import { useTheme } from '@/hooks/use-theme';
 import { moreTokens, rewardState, tokenCount } from '@/utils/wallet';
 
 export interface RewardRowProps {
@@ -21,124 +19,83 @@ export interface RewardRowProps {
 }
 
 export const RewardRow = forwardRef<View, RewardRowProps>(function RewardRow({ item, balance, onRedeem }, ref) {
-  const theme = useTheme();
   const reward = rewardState(balance, item);
+  const label = `Redeem for ${tokenCount(item.cost)}`;
 
-  let action;
+  let accessibilityLabel: string;
+  let reason: string | null = null;
+  let onPress: (() => void) | undefined;
   switch (reward.kind) {
     case 'available':
-      action = (
-        <RedeemButton
-          ref={ref}
-          accessibilityLabel={onRedeem ? `Redeem ${item.name}, ${tokenCount(item.cost)}` : `Redeem ${item.name}, not connected yet`}
-          onPress={onRedeem && (() => onRedeem(item))}
-        />
-      );
+      accessibilityLabel = onRedeem ? `Redeem ${item.name}, ${tokenCount(item.cost)}` : `Redeem ${item.name}, not connected yet`;
+      onPress = onRedeem && (() => onRedeem(item));
       break;
     case 'short':
-      action = (
-        <View style={styles.shortAction}>
-          <RedeemButton accessibilityLabel={`Redeem ${item.name}, need ${moreTokens(reward.need)}`} />
-          <Text style={[Typography.homeCaption, { color: theme.gray2 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            Need {reward.need} more
-          </Text>
-        </View>
-      );
+      accessibilityLabel = `Redeem ${item.name}, need ${moreTokens(reward.need)}`;
+      reason = `Need ${moreTokens(reward.need)}`;
       break;
     case 'sold_out':
-      // A chip, not a button: there's nothing to press.
-      action = (
-        <View accessible accessibilityLabel={`${item.name} is sold out`} style={[styles.soldOut, { borderColor: theme.accent }]}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Sold out</Text>
-        </View>
-      );
+      accessibilityLabel = `${item.name} is sold out`;
+      reason = 'Sold out';
       break;
   }
-
-  return (
-    <View style={[styles.row, { backgroundColor: theme.white }]}>
-      <View style={styles.text}>
-        <Text style={[Typography.homeTitle, { color: theme.forest }]}>{item.name}</Text>
-        <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{item.description}</Text>
-      </View>
-      <View style={styles.footer}>
-        <TokenPill amount={String(item.cost)} accessibilityLabel={`Costs ${tokenCount(item.cost)}`} style={styles.cost} />
-        {action}
-      </View>
-    </View>
-  );
-});
-
-/**
- * The row's Lime Redeem pill. Disabled without `onPress`: ui-spec §3.1's gray-5
- * fill. TODO(design): the frame's disabled button is white with a Lime outline
- * (about 1.1:1 on white), replaced here by the §3.1 disabled style.
- */
-const RedeemButton = forwardRef<View, { accessibilityLabel: string; onPress?: () => void }>(function RedeemButton(
-  { accessibilityLabel, onPress },
-  ref,
-) {
-  const theme = useTheme();
   const disabled = !onPress;
-  return (
-    <Pressable
-      ref={ref}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: disabled ? theme.gray5 : theme.accent, opacity: pressed && !disabled ? 0.8 : 1 },
-      ]}
-    >
-      <Text style={[Typography.homeSmall, { color: disabled ? theme.gray2 : theme.forest }]}>Redeem</Text>
-    </Pressable>
-  );
-});
 
-export function RewardRowLoading() {
-  const theme = useTheme();
   return (
-    <View style={[styles.row, { backgroundColor: theme.white }]}>
+    <View style={styles.card}>
       <View style={styles.text}>
-        <SkeletonBar width={WalletLayout.skeletonItem} height={WalletLayout.skeletonNameHeight} />
-        <SkeletonBar width={WalletLayout.skeletonDescription} height={WalletLayout.skeletonLocationHeight} />
+        <Text style={[CommunityType.subheading, styles.forest]}>{item.name}</Text>
+        <Text style={[CommunityType.body, styles.gray]}>{item.description}</Text>
       </View>
-      <View style={styles.footer}>
-        <SkeletonBar width={WalletLayout.skeletonPill} height={WalletLayout.pillHeight} />
-        <SkeletonBar width={WalletLayout.skeletonPill} height={WalletLayout.pillHeight} />
+      <View style={styles.action}>
+        <Pressable
+          ref={reward.kind === 'available' ? ref : undefined}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={onPress}
+          style={({ pressed }) => [styles.button, disabled && styles.buttonDisabled, pressed && styles.pressed]}
+        >
+          <Text style={[CommunityType.body, disabled ? styles.gray : styles.forest]}>{label}</Text>
+        </Pressable>
+        {/* The button's label already says why; this line is for sight. */}
+        {reason && (
+          <Text style={[CommunityType.caption, styles.forest, styles.centered]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {reason}
+          </Text>
+        )}
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  row: {
-    minHeight: WalletLayout.rowMinHeight,
-    padding: WalletLayout.rowPadding,
-    gap: WalletLayout.rowGap,
+  card: {
+    minHeight: 184,
     justifyContent: 'space-between',
-    borderRadius: Radii.homeCommunity,
+    gap: CommunityLayout.sectionGap,
+    padding: CommunityLayout.cardPadding,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: CommunityLayout.cardRadius,
+    backgroundColor: CommunityColors.white,
   },
-  text: { gap: WalletLayout.textGap },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: WalletLayout.textGap },
-  cost: { width: WalletLayout.costPillWidth },
-  shortAction: { alignItems: 'center', gap: WalletLayout.textGap },
+  text: { gap: CommunityLayout.listGap },
+  action: { gap: CommunityLayout.listGap },
   button: {
-    width: WalletLayout.redeemButtonWidth,
-    height: WalletLayout.redeemButtonHeight,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radii.round,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: 999,
+    backgroundColor: CommunityColors.lime,
   },
-  soldOut: {
-    height: WalletLayout.pillHeight,
-    paddingHorizontal: WalletLayout.soldOutPaddingX,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: WalletLayout.cardBorder,
-    borderRadius: Radii.round,
-  },
+  // TODO(design): the frame's off label is light gray (#989D93); Dark Gray, as on the other off buttons.
+  buttonDisabled: { backgroundColor: CommunityColors.lightMist },
+  pressed: { opacity: 0.85 },
+  forest: { color: CommunityColors.forest },
+  gray: { color: CommunityColors.darkGray },
+  centered: { textAlign: 'center' },
 });

@@ -745,27 +745,6 @@ export function NavHomeOutlineIcon() {
   return <SvgXml xml={useUniqueSvgIds(navHomeOutlineXml)} />;
 }
 
-const navFarmsSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22.2" height="19.9301" viewBox="0 0 22.2 19.9301" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="Group">
-<g id="Vector" opacity="0.2">
-<use xlink:href="#stroke0_0_467" fill="#C4F548"/>
-<mask id="stroke1_0_467" fill="white">
-<use xlink:href="#stroke0_0_467"/>
-</mask>
-<path d="M7.78 10.58C7.74 11.55 7.72 12.04 8.02 12.35C8.31 12.65 8.8 12.65 9.77 12.65H9.93C10.88 12.65 11.35 12.65 11.64 12.36C11.94 12.06 11.94 11.6 11.94 10.66V9.6C11.94 9.27 11.94 9.1 11.98 8.96C12.0204 8.83531 12.085 8.71979 12.17 8.62C12.27 8.5 12.41 8.42 12.69 8.24C12.99 8.04 13.15 7.94 13.32 7.9C13.4616 7.86882 13.6084 7.86882 13.75 7.9C13.92 7.94 14.08 8.03 14.39 8.23L14.45 8.26C14.77 8.46 14.93 8.56 15.05 8.7L15.18 8.93C15.25 9.09 15.26 9.28 15.28 9.66L15.32 10.75C15.37 11.65 15.39 12.1 15.68 12.38C15.97 12.66 16.42 12.65 17.32 12.65H17.44C18.42 12.65 18.9 12.65 19.2 12.35C19.5 12.05 19.48 11.55 19.44 10.58L19.29 6.48C19.27 6 19.26 5.76 19.16 5.56C19.06 5.36 18.86 5.21 18.46 4.93L14.79 2.27C14.22 1.87 13.94 1.66 13.61 1.66C13.28 1.66 13.01 1.86 12.44 2.27L8.76 4.93C8.37 5.21 8.18 5.35 8.07 5.56C7.97 5.76 7.95 6 7.94 6.48L7.78 10.58Z" stroke-width="2" stroke="#C4F548" mask="url(#stroke1_0_467)"/>
-</g>
-<path id="Vector_2" d="M19.34 12.67V5.89M19.34 12.67H0.75M19.34 12.67H21.45M11.86 12.55V9.72C11.86 9.02 11.86 8.68 12.03 8.43C12.1027 8.31533 12.1979 8.21666 12.31 8.14C12.56 7.98 12.91 7.98 13.61 7.98C14.29 7.98 14.64 7.98 14.89 8.14C15.0067 8.2185 15.1055 8.32072 15.18 8.44C15.34 8.68 15.34 9.03 15.34 9.72V12.55M1.04 19.18L3.48 15.36M5.24 19.18L7.69 15.36M9.44 19.18L11.89 15.36M15.57 15.83H21.45M13.98 18.91H21.45M7.86 12.66V3.35C7.86 2.32 7.86 1.81 7.62 1.44C7.498 1.26772 7.3495 1.11584 7.18 0.990002C6.8 0.750002 6.29 0.750002 5.26 0.750002C4.23 0.750002 3.72 0.750002 3.36 0.990002C3.18694 1.11502 3.03502 1.26695 2.91 1.44C2.67 1.81 2.67 2.32 2.67 3.34V3.34V12.66M20.58 6.71L14.86 2.15C14.26 1.67 13.96 1.44 13.62 1.44C13.27 1.44 12.97 1.67 12.37 2.14L7.87 5.72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C4F548"/>
-</g>
-<defs>
-<path id="stroke0_0_467" d="M7.78 10.58C7.74 11.55 7.72 12.04 8.02 12.35C8.31 12.65 8.8 12.65 9.77 12.65H9.93C10.88 12.65 11.35 12.65 11.64 12.36C11.94 12.06 11.94 11.6 11.94 10.66V9.6C11.94 9.27 11.94 9.1 11.98 8.96C12.0204 8.83531 12.085 8.71979 12.17 8.62C12.27 8.5 12.41 8.42 12.69 8.24C12.99 8.04 13.15 7.94 13.32 7.9C13.4616 7.86882 13.6084 7.86882 13.75 7.9C13.92 7.94 14.08 8.03 14.39 8.23L14.45 8.26C14.77 8.46 14.93 8.56 15.05 8.7L15.18 8.93C15.25 9.09 15.26 9.28 15.28 9.66L15.32 10.75C15.37 11.65 15.39 12.1 15.68 12.38C15.97 12.66 16.42 12.65 17.32 12.65H17.44C18.42 12.65 18.9 12.65 19.2 12.35C19.5 12.05 19.48 11.55 19.44 10.58L19.29 6.48C19.27 6 19.26 5.76 19.16 5.56C19.06 5.36 18.86 5.21 18.46 4.93L14.79 2.27C14.22 1.87 13.94 1.66 13.61 1.66C13.28 1.66 13.01 1.86 12.44 2.27L8.76 4.93C8.37 5.21 8.18 5.35 8.07 5.56C7.97 5.76 7.95 6 7.94 6.48L7.78 10.58Z"/>
-</defs>
-</svg>
-`;
-
-export function NavFarmsSelectedIcon() {
-  return <SvgXml xml={useUniqueSvgIds(navFarmsSelectedXml)} />;
-}
-
 const farmSearchXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="Search icon">
 <path id="Vector" d="M17 10.5C17 14.0899 14.0899 17 10.5 17C6.91015 17 4 14.0899 4 10.5C4 6.91015 6.91015 4 10.5 4C14.0899 4 17 6.91015 17 10.5Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#0F2318"/>
@@ -801,139 +780,7 @@ export function FarmListIcon() {
   return <SvgXml xml={farmListXml} />;
 }
 
-const farmStatLeafXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Outline icon">
-<mask id="stroke0_0_492" fill="white">
-<path d="M10.6875 7.15192V5.25C10.6875 4.45435 11.0431 3.69129 11.676 3.12868C12.3089 2.56607 13.1674 2.25 14.0625 2.25H15.3281C15.44 2.25 15.5473 2.28951 15.6264 2.35984C15.7056 2.43016 15.75 2.52554 15.75 2.625V3.75C15.75 4.54565 15.3944 5.30871 14.7615 5.87132C14.1285 6.43393 13.2701 6.75 12.375 6.75C11.7774 6.75 11.1962 6.89087 10.6875 7.15192C10.4342 7.28189 10.1989 7.44167 9.98851 7.62868C9.35558 8.19129 9 8.95435 9 9.75C8.37322 10.1679 7.62792 10.4223 6.84762 10.4848C6.06731 10.5474 5.28283 10.4156 4.58207 10.1041C3.88131 9.79265 3.29196 9.3139 2.88007 8.72149C2.46817 8.12908 2.25 7.44642 2.25 6.75C2.87678 6.33215 3.62208 6.0777 4.40238 6.01515C5.18269 5.95261 5.96717 6.08445 6.66793 6.3959C7.36869 6.70735 7.95804 7.1861 8.36993 7.77851C8.78183 8.37092 9 9.05358 9 9.75C9 8.95435 9.35558 8.19129 9.98851 7.62868C10.1989 7.44167 10.4342 7.28189 10.6875 7.15192Z"/>
-</mask>
-<path id="Glyph" d="M10.0125 7.152C10.0125 7.52479 10.3147 7.827 10.6875 7.827C11.0603 7.827 11.3625 7.52479 11.3625 7.152H10.6875H10.0125ZM10.6875 7.15192H11.3625V6.04684L10.3793 6.55137L10.6875 7.15192ZM9.98851 7.62868L9.54007 7.12418V7.12418L9.98851 7.62868ZM3.09375 15.075C2.72096 15.075 2.41875 15.3772 2.41875 15.75C2.41875 16.1228 2.72096 16.425 3.09375 16.425V15.75V15.075ZM14.9062 16.425C15.279 16.425 15.5813 16.1228 15.5813 15.75C15.5813 15.3772 15.279 15.075 14.9062 15.075V15.75V16.425ZM10.6875 7.152H11.3625V7.15192H10.6875H10.0125V7.152H10.6875ZM10.6875 7.15192L10.3793 6.55137C10.0773 6.70636 9.79454 6.89799 9.54007 7.12418L9.98851 7.62868L10.437 8.13318C10.6033 7.98535 10.7911 7.85743 10.9957 7.75246L10.6875 7.15192ZM9.98851 7.62868L9.54007 7.12418C8.77351 7.80556 8.325 8.74795 8.325 9.75H9H9.675C9.675 9.16075 9.93765 8.57701 10.437 8.13318L9.98851 7.62868ZM9 9.75H8.325C8.325 10.6351 8.57937 11.3007 8.78985 11.862C9.00124 12.4257 9.16875 12.8851 9.16875 13.5H9.84375H10.5188C10.5188 12.6149 10.2644 11.9493 10.0539 11.388C9.84251 10.8243 9.675 10.3649 9.675 9.75H9ZM9.84375 13.5H9.16875C9.16875 14.1442 8.93426 14.7812 8.4841 15.3147L9 15.75L9.5159 16.1853C10.1611 15.4206 10.5188 14.4786 10.5188 13.5H9.84375ZM3.09375 15.75V16.425H9V15.75V15.075H3.09375V15.75ZM9 15.75V16.425H14.9062V15.75V15.075H9V15.75ZM10.6875 7.15192H9.3375V9.36206L11.3039 8.353L10.6875 7.15192ZM11.676 3.12868L12.5729 4.13768L12.5729 4.13768L11.676 3.12868ZM15.6264 2.35984L14.7295 3.36884V3.36884L15.6264 2.35984ZM14.7615 5.87132L15.6584 6.88032L15.6584 6.88032L14.7615 5.87132ZM9 9.75L9.74885 10.8733L10.35 10.4725V9.75H9ZM8.36993 7.77851L9.47834 7.00784V7.00784L8.36993 7.77851ZM6.66793 6.3959L7.21622 5.16226L7.21622 5.16225L6.66793 6.3959ZM4.40238 6.01515L4.29452 4.66947H4.29452L4.40238 6.01515ZM2.25 6.75L1.50116 5.62673L0.9 6.0275V6.75H2.25ZM2.88007 8.72149L3.98848 7.95083L3.98848 7.95083L2.88007 8.72149ZM4.58207 10.1041L4.03378 11.3377V11.3377L4.58207 10.1041ZM6.84762 10.4848L6.73976 9.13916L6.73976 9.13916L6.84762 10.4848ZM10.6875 7.15192H12.0375V5.25H10.6875H9.3375V7.15192H10.6875ZM10.6875 5.25H12.0375C12.0375 4.86715 12.2072 4.46274 12.5729 4.13768L11.676 3.12868L10.7791 2.11968C9.87894 2.91984 9.3375 4.04156 9.3375 5.25H10.6875ZM11.676 3.12868L12.5729 4.13768C12.9438 3.80802 13.4775 3.6 14.0625 3.6V2.25V0.9C12.8573 0.9 11.6741 1.32412 10.7791 2.11968L11.676 3.12868ZM14.0625 2.25V3.6H15.3281V2.25V0.9H14.0625V2.25ZM15.3281 2.25V3.6C15.1299 3.6 14.9125 3.53146 14.7295 3.36884L15.6264 2.35984L16.5233 1.35083C16.1821 1.04756 15.7501 0.9 15.3281 0.9V2.25ZM15.6264 2.35984L14.7295 3.36884C14.5414 3.20161 14.4 2.93834 14.4 2.625H15.75H17.1C17.1 2.11275 16.8697 1.65871 16.5233 1.35083L15.6264 2.35984ZM15.75 2.625H14.4V3.75H15.75H17.1V2.625H15.75ZM15.75 3.75H14.4C14.4 4.13286 14.2303 4.53726 13.8646 4.86232L14.7615 5.87132L15.6584 6.88032C16.5586 6.08016 17.1 4.95844 17.1 3.75H15.75ZM14.7615 5.87132L13.8646 4.86232C13.4937 5.19198 12.96 5.4 12.375 5.4V6.75V8.1C13.5802 8.1 14.7634 7.67588 15.6584 6.88032L14.7615 5.87132ZM12.375 6.75V5.4C11.5672 5.4 10.7742 5.59004 10.0711 5.95083L10.6875 7.15192L11.3039 8.353C11.6182 8.1917 11.9876 8.1 12.375 8.1V6.75ZM9 9.75H10.35C10.35 8.76768 10.0415 7.8178 9.47834 7.00784L8.36993 7.77851L7.26152 8.54917C7.52216 8.92404 7.65 9.33948 7.65 9.75H9ZM8.36993 7.77851L9.47834 7.00784C8.91663 6.19995 8.12774 5.56737 7.21622 5.16226L6.66793 6.3959L6.11964 7.62955C6.60964 7.84732 6.99945 8.17225 7.26152 8.54918L8.36993 7.77851ZM6.66793 6.3959L7.21622 5.16225C6.3051 4.75731 5.2946 4.58931 4.29452 4.66947L4.40238 6.01515L4.51024 7.36084C5.07078 7.31591 5.62924 7.41159 6.11965 7.62955L6.66793 6.3959ZM4.40238 6.01515L4.29452 4.66947C3.29444 4.74963 2.32682 5.07629 1.50116 5.62673L2.25 6.75L2.99884 7.87327C3.42673 7.58801 3.94971 7.40577 4.51024 7.36084L4.40238 6.01515ZM2.25 6.75H0.9C0.9 7.73232 1.20851 8.68221 1.77166 9.49216L2.88007 8.72149L3.98848 7.95083C3.72784 7.57596 3.6 7.16052 3.6 6.75H2.25ZM2.88007 8.72149L1.77166 9.49216C2.33337 10.3 3.12226 10.9326 4.03378 11.3377L4.58207 10.1041L5.13035 8.87046C4.64036 8.65268 4.25055 8.32776 3.98848 7.95083L2.88007 8.72149ZM4.58207 10.1041L4.03378 11.3377C4.9449 11.7427 5.9554 11.9107 6.95548 11.8305L6.84762 10.4848L6.73976 9.13916C6.17922 9.18409 5.62076 9.08841 5.13035 8.87046L4.58207 10.1041ZM6.84762 10.4848L6.95547 11.8305C7.95556 11.7504 8.92318 11.4237 9.74885 10.8733L9 9.75L8.25115 8.62673C7.82326 8.91199 7.30029 9.09424 6.73976 9.13916L6.84762 10.4848Z" fill="#0F2318" mask="url(#stroke0_0_492)"/>
-</g>
-</svg>
-`;
-
-export function FarmStatLeafIcon() {
-  return <SvgXml xml={farmStatLeafXml} />;
-}
-
-const medalRibbonsXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.3962" height="20.3774" viewBox="0 0 23.3962 20.3774" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="Medal ribbons">
-<use xlink:href="#stroke0_0_474" fill="#62A12F"/>
-<mask id="stroke1_0_474" fill="white">
-<use xlink:href="#stroke0_0_474"/>
-</mask>
-<path d="M3.01887 0L10.9434 1.95936L7.92453 20.3774L3.77358 16.4586L0 17.6343L3.01887 0ZM12.4528 1.95936L20.3774 0L23.3962 17.6343L19.2453 16.4586L15.4717 20.3774L12.4528 1.95936Z" stroke-width="0.754717" stroke="#62A12F" mask="url(#stroke1_0_474)"/>
-</g>
-<defs>
-<path id="stroke0_0_474" d="M3.01887 0L10.9434 1.95936L7.92453 20.3774L3.77358 16.4586L0 17.6343L3.01887 0ZM12.4528 1.95936L20.3774 0L23.3962 17.6343L19.2453 16.4586L15.4717 20.3774L12.4528 1.95936Z"/>
-</defs>
-</svg>
-`;
-
-export function MedalRibbons() {
-  return <SvgXml xml={medalRibbonsXml} />;
-}
-
-const medalMedallionXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="33.2075" height="33.2075" viewBox="0 0 33.2075 33.2075" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle id="Medallion" cx="16.6038" cy="16.6038" r="16.2264" fill="#62A12F" stroke-width="0.754717" stroke="#62A12F"/>
-</svg>
-`;
-
-export function MedalMedallion() {
-  return <SvgXml xml={medalMedallionXml} />;
-}
-
-const medalInsetXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="27.9245" height="27.9245" viewBox="0 0 27.9245 27.9245" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle id="Medal inset" cx="13.9623" cy="13.9623" r="13.7736" stroke-width="0.377358" stroke="#C4F548"/>
-</svg>
-`;
-
-export function MedalInset() {
-  return <SvgXml xml={medalInsetXml} />;
-}
-
-const medalCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="5.28302" height="5.28302" viewBox="0 0 5.28302 5.28302" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="check">
-<path id="Vector" d="M4.40234 1.32075L1.9812 3.74196L0.880679 2.64141" stroke-width="0.679245" stroke-linecap="round" stroke="#0F2318"/>
-</g>
-</svg>
-`;
-
-export function MedalCheck() {
-  return <SvgXml xml={medalCheckXml} />;
-}
-
-// Farm detail: icons from the community-farm-detail frames.
-
-const farmBackXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Navigation">
-<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
-<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
-</g>
-</svg>
-`;
-
-export function FarmBackIcon() {
-  return <SvgXml xml={farmBackXml} />;
-}
-
-const farmErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Icon 24 x24">
-<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#EB5757" stroke-width="2" stroke="#EB5757"/>
-<path id="Rectangle 31" d="M10.095 4.63763L11.9175 11.4394L14.0204 19.2875" stroke-width="2" stroke="#0F2318"/>
-<path id="Rectangle 32" d="M4.73269 13.9254L11.5344 12.1029L19.3826 9.99999" stroke-width="2" stroke="#0F2318"/>
-</g>
-</svg>
-`;
-
-export function FarmErrorIcon() {
-  return <SvgXml xml={farmErrorXml} />;
-}
-
-const farmRetryXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="rotate-ccw">
-<path id="Vector" d="M2.25 9C2.25 10.335 2.64588 11.6401 3.38758 12.7501C4.12928 13.8601 5.18349 14.7253 6.41689 15.2362C7.65029 15.7471 9.00749 15.8808 10.3169 15.6203C11.6262 15.3599 12.829 14.717 13.773 13.773C14.717 12.829 15.3599 11.6262 15.6203 10.3169C15.8808 9.00749 15.7471 7.65029 15.2362 6.41689C14.7253 5.18349 13.8601 4.12928 12.7501 3.38758C11.6401 2.64588 10.335 2.25 9 2.25C7.11296 2.2571 5.30173 2.99342 3.945 4.305L2.25 6M6 6H2.25V2.25" stroke-width="1.8" stroke-linecap="round" stroke="#0F2318"/>
-</g>
-</svg>
-`;
-
-export function FarmRetryIcon() {
-  return <SvgXml xml={farmRetryXml} />;
-}
-
 // GLE-181: icons from the community volunteer frames (Figma community-volunteer*).
-
-const navVolunteerSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="volunteer icon">
-<path id="Vector" d="M13.95 20.4L19.9 18.55C19.8167 18.4 19.696 18.271 19.538 18.163C19.38 18.055 19.2007 18.0007 19 18H13.95C13.5 18 13.1417 17.9833 12.875 17.95C12.6083 17.9167 12.3333 17.85 12.05 17.75L10.625 17.275C10.3583 17.1917 10.1667 17.025 10.05 16.775C9.93333 16.525 9.91667 16.2667 10 16C10.0833 15.7333 10.246 15.5373 10.488 15.412C10.73 15.2867 10.984 15.266 11.25 15.35L12.3 15.7C12.5833 15.7833 12.9043 15.85 13.263 15.9C13.6217 15.95 14.109 15.9833 14.725 16H15C15 15.8167 14.946 15.6417 14.838 15.475C14.73 15.3083 14.6007 15.2 14.45 15.15L8.6 13H7V18.5L13.95 20.4ZM13.425 22.35L7 20.55C6.86667 20.9833 6.604 21.3333 6.212 21.6C5.82 21.8667 5.416 22 5 22H3C2.45 22 1.97933 21.8043 1.588 21.413C1.19667 21.0217 1.00067 20.5507 1 20V13C1 12.45 1.196 11.9793 1.588 11.588C1.98 11.1967 2.45067 11.0007 3 11H8.6C8.71667 11 8.83333 11.0127 8.95 11.038C9.06667 11.0633 9.175 11.0923 9.275 11.125L15.15 13.3C15.7 13.5 16.146 13.85 16.488 14.35C16.83 14.85 17.0007 15.4 17 16H19C19.8333 16 20.5417 16.275 21.125 16.825C21.7083 17.375 22 18.1 22 19C22 19.3667 21.904 19.6543 21.712 19.863C21.52 20.0717 21.2243 20.2423 20.825 20.375L14.575 22.325C14.3917 22.3917 14.2 22.425 14 22.425C13.8 22.425 13.6083 22.4 13.425 22.35ZM3 20H5V13H3V20Z" fill="#C4F548"/>
-<g id="Vector_2" opacity="0.2">
-<use xlink:href="#stroke0_0_116" fill="#C4F548"/>
-<mask id="stroke1_0_116" fill="white">
-<use xlink:href="#stroke0_0_116"/>
-</mask>
-<path d="M15.0169 3.08139C14.3396 2.50321 13.5051 2.14345 12.6218 2.04894C12.0496 1.9718 11.7664 1.9362 11.3593 2.33375C10.9523 2.7313 10.9759 3.01018 11.029 3.56201C11.1002 4.47488 11.4694 5.33849 12.0791 6.01852C13.1409 7.19931 14.5567 6.97383 15.2646 6.33893C15.9135 5.75151 16.2557 4.19097 15.0169 3.07545M19.0401 6.02445C19.8176 5.58814 20.7078 5.39789 21.5945 5.47856C22.1667 5.5201 22.4558 5.5379 22.7743 6.00665C23.0988 6.47541 23.0221 6.74242 22.8628 7.27644C22.6161 8.15682 22.0873 8.93064 21.3585 9.47781C20.0902 10.4272 18.7393 9.9347 18.1729 9.16926C17.6538 8.4691 17.6125 6.86702 19.0401 6.02445Z" stroke-width="3" stroke="#C4F548" mask="url(#stroke1_0_116)"/>
-</g>
-<path id="Vector_3" d="M14.985 3.10288C14.1062 2.35617 12.994 1.96502 11.8561 2.00246C11.5338 2.00246 11.3756 2.00246 11.2057 2.16571C11.039 2.33183 11.0302 2.49214 11.0133 2.80087L11.0124 2.8187C10.969 3.4098 11.0399 4.00389 11.221 4.56646C11.4021 5.12903 11.6896 5.64887 12.0671 6.09577C13.1217 7.29898 14.528 7.06922 15.2311 6.42227C15.8757 5.82369 16.2155 4.23353 14.985 3.09683M19.0105 5.94462C20.0144 5.38668 21.1809 5.22546 22.2917 5.49115C22.6023 5.55766 22.7605 5.59393 22.8952 5.79346C23.03 5.99299 23.0124 6.14414 22.9656 6.46459C22.8969 7.05349 22.7155 7.62242 22.4318 8.13831C22.1481 8.65419 21.7679 9.10672 21.3132 9.46958C20.0534 10.437 18.7116 9.9291 18.1491 9.15518C17.6335 8.44172 17.5925 6.80923 19.0105 5.95066" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C4F548"/>
-<path id="Vector_4" d="M13 4C14.3356 4.91612 16.6507 7.54778 16.2397 11.9825M16.2397 12C16.9247 9.74763 19.3082 7.75201 21 7.04595" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C4F548"/>
-</g>
-<defs>
-<path id="stroke0_0_116" d="M15.0169 3.08139C14.3396 2.50321 13.5051 2.14345 12.6218 2.04894C12.0496 1.9718 11.7664 1.9362 11.3593 2.33375C10.9523 2.7313 10.9759 3.01018 11.029 3.56201C11.1002 4.47488 11.4694 5.33849 12.0791 6.01852C13.1409 7.19931 14.5567 6.97383 15.2646 6.33893C15.9135 5.75151 16.2557 4.19097 15.0169 3.07545M19.0401 6.02445C19.8176 5.58814 20.7078 5.39789 21.5945 5.47856C22.1667 5.5201 22.4558 5.5379 22.7743 6.00665C23.0988 6.47541 23.0221 6.74242 22.8628 7.27644C22.6161 8.15682 22.0873 8.93064 21.3585 9.47781C20.0902 10.4272 18.7393 9.9347 18.1729 9.16926C17.6538 8.4691 17.6125 6.86702 19.0401 6.02445Z"/>
-</defs>
-</svg>`;
-
-export function NavVolunteerSelectedIcon() {
-  return <SvgXml xml={useUniqueSvgIds(navVolunteerSelectedXml)} />;
-}
-
-const volunteerBackXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Navigation">
-<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#62A12F"/>
-<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
-</g>
-</svg>`;
-
-export function VolunteerBackIcon() {
-  return <SvgXml xml={volunteerBackXml} />;
-}
 
 // The frame draws the date icon from rectangles (Figma "Date icon"); this is the same shape as one SVG.
 const volunteerCalendarXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -990,73 +837,7 @@ export function VolunteerCheckIcon() {
   return <SvgXml xml={volunteerApprovalXml.replace('fill="#62A12F"', 'fill="none"')} />;
 }
 
-const volunteerTodayRingXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#62A12F" stroke-width="2" stroke="#62A12F"/>
-</svg>`;
-
-const volunteerTodayClockXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="13.3333" height="13.3333" viewBox="0 0 13.3333 13.3333" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Icon 24x24">
-<circle id="Ellipse 2" cx="6.66667" cy="6.66667" r="6.16667" stroke="#0F2318"/>
-<path id="Vector 23" d="M6.66667 2.79549V6.66667L8.33333 8" stroke-linecap="round" stroke="#0F2318"/>
-</g>
-</svg>`;
-
-/** The Today chip's icon: a clock on a Leaf circle, 26px. */
-export function VolunteerTodayRingIcon() {
-  return <SvgXml xml={volunteerTodayRingXml} />;
-}
-
-export function VolunteerTodayClockIcon() {
-  return <SvgXml xml={volunteerTodayClockXml} />;
-}
-
-const volunteerCloseXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="x">
-<path id="Vector" d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5" stroke-width="1.8" stroke-linecap="round" stroke="#0F2318"/>
-</g>
-</svg>`;
-
-export function VolunteerCloseIcon() {
-  return <SvgXml xml={volunteerCloseXml} />;
-}
-
-const volunteerErrorXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6667" height="23.6667" viewBox="0 0 23.6667 23.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Icon 24 x24">
-<circle id="Ellipse 8" cx="11.8333" cy="11.8333" r="10.8333" fill="#EB5757" stroke-width="2" stroke="#EB5757"/>
-<path id="Rectangle 31" d="M10.095 4.63763L11.9175 11.4394L14.0204 19.2875" stroke-width="2" stroke="#0F2318"/>
-<path id="Rectangle 32" d="M4.73269 13.9254L11.5344 12.1029L19.3826 9.99999" stroke-width="2" stroke="#0F2318"/>
-</g>
-</svg>`;
-
-/** The error card's red indicator; the frame turns it 60 degrees into an ×. */
-export function VolunteerErrorIcon() {
-  return <SvgXml xml={volunteerErrorXml} />;
-}
-
-// Wallet (Figma community-wallet*): the selected nav icon, the card chevron, and the Redeemed check.
-const navWalletSelectedXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="wallet">
-<path id="Vector" d="M14.25 5.25V3C14.25 2.80109 14.171 2.61032 14.0303 2.46967C13.8897 2.32902 13.6989 2.25 13.5 2.25H3.75C3.35218 2.25 2.97064 2.40804 2.68934 2.68934C2.40804 2.97064 2.25 3.35218 2.25 3.75M14.25 5.25H3.75C3.35218 5.25 2.97064 5.09196 2.68934 4.81066C2.40804 4.52936 2.25 4.14782 2.25 3.75M14.25 5.25H15C15.1989 5.25 15.3897 5.32902 15.5303 5.46967C15.671 5.61032 15.75 5.80109 15.75 6V9M2.25 3.75V14.25C2.25 14.6478 2.40804 15.0294 2.68934 15.3107C2.97064 15.592 3.35218 15.75 3.75 15.75H15C15.1989 15.75 15.3897 15.671 15.5303 15.5303C15.671 15.3897 15.75 15.1989 15.75 15V12M15.75 9H13.5C13.1022 9 12.7206 9.15804 12.4393 9.43934C12.158 9.72064 12 10.1022 12 10.5C12 10.8978 12.158 11.2794 12.4393 11.5607C12.7206 11.842 13.1022 12 13.5 12H15.75M15.75 9C15.9489 9 16.1397 9.07902 16.2803 9.21967C16.421 9.36032 16.5 9.55109 16.5 9.75V11.25C16.5 11.4489 16.421 11.6397 16.2803 11.7803C16.1397 11.921 15.9489 12 15.75 12" stroke-width="1.8" stroke-linecap="round" stroke="#C4F548"/>
-</g>
-</svg>
-`;
-
-export function NavWalletSelectedIcon() {
-  return <SvgXml xml={navWalletSelectedXml} />;
-}
-
-/** The frame turns this 180 degrees (Figma "Open farm wallet"); WalletCard does the same. */
-const walletOpenXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Open farm wallet">
-<path id="Line" d="M13.5 6.75L8.25 12L13.5 17.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F2318"/>
-<circle id="Ellipse 14" cx="12" cy="12" r="11.25" stroke-width="1.5" stroke="#62A12F"/>
-</g>
-</svg>
-`;
-
-export function WalletOpenIcon() {
-  return <SvgXml xml={walletOpenXml} />;
-}
+// Wallet (Figma community-wallet*): the Redeemed check.
 
 const walletRedeemedCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="Redeemed check">
@@ -1070,7 +851,25 @@ export function WalletRedeemedCheckIcon() {
   return <SvgXml xml={walletRedeemedCheckXml} />;
 }
 
-/** The wallet empty state uses the same leaf as the queue; unique mask ids so it draws right beside another copy. */
-export function WalletEmptyLeafIcon() {
-  return <SvgXml xml={useUniqueSvgIds(queueEmptyLeafXml)} />;
+// Community screens (Figma "new main community screens").
+
+const communityChevronRightXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="akar-icons:chevron-right">
+<path id="Vector" d="M8 4L16 12L8 20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#18230F"/>
+</g>
+</svg>
+`;
+
+/** A card's "opens" chevron; `color` dims it on a full card. */
+export function CommunityChevronRightIcon({ color }: { color?: string } = {}) {
+  return <SvgXml xml={color ? communityChevronRightXml.replace(/stroke="#18230F"/g, `stroke="${color}"`) : communityChevronRightXml} />;
+}
+
+const communityBackXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="18" viewBox="0 0 10 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Vector" d="M9 1L1 9L9 17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#18230F"/>
+</svg>
+`;
+
+export function CommunityBackIcon() {
+  return <SvgXml xml={communityBackXml} />;
 }

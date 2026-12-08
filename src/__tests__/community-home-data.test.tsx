@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 
-import { acrossFarms, CommunityHomeView, signupSubtitle } from '@/components/community-home-view';
+import { CommunityHomeView, greeting, signupStatusText } from '@/components/community-home-view';
 import { HOME_SIGNUP_COUNT, useCommunityHomeData } from '@/hooks/use-role-home-data';
 
 // The community home's tokens and My volunteering (plan entries 5.3 and 6.3),
@@ -12,18 +12,18 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockBalances = jest.fn();
-const mockHistory = jest.fn();
 const mockSignups = jest.fn();
 jest.mock('@/services/token-service', () => ({
   listMyBalances: () => mockBalances(),
-  listMyHistory: (...args: unknown[]) => mockHistory(...args),
 }));
 jest.mock('@/services/volunteer-service', () => ({ listMySignups: (...args: unknown[]) => mockSignups(...args) }));
 
 function signup(id: string, standing: string, extra: Record<string, unknown> = {}) {
   return {
     id, standing, reasonIncomplete: null, tokensEarned: null,
-    opportunity: { id: `opp-${id}`, title: `Work ${id}`, startAt: '2030-12-07T14:00:00Z', cancelledReason: null },
+    // 01:00 UTC on the 8th is still the 7th in New York.
+    opportunity: { id: `opp-${id}`, title: `Work ${id}`, startAt: '2030-12-08T01:00:00Z', cancelledReason: null },
+    farm: { name: 'Fern Valley Farm', city: null, state: null, timeZone: 'America/New_York' },
     ...extra,
   };
 }
@@ -34,14 +34,6 @@ beforeEach(() => {
     { farm: { publicId: 'a', name: 'Fern Valley Farm', city: null, state: null }, balance: 7 },
     { farm: { publicId: 'b', name: 'Oak Hollow', city: null, state: null }, balance: 4 },
   ]);
-  mockHistory.mockResolvedValue({
-    entries: [
-      { id: 'h3', kind: 'exchange', amount: -3, createdAt: '2030-12-03T12:00:00Z', farm: { publicId: 'a', name: 'Fern Valley Farm' }, opportunityTitle: null, productName: 'Dozen eggs', quantity: 1 },
-      { id: 'h2', kind: 'credit', amount: 5, createdAt: '2030-12-02T12:00:00Z', farm: { publicId: 'a', name: 'Fern Valley Farm' }, opportunityTitle: 'Harvest squash', productName: null, quantity: null },
-      { id: 'h1', kind: 'credit', amount: 4, createdAt: '2030-12-01T12:00:00Z', farm: { publicId: 'b', name: 'Oak Hollow' }, opportunityTitle: 'Mulch', productName: null, quantity: null },
-    ],
-    nextBefore: null,
-  });
   mockSignups.mockResolvedValue({
     signups: [
       signup('1', 'upcoming'),
@@ -49,37 +41,24 @@ beforeEach(() => {
       signup('3', 'cancelled_by_farm', { opportunity: { ...signup('3', 'x').opportunity, cancelledReason: 'Storm.' } }),
       signup('4', 'completed', { tokensEarned: 5 }),
       signup('5', 'awaiting_confirmation'),
-      signup('6', 'upcoming'),
     ],
     nextBefore: null,
   });
 });
 
-const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
-
-it("totals the member's balances across farms, with the two latest rows and their signups", async () => {
+it("totals the member's balances across farms, with their latest signups on the farm's calendar", async () => {
   const { result } = await renderHook(() => useCommunityHomeData());
   await act(async () => {});
-  expect(result.current.state).toMatchObject({
-    status: 'ready',
-    sample: false,
-    data: {
-      tokenBalance: 11,
-      farmCount: 2,
-      recentLedger: [
-        { id: 'h3', label: 'Dozen eggs', amount: -3 },
-        { id: 'h2', label: 'Harvest squash', amount: 5 },
-      ],
-    },
-  });
+  expect(result.current.state).toMatchObject({ status: 'ready', sample: false, data: { tokenBalance: 11 } });
   const data = result.current.state.status === 'ready' ? result.current.state.data : null;
   expect(data?.signups).toHaveLength(HOME_SIGNUP_COUNT);
+  expect(data?.signups[0]).toMatchObject({ title: 'Work 1', farmName: 'Fern Valley Farm', day: '2030-12-07', status: 'upcoming' });
   expect(data?.signups[1]).toMatchObject({ status: 'not_completed', reason: 'Left early.' });
   expect(data?.signups[2]).toMatchObject({ status: 'cancelled_by_farm', reason: 'Storm.' });
   expect(data?.signups[3]).toMatchObject({ status: 'completed', tokensEarned: 5 });
 });
 
-it('shows the error, and Try again loads again', async () => {
+it('shows the error, and Retry loads again', async () => {
   mockBalances.mockRejectedValueOnce({ code: 'UNAVAILABLE', message: 'Network down.', retryable: true });
   const { result } = await renderHook(() => useCommunityHomeData());
   await act(async () => {});
@@ -88,34 +67,38 @@ it('shows the error, and Try again loads again', async () => {
   expect(result.current.state.status).toBe('ready');
 
   const onRetry = jest.fn();
-  await render(<CommunityHomeView name="Alex" state={{ status: 'error', message: 'Network down.' }} onRetry={onRetry} onVerifyBadge={jest.fn()} signOut={signOut} />);
-  await fireEvent.press(screen.getByRole('link', { name: 'Try again' }));
+  await render(<CommunityHomeView name="Alex" state={{ status: 'error', message: 'Network down.' }} onRetry={onRetry} />);
+  expect(screen.getByRole('alert')).toBeOnTheScreen();
+  expect(screen.getByText('Network down.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(onRetry).toHaveBeenCalled();
 });
 
-it('says how many farms the total is across, and opens the Wallet', async () => {
+it('shows the total in the wallet, without the farm count, and opens the Wallet', async () => {
   const onOpenWallet = jest.fn();
   await render(
     <CommunityHomeView
       name="Alex"
-      state={{ status: 'ready', sample: false, data: { tokenBalance: 11, farmCount: 2, recentLedger: [], signups: [] } }}
-      onVerifyBadge={jest.fn()}
+      state={{ status: 'ready', sample: false, data: { tokenBalance: 1240, signups: [] } }}
       onOpenWallet={onOpenWallet}
-      signOut={signOut}
     />,
   );
-  expect(screen.getByText('11 tokens')).toBeOnTheScreen();
-  expect(screen.getByText('across 2 farms')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('link', { name: 'Open your wallet' }));
+  expect(screen.getByLabelText('1,240 tokens in wallet')).toBeOnTheScreen();
+  expect(screen.queryByText(/across/)).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Wallet' }));
   expect(onOpenWallet).toHaveBeenCalled();
-  expect(acrossFarms(1)).toBe('across 1 farm');
 });
 
-it('puts each standing in words', () => {
-  const date = '2030-12-07T14:00:00Z';
-  expect(signupSubtitle({ status: 'upcoming', date })).toMatch(/– upcoming$/);
-  expect(signupSubtitle({ status: 'awaiting_confirmation', date })).toBe('Awaiting farm confirmation');
-  expect(signupSubtitle({ status: 'completed', date, tokensEarned: 5 })).toMatch(/– completed, \+5 tokens$/);
-  expect(signupSubtitle({ status: 'not_completed', date, reason: 'Left early.' })).toBe('Not completed: Left early.');
-  expect(signupSubtitle({ status: 'cancelled_by_farm', date, reason: null })).toBe('Cancelled by the farm');
+it('puts each standing in words, with the farm’s reason', () => {
+  expect(signupStatusText({ status: 'upcoming' })).toBe('Upcoming');
+  expect(signupStatusText({ status: 'awaiting_confirmation' })).toBe('Awaiting confirmation');
+  expect(signupStatusText({ status: 'completed', tokensEarned: 5 })).toBe('Completed, +5 tokens');
+  expect(signupStatusText({ status: 'completed', tokensEarned: null })).toBe('Completed');
+  expect(signupStatusText({ status: 'not_completed', reason: 'Left early.' })).toBe('Not completed: Left early.');
+  expect(signupStatusText({ status: 'cancelled_by_farm', reason: null })).toBe('Cancelled by the farm');
+});
+
+it('greets the member by first name', () => {
+  expect(greeting('Maria Lopez')).toBe('Hi, Maria 👋');
+  expect(greeting('  ')).toBe('Hi 👋');
 });

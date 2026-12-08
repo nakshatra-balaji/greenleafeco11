@@ -1,40 +1,33 @@
-// Farm discovery for community members (Figma community-farms, -pressed,
-// -loading, -empty, and -map; GLE-157, GLE-198, and GLE-199). Presentation only: data comes from
-// src/app/(app)/(community)/farms.tsx through use-farm-discovery.ts. The map
-// is a real one since the farm map plan's step 4; the list and the map show
-// the same farms.
+// Farm discovery for community members (Figma community-farms, -empty, and
+// -map, December community design; GLE-157, GLE-198, and GLE-199).
+// Presentation only: data comes from src/app/(app)/(community)/farms.tsx
+// through use-farm-discovery.ts. The list and the map show the same farms.
 
 import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ErrorBanner } from '@/components/error-banner';
-import { FarmDiscoveryCard, FarmDiscoveryCardLoading } from '@/components/farm-discovery-card';
-import { FarmDiscoveryMap } from '@/components/farm-discovery-map';
 import {
-  FarmListIcon,
-  FarmMapIcon,
-  FarmSearchIcon,
-  FilterChevronDownIcon,
-  NavFarmsSelectedIcon,
-  NavHomeOutlineIcon,
-  NavVolunteerIcon,
-  NavWalletIcon,
-  QueueEmptyLeafIcon,
-} from '@/components/icons';
+  CommunityLoading,
+  CommunityMessageCard,
+  CommunityShell,
+  communityNav,
+} from '@/components/community-ui';
+import { FarmDiscoveryCard } from '@/components/farm-discovery-card';
+import { FarmDiscoveryMap } from '@/components/farm-discovery-map';
+import { FarmListIcon, FarmMapIcon, FarmSearchIcon, FilterChevronDownIcon } from '@/components/icons';
 import { ReviewQueueSheet } from '@/components/review-queue-sheet';
-import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeSampleLabel } from '@/components/role-home-ui';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
+import { MobileLayout } from '@/constants/theme';
 import { usStateName } from '@/constants/us-states';
 import type { DeviceLocation } from '@/hooks/use-device-location';
 import type { FarmDiscoveryData, FarmPractice } from '@/hooks/use-farm-discovery';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import { useTheme } from '@/hooks/use-theme';
 import type { ProductCategory } from '@/services/farm-discovery-service';
 import { NEAR_ME_DISTANCES, sortByDistance, withinMiles } from '@/utils/distance';
 import { filterFarms, type FarmDiscoveryFilters } from '@/utils/farm-discovery';
 
 export interface FarmDiscoveryViewProps {
-  name: string;
   state: HomeData<FarmDiscoveryData>;
   /** Check again (empty) and Retry (error). */
   onRefetch: () => void;
@@ -44,7 +37,7 @@ export interface FarmDiscoveryViewProps {
   onVolunteer?: () => void;
   /** The Wallet item in the bottom bar. */
   onWallet?: () => void;
-  /** Opens a farm's page. Undefined until that page is designed and built. */
+  /** Opens a farm's page. */
   onOpenFarm?: (farmId: string) => void;
   /**
    * Farms near me (farm map plan step 6): the member's location, asked for
@@ -103,8 +96,7 @@ const PRODUCT_FILTER_OPTIONS: { value: ProductCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer, onWallet, onOpenFarm, nearMe }: FarmDiscoveryViewProps) {
-  const theme = useTheme();
+export function FarmDiscoveryView({ state, onRefetch, onHome, onVolunteer, onWallet, onOpenFarm, nearMe }: FarmDiscoveryViewProps) {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('list');
   const [sheet, setSheet] = useState<FilterSheet | null>(null);
@@ -161,56 +153,46 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
     setSheet(null);
   }
 
-  const nav = [
-    { label: 'Home', icon: <NavHomeOutlineIcon />, onPress: onHome },
-    { label: 'Farms', icon: <NavFarmsSelectedIcon />, selected: true },
-    { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onVolunteer },
-    { label: 'Wallet', icon: <NavWalletIcon />, onPress: onWallet },
-  ];
-
   let body: ReactNode;
   if (state.status === 'loading') {
-    body = (
-      <View accessible accessibilityLabel="Loading farms" accessibilityState={{ busy: true }} style={styles.list}>
-        <FarmDiscoveryCardLoading />
-        <FarmDiscoveryCardLoading />
-        <FarmDiscoveryCardLoading />
-      </View>
-    );
+    body = <CommunityLoading label="Loading farms…" />;
   } else if (state.status === 'error') {
-    // TODO(design): no error frame; ui-spec §8's failed-load box with Retry.
     body = (
-      <View style={styles.list}>
-        <ErrorBanner message="We couldn't load farms. Check your connection and try again." />
-        <HomeActionButton variant="community" tone="secondary" label="Retry" onPress={onRefetch} />
-      </View>
+      <CommunityMessageCard
+        alert
+        title="Couldn’t load farms"
+        message="Check your connection and try again."
+        action={{ label: 'Retry', onPress: onRefetch, tone: 'leaf' }}
+      />
     );
   } else if (state.status === 'unavailable') {
-    body = (
-      <HomeCard variant="community" style={styles.cardPadding}>
-        <HomeMutedText>Farms will appear here once farm listings are connected.</HomeMutedText>
-      </HomeCard>
-    );
+    body = <CommunityMessageCard title="Not connected yet" message="Farms will appear here once farm listings are connected." />;
   } else if (farms.length === 0) {
+    // Figma community-farms-empty.
     body = (
-      <EmptyState
+      <CommunityMessageCard
         title="Good things are growing"
         message={'Farms will appear here.\nCheck back as we grow.'}
-        action="Check again"
-        onAction={onRefetch}
+        action={{ label: 'Check again', onPress: onRefetch, tone: 'leaf' }}
       />
     );
   } else if (shown.length === 0) {
-    // TODO(design): no "no results" frame; the Playful empty state (ui-spec §3.11, §8).
+    // TODO(design): no "no results" frame; the empty card's layout.
     body = (
-      <EmptyState title="No farms found" message="No farms match your search or filters. Try another selection."
-        action={filtersActive ? 'Clear filters' : 'Clear search'} onAction={clearDiscovery} />
+      <CommunityMessageCard
+        title="No farms found"
+        message="No farms match your search or filters. Try another selection."
+        action={{ label: filtersActive ? 'Clear filters' : 'Clear search', onPress: clearDiscovery, tone: 'leaf' }}
+      />
     );
   } else if (visible.length === 0) {
     // Only Near me's distance can leave nothing here.
     body = (
-      <EmptyState title={`No farms within ${limit} miles`} message="Try a larger distance."
-        action="Show any distance" onAction={() => setLimit(null)} />
+      <CommunityMessageCard
+        title={`No farms within ${limit} miles`}
+        message="Try a larger distance."
+        action={{ label: 'Show any distance', onPress: () => setLimit(null), tone: 'leaf' }}
+      />
     );
   } else if (mode === 'map') {
     body = <FarmDiscoveryMap farms={visible} onOpen={onOpenFarm} userLocation={origin} />;
@@ -224,80 +206,85 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
     );
   }
 
-  // TODO(design): the frames show the pill in every state; it's disabled
+  // The floating Map button (Figma "Show farm map"); List on the map. Hidden
   // while there are no farms to show.
-  const toggleEnabled = ready && visible.length > 0;
   const nearMeOn = nearMe?.location.status === 'on';
   const nearMeLabel = nearMeOn ? (limit === null ? 'Near me' : `Within ${limit} mi`) : nearMe?.location.status === 'asking' ? 'Finding you…' : 'Near me';
-  const toggle = (
+  const toggle = ready && visible.length > 0 ? (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={mode === 'map' ? 'Show farm list' : 'Show farm map'}
-      accessibilityState={{ disabled: !toggleEnabled }}
-      disabled={!toggleEnabled}
       onPress={() => setMode(mode === 'map' ? 'list' : 'map')}
-      style={[styles.pill, { backgroundColor: theme.accent }, !toggleEnabled && styles.disabled]}
+      style={({ pressed }) => [styles.floating, pressed && styles.pressed]}
     >
-      <View style={styles.pillIcon}>{mode === 'list' ? <FarmMapIcon /> : <FarmListIcon />}</View>
-      <Text style={[Typography.homeSmall, { color: theme.forest }]}>{mode === 'list' ? 'Map' : 'List'}</Text>
+      <View style={styles.icon}>{mode === 'list' ? <FarmMapIcon /> : <FarmListIcon />}</View>
+      <Text style={[CommunityType.subheading, styles.forest]}>{mode === 'list' ? 'Map' : 'List'}</Text>
     </Pressable>
-  );
+  ) : undefined;
+  const filtersDisabled = !ready || farms.length === 0;
 
   return (
-    <HomeShell variant="community" name={name} pageTitle="Discover farms" nav={nav} aboveNav={toggle}>
+    <CommunityShell
+      title="Discover Farms"
+      nav={communityNav('Farms', { onHome, onVolunteer, onWallet })}
+      aboveNav={toggle}
+      keyboardShouldPersistTaps="handled"
+    >
       {sample && <HomeSampleLabel />}
-      <View style={[styles.search, { backgroundColor: theme.white, borderColor: theme.gray3 }]}>
-        <View style={styles.searchIcon}>
-          <FarmSearchIcon />
-        </View>
-        <TextInput
-          accessibilityLabel="Search farms"
-          accessibilityHint="Filters farms by name or city"
-          value={query}
-          onChangeText={setQuery}
-          editable={ready}
-          placeholder="Search farms"
-          placeholderTextColor={theme.gray2}
-          returnKeyType="search"
-          autoCorrect={false}
-          style={[Typography.homeSmall, styles.searchInput, { color: theme.forest }]}
-        />
-      </View>
-      <View accessibilityLabel="Farm filters" style={styles.filterRow}>
-        <FilterPill
-          label={product === 'all' ? 'Products' : productOptions.find(option => option.value === product)?.label ?? 'Products'}
-          accessibilityLabel={`Products: ${productOptions.find(option => option.value === product)?.label ?? 'All products'}`}
-          active={product !== 'all'} disabled={!ready || farms.length === 0} onPress={() => setSheet('product')}
-        />
-        <FilterPill
-          label={badge === 'all' ? 'Badges' : PRACTICE_LABELS[badge]}
-          accessibilityLabel={`Badges: ${badge === 'all' ? 'All badges' : PRACTICE_LABELS[badge]}`}
-          active={badge !== 'all'} disabled={!ready || farms.length === 0} onPress={() => setSheet('badge')}
-        />
-        <FilterPill
-          label={farmState === 'all' ? 'State' : usStateName(farmState)}
-          accessibilityLabel={`State: ${farmState === 'all' ? 'All states' : usStateName(farmState)}`}
-          active={farmState !== 'all'} disabled={!ready || farms.length === 0} onPress={() => setSheet('state')}
-        />
-        {nearMe && (
-          <FilterPill
-            label={nearMeLabel}
-            accessibilityLabel={nearMeOn ? `Near me: ${limit === null ? 'any distance' : `within ${limit} miles`}` : 'Near me'}
-            active={nearMeOn}
-            disabled={!ready || farms.length === 0 || nearMe.location.status === 'asking'}
-            onPress={() => (nearMeOn ? setSheet('near') : nearMe.onRequest())}
+      <View style={styles.controls}>
+        <View style={styles.search}>
+          <View style={styles.icon}>
+            <FarmSearchIcon />
+          </View>
+          <TextInput
+            accessibilityLabel="Search farms"
+            accessibilityHint="Filters farms by name or city"
+            value={query}
+            onChangeText={setQuery}
+            editable={ready}
+            placeholder="Search farms"
+            placeholderTextColor={CommunityColors.darkGray}
+            returnKeyType="search"
+            autoCorrect={false}
+            style={[CommunityType.body, styles.searchInput]}
           />
+        </View>
+        <View accessibilityLabel="Farm filters" style={styles.filterRow}>
+          <FilterPill
+            label={product === 'all' ? 'Products' : productOptions.find(option => option.value === product)?.label ?? 'Products'}
+            accessibilityLabel={`Products: ${productOptions.find(option => option.value === product)?.label ?? 'All products'}`}
+            active={product !== 'all'} disabled={filtersDisabled} onPress={() => setSheet('product')}
+          />
+          <FilterPill
+            label={badge === 'all' ? 'Badges' : PRACTICE_LABELS[badge]}
+            accessibilityLabel={`Badges: ${badge === 'all' ? 'All badges' : PRACTICE_LABELS[badge]}`}
+            active={badge !== 'all'} disabled={filtersDisabled} onPress={() => setSheet('badge')}
+          />
+          <FilterPill
+            label={farmState === 'all' ? 'State' : usStateName(farmState)}
+            accessibilityLabel={`State: ${farmState === 'all' ? 'All states' : usStateName(farmState)}`}
+            active={farmState !== 'all'} disabled={filtersDisabled} onPress={() => setSheet('state')}
+          />
+          {nearMe && (
+            <FilterPill
+              label={nearMeLabel}
+              accessibilityLabel={nearMeOn ? `Near me: ${limit === null ? 'any distance' : `within ${limit} miles`}` : 'Near me'}
+              active={nearMeOn}
+              disabled={filtersDisabled || nearMe.location.status === 'asking'}
+              onPress={() => (nearMeOn ? setSheet('near') : nearMe.onRequest())}
+            />
+          )}
+        </View>
+        {nearMeNote && (
+          <Text
+            accessibilityLiveRegion="polite"
+            accessibilityRole={nearMeNote.problem ? 'alert' : undefined}
+            style={[CommunityType.caption, { color: nearMeNote.problem ? CommunityColors.danger : CommunityColors.darkGray }]}
+          >
+            {nearMeNote.text}
+          </Text>
         )}
       </View>
-      {nearMeNote && (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole={nearMeNote.problem ? 'alert' : undefined}
-          style={[Typography.homeCaption, { color: nearMeNote.problem ? theme.danger : theme.gray2 }]}
-        >
-          {nearMeNote.text}
-        </Text>
-      )}
       {body}
 
       <ReviewQueueSheet<ProductFilter>
@@ -324,34 +311,11 @@ export function FarmDiscoveryView({ name, state, onRefetch, onHome, onVolunteer,
         options={NEAR_ME_OPTIONS} selected={limit === null ? 'any' : String(limit)}
         onSelect={chooseNearMe} onClose={() => setSheet(null)}
       />
-    </HomeShell>
+    </CommunityShell>
   );
 }
 
-/** The Playful empty state (ui-spec §3.11): leaf emblem, title, message, and a Lime action. */
-function EmptyState({ title, message, action, onAction }: {
-  title: string;
-  message: string;
-  action: string;
-  onAction: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <HomeCard variant="community" style={styles.empty}>
-      <View style={[styles.emblem, { backgroundColor: theme.mist }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={styles.emblemIcon}>
-          <QueueEmptyLeafIcon />
-        </View>
-      </View>
-      <Text accessibilityRole="header" style={[Typography.homeTitle, styles.centered, { color: theme.forest }]}>
-        {title}
-      </Text>
-      <Text style={[Typography.homeBody, styles.centered, { color: theme.gray2 }]}>{message}</Text>
-      <HomeActionButton variant="community" tone="secondary" label={action} onPress={onAction} style={styles.stretch} />
-    </HomeCard>
-  );
-}
-
+/** A filter: white with a Mist border; Light Mist with a Leaf border once chosen. */
 function FilterPill({ label, accessibilityLabel, active, disabled, onPress }: {
   label: string;
   accessibilityLabel: string;
@@ -359,68 +323,62 @@ function FilterPill({ label, accessibilityLabel, active, disabled, onPress }: {
   disabled: boolean;
   onPress: () => void;
 }) {
-  const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected: active }} disabled={disabled} onPress={onPress}
-      style={[styles.filterPill, {
-        backgroundColor: active ? theme.mist : theme.white,
-        borderColor: active ? theme.primary : theme.gray4,
-      }, disabled && styles.disabled]}>
-      <Text numberOfLines={1}
-        style={[active ? Typography.homeSmallBold : Typography.homeSmall, styles.filterText, { color: theme.forest }]}>{label}</Text>
+      style={[styles.filterPill, active && styles.filterActive, disabled && styles.disabled]}>
+      <Text numberOfLines={1} style={[CommunityType.caption, styles.filterText, active && styles.filterTextActive]}>{label}</Text>
       <View style={styles.filterIcon}><FilterChevronDownIcon /></View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.cardPadding },
-  list: { gap: HomeLayout.discoveryGap },
+  controls: { gap: CommunityLayout.sectionGap },
+  // The frame's "Farm results" gap.
+  list: { gap: 10 },
+  forest: { color: CommunityColors.forest },
+  icon: { width: CommunityLayout.chevron, height: CommunityLayout.chevron },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: HomeLayout.itemGap,
-    height: Sizes.searchField,
-    paddingHorizontal: HomeLayout.discoveryCardPadding,
-    borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    gap: CommunityLayout.listGap,
+    height: CommunityLayout.searchHeight,
+    paddingHorizontal: CommunityLayout.cardPadding,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: 999,
+    backgroundColor: CommunityColors.white,
   },
-  searchIcon: { width: Sizes.homeIcon, height: Sizes.homeIcon },
-  searchInput: { flex: 1, minWidth: 0, height: '100%' },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  searchInput: { flex: 1, minWidth: 0, height: '100%', color: CommunityColors.forest },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: CommunityLayout.listGap },
   filterPill: {
-    minHeight: 42,
+    minHeight: MobileLayout.minTouchTarget,
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    borderWidth: Sizes.hairline,
-    borderRadius: Radii.round,
+    paddingHorizontal: CommunityLayout.pillPaddingX,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: 999,
+    backgroundColor: CommunityColors.white,
   },
-  filterText: { flexShrink: 1 },
+  filterActive: { borderColor: CommunityColors.leaf, backgroundColor: CommunityColors.lightMist },
+  filterText: { flexShrink: 1, color: CommunityColors.forest },
+  filterTextActive: { fontWeight: '600' },
   filterIcon: { width: 18, height: 18 },
-  pill: {
+  floating: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: HomeLayout.itemGap,
-    width: Sizes.discoveryPillWidth,
-    height: Sizes.discoveryPillHeight,
-    borderRadius: Radii.round,
+    gap: CommunityLayout.listGap,
+    padding: CommunityLayout.floatingButtonPadding,
+    borderWidth: 2,
+    borderColor: CommunityColors.forest,
+    borderRadius: CommunityLayout.cardRadius,
+    backgroundColor: CommunityColors.lime,
   },
-  pillIcon: { width: Sizes.homeIcon, height: Sizes.homeIcon },
+  pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
-  empty: { alignItems: 'center', padding: HomeLayout.emptyPadding, gap: HomeLayout.emptyGap },
-  emblem: {
-    width: Sizes.queueEmblem,
-    height: Sizes.queueEmblem,
-    borderRadius: Radii.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emblemIcon: { width: Sizes.queueEmblemIcon, height: Sizes.queueEmblemIcon },
-  centered: { textAlign: 'center' },
-  stretch: { alignSelf: 'stretch' },
 });

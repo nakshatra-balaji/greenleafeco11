@@ -109,6 +109,11 @@ export function longDate(date: string): string {
   return format(date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/** "Nov" and "21" (the date cards). */
+export function monthAndDay(date: string): { month: string; day: string } {
+  return { month: format(date, { month: 'short' }), day: format(date, { day: 'numeric' }) };
+}
+
 /** "Saturday, November 21" (screen readers). */
 export function spokenDate(date: string): string {
   return format(date, { weekday: 'long', month: 'long', day: 'numeric' });

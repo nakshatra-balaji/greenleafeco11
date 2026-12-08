@@ -95,5 +95,8 @@ export default function NotificationsScreen() {
     onRead={notification => void read(notification)}
     onMarkAll={() => void markAll()}
     onLoadMore={() => void loadMore()}
+    onFarms={() => router.navigate('/farms')}
+    onVolunteer={() => router.navigate('/volunteer')}
+    onWallet={() => router.navigate('/wallet')}
   />;
 }

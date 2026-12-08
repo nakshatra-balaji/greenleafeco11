@@ -1,16 +1,18 @@
-// "Badge row" from the Figma community-farm-detail frame: an earned medal, the
-// badge's practice, ID, and issue date, and a Verify button. Presentation only.
+// "Badge Card" from the Figma community-farm-detail frame (December community
+// design): the badge's seal, name, ID, and issue date, and a Verify button.
+// Presentation only.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FarmMedal } from '@/components/farm-discovery-card';
-import { HomeLayout, MobileLayout, Radii, Typography } from '@/constants/theme';
+import { BadgeSeal } from '@/components/badge-seal';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
+import { MobileLayout } from '@/constants/theme';
 import type { FarmDetailBadge } from '@/hooks/use-farm-detail';
-import { useTheme } from '@/hooks/use-theme';
 import { formatLongDate } from '@/utils/home-format';
 
-// The frame's Verify pill is 28px tall; the hit area reaches 44px (ui-spec §5).
-const VERIFY_HIT_SLOP = (MobileLayout.minTouchTarget - 28) / 2;
+// The frame's Verify button is 42px tall; the hit area reaches 44px (ui-spec §5).
+const VERIFY_HEIGHT = 42;
+const VERIFY_HIT_SLOP = (MobileLayout.minTouchTarget - VERIFY_HEIGHT) / 2;
 
 export interface FarmBadgeRowProps {
   badge: FarmDetailBadge;
@@ -19,19 +21,16 @@ export interface FarmBadgeRowProps {
 }
 
 export function FarmBadgeRow({ badge, onVerify }: FarmBadgeRowProps) {
-  const theme = useTheme();
   const issued = formatLongDate(badge.issuedAt);
   return (
-    <View style={[styles.row, { backgroundColor: theme.white }]}>
-      {/* The medal and facts read as one label; Verify stays its own control. */}
+    <View style={styles.card}>
+      {/* The seal and facts read as one label; Verify stays its own control. */}
       <View accessible accessibilityLabel={`${badge.name}, badge ${badge.id}, issued ${issued}`} style={styles.summary}>
-        {badge.practice && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <FarmMedal practice={badge.practice} />
-        </View>}
+        {badge.practice && <BadgeSeal practice={badge.practice} />}
         <View style={styles.facts}>
-          <Text style={[Typography.homeTitle, { color: theme.forest }]}>{badge.name}</Text>
-          <Text style={[Typography.monoCaption, { color: theme.forest }]}>{badge.id}</Text>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Issued {issued}</Text>
+          <Text style={[CommunityType.subheading, styles.forest]}>{badge.name}</Text>
+          <Text style={[CommunityType.code, styles.gray]}>{badge.id}</Text>
+          <Text style={[CommunityType.caption, styles.gray]}>Issued {issued}</Text>
         </View>
       </View>
       <Pressable
@@ -41,27 +40,39 @@ export function FarmBadgeRow({ badge, onVerify }: FarmBadgeRowProps) {
         disabled={!onVerify}
         onPress={onVerify && (() => onVerify(badge.id))}
         hitSlop={VERIFY_HIT_SLOP}
-        style={[styles.verify, { backgroundColor: onVerify ? theme.accent : theme.gray5 }]}
+        style={({ pressed }) => [styles.verify, !onVerify && styles.verifyDisabled, pressed && styles.pressed]}
       >
-        <Text style={[Typography.homeSmall, { color: onVerify ? theme.forest : theme.gray3 }]}>Verify</Text>
+        <Text style={[CommunityType.caption, onVerify ? styles.forest : styles.gray]}>Verify</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: HomeLayout.discoveryGap,
-    padding: HomeLayout.discoveryCardPadding,
-    borderRadius: Radii.homeCommunity,
+    gap: CommunityLayout.sectionGap,
+    padding: CommunityLayout.cardPadding,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: CommunityLayout.cardRadius,
+    backgroundColor: CommunityColors.white,
   },
-  summary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: HomeLayout.discoveryGap },
-  facts: { flex: 1, minWidth: 0, gap: HomeLayout.itemGap },
+  summary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: CommunityLayout.sectionGap },
+  facts: { flex: 1, minWidth: 0, gap: CommunityLayout.listGap },
+  forest: { color: CommunityColors.forest },
+  gray: { color: CommunityColors.darkGray },
   verify: {
-    paddingHorizontal: HomeLayout.emptyPadding,
-    paddingVertical: HomeLayout.textGap,
-    borderRadius: Radii.panel,
+    height: VERIFY_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: 16,
+    backgroundColor: CommunityColors.lime,
   },
+  verifyDisabled: { backgroundColor: CommunityColors.lightMist },
+  pressed: { opacity: 0.85 },
 });

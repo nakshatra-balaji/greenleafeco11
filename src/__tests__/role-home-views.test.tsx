@@ -8,44 +8,47 @@ import type { HomeData } from '@/hooks/use-role-home-data';
 
 // The presentational homes render only the state they're given, so each
 // state is checked here without any data source.
-const signOut = { signingOut: false, error: null, onSignOut: jest.fn() };
 
 function ready<T>(data: T, sample = false): HomeData<T> {
   return { status: 'ready', data, sample };
 }
 
 describe('community home', () => {
-  it('offers Delete account beside Sign out when given somewhere to go', async () => {
-    const onDeleteAccount = jest.fn();
-    await render(
-      <CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onVerifyBadge={jest.fn()} signOut={{ ...signOut, onDeleteAccount }} />
-    );
+  it('opens Profile from the header icon, where Sign out and Delete account now are', async () => {
+    const onOpenProfile = jest.fn();
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onOpenProfile={onOpenProfile} />);
 
-    await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
-    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('link', { name: 'Sign out' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Verify a badge' })).toBeNull();
   });
 
-  it('shows the balance, the latest ledger entries, and signups with their status', async () => {
-    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onVerifyBadge={jest.fn()} signOut={signOut} />);
+  it('shows the total and each signup as a date card with its farm and standing', async () => {
+    const onOpenSignup = jest.fn();
+    await render(<CommunityHomeView name="Maria" state={ready(sampleCommunityHome())} onOpenSignup={onOpenSignup} />);
 
-    expect(screen.getByText('40 tokens')).toBeOnTheScreen();
-    expect(screen.getByText('+25')).toBeOnTheScreen();
-    expect(screen.getByText('Awaiting farm confirmation')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /Garden workday, .* – upcoming/ })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Find volunteer opportunities' })).toBeDisabled();
+    expect(screen.getByRole('header', { name: 'Hi, Maria 👋' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('40 tokens in wallet')).toBeOnTheScreen();
+    expect(screen.getByText('Oct')).toBeOnTheScreen();
+    expect(screen.getByText('12')).toBeOnTheScreen();
+    expect(screen.getByText('Awaiting confirmation')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Garden workday, Sunbeam Acres, Monday, October 12, Upcoming' }));
+    expect(onOpenSignup).toHaveBeenCalledWith('sample-signup-1');
+    // Without somewhere to go, See all Opportunities isn't offered.
+    expect(screen.queryByRole('link', { name: 'See all Opportunities' })).toBeNull();
+  });
+
+  it('opens the Volunteer tab from See all Opportunities', async () => {
+    const onOpenVolunteer = jest.fn();
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onOpenVolunteer={onOpenVolunteer} />);
+    await fireEvent.press(screen.getByRole('link', { name: 'See all Opportunities' }));
+    expect(onOpenVolunteer).toHaveBeenCalledTimes(1);
   });
 
   it('opens the notification center and announces the unread count', async () => {
     const onPress = jest.fn();
-    await render(
-      <CommunityHomeView
-        name="Alex"
-        state={ready(sampleCommunityHome())}
-        onVerifyBadge={jest.fn()}
-        notifications={{ unreadCount: 3, onPress }}
-        signOut={signOut}
-      />,
-    );
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} notifications={{ unreadCount: 3, onPress }} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Notifications, 3 unread' }));
     expect(screen.getByText('3')).toBeOnTheScreen();
@@ -53,22 +56,17 @@ describe('community home', () => {
   });
 
   it('labels sample data', async () => {
-    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} onVerifyBadge={jest.fn()} signOut={signOut} />);
+    await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} />);
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
   });
 
-  it('shows empty lists', async () => {
-    await render(
-      <CommunityHomeView
-        name="Alex"
-        state={ready({ tokenBalance: 0, farmCount: 0, recentLedger: [], signups: [] })}
-        onVerifyBadge={jest.fn()}
-        signOut={signOut}
-      />,
-    );
-    expect(screen.getByText('0 tokens')).toBeOnTheScreen();
-    expect(screen.getByText('No token activity yet.')).toBeOnTheScreen();
+  it('shows an empty list, with a way to find opportunities', async () => {
+    const onOpenVolunteer = jest.fn();
+    await render(<CommunityHomeView name="Alex" state={ready({ tokenBalance: 0, signups: [] })} onOpenVolunteer={onOpenVolunteer} />);
+    expect(screen.getByLabelText('0 tokens in wallet')).toBeOnTheScreen();
     expect(screen.getByText("You haven't signed up for any opportunities yet.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find opportunities' }));
+    expect(onOpenVolunteer).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -76,9 +74,9 @@ describe('community home', () => {
     [{ status: 'error', message: 'Unable to load your tokens.' } as const, 'Unable to load your tokens.'],
     [{ status: 'unavailable' } as const, "Your tokens and volunteering will appear here once they're connected."],
   ])('shows the %o state', async (state, text) => {
-    await render(<CommunityHomeView name="Alex" state={state} onVerifyBadge={jest.fn()} signOut={signOut} />);
+    await render(<CommunityHomeView name="Alex" state={state} />);
     expect(screen.getByText(text)).toBeOnTheScreen();
-    expect(screen.queryByText(/tokens$/)).toBeNull();
+    expect(screen.queryByLabelText(/tokens in wallet$/)).toBeNull();
   });
 });
 

@@ -4,7 +4,6 @@ import FarmDetailScreen from '@/app/(app)/(community)/farm-detail';
 import FarmsScreen from '@/app/(app)/(community)/farms';
 import { FarmBadgeRow } from '@/components/farm-badge-row';
 import { FarmDetailView } from '@/components/farm-detail-view';
-import { FarmVolunteerRow } from '@/components/farm-volunteer-row';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { sampleFarmDetail } from '@/constants/farm-detail-samples';
 import { type FarmDetail, useFarmDetail } from '@/hooks/use-farm-detail';
@@ -73,18 +72,17 @@ function ready(data: FarmDetail = clover): HomeData<FarmDetail> {
 }
 
 function renderView(state: HomeData<FarmDetail> = ready(), extra: Partial<Parameters<typeof FarmDetailView>[0]> = {}) {
-  return render(<FarmDetailView name="Jordan Lee" state={state} onBack={jest.fn()} onRetry={jest.fn()} onHome={jest.fn()} {...extra} />);
+  return render(<FarmDetailView state={state} onBack={jest.fn()} onRetry={jest.fn()} onHome={jest.fn()} {...extra} />);
 }
 
 describe('farm detail page', () => {
   it('shows the farm, its summary, badges, and up to two opportunities', async () => {
     await renderView();
 
-    expect(screen.getByText('Farm details')).toBeOnTheScreen();
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
-    expect(screen.getByText('Clover Creek Farm')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Clover Creek Farm' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Asheville, North Carolina')).toBeOnTheScreen();
-    expect(screen.getByLabelText('3 badges, volunteers needed')).toBeOnTheScreen();
+    expect(screen.getByText('Volunteers needed')).toBeOnTheScreen();
 
     expect(screen.getByText('Badges earned')).toBeOnTheScreen();
     expect(screen.getByLabelText('Soil health, badge GL-SOIL-024, issued Oct 12, 2026')).toBeOnTheScreen();
@@ -93,7 +91,7 @@ describe('farm detail page', () => {
 
     expect(screen.getByText('Volunteer opportunities')).toBeOnTheScreen();
     expect(screen.getByText('Help plant winter greens')).toBeOnTheScreen();
-    expect(screen.getByText('Sat, Nov 21, 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Help plant winter greens, Saturday, November 21, 2026, 3 of 5 spots filled' })).toBeOnTheScreen();
     expect(screen.getAllByText('3 of 5 spots filled')).toHaveLength(2);
     // Three opportunities exist; the page shows two.
     expect(screen.queryByText('Seed saving workshop')).toBeNull();
@@ -110,32 +108,35 @@ describe('farm detail page', () => {
 
   it('follows the data: one badge, and no opportunities', async () => {
     const sunbeam = sampleFarmDetail('sample-farm-sunbeam-acres')!;
-    await renderView(ready(sunbeam));
-    expect(screen.getByLabelText('1 badge')).toBeOnTheScreen();
+    await renderView(ready(sunbeam), { onSeeAllOpportunities: jest.fn() });
+    expect(screen.getAllByLabelText(/, badge /)).toHaveLength(1);
     expect(screen.queryByText('Volunteers needed')).toBeNull();
     expect(screen.getByText('No open opportunities right now.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'See all volunteer opportunities' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'See all volunteer opportunities' })).toBeNull();
   });
 
-  it('keeps the volunteer row and "See all" disabled without handlers, and runs them when given', async () => {
+  it('keeps an opportunity card disabled and hides "See all" without handlers, and runs them when given', async () => {
     await renderView();
-    const row = screen.getByRole('button', { name: /^Help plant winter greens, Saturday, November 21, 2026/ });
-    expect(row).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'See all volunteer opportunities' })).toBeDisabled();
+    const card = screen.getByRole('button', { name: /^Help plant winter greens, Saturday, November 21, 2026/ });
+    expect(card).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'See all volunteer opportunities' })).toBeNull();
 
     const onSeeAllOpportunities = jest.fn();
-    await renderView(ready(), { onSeeAllOpportunities });
-    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    const onOpenOpportunity = jest.fn();
+    await renderView(ready(), { onSeeAllOpportunities, onOpenOpportunity });
+    await fireEvent.press(screen.getByRole('link', { name: 'See all volunteer opportunities' }));
     expect(onSeeAllOpportunities).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: /^Help plant winter greens/ }));
+    expect(onOpenOpportunity).toHaveBeenCalledWith('sample-opportunity-winter-greens');
   });
 
   it('shows loading and the error state, and Retry refetches', async () => {
     const onRetry = jest.fn();
     const { rerender } = await renderView({ status: 'loading' });
-    expect(screen.getByLabelText('Loading farm')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading farm…')).toBeOnTheScreen();
 
-    await rerender(<FarmDetailView name="Jordan Lee" state={{ status: 'error', message: 'x' }} onBack={jest.fn()} onRetry={onRetry} onHome={jest.fn()} />);
-    expect(screen.getByText('Couldn’t load this farm')).toBeOnTheScreen();
+    await rerender(<FarmDetailView state={{ status: 'error', message: 'x' }} onBack={jest.fn()} onRetry={onRetry} onHome={jest.fn()} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn’t load this farm/);
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalled();
   });
@@ -160,7 +161,7 @@ describe('farm detail page', () => {
   });
 });
 
-describe('badge and volunteer rows', () => {
+describe('badge card', () => {
   it('verifies a badge from its own button', async () => {
     const onVerify = jest.fn();
     await render(<FarmBadgeRow badge={clover.badges[0]} onVerify={onVerify} />);
@@ -168,11 +169,9 @@ describe('badge and volunteer rows', () => {
     expect(onVerify).toHaveBeenCalledWith('GL-SOIL-024');
   });
 
-  it('opens an opportunity once it can', async () => {
-    const onOpen = jest.fn();
-    await render(<FarmVolunteerRow opportunity={clover.opportunities[0]} onOpen={onOpen} />);
-    await fireEvent.press(screen.getByRole('button', { name: /Help plant winter greens/ }));
-    expect(onOpen).toHaveBeenCalledWith('sample-opportunity-winter-greens');
+  it('keeps Verify disabled without a handler', async () => {
+    await render(<FarmBadgeRow badge={clover.badges[0]} />);
+    expect(screen.getByRole('button', { name: 'Verify badge GL-SOIL-024' })).toBeDisabled();
   });
 });
 
@@ -206,12 +205,11 @@ describe('farm detail route', () => {
     expect(screen.queryByText(/Sample data/)).toBeNull();
     expect(mockGetFarm).toHaveBeenCalledWith(FARM_ID);
     expect(mockFindOpportunities).toHaveBeenCalledWith({ farmPublicId: FARM_ID });
-    expect(screen.getByLabelText('2 badges, volunteers needed')).toBeOnTheScreen();
-    // Newest first; a badge whose type has no medal still shows.
-    expect(screen.getByLabelText(/^Retired Type, badge 22222222/)).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Soil Health, badge 11111111/)).toBeOnTheScreen();
+    expect(screen.getByText('Volunteers needed')).toBeOnTheScreen();
+    // Newest first; a badge whose type has no seal still shows.
+    expect(screen.getAllByLabelText(/, badge /).map((badge) => badge.props.accessibilityLabel.split(',')[0])).toEqual(['Retired Type', 'Soil Health']);
     expect(screen.getByText('Harvest squash')).toBeOnTheScreen();
-    expect(screen.getByText('Fri, Nov 20, 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Harvest squash, Friday, November 20, 2026, 3 of 4 spots filled' })).toBeOnTheScreen();
     expect(screen.getByText('3 of 4 spots filled')).toBeOnTheScreen();
     expect(screen.getByText('2 of 2 spots filled')).toBeOnTheScreen();
   });
@@ -228,7 +226,7 @@ describe('farm detail route', () => {
     await render(<FarmDetailScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: /^Harvest squash/ }));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/opportunity', params: { id: 'opp-1', farm: FARM_ID } });
-    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'See all volunteer opportunities' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/volunteer', params: { farm: FARM_ID, farmName: 'Fern Valley Farm' } });
   });
 
@@ -236,9 +234,8 @@ describe('farm detail route', () => {
     mockFindOpportunities.mockResolvedValue({ opportunities: [found('opp-2', 'Fence repair', '2026-11-28T17:00:00Z', 2, 0)], nextAfter: null });
     mockParams = { id: FARM_ID };
     await render(<FarmDetailScreen />);
-    expect(await screen.findByLabelText('2 badges')).toBeOnTheScreen();
+    expect(await screen.findByText('Fence repair')).toBeOnTheScreen();
     expect(screen.queryByText('Volunteers needed')).toBeNull();
-    expect(screen.getByText('Fence repair')).toBeOnTheScreen();
   });
 
   it("shows the error state for a farm that isn't listed", async () => {
@@ -265,7 +262,7 @@ describe('farm detail route', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^Help plant winter greens/ }));
     expect(mockRouter.push).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'See all volunteer opportunities' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'See all volunteer opportunities' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/volunteer', params: { preview: 'sample' } });
     mockRouter.navigate.mockClear();
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));

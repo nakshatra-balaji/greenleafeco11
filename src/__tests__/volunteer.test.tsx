@@ -117,7 +117,7 @@ describe('Volunteer tab', () => {
 
     const cards = await screen.findAllByRole('button', { name: /^Your opportunity, / });
     expect(cards.map((card) => card.props.accessibilityLabel.split(', ')[1])).toEqual(['Weed beds', 'Harvest squash', 'Plant garlic']);
-    expect(screen.getByLabelText('Status: Awaiting confirmation')).toBeOnTheScreen();
+    expect(screen.getByText('Awaiting confirmation')).toBeOnTheScreen();
     expect(screen.queryByText('Old work')).toBeNull();
   });
 
@@ -166,10 +166,10 @@ describe('Volunteer tab', () => {
   it('shows loading, empty, error, and not connected', async () => {
     const onRetry = jest.fn();
     const view = (state: Parameters<typeof VolunteerTabView>[0]['state']) => (
-      <VolunteerTabView name="Jordan Lee" state={state} onRetry={onRetry} onHome={jest.fn()} onFarms={jest.fn()} />
+      <VolunteerTabView state={state} onRetry={onRetry} onHome={jest.fn()} onFarms={jest.fn()} />
     );
     const { rerender } = await render(view({ status: 'loading' }));
-    expect(screen.getByLabelText('Loading opportunities')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading opportunities…')).toBeOnTheScreen();
 
     await rerender(view({ status: 'ready', sample: false, data: { mine: [], opportunities: [], nextAfter: null, loadingMore: false, loadMoreError: null } }));
     expect(screen.getByText('A little pause in the field')).toBeOnTheScreen();
@@ -209,7 +209,7 @@ describe('opportunity page', () => {
     expect(screen.getByText('Fern Valley Farm · Asheville, NC')).toBeOnTheScreen();
     expect(screen.getByLabelText('Sat, Dec 7, 2030')).toBeOnTheScreen();
     expect(screen.getByLabelText('9 am to 12 pm')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Does not repeat')).toBeOnTheScreen();
+    expect(screen.queryByText('Does not repeat')).toBeNull();
     expect(screen.getByText('2 of 4 spots filled')).toBeOnTheScreen();
     expect(screen.getByText('Fence repair, together.')).toBeOnTheScreen();
     expect(screen.getByText('• Bring gloves.')).toBeOnTheScreen();
@@ -363,7 +363,7 @@ describe("a member's signup page", () => {
     const onRetry = jest.fn();
     const props = { name: 'Jordan Lee', onBack: jest.fn(), onRetry, onHome: jest.fn(), onFarms: jest.fn() };
     const { rerender } = await render(<CurrentOpportunityView {...props} state={{ status: 'loading' }} />);
-    expect(screen.getByLabelText('Loading your opportunity')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading your opportunity…')).toBeOnTheScreen();
     await rerender(<CurrentOpportunityView {...props} state={{ status: 'error', message: 'x' }} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalled();
@@ -484,24 +484,22 @@ describe('rules and text', () => {
 });
 
 describe('Volunteer in the other bottom bars', () => {
-  it('opens the Volunteer tab from the community home, its button, and farm discovery', async () => {
-    const onFindOpportunities = jest.fn();
+  it('opens the Volunteer tab from the community home, its link, and farm discovery', async () => {
+    const onOpenVolunteer = jest.fn();
     await render(
       <CommunityHomeView
         name="Jordan Lee"
-        state={{ status: 'unavailable' }}
-        onVerifyBadge={jest.fn()}
+        state={{ status: 'ready', sample: false, data: { tokenBalance: 0, signups: [] } }}
         onOpenFarms={jest.fn()}
-        onFindOpportunities={onFindOpportunities}
-        signOut={{ signingOut: false, error: null, onSignOut: jest.fn() }}
+        onOpenVolunteer={onOpenVolunteer}
       />,
     );
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Find volunteer opportunities' }));
-    expect(onFindOpportunities).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Find opportunities' }));
+    expect(onOpenVolunteer).toHaveBeenCalledTimes(2);
 
     const onVolunteer = jest.fn();
-    await render(<FarmDiscoveryView name="Jordan Lee" state={{ status: 'unavailable' }} onRefetch={jest.fn()} onHome={jest.fn()} onVolunteer={onVolunteer} />);
+    await render(<FarmDiscoveryView state={{ status: 'unavailable' }} onRefetch={jest.fn()} onHome={jest.fn()} onVolunteer={onVolunteer} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Volunteer' }));
     expect(onVolunteer).toHaveBeenCalled();
   });

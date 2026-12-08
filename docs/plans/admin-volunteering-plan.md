@@ -528,7 +528,7 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
   - `use-wallet.ts` reads `listMyBalances()` and every page of `listMyHistory()`. Each farm's card shows its balance and when tokens were last earned there, and opens that farm's wallet (the frames' design), not the farm's page. There's no total on the Wallet tab.
   - A farm's wallet shows its balance and its rows, newest first: credits by opportunity title, exchanges by product and quantity, and corrections as "Adjustment by Green Leaf".
   - **Redeem:** the frames let a member redeem a farm's items, but exchanges are recorded by the farm and are [later work](#later-volunteering-work), and members can't read farms' products. A real farm's wallet has no Redeem section; the labeled samples (`?preview=sample`, `sample-` farm IDs) keep the frames' redeem flow in memory. Open for the team: whether exchanges become member-initiated, as the frames show.
-  - The community home shows the total, "across N farms", "Open your wallet", and the two latest rows.
+  - The community home shows the total, "across N farms", "Open your wallet", and the two latest rows. Since the December community design (2026-12-08) it shows the total alone, which isn't a link; the Wallet opens from the bottom bar ([UI spec](../design/ui-spec.md#december-community-design-update)).
   - Tests: `wallet.test.tsx` (24) and `community-home-data.test.tsx`, with the token service mocked; the web app check under 5.3.
 
 ### 7. Docs and final check

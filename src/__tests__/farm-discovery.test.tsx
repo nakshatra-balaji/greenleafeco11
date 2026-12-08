@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 
 import FarmsScreen from '@/app/(app)/(community)/farms';
 import { CommunityHomeView } from '@/components/community-home-view';
-import { FarmDiscoveryCard, FarmDiscoveryCardLoading } from '@/components/farm-discovery-card';
+import { FarmDiscoveryCard } from '@/components/farm-discovery-card';
 import { FarmDiscoveryView, nearMeMessage } from '@/components/farm-discovery-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { type DiscoveryFarm, type FarmDiscoveryData, useFarmDiscovery } from '@/hooks/use-farm-discovery';
@@ -100,7 +100,7 @@ function ready(farms: DiscoveryFarm[] = sampleDiscoveryFarms()): HomeData<FarmDi
 }
 
 function renderView(state: HomeData<FarmDiscoveryData> = ready(), extra: Partial<Parameters<typeof FarmDiscoveryView>[0]> = {}) {
-  return render(<FarmDiscoveryView name="Jordan Lee" state={state} onRefetch={jest.fn()} onHome={jest.fn()} {...extra} />);
+  return render(<FarmDiscoveryView state={state} onRefetch={jest.fn()} onHome={jest.fn()} {...extra} />);
 }
 
 function cardNames() {
@@ -113,31 +113,34 @@ function pinNames() {
 }
 
 describe('farm card', () => {
-  it('shows the name, place, badge count, and volunteers marker, read as one label', async () => {
+  it('shows the name, place, and volunteers pill, with the badge count read in its label', async () => {
     await render(<FarmDiscoveryCard farm={clover} />);
 
     expect(screen.getByText('Clover Creek Farm')).toBeOnTheScreen();
     expect(screen.getByText('Asheville, NC')).toBeOnTheScreen();
-    expect(screen.getByText('3')).toBeOnTheScreen();
-    expect(screen.getByText('badges')).toBeOnTheScreen();
     expect(screen.getByText('Volunteers needed')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Clover Creek Farm, Asheville, North Carolina, 3 badges, volunteers needed' })).toBeOnTheScreen();
-    expect(screen.queryByText(/^\+\d/)).toBeNull();
+    expect(screen.queryByText(/^\+\d/, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('says "1 badge" and leaves out the volunteers marker when it does not apply', async () => {
+  it('says "1 badge" and leaves out the volunteers pill when it does not apply', async () => {
     await render(<FarmDiscoveryCard farm={{ ...clover, badges: [{ practice: 'soil-health' }], badgeCount: 1, volunteersNeeded: false }} />);
-    expect(screen.getByText('badge')).toBeOnTheScreen();
     expect(screen.queryByText('Volunteers needed')).toBeNull();
     expect(screen.getByRole('button', { name: 'Clover Creek Farm, Asheville, North Carolina, 1 badge' })).toBeOnTheScreen();
   });
 
-  it('shows four medals, then a "+N" pill', async () => {
+  it('shows six seals, then a "+N" pill', async () => {
+    const practices = ['soil-health', 'cover-cropping', 'no-till', 'water-care', 'biodiversity', 'community', 'soil-health', 'no-till'] as const;
+    await render(<FarmDiscoveryCard farm={{ ...clover, badges: practices.map((practice) => ({ practice })), badgeCount: 8 }} />);
+    // The seal row is decorative and hidden from screen readers; the label states the count.
+    expect(screen.getByText('+2', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /, 8 badges,/ })).toBeOnTheScreen();
+  });
+
+  it('shows every seal when a farm has six', async () => {
     const willow = sampleDiscoveryFarms().find((farm) => farm.name === 'Willow Bend Farm')!;
     await render(<FarmDiscoveryCard farm={willow} />);
-    // The medal row is decorative and hidden from screen readers; the label states the count.
-    expect(screen.getByText('+2', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('6')).toBeOnTheScreen();
+    expect(screen.queryByText(/^\+\d/, { includeHiddenElements: true })).toBeNull();
   });
 
   it('is disabled until the farm page exists, and opens it once it does', async () => {
@@ -150,12 +153,6 @@ describe('farm card', () => {
     await rerender(<FarmDiscoveryCard farm={clover} onOpen={onOpen} />);
     await fireEvent.press(screen.getByRole('button', { name: /Clover Creek Farm/ }));
     expect(onOpen).toHaveBeenCalledWith('farm-1');
-  });
-
-  it('has a loading skeleton hidden from screen readers', async () => {
-    await render(<FarmDiscoveryCardLoading />);
-    expect(screen.toJSON()).toBeTruthy();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
 
@@ -195,9 +192,9 @@ describe('search', () => {
 });
 
 describe('farm discovery screen', () => {
-  it('shows the labeled sample list under "Discover farms"', async () => {
+  it('shows the labeled sample list under "Discover Farms"', async () => {
     await renderView();
-    expect(screen.getByText('Discover farms')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Discover Farms' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Clover Creek Farm', 'Sunbeam Acres', 'Willow Bend Farm', 'Meadow Roots', 'Fern Hollow Farm']);
@@ -285,10 +282,10 @@ describe('farm discovery screen', () => {
     expect(pinNames()).toHaveLength(4);
   });
 
-  it('shows loading, with the search and map toggle disabled', async () => {
+  it('shows loading, with the search disabled and no Map button', async () => {
     await renderView({ status: 'loading' });
-    expect(screen.getByLabelText('Loading farms')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Show farm map' })).toBeDisabled();
+    expect(screen.getByLabelText('Loading farms…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Show farm map' })).toBeNull();
     expect(screen.getByLabelText('Search farms').props.editable).toBe(false);
   });
 
@@ -297,7 +294,7 @@ describe('farm discovery screen', () => {
     await renderView(ready([]), { onRefetch });
     expect(screen.getByText('Good things are growing')).toBeOnTheScreen();
     // No sample map stands in for an empty list any more (farm map plan step 4).
-    expect(screen.getByRole('button', { name: 'Show farm map' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Show farm map' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
     expect(onRefetch).toHaveBeenCalled();
   });
@@ -305,7 +302,7 @@ describe('farm discovery screen', () => {
   it('shows the error state, and Retry refetches', async () => {
     const onRefetch = jest.fn();
     await renderView({ status: 'error', message: 'x' }, { onRefetch });
-    expect(screen.getByText(/couldn't load farms/)).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn’t load farms/);
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(onRefetch).toHaveBeenCalled();
   });
@@ -343,10 +340,10 @@ describe('farms near me', () => {
     expect(screen.getByRole('button', { name: 'Near me: within 10 miles' })).toBeSelected();
 
     // From Oregon, nothing is within 10 miles.
-    await view.rerender(<FarmDiscoveryView name="Jordan Lee" state={ready()} onRefetch={jest.fn()} onHome={jest.fn()}
+    await view.rerender(<FarmDiscoveryView state={ready()} onRefetch={jest.fn()} onHome={jest.fn()}
       nearMe={nearMe({ status: 'on', point: { latitude: 45.69, longitude: -121.54 } })} />);
     expect(screen.getByText('No farms within 10 miles')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Show farm map' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Show farm map' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Show any distance' }));
     expect(cardNames()).toHaveLength(5);
   });
@@ -359,7 +356,7 @@ describe('farms near me', () => {
     expect(off.onRequest).toHaveBeenCalledTimes(1);
 
     const on = nearMe({ status: 'on', point: DURHAM });
-    await view.rerender(<FarmDiscoveryView name="Jordan Lee" state={ready()} onRefetch={jest.fn()} onHome={jest.fn()} nearMe={on} />);
+    await view.rerender(<FarmDiscoveryView state={ready()} onRefetch={jest.fn()} onHome={jest.fn()} nearMe={on} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Near me: any distance' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Turn off Near me' }));
     expect(on.onTurnOff).toHaveBeenCalledTimes(1);
@@ -409,13 +406,7 @@ describe('bottom bar', () => {
   it('opens farm discovery from the community home', async () => {
     const onOpenFarms = jest.fn();
     await render(
-      <CommunityHomeView
-        name="Jordan Lee"
-        state={{ status: 'unavailable' }}
-        onVerifyBadge={jest.fn()}
-        onOpenFarms={onOpenFarms}
-        signOut={{ signingOut: false, error: null, onSignOut: jest.fn() }}
-      />,
+      <CommunityHomeView name="Jordan Lee" state={{ status: 'unavailable' }} onOpenFarms={onOpenFarms} />,
     );
     expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
     await fireEvent.press(screen.getByRole('tab', { name: 'Farms' }));
@@ -469,7 +460,7 @@ describe('farms route', () => {
   it('shows the error state when farms can\'t load, and Retry loads them', async () => {
     mockListFarms.mockRejectedValueOnce(new Error('Network request failed'));
     await render(<FarmsScreen />);
-    expect(await screen.findByText(/couldn't load farms/)).toBeOnTheScreen();
+    expect(await screen.findByText('Couldn’t load farms')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Fern Valley Farm')).toBeOnTheScreen();
