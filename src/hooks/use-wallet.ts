@@ -158,6 +158,8 @@ export function useFarmWallet(farmId: string | undefined, today: string = localT
     const balance = balances.find((entry) => entry.farm.publicId === farmId);
     if (!balance) throw { code: 'NOT_FOUND', message: WALLET_NOT_FOUND, retryable: false };
     const mine = history.filter((entry) => entry.farm.publicId === farmId);
+    // TODO: token exchanges (remaining work plan, section 2). Until then a real
+    // farm has no items; a read-only list of its products could go here first.
     return { wallet: walletFrom(balance, mine), items: null, activity: mine.map(activityFrom) };
   }, [farmId]);
 

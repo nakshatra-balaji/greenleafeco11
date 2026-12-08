@@ -166,6 +166,8 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 - **Exchanging tokens for products (L).**
   - The ledger already allows exchange rows, with a product, quantity, and request ID ([token ledger migration](../../supabase/migrations/20261116235000_token_ledger.sql)). Nothing writes them.
   - It needs the workflow decided, a function that refuses to overspend a balance when two requests arrive at once, screens for members and farms, notifications, and audit.
+  - **What's decided so far** (2026-11-15; [admin and volunteering plan](admin-volunteering-plan.md), Tokens and Later volunteering work): the farm records the exchange, picking the member from its own completed volunteers, and never sees the member's balance. The new community frames instead show the member starting it (Redeem on a farm's wallet), which is the open decision in the table above.
+  - **Where it plugs in:** a real farm's wallet has no Redeem section yet (`items: null` in [use-wallet.ts](../../src/hooks/use-wallet.ts)); only the labeled samples redeem, in memory. If members start exchanges, they need a way to name the product: the public farm detail gives each product's name, category, and token value, but no ID.
   - Products are now deleted along with their farm. Once exchanges point at products, exchanged products need protecting instead (see the comment in the products migration).
 - **Invitation and reset links on phones (S to M).** Both open the web version of the app at `localhost:8081` today, so they only work on the computer running it. Hosting the web version (`npx expo export -p web` on a free static host) and making it the Site URL makes the links work anywhere. App links that open the installed app are more work.
 - **The web map's tile provider (S).** The web map uses OpenStreetMap's own tile server, which isn't for public traffic.
@@ -205,6 +207,10 @@ Checked against main on 2026-12-07.
 - **Two Farms tab filters (S):**
   - farms wanting volunteers, using the `volunteers_needed` value browsing already returns;
   - badge type, by its ID.
+- **A farm's products and description on its page (S).** Members can filter the Farms tab by product category but can't see which products a farm has. `get_public_farm` already returns the description and each product's name, category, and token value, all approved public fields ([API §5.1](../api.md#51-farm-browsing)), and the service reads them; [use-farm-detail.ts](../../src/hooks/use-farm-detail.ts) drops them.
+  - Add a **Products** section to the farm's page, between Badges earned and Volunteer opportunities: a row per product with its name, category, and "N tokens", and "No products listed yet." when there are none. Show the description under the farm's name. No frame shows either (`TODO(design)`).
+  - Optionally, list the same products read-only on a real farm's wallet, as what its tokens can be spent on, until exchanges exist.
+  - No database or API change. Tests: the hook keeps the products and description; the page shows them and the empty state.
 - **Hide "Edit opportunity" once an opportunity has ended (S).** It's hidden only for cancelled ones now ([manage-opportunity.tsx](../../src/app/(app)/(farm)/manage-opportunity.tsx)).
 - **The farm map's remaining checks by hand** ([farm map plan](farm-map-plan.md), step 7):
   - on phones: the pin, "Farms near me", and the location prompt;
