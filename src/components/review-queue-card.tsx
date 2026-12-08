@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChevronLeftIcon, ClockSmallIcon, QueueLockIcon, QueueRefreshIcon } from '@/components/icons';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Radii, ReviewerTypography, Sizes, Typography } from '@/constants/theme';
 import type { ReviewQueueItem } from '@/hooks/use-role-home-data';
 import { useTheme } from '@/hooks/use-theme';
 import { formatShortDate } from '@/utils/home-format';
@@ -31,11 +31,11 @@ export function QueueStatusChip({ status }: { status: keyof typeof chipLabels })
         styles.chip,
         resubmitted
           ? { backgroundColor: theme.white, borderColor: theme.info, borderWidth: Sizes.hairline }
-          : { backgroundColor: theme.mist },
+          : { backgroundColor: theme.reviewerCanvas },
       ]}
     >
       <View style={styles.chipIcon}>{resubmitted ? <QueueRefreshIcon /> : <ClockSmallIcon />}</View>
-      <Text style={[Typography.homeCaption, { color: theme.forest }]}>{chipLabels[status]}</Text>
+      <Text style={[ReviewerTypography.caption, { color: theme.reviewerForest }]}>{chipLabels[status]}</Text>
     </View>
   );
 }
@@ -78,16 +78,16 @@ export function ReviewQueueCard({ item, onOpen }: ReviewQueueCardProps) {
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: heldByOther ? theme.canvas : theme.white,
-          borderColor: theme.borderSubtle,
+          backgroundColor: heldByOther ? theme.reviewerCanvas : theme.white,
+          borderColor: theme.reviewerBorder,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
       <View style={styles.header}>
         <View style={styles.farm}>
-          <Text style={[Typography.homeTitle, { color: theme.forest }]}>{item.farmName}</Text>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{location}</Text>
+          <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerForest }]}>{item.farmName}</Text>
+          <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>{location}</Text>
         </View>
         {heldByOther ? (
           <View style={styles.trailingIcon}>
@@ -96,7 +96,7 @@ export function ReviewQueueCard({ item, onOpen }: ReviewQueueCardProps) {
         ) : (
           <View style={styles.trailing}>
             {/* TODO(design): the "held by me" card isn't in the frames. */}
-            {heldByMe && <Text style={[Typography.homeSmallBold, { color: theme.forest }]}>Continue</Text>}
+            {heldByMe && <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerForest }]}>Continue</Text>}
             <View style={styles.chevron}>
               <ChevronLeftIcon />
             </View>
@@ -105,14 +105,14 @@ export function ReviewQueueCard({ item, onOpen }: ReviewQueueCardProps) {
       </View>
       <View style={styles.meta}>
         <View style={styles.criterionRow}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{item.criterionName}</Text>
+          <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>{item.criterionName}</Text>
           <Text style={[Typography.monoCaption, { color: theme.gray2 }]}>· Submitted {submitted}</Text>
         </View>
         {(status === 'awaiting' || status === 'resubmitted') && <QueueStatusChip status={status} />}
       </View>
       {/* TODO(design): "In review by {name}" is not final in the frames. */}
-      {heldByOther && <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>In review by {item.heldBy?.name}</Text>}
-      {heldByMe && <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>In review by you</Text>}
+      {heldByOther && <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>In review by {item.heldBy?.name}</Text>}
+      {heldByMe && <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>In review by you</Text>}
     </Pressable>
   );
 }
@@ -124,9 +124,9 @@ export function ReviewQueueCardLoading() {
     <View
       accessibilityLabel="Loading review queue"
       accessibilityState={{ busy: true }}
-      style={[styles.card, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}
+      style={[styles.card, { backgroundColor: theme.white, borderColor: theme.reviewerBorder }]}
     >
-      <Text accessibilityLiveRegion="polite" style={[Typography.homeSmall, { color: theme.gray3 }]}>
+      <Text accessibilityLiveRegion="polite" style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>
         Loading…
       </Text>
     </View>
@@ -152,7 +152,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: HomeLayout.itemGap,
-    padding: HomeLayout.itemGap,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: Radii.round,
   },
   chipIcon: { width: Sizes.queueChipIcon, height: Sizes.queueChipIcon, alignItems: 'center', justifyContent: 'center' },

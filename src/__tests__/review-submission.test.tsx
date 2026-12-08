@@ -77,7 +77,7 @@ describe('Review Submission', () => {
     await render(<ReviewSubmissionView state={ready()} onBack={jest.fn()} onDecide={jest.fn()} />);
 
     expect(screen.getByText('Sun Valley Farm')).toBeOnTheScreen();
-    expect(screen.getByText('Fresno, CA')).toBeOnTheScreen();
+    expect(screen.queryByText('Fresno, CA')).toBeNull();
     expect(screen.getByLabelText('Criterion: Cover Cropping')).toBeOnTheScreen();
     expect(screen.getByText('Sample rubric text.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Status: Awaiting review')).toBeOnTheScreen();
@@ -166,9 +166,9 @@ describe('decision screens', () => {
   });
 
   it.each([
-    ['approve', 'Confirm approval', 'Write your rationale before approving.'],
-    ['reject', 'Confirm rejection', 'Write a reason before confirming.'],
-    ['clarify', 'Send request', 'Write your request before sending.'],
+    ['approve', 'Confirm Approval', 'Write your rationale before approving.'],
+    ['reject', 'Confirm Rejection', 'Write a reason before confirming.'],
+    ['clarify', 'Send Request', 'Write your request before sending.'],
   ] as const)('%s stays disabled until the notes have non-blank text', async (mode, confirm, blankError) => {
     const onConfirm = jest.fn();
     await render(<ReviewDecisionView mode={mode} state={ready()} onCancel={jest.fn()} onConfirm={onConfirm} />);
@@ -242,7 +242,7 @@ describe('review routes', () => {
 
     expect(await screen.findByText('Meadow Ridge Farm')).toBeOnTheScreen();
     expect(getSubmissionForReview).toHaveBeenCalledWith('submission-3');
-    expect(screen.getByText('Ames, Iowa')).toBeOnTheScreen();
+    expect(screen.queryByText('Ames, Iowa')).toBeNull();
     expect(screen.getByLabelText('Status: Resubmitted')).toBeOnTheScreen();
     expect(screen.getByText('Add a photo.')).toBeOnTheScreen();
     expect(screen.getByText('Caption: North field')).toBeOnTheScreen();
@@ -310,9 +310,9 @@ describe('review routes', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
     expect(mockRouter.back).toHaveBeenCalled();
 
-    expect(screen.getByRole('button', { name: 'Confirm approval' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Confirm Approval' })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Decision notes, required'), ' Meets the rubric. ');
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm approval' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm Approval' }));
     expect(startReview).toHaveBeenCalledWith('submission-3');
     expect(recordDecision).toHaveBeenCalledWith('submission-3', { outcome: 'approved', reason: 'Meets the rubric.' });
     expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: '/home', params: { reviewResult: 'approve', reviewFarm: 'Meadow Ridge Farm' } });
@@ -324,7 +324,7 @@ describe('review routes', () => {
     mockParams = { id: 'submission-3', mode: 'reject' };
     await render(<ReviewDecisionScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Decision notes, required'), ' Not a cover crop. ');
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm rejection' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm Rejection' }));
 
     expect(startReview).not.toHaveBeenCalled();
     expect(recordDecision).toHaveBeenCalledWith('submission-3', { outcome: 'rejected', reason: 'Not a cover crop.' });
@@ -336,11 +336,11 @@ describe('review routes', () => {
     mockParams = { id: 'submission-3', mode: 'clarify' };
     await render(<ReviewDecisionScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Decision notes, required'), 'Add a photo of the west field.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Send request' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send Request' }));
 
     expect(await screen.findByText('Unable to connect.')).toBeOnTheScreen();
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Send request' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Send Request' })).toBeEnabled();
   });
 });
 

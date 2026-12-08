@@ -5,7 +5,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorBanner } from '@/components/error-banner';
-import { ReviewFileImageIcon } from '@/components/icons';
+import { ClockSmallIcon, ReviewFileImageIcon } from '@/components/icons';
 import {
   ReviewBackLink,
   ReviewOutlineButton,
@@ -16,7 +16,7 @@ import {
 import { QueueStatusChip } from '@/components/review-queue-card';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, ReviewerTypography, Sizes, Typography } from '@/constants/theme';
 import type {
   ReviewAnswer,
   ReviewEarlierDecision,
@@ -28,8 +28,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatLongDate } from '@/utils/home-format';
 import { REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
 
-const PAGE_TITLE = 'Evidence review';
-const TITLE = 'Review submission';
+const PAGE_TITLE = 'Evidence Review';
+const TITLE = 'Review Submission';
 
 const outcomeLabels: Record<ReviewEarlierDecision['outcome'], string> = {
   approved: 'Approved',
@@ -135,8 +135,8 @@ function Ready({
 
       <View style={styles.section}>
         <ReviewSectionLabel>Approval rubric</ReviewSectionLabel>
-        <View style={[styles.box, { backgroundColor: theme.mist, borderColor: theme.borderSubtle }]}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>
+        <View style={[styles.box, { backgroundColor: theme.white, borderColor: theme.reviewerBorder }]}>
+          <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>
             {detail.criterion.rubric ?? 'No rubric has been written for this criterion yet.'}
           </Text>
         </View>
@@ -167,28 +167,28 @@ function Ready({
 
 function SummaryCard({ detail }: { detail: ReviewSubmissionDetail }) {
   const theme = useTheme();
-  const place = `${detail.farm.city}, ${detail.farm.state}`;
   return (
-    <View style={[styles.summary, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}>
+    <View style={[styles.summary, { backgroundColor: theme.white, borderColor: theme.reviewerBorder, shadowColor: theme.navShadow }]}>
       <View style={styles.summaryTop}>
         <View style={styles.grow}>
-          <Text accessibilityRole="header" style={[Typography.homeBody, styles.bold, { color: theme.forest }]}>
+          <Text accessibilityRole="header" style={[ReviewerTypography.smallSemibold, { color: theme.reviewerForest }]}>
             {detail.farm.name}
           </Text>
-          {/* TODO(design): the frame shows no city and state; the plan shows them (What reviewers see of a farm). */}
-          <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>{place}</Text>
         </View>
-        <QueueStatusChip status={detail.resubmitted ? 'resubmitted' : 'awaiting'} />
+        {detail.heldBy ? <View style={[styles.holdChip, { backgroundColor: theme.reviewerCanvas }]}>
+          <ClockSmallIcon />
+          <Text style={[ReviewerTypography.caption, { color: theme.reviewerForest }]}>{detail.heldBy.self ? 'In review by you' : `In review by ${detail.heldBy.name}`}</Text>
+        </View> : <QueueStatusChip status={detail.resubmitted ? 'resubmitted' : 'awaiting'} />}
       </View>
-      <View style={[styles.rule, { backgroundColor: theme.borderSubtle }]} />
+      <View style={[styles.rule, { backgroundColor: theme.reviewerBorder }]} />
       <View style={styles.meta}>
         <View accessible accessibilityLabel={`Criterion: ${detail.criterion.name}`} style={styles.metaRow}>
-          <Text style={[Typography.homeCaption, styles.bold, { color: theme.gray2 }]}>Criterion</Text>
+          <Text style={[ReviewerTypography.caption, styles.uppercase, { color: theme.reviewerMuted }]}>Criterion</Text>
           {/* Leaf text on white is 3.15:1 (ui-spec §5); kept as in the frame. */}
-          <Text style={[Typography.homeCaption, styles.semibold, { color: theme.forest }]}>{detail.criterion.name}</Text>
+          <Text style={[ReviewerTypography.caption, styles.semibold, { color: theme.reviewerPrimary }]}>{detail.criterion.name}</Text>
         </View>
         <View accessible accessibilityLabel={`Submitted ${formatLongDate(detail.submittedAt)}`} style={styles.metaRow}>
-          <Text style={[Typography.homeCaption, styles.bold, { color: theme.gray2 }]}>Submitted</Text>
+          <Text style={[ReviewerTypography.caption, styles.uppercase, { color: theme.reviewerMuted }]}>Submitted</Text>
           <Text style={[Typography.monoCaption, { color: theme.gray2 }]}>{formatLongDate(detail.submittedAt)}</Text>
         </View>
       </View>
@@ -198,7 +198,7 @@ function SummaryCard({ detail }: { detail: ReviewSubmissionDetail }) {
 
 function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; answer?: ReviewAnswer; onViewFile?: (fileId: string) => void }) {
   const theme = useTheme();
-  const box = [styles.box, { backgroundColor: theme.mist, borderColor: theme.borderSubtle }];
+  const box = [styles.box, { backgroundColor: theme.white, borderColor: theme.reviewerBorder }];
   let value;
   if (field.fieldType === 'image' || field.fieldType === 'file') {
     value = answer?.files.length ? (
@@ -208,7 +208,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
           <View style={styles.fileIcon}>
             <ReviewFileImageIcon />
           </View>
-          <Text numberOfLines={1} style={[Typography.homeSmall, styles.medium, styles.grow, { color: theme.forest }]}>
+          <Text numberOfLines={1} style={[ReviewerTypography.small, styles.medium, styles.grow, { color: theme.reviewerForest }]}>
             {file.name}
           </Text>
           <Pressable
@@ -220,7 +220,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
             hitSlop={HomeLayout.reviewBoxPadding}
             style={styles.view}
           >
-            <Text style={[Typography.homeSmallBold, { color: onViewFile ? theme.forest : theme.gray3 }]}>View</Text>
+            <Text style={[ReviewerTypography.smallSemibold, { color: onViewFile ? theme.reviewerPrimary : theme.reviewerDisabled }]}>View</Text>
           </Pressable>
         </View>
       ))
@@ -230,7 +230,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
   } else if (field.fieldType === 'date') {
     value = answer?.dateValue ? (
       <View style={box}>
-        <Text style={[Typography.homeSmall, styles.medium, { color: theme.forest }]}>{formatLongDate(`${answer.dateValue}T12:00:00Z`)}</Text>
+        <Text style={[ReviewerTypography.small, styles.medium, { color: theme.reviewerForest }]}>{formatLongDate(`${answer.dateValue}T12:00:00Z`)}</Text>
       </View>
     ) : (
       <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Not answered</Text>
@@ -238,7 +238,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
   } else {
     value = answer?.textValue ? (
       <View style={box}>
-        <Text style={[Typography.homeSmall, { color: theme.forest }]}>{answer.textValue}</Text>
+        <Text style={[ReviewerTypography.small, { color: theme.reviewerForest }]}>{answer.textValue}</Text>
       </View>
     ) : (
       <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Not answered</Text>
@@ -246,7 +246,7 @@ function Answer({ field, answer, onViewFile }: { field: ReviewEvidenceField; ans
   }
   return (
     <View style={styles.field}>
-      <Text style={[Typography.homeSmallBold, { color: theme.gray2 }]}>{field.label}</Text>
+      <Text style={[ReviewerTypography.caption, styles.semibold, { color: theme.reviewerMuted }]}>{field.label}</Text>
       {value}
       {/* TODO(design): captions aren't in the frame. */}
       {answer?.description ? <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Caption: {answer.description}</Text> : null}
@@ -264,12 +264,12 @@ function EarlierDecisions({ decisions }: { decisions: ReviewEarlierDecision[] })
         <HomeMutedText>No earlier decisions on this submission.</HomeMutedText>
       ) : (
         decisions.map((decision) => (
-          <View key={decision.id} style={[styles.box, styles.decision, { backgroundColor: theme.white, borderColor: theme.borderSubtle }]}>
+          <View key={decision.id} style={[styles.box, styles.decision, { backgroundColor: theme.white, borderColor: theme.reviewerBorder }]}>
             <View style={styles.metaRow}>
-              <Text style={[Typography.homeSmallBold, styles.grow, { color: theme.forest }]}>{outcomeLabels[decision.outcome]}</Text>
+              <Text style={[ReviewerTypography.smallSemibold, styles.grow, { color: theme.reviewerForest }]}>{outcomeLabels[decision.outcome]}</Text>
               <Text style={[Typography.monoCaption, { color: theme.gray2 }]}>{formatLongDate(decision.decidedAt)}</Text>
             </View>
-            {decision.reason ? <Text style={[Typography.homeSmall, { color: theme.gray1 }]}>{decision.reason}</Text> : null}
+            {decision.reason ? <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>{decision.reason}</Text> : null}
           </View>
         ))
       )}
@@ -291,15 +291,15 @@ function ReviewLock({
   const theme = useTheme();
   if (detail.heldBy && !detail.heldBy.self) {
     return (
-      <View accessible accessibilityLabel={`In review by ${detail.heldBy.name}. Only they can record a decision.`} style={[styles.box, { backgroundColor: theme.canvas, borderColor: theme.borderSubtle }]}>
-        <Text style={[Typography.homeSmall, { color: theme.gray1 }]}>In review by {detail.heldBy.name}. Only they can record a decision.</Text>
+      <View accessible accessibilityLabel={`In review by ${detail.heldBy.name}. Only they can record a decision.`} style={[styles.box, { backgroundColor: theme.reviewerCanvas, borderColor: theme.reviewerBorder }]}>
+        <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>In review by {detail.heldBy.name}. Only they can record a decision.</Text>
       </View>
     );
   }
   const held = !!detail.heldBy?.self;
   return (
     <View style={styles.section}>
-      <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>
+      <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>
         {held ? 'In review by you.' : 'Start a review to hold this submission while you decide.'}
       </Text>
       <ReviewOutlineButton
@@ -321,14 +321,16 @@ const styles = StyleSheet.create({
   fileIcon: { width: Sizes.reviewFileIcon, height: Sizes.reviewFileIcon },
   view: { minWidth: MobileLayout.minTouchTarget, alignItems: 'flex-end', justifyContent: 'center' },
   decision: { gap: HomeLayout.textGap },
-  summary: { padding: ReviewerLayout.cardPadding, gap: HomeLayout.rowGap, borderWidth: Sizes.hairline, borderRadius: ReviewerLayout.cardRadius },
+  summary: { padding: ReviewerLayout.cardPadding, gap: HomeLayout.rowGap, borderWidth: Sizes.hairline, borderRadius: ReviewerLayout.cardRadius, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   rule: { height: Sizes.hairline },
   meta: { gap: HomeLayout.textGap },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.itemGap },
   actions: { gap: HomeLayout.reviewActionGap },
+  holdChip: { minHeight: 36, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   bold: { fontWeight: '700' },
   semibold: { fontWeight: '600' },
   medium: { fontWeight: '500' },
+  uppercase: { textTransform: 'uppercase' },
 });

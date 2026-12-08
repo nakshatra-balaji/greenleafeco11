@@ -10,13 +10,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReviewBackChevronIcon } from '@/components/icons';
 import { HomeHeader } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Radii, ReviewerTypography, Sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function ReviewPage({ pageTitle, children }: { pageTitle: string; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.reviewerCanvas }]}>
       <View style={[styles.column, styles.header]}>
         <HomeHeader variant="reviewer" pageTitle={pageTitle} />
       </View>
@@ -37,7 +37,7 @@ export function ReviewBackLink({ label, onPress }: { label: string; onPress: () 
       <View style={styles.backIcon}>
         <ReviewBackChevronIcon />
       </View>
-      <Text style={[Typography.homeSmallBold, styles.semibold, { color: theme.forest }]}>{label}</Text>
+      <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerPrimary }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -55,7 +55,7 @@ export function ReviewPageTitle({ children }: { children: string }) {
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
   }, []);
   return (
-    <Text ref={ref} accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>
+    <Text ref={ref} accessibilityRole="header" style={[ReviewerTypography.detailTitle, { color: theme.reviewerForest }]}>
       {children}
     </Text>
   );
@@ -65,7 +65,7 @@ export function ReviewPageTitle({ children }: { children: string }) {
 export function ReviewSectionLabel({ children }: { children: string }) {
   const theme = useTheme();
   return (
-    <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.forest }]}>
+    <Text accessibilityRole="header" style={[ReviewerTypography.caption, styles.uppercase, { color: theme.reviewerForest }]}>
       {children}
     </Text>
   );
@@ -89,11 +89,11 @@ export function ReviewOutlineButton({ label, tone, onPress }: { label: string; t
         styles.outline,
         {
           backgroundColor: theme.white,
-          borderColor: disabled ? theme.gray5 : { danger: theme.danger, warning: theme.warning, neutral: theme.gray4 }[tone],
+          borderColor: disabled ? theme.reviewerDisabled : { danger: theme.danger, warning: theme.warning, neutral: theme.reviewerBorder }[tone],
         },
       ]}
     >
-      <Text style={[Typography.homeButton, { color: disabled ? theme.gray3 : theme.forest }]}>{label}</Text>
+      <Text style={[ReviewerTypography.button, { color: theme.reviewerForest }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -103,24 +103,25 @@ export function ReviewTextButton({ label, onPress }: { label: string; onPress: (
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.textButton}>
-      <Text style={[Typography.homeSmall, styles.medium, { color: theme.forest }]}>{label}</Text>
+      <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerMuted }]}>{label}</Text>
     </Pressable>
   );
 }
 
 /** Farm and criterion rows (the confirm screens' context card). */
-export function ReviewContextCard({ farm, criterion }: { farm: string; criterion: string }) {
+export function ReviewContextCard({ farm, criterion, submitted }: { farm: string; criterion: string; submitted?: string }) {
   const theme = useTheme();
   const rows = [
-    { label: 'Farm', value: farm, color: theme.forest },
-    { label: 'Criterion', value: criterion, color: theme.forest },
+    { label: 'Farm', value: farm, color: theme.reviewerForest },
+    { label: 'Criterion', value: criterion, color: theme.reviewerPrimary },
+    ...(submitted ? [{ label: 'Submitted', value: submitted, color: theme.reviewerPrimary }] : []),
   ];
   return (
-    <View style={[styles.context, { backgroundColor: theme.mist }]}>
+    <View style={[styles.context, { backgroundColor: theme.reviewerCanvas }]}>
       {rows.map((row) => (
         <View key={row.label} accessible accessibilityLabel={`${row.label}: ${row.value}`} style={styles.contextRow}>
-          <Text style={[Typography.homeCaption, styles.bold, styles.contextLabel, { color: theme.gray2 }]}>{row.label}</Text>
-          <Text style={[Typography.homeSmallBold, styles.grow, { color: row.color }]}>{row.value}</Text>
+          <Text style={[ReviewerTypography.caption, styles.uppercase, styles.contextLabel, { color: theme.reviewerMuted }]}>{row.label}</Text>
+          <Text style={[ReviewerTypography.smallSemibold, styles.grow, { color: row.color }]}>{row.value}</Text>
         </View>
       ))}
     </View>
@@ -149,6 +150,7 @@ const styles = StyleSheet.create({
   semibold: { fontWeight: '600' },
   medium: { fontWeight: '500' },
   bold: { fontWeight: '700' },
+  uppercase: { textTransform: 'uppercase' },
   grow: { flex: 1, minWidth: 0 },
   outline: {
     minHeight: ReviewerLayout.buttonHeight,

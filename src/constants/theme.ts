@@ -40,6 +40,14 @@ const palette = {
   mist: '#EAF3E5',
   forest: '#0F2318',
   navShadow: 'rgba(15, 35, 24, 0.1)',
+  // Reviewer workspace (Figma reviewer frames, 2026-12-07).
+  reviewerCanvas: '#F2F6EF',
+  reviewerForest: '#18230F',
+  reviewerPrimary: '#3E780F',
+  reviewerAccent: '#B8F548',
+  reviewerBorder: '#97B67E',
+  reviewerMuted: '#51564E',
+  reviewerDisabled: '#A4ACA0',
 } as const;
 
 export const Colors = {
@@ -78,6 +86,13 @@ export const Colors = {
     mist: palette.mist,
     forest: palette.forest,
     navShadow: palette.navShadow,
+    reviewerCanvas: palette.reviewerCanvas,
+    reviewerForest: palette.reviewerForest,
+    reviewerPrimary: palette.reviewerPrimary,
+    reviewerAccent: palette.reviewerAccent,
+    reviewerBorder: palette.reviewerBorder,
+    reviewerMuted: palette.reviewerMuted,
+    reviewerDisabled: palette.reviewerDisabled,
   },
   dark: {
     text: palette.white,
@@ -114,6 +129,13 @@ export const Colors = {
     mist: palette.mist,
     forest: palette.forest,
     navShadow: palette.navShadow,
+    reviewerCanvas: palette.reviewerCanvas,
+    reviewerForest: palette.reviewerForest,
+    reviewerPrimary: palette.reviewerPrimary,
+    reviewerAccent: palette.reviewerAccent,
+    reviewerBorder: palette.reviewerBorder,
+    reviewerMuted: palette.reviewerMuted,
+    reviewerDisabled: palette.reviewerDisabled,
   },
 } as const;
 
@@ -125,18 +147,21 @@ export const Fonts = Platform.select({
     serif: 'ui-serif',
     rounded: 'ui-rounded',
     mono: 'IBM Plex Mono',
+    reviewer: 'Figtree_400Regular',
   },
   default: {
     sans: 'Manrope',
     serif: 'serif',
     rounded: 'normal',
     mono: 'IBM Plex Mono',
+    reviewer: 'Figtree_400Regular',
   },
   web: {
     sans: 'var(--font-display)',
     serif: 'var(--font-serif)',
     rounded: 'var(--font-rounded)',
     mono: 'var(--font-mono)',
+    reviewer: 'var(--font-reviewer)',
   },
 });
 
@@ -365,6 +390,19 @@ export const Typography = {
     lineHeight: 16,
     fontWeight: '400',
   },
+} as const satisfies Record<string, TextStyle>;
+
+/** Typography used only by the signed-in reviewer workspace. */
+export const ReviewerTypography = {
+  pageTitle: { fontFamily: 'Figtree_700Bold', fontSize: 36, lineHeight: 42, fontWeight: '700' },
+  detailTitle: { fontFamily: 'Figtree_700Bold', fontSize: 28, lineHeight: 33, fontWeight: '700' },
+  sectionTitle: { fontFamily: 'Figtree_700Bold', fontSize: 28, lineHeight: 33, fontWeight: '700' },
+  cardTitle: { fontFamily: 'Figtree_600SemiBold', fontSize: 22, lineHeight: 26, fontWeight: '600' },
+  body: { fontFamily: Fonts.reviewer, fontSize: 18, lineHeight: 22, fontWeight: '400' },
+  small: { fontFamily: Fonts.reviewer, fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  smallSemibold: { fontFamily: 'Figtree_600SemiBold', fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  caption: { fontFamily: 'Figtree_300Light', fontSize: 12, lineHeight: 16, fontWeight: '300' },
+  button: { fontFamily: 'Figtree_600SemiBold', fontSize: 14, lineHeight: 20, fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
 
 export const MaxContentWidth = MobileLayout.contentWidth;
