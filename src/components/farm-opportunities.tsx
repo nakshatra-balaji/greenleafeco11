@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Card, FarmButton, ui } from '@/components/farm-dashboard-ui';
+import { WgCalendarIcon } from '@/components/wundergrow-icons';
+import { Wundergrow } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { listMyOpportunities, listOpportunityVolunteers, type MyOpportunity } from '@/services/volunteer-service';
 import { isAppError } from '@/services/errors';
@@ -31,19 +33,49 @@ export function FarmOpportunities() {
   }, []);
   useFocusEffect(useCallback(() => { void load(); return () => { generation.current++; loading.current = false; }; }, [load]));
   return <>
-    {items.map(item => <Card key={item.id} title={item.title} icon="calendar">
-      <Text style={ui.body}>{item.cancelledAt ? 'Cancelled' : item.ended ? 'Ended' : item.status === 'not_accepting_volunteers' ? 'Not accepting volunteers' : item.full ? 'Full' : 'Active'}</Text>
-      <Text style={ui.muted}>{farm?.time_zone ? opportunitySchedule(item.startAt, item.endAt, farm.time_zone) : 'Set your farm time zone in Farm settings.'}</Text>
-      <Text style={ui.muted}>{item.spotsTaken} of {item.capacity} spots filled</Text>
-      {item.ended && !item.cancelledAt && <VolunteersToConfirm opportunityId={item.id} />}
-      <FarmButton label={`Manage ${item.title}`} onPress={() => router.push({ pathname: '/manage-opportunity', params: { id: item.id } })} />
-    </Card>)}
+    {items.map(item => {
+      const status = item.cancelledAt ? 'Cancelled' : item.ended ? 'Ended' : item.status === 'not_accepting_volunteers' ? 'Not accepting volunteers' : item.full ? 'Full' : 'Active';
+      return <View key={item.id} style={[ui.card, styles.card]}>
+        <View style={ui.iconTile}><WgCalendarIcon /></View>
+        <View style={[ui.grow, styles.details]}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{item.title}</Text>
+          <View style={styles.meta}>
+            <View style={[ui.chip, chipTones[status]]}><Text style={ui.chipText}>{status}</Text></View>
+            <Text style={styles.schedule}>{farm?.time_zone ? opportunitySchedule(item.startAt, item.endAt, farm.time_zone) : 'Set your farm time zone in Farm settings.'}</Text>
+            <Text style={styles.spots}>{item.spotsTaken} of {item.capacity} spots filled</Text>
+          </View>
+          {item.ended && !item.cancelledAt && <VolunteersToConfirm opportunityId={item.id} />}
+          <FarmButton tone="link" style={styles.manage} label="Manage" accessibilityLabel={`Manage ${item.title}`} onPress={() => router.push({ pathname: '/manage-opportunity', params: { id: item.id } })} />
+        </View>
+      </View>;
+    })}
     {busy && <Text style={ui.muted}>Loading opportunities…</Text>}
-    {!!error && <><Text accessibilityRole="alert" style={ui.error}>Opportunities: {error}</Text><FarmButton label="Retry opportunities" onPress={() => void load(items.length ? next ?? undefined : undefined)} /></>}
+    {!!error && <Card><Text accessibilityRole="alert" style={ui.body}>Opportunities: {error}</Text><FarmButton compact tone="outline" label="Retry opportunities" onPress={() => void load(items.length ? next ?? undefined : undefined)} /></Card>}
     {!busy && !error && !items.length && <Card><Text style={ui.body}>No opportunities to display</Text><Text style={ui.muted}>Post an opportunity to invite your community.</Text></Card>}
-    {!!next && !error && <FarmButton label="Load more opportunities" disabled={busy} onPress={() => void load(next)} />}
+    {!!next && !error && <FarmButton compact tone="outline" label="Load more opportunities" disabled={busy} onPress={() => void load(next)} />}
   </>;
 }
+
+// Figma status badges: Lime while it's open, Light gray when full. TODO(design):
+// Ended is drawn outlined; Cancelled and Not accepting have no frame and match Full.
+const chipTones = StyleSheet.create({
+  Active: { backgroundColor: Wundergrow.lime, borderColor: Wundergrow.lime },
+  Full: { backgroundColor: Wundergrow.lightGray, borderColor: Wundergrow.lightGray },
+  Ended: {},
+  Cancelled: { backgroundColor: Wundergrow.lightGray, borderColor: Wundergrow.lightGray },
+  'Not accepting volunteers': { backgroundColor: Wundergrow.lightGray, borderColor: Wundergrow.lightGray },
+});
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  details: { gap: 4 },
+  title: { ...ui.green, color: Wundergrow.forest },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 6 },
+  schedule: { ...ui.chipText, color: Wundergrow.leaf },
+  spots: { ...ui.chipText, color: Wundergrow.darkGray },
+  manage: { alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 32 },
+  confirm: { ...ui.chipText, color: Wundergrow.leaf },
+});
 
 /** Read the owning farm's existing private roster; only unmarked signups need a decision. */
 function VolunteersToConfirm({ opportunityId }: { opportunityId: string }) {
@@ -61,7 +93,7 @@ function VolunteersToConfirm({ opportunityId }: { opportunityId: string }) {
     }
   }, [opportunityId]);
   useFocusEffect(useCallback(() => { void load(); return () => { generation.current++; }; }, [load]));
-  if (failed) return <><Text style={ui.muted}>Unable to load volunteers awaiting confirmation.</Text><FarmButton label="Retry confirmation count" onPress={() => void load()} /></>;
+  if (failed) return <><Text style={ui.muted}>Unable to load volunteers awaiting confirmation.</Text><FarmButton tone="link" style={styles.manage} label="Retry confirmation count" onPress={() => void load()} /></>;
   if (count === null) return <Text style={ui.muted}>Checking volunteers to confirm…</Text>;
-  return count > 0 ? <Text accessibilityLiveRegion="polite" style={ui.green}>{count} {count === 1 ? 'volunteer' : 'volunteers'} to confirm</Text> : null;
+  return count > 0 ? <Text accessibilityLiveRegion="polite" style={styles.confirm}>{count} {count === 1 ? 'volunteer' : 'volunteers'} to confirm</Text> : null;
 }

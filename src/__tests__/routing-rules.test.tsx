@@ -162,7 +162,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       null,
-      'Welcome to Wundergrow!'
+      'Welcome to wundergrow'
     );
   });
 

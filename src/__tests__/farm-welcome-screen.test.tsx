@@ -24,10 +24,10 @@ describe('FarmWelcomeScreen', () => {
     const user = userEvent.setup();
 
     expect(
-      await screen.findByRole('header', { name: 'Welcome to Wundergrow!' }),
+      await screen.findByRole('header', { name: 'Welcome to wundergrow' }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Account Created!')).toBeOnTheScreen();
-    expect(screen.getByText("What's next?")).toBeOnTheScreen();
+    expect(screen.getByText('Up Next:')).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'SET UP MY FARM →' }));
 

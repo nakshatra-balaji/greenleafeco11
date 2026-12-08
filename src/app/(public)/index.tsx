@@ -1,18 +1,14 @@
-import { FarmColors } from '@/constants/farm-theme';
-import { FarmBrandLeaf } from '@/components/farm-setup-header';
+import { FarmBrandLeaf, WundergrowHero } from '@/components/farm-setup-header';
+import { LimeGlow } from '@/components/community-ui';
+import { WgFarmIcon, WgUsersIcon } from '@/components/wundergrow-icons';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  HousePlugIcon,
-  UsersIcon,
-} from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { Sizes, Spacing, Typography } from '@/constants/theme';
+import { Sizes, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { useTheme } from '@/hooks/use-theme';
 
 type RoleCardProps = {
   label: string;
@@ -23,8 +19,6 @@ type RoleCardProps = {
 };
 
 function RoleCard({ label, description, icon, onPress, disabled = false }: RoleCardProps) {
-  const theme = useTheme();
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,64 +27,51 @@ function RoleCard({ label, description, icon, onPress, disabled = false }: RoleC
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, {
-        backgroundColor: pressed ? theme.primaryTint : theme.white,
-        borderColor: pressed ? FarmColors.primary : FarmColors.border,
-      }]}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <View style={styles.cardContent}>
-        <View
-          accessible={false}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-          style={[
-            styles.iconBox,
-            { backgroundColor: theme.primaryTint, borderColor: theme.borderSubtle },
-          ]}
-        >
-          {icon}
-        </View>
-        <View style={styles.cardText}>
-          <ThemedText style={[styles.cardLabel, { color: theme.forest }]}>{label}</ThemedText>
-
-        </View>
-
+      <View
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={styles.iconBox}
+      >
+        <LimeGlow style={styles.glow} />
+        {icon}
       </View>
+      <ThemedText style={styles.cardLabel}>{label}</ThemedText>
     </Pressable>
   );
 }
 
 export default function RoleSelectionScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const { accountDeleted } = useAuth();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
+    <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        <WundergrowHero><FarmBrandLeaf /></WundergrowHero>
         <View style={styles.content}>
-          <View style={styles.topSpacer} />
-          <View style={styles.hero}><FarmBrandLeaf /></View>
-          <ThemedText style={[styles.tagline, { color: theme.gray2 }]}>Grow trust. Earn recognition.</ThemedText>
+          {/* TODO(design): the frame has no tagline; the app's is kept. */}
+          <ThemedText style={styles.tagline}>Grow trust. Earn recognition.</ThemedText>
           {/* After Delete account (api.md §3.2). TODO(design). */}
           {accountDeleted ? (
             <View
               accessible
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              style={[styles.notice, { backgroundColor: theme.primaryTint, borderColor: FarmColors.border }]}
+              style={styles.notice}
             >
-              <ThemedText style={[Typography.homeSmall, { color: theme.forest }]}>
+              <ThemedText style={styles.noticeText}>
                 Your account has been deleted.
               </ThemedText>
             </View>
           ) : null}
-          <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
           <View style={styles.cards}>
               <RoleCard
                 label="I'm a Community Member"
                 description="Discover farms and get involved in your community."
-                icon={<UsersIcon />}
+                icon={<WgUsersIcon />}
                 onPress={() =>
                   router.push({ pathname: '/register', params: { role: 'community_member' } })
                 }
@@ -98,12 +79,12 @@ export default function RoleSelectionScreen() {
               <RoleCard
                 label="I'm a Farm"
                 description="Set up your farm and share your sustainable practices."
-                icon={<HousePlugIcon />}
+                icon={<WgFarmIcon />}
                 onPress={() => router.push({ pathname: '/register', params: { role: 'farm' } })}
               />
           </View>
-          <View style={[styles.footer, { borderTopColor: theme.borderSubtle }]}>
-            <ThemedText style={[styles.footerPrompt, { color: theme.gray3 }]}>
+          <View style={styles.footer}>
+            <ThemedText style={styles.footerPrompt}>
               Already have an account?
             </ThemedText>
             <Pressable
@@ -113,7 +94,7 @@ export default function RoleSelectionScreen() {
               style={{ minHeight: 48, justifyContent: 'center' }}
               onPress={() => router.push('/login')}
             >
-              <ThemedText style={[styles.footerLink, { color: theme.primary }]}> Log in</ThemedText>
+              <ThemedText style={styles.footerLink}> Log in</ThemedText>
             </Pressable>
           </View>
         </View>
@@ -123,97 +104,21 @@ export default function RoleSelectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: Spacing.four,
-  },
-  content: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: Sizes.maxAuthWidth,
-    alignItems: 'center',
-    gap: 24,
-  },
-  topSpacer: {
-    height: 18,
-  },
-  hero: {
-    width: '100%',
-    alignItems: 'center',
-    gap: 12,
-  },
-  tagline: {
-    ...Typography.homeBody,
-    textAlign: 'center',
-    marginTop: -8,
-  },
-  notice: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-  },
-  divider: {
-    width: '100%',
-    height: 1,
-  },
-  cards: {
-    width: '100%',
-    gap: 12,
-  },
-  joinHeading: {
-    ...Typography.homeTitle,
-    textAlign: 'center',
-  },
-  card: {
-    width: '100%',
-    padding: Spacing.stack,
-    borderWidth: 1,
-    borderRadius: 24,
-  },
-  cardContent: {
-    alignItems: 'flex-start',
-    gap: 16,
-  },
-  cardText: {
-    width: '100%',
-    minWidth: 0,
-    gap: Spacing.one,
-  },
-  cardDescription: {
-    ...Typography.homeSmall,
-  },
-  iconBox: {
-    flexShrink: 0,
-    width: Sizes.roleIconBox,
-    height: Sizes.roleIconBox,
-    borderWidth: 0,
-    borderRadius: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardLabel: {
-    ...Typography.homeTitle,
-  },
-  flexSpacer: {
-    flex: 1,
-  },
-  footer: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: Spacing.three,
-    borderTopWidth: 1,
-  },
-  footerPrompt: {
-    ...Typography.homeSmall,
-  },
-  footerLink: {
-    ...Typography.homeSmall,
-  },
+  safeArea: { flex: 1, backgroundColor: Wundergrow.canvas },
+  scrollContent: { flexGrow: 1, alignItems: 'center', gap: WundergrowLayout.sectionGap },
+  content: { width: '100%', maxWidth: Sizes.maxAuthWidth, paddingHorizontal: 20, paddingBottom: 20, gap: WundergrowLayout.cardGap },
+  // Leaves room for the logo, which hangs below the dot grids.
+  tagline: { ...WundergrowType.body, color: Wundergrow.darkGray, textAlign: 'center', marginTop: 8 },
+  notice: { borderWidth: 1, borderColor: Wundergrow.mist, backgroundColor: Wundergrow.white, borderRadius: WundergrowLayout.cardRadius, padding: WundergrowLayout.cardPadding },
+  noticeText: { ...WundergrowType.small, color: Wundergrow.forest },
+  cards: { width: '100%', gap: WundergrowLayout.cardGap },
+  card: { width: '100%', padding: 20, gap: 12, alignItems: 'flex-start', borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white },
+  // TODO(design): no pressed state in the frame; leaf border marks it.
+  cardPressed: { borderColor: Wundergrow.leaf },
+  iconBox: { width: WundergrowLayout.roleIcon, height: WundergrowLayout.roleIcon, borderRadius: WundergrowLayout.controlRadius, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: Wundergrow.white },
+  glow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  cardLabel: { ...WundergrowType.subheading, color: Wundergrow.forest },
+  footer: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' },
+  footerPrompt: { ...WundergrowType.small, color: Wundergrow.darkGray },
+  footerLink: { ...WundergrowType.small, color: Wundergrow.leaf },
 });

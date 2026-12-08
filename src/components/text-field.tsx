@@ -17,7 +17,7 @@ import {
   UserLockedIcon,
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { Radii, Sizes, Spacing, Typography } from '@/constants/theme';
+import { Radii, Sizes, Spacing, Typography, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type FieldIcon = 'mail' | 'user-key' | 'user';
@@ -35,6 +35,11 @@ export type FieldValidation = {
 
 type TextFieldProps = {
   rounded?: boolean;
+  /**
+   * The wundergrow style guide's field (white pill, mist border, no icon). Off by
+   * by default; `small` is the setup steps' 48px field with a caption label.
+   */
+  wundergrow?: boolean | 'small';
   label: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -93,6 +98,7 @@ function renderIcon(
 
 export function TextField({
   rounded = false,
+  wundergrow = false,
   label,
   value,
   onChangeText,
@@ -140,6 +146,11 @@ export function TextField({
   }
 
   if (rounded && !locked) backgroundColor = theme.mist;
+  if (wundergrow) {
+    // TODO(design): the guide shows no focused field; leaf marks focus.
+    borderColor = isError ? Wundergrow.error : focused ? Wundergrow.leaf : Wundergrow.mist;
+    backgroundColor = locked ? Wundergrow.lightMist : Wundergrow.white;
+  }
 
   const formLook = validation !== undefined || locked;
   const labelColor = formLook ? (isError ? theme.danger : theme.gray1) : theme.gray2;
@@ -147,7 +158,7 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <ThemedText nativeID={`${inputId}-label`} style={[styles.label, rounded && Typography.homeSmall, { color: rounded ? (isError ? theme.danger : theme.forest) : labelColor }]}>
+      <ThemedText nativeID={`${inputId}-label`} style={wundergrow ? (wundergrow === 'small' ? wg.smallLabel : wg.label) : [styles.label, rounded && Typography.homeSmall, { color: rounded ? (isError ? theme.danger : theme.forest) : labelColor }]}>
         {label}
       </ThemedText>
       <View
@@ -155,10 +166,12 @@ export function TextField({
           styles.inputRow,
           locked ? styles.lockedInputRow : validation ? styles.formInputRow : styles.loginInputRow,
           rounded && { borderRadius: 100, minHeight: 56, paddingHorizontal: 16 },
-          { backgroundColor, borderColor: rounded && !isError && !isSuccess && !focused ? theme.borderSubtle : borderColor },
+          { backgroundColor, borderColor: rounded && !wundergrow && !isError && !isSuccess && !focused ? theme.borderSubtle : borderColor },
+          wundergrow && wg.inputRow,
+          wundergrow === 'small' && wg.smallInputRow,
         ]}
       >
-        {icon ? (
+        {icon && !wundergrow ? (
           <View
             style={formLook ? undefined : styles.icon}
             accessible={false}
@@ -186,9 +199,9 @@ export function TextField({
           onChangeText={onChangeText}
           onFocus={() => setFocused(true)}
           placeholder={placeholder}
-          placeholderTextColor={theme.gray3}
+          placeholderTextColor={wundergrow ? Wundergrow.darkGray : theme.gray3}
           secureTextEntry={hidePassword}
-          style={[styles.input, rounded && Typography.homeBody, { color: locked ? theme.gray3 : theme.gray1 }]}
+          style={[styles.input, rounded && Typography.homeBody, { color: locked ? theme.gray3 : theme.gray1 }, wundergrow && [wundergrow === 'small' ? wg.smallInput : wg.input, locked && { color: Wundergrow.darkGray }]]}
           textContentType={textContentType}
           value={value}
         />
@@ -204,7 +217,7 @@ export function TextField({
             hitSlop={Spacing.two}
             onPress={() => setPasswordVisible((visible) => !visible)}
           >
-            <ThemedText style={[styles.toggle, rounded && Typography.homeSmall, { color: theme.primary }]}>
+            <ThemedText style={wundergrow ? wg.toggle : [styles.toggle, rounded && Typography.homeSmall, { color: theme.primary }]}>
               {hidePassword ? 'Show' : 'Hide'}
             </ThemedText>
           </Pressable>
@@ -215,14 +228,14 @@ export function TextField({
         ) : null}
       </View>
       {helperText && !errorMessage ? (
-        <ThemedText style={[styles.helperText, { color: theme.gray3 }]}>{helperText}</ThemedText>
+        <ThemedText style={wundergrow ? wg.helper : [styles.helperText, { color: theme.gray3 }]}>{helperText}</ThemedText>
       ) : null}
       {errorMessage ? (
         <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message}>
-          <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+          {wundergrow ? null : <View accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
             <AlertTriangleSmallIcon />
-          </View>
-          <ThemedText style={[styles.messageText, { color: theme.danger }]}>
+          </View>}
+          <ThemedText style={wundergrow ? wg.message : [styles.messageText, { color: theme.danger }]}>
             {errorMessage}
           </ThemedText>
         </View>
@@ -292,4 +305,18 @@ const styles = StyleSheet.create({
     ...Typography.bodySmallBold,
     flex: 1,
   },
+});
+
+// The wundergrow variant (style guide "Input field" and the farm frames).
+const wg = StyleSheet.create({
+  label: { ...WundergrowType.small, color: Wundergrow.forest },
+  inputRow: { minHeight: WundergrowLayout.largeControlHeight, borderRadius: WundergrowLayout.controlRadius, paddingHorizontal: 16, gap: 10 },
+  input: { ...WundergrowType.body, color: Wundergrow.forest },
+  smallLabel: { ...WundergrowType.caption, color: Wundergrow.darkGray },
+  smallInputRow: { minHeight: WundergrowLayout.inputHeight, paddingHorizontal: 12 },
+  smallInput: { ...WundergrowType.small, color: Wundergrow.forest },
+  toggle: { ...WundergrowType.small, color: Wundergrow.leaf },
+  helper: { ...WundergrowType.caption, color: Wundergrow.darkGray },
+  // Error on canvas is 3.18:1 (reported); the frames use it.
+  message: { ...WundergrowType.caption, color: Wundergrow.error, flex: 1 },
 });

@@ -1,4 +1,3 @@
-import { FarmColors } from '@/constants/farm-theme';
 import { ApprovalNotice } from '@/components/farm-approval-notice';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'expo-router';
@@ -11,7 +10,7 @@ import { Card, FarmPage, ui, FarmButton as Button } from '@/components/farm-dash
 import { FarmNavigation, type FarmTab } from '@/components/farm-navigation';
 import { PracticeIcon } from '@/components/practice-icon';
 import { evidenceStatusLabels, validEvidenceDate } from '@/constants/evidence-preview';
-import { Colors } from '@/constants/theme';
+import { Wundergrow, WundergrowLayout } from '@/constants/theme';
 import { toAppError, useEvidenceSubmission } from '@/hooks/use-farm-evidence';
 import type { EvidenceField } from '@/services/criteria-service';
 import {
@@ -380,16 +379,16 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
           {working?.fieldId === field.id && <Text accessibilityLiveRegion="polite" style={ui.muted}>{working.action === 'upload' ? 'Uploading…' : 'Removing…'}</Text>}
           {field.fieldType === 'image'
             ? <View style={styles.pickers}>
-              <View style={ui.grow}><Button label="Take photo" accessibilityLabel={`Take photo for ${field.label}`}
+              <View style={ui.grow}><Button secondary label="Take photo" accessibilityLabel={`Take photo for ${field.label}`}
                 disabled={full || working !== null} onPress={() => void addFile(field, 'camera')} /></View>
-              <View style={ui.grow}><Button label="Choose photo" accessibilityLabel={`Choose photo for ${field.label}`}
+              <View style={ui.grow}><Button secondary label="Choose photo" accessibilityLabel={`Choose photo for ${field.label}`}
                 disabled={full || working !== null} onPress={() => void addFile(field, 'library')} /></View>
             </View>
-            : <Button label="Choose PDF" accessibilityLabel={`Choose PDF for ${field.label}`}
+            : <Button secondary label="Choose PDF" accessibilityLabel={`Choose PDF for ${field.label}`}
               disabled={full || working !== null} onPress={() => void addFile(field)} />}
           <Text style={ui.muted}>{count} of {MAX_FILES_PER_FIELD} files • {field.fieldType === 'image' ? 'Photos are resized to fit 1000×1000' : 'PDF up to 10 MB'}</Text>
           <TextInput accessibilityLabel={`Caption for ${field.label}`} value={caption} placeholder="Caption (optional)"
-            placeholderTextColor={Colors.light.gray3} onChangeText={(value) => edit('caption', field.id, value)}
+            placeholderTextColor={Wundergrow.darkGray} onChangeText={(value) => edit('caption', field.id, value)}
             onBlur={() => void save('caption', field)} style={[ui.input, styles.input]} />
         </>}
         {!canEdit && !!caption && <Text style={ui.body}>{caption}</Text>}
@@ -399,7 +398,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     if (!canEdit) return <Text accessibilityLabel={field.label} style={ui.body}>{value || 'Not answered'}</Text>;
     return <>
       <TextInput accessibilityLabel={field.label} value={value} multiline={field.fieldType === 'text'}
-        placeholder={field.fieldType === 'date' ? 'YYYY-MM-DD' : field.helpText ?? undefined} placeholderTextColor={Colors.light.gray3}
+        placeholder={field.fieldType === 'date' ? 'YYYY-MM-DD' : field.helpText ?? undefined} placeholderTextColor={Wundergrow.darkGray}
         onChangeText={(next) => edit('value', field.id, next)} onBlur={() => void save('value', field)}
         style={[ui.input, styles.input, field.fieldType === 'text' && styles.statement]} />
       {invalidDate(field) && <Text accessibilityRole="alert" style={ui.error}>Enter a valid date as YYYY-MM-DD.</Text>}
@@ -479,7 +478,7 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
     </>}
     {step === 'sent' && <>
       <View style={styles.success}>
-        <View style={styles.successIcon}><PracticeIcon name="check" size={26} color={Colors.light.white} /></View>
+        <View style={styles.successIcon}><PracticeIcon name="check" size={26} color={Wundergrow.white} /></View>
         <Text accessibilityRole="header" style={ui.title}>Awaiting review</Text>
         <Text style={[styles.description, styles.center]}>Thank you for sharing how you care for your farm.</Text>
       </View>
@@ -507,21 +506,23 @@ function EvidenceForm({ submission, files, onSubmissionChange, onFilesChange, le
 }
 
 const styles = StyleSheet.create({
-  step: { ...ui.green, fontWeight: '400', fontSize: 14 },
-  description: { ...ui.muted, fontSize: 15, lineHeight: 23 },
+  step: ui.muted,
+  description: ui.body,
   field: { gap: 12 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { ...ui.body, color: Colors.light.gray2, fontSize: 15 },
-  input: { borderRadius: 24, padding: 16, backgroundColor: Colors.light.white },
-  statement: { minHeight: 140, textAlignVertical: 'top', lineHeight: 23 },
-  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.light.gray5, borderRadius: 16, padding: 8 },
-  previewImage: { width: '100%', height: 160, borderRadius: 8, backgroundColor: Colors.light.mist },
-  thumbnail: { width: 48, height: 48, borderRadius: 8, backgroundColor: Colors.light.mist },
+  label: ui.body,
+  input: {},
+  statement: { minHeight: 140, textAlignVertical: 'top', borderRadius: WundergrowLayout.cardRadius },
+  // TODO(design): no uploaded-file row in the frames; it keeps its shape in the guide's colors.
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: 16, padding: 8, backgroundColor: Wundergrow.white },
+  previewImage: { width: '100%', height: 160, borderRadius: 8, backgroundColor: Wundergrow.lightMist },
+  thumbnail: { width: 48, height: 48, borderRadius: 8, backgroundColor: Wundergrow.lightMist },
   pickers: { flexDirection: 'row', gap: 8 },
   footer: { gap: 8 },
   success: { alignItems: 'center', gap: 16, paddingVertical: 20 },
-  successIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: FarmColors.primary, alignItems: 'center', justifyContent: 'center' },
+  successIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: Wundergrow.leaf, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
-  rejectedStatus: { backgroundColor: FarmColors.danger },
-  status: { ...ui.body, backgroundColor: Colors.light.mist, padding: 12, borderRadius: 18 },
+  // Forest text on error is 4.69:1.
+  rejectedStatus: { backgroundColor: Wundergrow.error },
+  status: { ...ui.body, backgroundColor: Wundergrow.lightMist, padding: 12, borderRadius: 18 },
 });

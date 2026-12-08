@@ -1,5 +1,5 @@
-import { FarmColors } from '@/constants/farm-theme';
 import { FarmSetupHeader } from '@/components/farm-setup-header';
+import { WgBackIcon } from '@/components/wundergrow-icons';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,7 +19,7 @@ import { ErrorBanner } from '@/components/error-banner';
 import { TextField, type FieldValidation } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { CONSENT_VERSION } from '@/constants/consent';
-import { Sizes, Spacing, Typography } from '@/constants/theme';
+import { Sizes, Spacing, Typography, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { signUp, type SelfRegistrationRole } from '@/services/auth-service';
@@ -70,6 +70,8 @@ export default function RegisterScreen() {
   const [consented, setConsented] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const farm = role === 'farm';
 
   if (!role || !config) {
     return <Redirect href="/" />;
@@ -139,37 +141,38 @@ export default function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: role === 'farm' ? FarmColors.canvas : theme.white }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: farm ? Wundergrow.canvas : theme.white }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, farm && styles.farmScroll]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
-          <View style={[styles.content, role === 'farm' && styles.farmContent]}>
-            {role === 'farm' ? <FarmSetupHeader /> : <BrandHeader />}
+          <View style={[styles.content, farm && styles.farmContent]}>
+            {farm ? <View style={styles.farmHeader}><FarmSetupHeader /></View> : <BrandHeader />}
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
               onPress={goBack}
-              style={[styles.back, role === 'farm' && styles.farmBack]}
+              style={[styles.back, farm && styles.farmBack]}
             >
-              <ThemedText style={[styles.backLabel, { color: theme.gray3 }]}>← Back</ThemedText>
+              {farm ? <><WgBackIcon /><ThemedText style={styles.farmBackLabel}>Back</ThemedText></>
+                : <ThemedText style={[styles.backLabel, { color: theme.gray3 }]}>← Back</ThemedText>}
             </Pressable>
-            <View style={styles.header}>
+            <View style={farm ? undefined : styles.header}>
               <ThemedText
                 accessibilityRole="header"
-                style={[styles.title, { color: theme.primary }]}
+                style={farm ? styles.farmTitle : [styles.title, { color: theme.primary }]}
               >
                 Register
               </ThemedText>
             </View>
-            <View style={styles.fields}>
+            <View style={[styles.fields, farm && styles.farmFields]}>
               <TextField
-                rounded={role === 'farm'}
+                wundergrow={farm}
                 autoCapitalize="words"
                 autoComplete="name"
                 editable={!loading}
@@ -183,7 +186,7 @@ export default function RegisterScreen() {
                 value={fields.name}
               />
               <TextField
-                rounded={role === 'farm'}
+                wundergrow={farm}
                 autoComplete="email"
                 editable={!loading}
                 icon="mail"
@@ -197,7 +200,7 @@ export default function RegisterScreen() {
                 value={fields.email}
               />
               <TextField
-                rounded={role === 'farm'}
+                wundergrow={farm}
                 autoComplete="new-password"
                 editable={!loading}
                 icon="user-key"
@@ -212,7 +215,7 @@ export default function RegisterScreen() {
                 value={fields.password}
               />
               <TextField
-                rounded={role === 'farm'}
+                wundergrow={farm}
                 autoComplete="new-password"
                 editable={!loading}
                 icon="user-key"
@@ -235,19 +238,18 @@ export default function RegisterScreen() {
               role={role}
             />
             {loading ? (
-              <ThemedText style={[styles.loading, { color: theme.gray3 }]}>Loading…</ThemedText>
+              <ThemedText style={farm ? styles.farmSmall : [styles.loading, { color: theme.gray3 }]}>Loading…</ThemedText>
             ) : null}
             {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-            <View style={styles.actions}>
+            <View style={[styles.actions, farm && styles.farmActions]}>
               <Button
-                rounded={role === 'farm'}
-                color={role === 'farm' ? FarmColors.primary : undefined}
+                wundergrow={farm}
                 disabled={!formValid || loading}
                 label={config.submitLabel}
                 onPress={handleSubmit}
               />
               <View style={styles.loginRow}>
-                <ThemedText style={[styles.loginPrompt, { color: theme.gray3 }]}>
+                <ThemedText style={farm ? styles.farmSmall : [styles.loginPrompt, { color: theme.gray3 }]}>
                   Already have an account?
                 </ThemedText>
                 <Pressable
@@ -257,7 +259,7 @@ export default function RegisterScreen() {
                   style={{ minHeight: 48, justifyContent: 'center' }}
                   onPress={() => router.push('/login')}
                 >
-                  <ThemedText style={[styles.loginLink, { color: theme.primary }]}>
+                  <ThemedText style={farm ? styles.farmLink : [styles.loginLink, { color: theme.primary }]}>
                     Log in
                   </ThemedText>
                 </Pressable>
@@ -271,13 +273,17 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  farmContent: {
-    gap: 24,
-  },
-  farmBack: {
-    marginTop: 8,
-    marginBottom: 8,
-  },
+  // The farm role follows the wundergrow register frames.
+  farmScroll: { paddingHorizontal: WundergrowLayout.pagePaddingX, paddingTop: WundergrowLayout.pagePaddingTop },
+  farmContent: { gap: WundergrowLayout.pageGap },
+  farmHeader: { alignItems: 'center', paddingTop: 8 },
+  farmBack: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 7 },
+  farmBackLabel: { ...WundergrowType.body, color: Wundergrow.forest },
+  farmTitle: { ...WundergrowType.h2, color: Wundergrow.forest },
+  farmFields: { gap: WundergrowLayout.pageGap },
+  farmActions: { gap: WundergrowLayout.pageGap, paddingTop: 0 },
+  farmSmall: { ...WundergrowType.small, color: Wundergrow.darkGray },
+  farmLink: { ...WundergrowType.small, color: Wundergrow.leaf },
   safeArea: {
     flex: 1,
   },

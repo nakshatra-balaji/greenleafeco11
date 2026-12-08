@@ -5,10 +5,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { listMyOpportunities, postOpportunity, updateOpportunity, type MyOpportunity, type AccessibilityFeature } from '@/services/volunteer-service';
 import { isAppError } from '@/services/errors';
 import { opportunityInstant, opportunityParts, opportunitySchedule } from '@/utils/opportunity-time';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ErrorBanner } from '@/components/error-banner';
-import { Colors } from '@/constants/theme';
-import { FarmSetupHeader } from '@/components/farm-setup-header';
+import { Wundergrow, WundergrowType } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, FarmPage, Field, ui, FarmButton } from '@/components/farm-dashboard-ui';
 
@@ -107,25 +106,19 @@ export default function CreateOpportunityScreen() {
   }
   if (id && (!zone || loading || !existing)) return <FarmPage title="Edit opportunity" navigation={<FarmNavigation selected="Home" />}>
     <Text style={ui.body}>{!zone ? 'Set your farm time zone in Farm settings.' : loading ? 'Loading opportunity…' : error}</Text>
-    {!loading && <FarmButton label="Retry" onPress={() => { setLoading(true); setError(''); setAttempt(value => value + 1); }} />}
+    {!loading && <FarmButton compact tone="outline" label="Retry" onPress={() => { setLoading(true); setError(''); setAttempt(value => value + 1); }} />}
   </FarmPage>;
   return <FarmPage title="Create opportunity"
-    header={<View style={{ paddingBottom: 8 }}>
-      <FarmSetupHeader />
-      <View style={{ gap: 4 }}>
-        <Text style={ui.muted}>{'Volunteer opportunities'}</Text>
-        <Text accessibilityRole="header" style={ui.heading}>{id ? 'Edit opportunity' : 'Post opportunity'}</Text>
-      </View>
-    </View>}
+    header={<Text accessibilityRole="header" style={ui.title}>{id ? 'Edit opportunity' : 'Post opportunity'}</Text>}
     navigation={<FarmNavigation selected="Home" />}
   >
     {existing && zone && <Text style={ui.muted}>Saved schedule: {opportunitySchedule(existing.startAt, existing.endAt, zone)}</Text>}
-    <Card title="Opportunity basics" icon="soil">
-      <View style={[ui.chip, { alignSelf: 'flex-start', backgroundColor: Colors.light.accent }]}><Text style={ui.body}>Required</Text></View>
+    {/* Error-red caption as drawn; 3.48:1 on white (reported). */}
+    <Card large title="Opportunity basics" aside={<Text style={styles.required}>Required</Text>}>
       <Field label="Activity title" editable={!readOnly} placeholder="Activity title" value={title} onChangeText={setTitle} />
       <Field label="Short description" editable={!readOnly} value={description} onChangeText={setDescription} multiline placeholder="Help prepare garden beds and plant fall seedlings with our farm team." />
     </Card>
-    <Card title="Schedule & capacity" icon="calendar">
+    <Card large title="Schedule & capacity">
       <Text style={ui.muted}>All times in {zone ?? 'your farm time zone (set it in Farm settings)'}. Select times in 15-minute increments (24-hour format).</Text>
       {locked && !cancelled && <Text style={ui.muted}>Schedule, tokens, and completion requirements are locked while volunteers are signed up.</Text>}
       <Field label="Date" editable={!readOnly && !locked} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
@@ -133,20 +126,20 @@ export default function CreateOpportunityScreen() {
       <Field label="Volunteer capacity" editable={!readOnly} value={capacity} onChangeText={setCapacity} numeric placeholder="Number of spots" />
       <Field label="Completion requirements" editable={!readOnly && !locked}  value={completion} onChangeText={setCompletion} placeholder="Example: complete assigned planting row" multiline />
     </Card>
-    <Card title="Safety & access" icon="shield">
+    <Card large title="Safety & access">
       <Field label="Safety information" editable={!readOnly} value={safety} onChangeText={setSafety} multiline placeholder="What should volunteers know before arriving?" />
       <Text style={ui.label}>Accessibility information</Text>
       <View style={ui.row}>
         {['Wheelchair accessible', 'Moderate physical activity', 'Outdoor terrain'].map(label => {
           const selected = accessTags.includes(label);
-          return <Pressable key={label} disabled={readOnly} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled: readOnly }} onPress={() => setAccessTags(current => selected ? current.filter(tag => tag !== label) : [...current, label])} style={[ui.chip, { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: selected ? Colors.light.primary : Colors.light.gray5, backgroundColor: selected ? Colors.light.mist : Colors.light.white }]}>
+          return <Pressable key={label} disabled={readOnly} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled: readOnly }} onPress={() => setAccessTags(current => selected ? current.filter(tag => tag !== label) : [...current, label])} style={[ui.chip, styles.tag, selected && styles.tagSelected]}>
             <Text style={ui.body}>{selected ? '✓ ' : ''}{label}</Text>
           </Pressable>;
         })}
       </View>
       <Field label="Additional accessibility details" editable={!readOnly}  value={access} onChangeText={setAccess} multiline placeholder="Describe terrain, physical activity, and wheelchair access." />
     </Card>
-    <Card title="Token terms" icon="badge"><Field label="Activity value" editable={!readOnly && !locked} value={tokens} onChangeText={setTokens} numeric placeholder="Tokens per completed signup" /><Text style={ui.muted}>Volunteers receive this farm’s tokens after completion is confirmed.</Text></Card>
+    <Card large title="Token terms"><Field label="Activity value" editable={!readOnly && !locked} value={tokens} onChangeText={setTokens} numeric placeholder="Tokens per completed signup" /><Text style={ui.muted}>Volunteers receive this farm’s tokens after completion is confirmed.</Text></Card>
     <Text accessibilityRole="header" style={ui.heading}>Live preview</Text>
     <Card><View style={ui.row}><View style={ui.chip}><Text style={ui.green}>Community view · Preview</Text></View></View><Text style={ui.cardTitle}>{title.trim() || 'Activity title'}</Text><Text style={ui.body}>{description.trim() || 'Your description will appear here.'}</Text><Text style={ui.muted}>{date || 'Date'} · {starts ? formatTime12(starts) : 'Start'}–{ends ? formatTime12(ends) : 'End'} · {zone ?? 'Farm time zone'}</Text>
     {accessTags.length > 0 && <Text style={ui.muted}>{accessTags.join(' · ')}</Text>}<Text style={ui.muted}>{farm?.farm_name ?? 'Your farm'} · {capacity || '—'} spots · {tokens || '0'} tokens</Text></Card>
@@ -161,3 +154,10 @@ export default function CreateOpportunityScreen() {
     }} />
   </FarmPage>;
 }
+
+const styles = StyleSheet.create({
+  required: { ...WundergrowType.caption, color: Wundergrow.error },
+  tag: { minHeight: 48, justifyContent: 'center' },
+  // TODO(design): the frame shows the options as plain text with no selected look; lime marks a chosen one.
+  tagSelected: { backgroundColor: Wundergrow.lime },
+});

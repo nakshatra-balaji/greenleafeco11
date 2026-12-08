@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FarmLocationPicker } from '@/components/farm-location-picker';
 import { FarmSetupPage } from '@/components/farm-setup-page';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Typography } from '@/constants/theme';
+import { Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { US_STATES, isZipCode } from '@/constants/us-states';
 import { useAuth } from '@/hooks/use-auth';
 import { useFarmPin } from '@/hooks/use-farm-pin';
-import { useTheme } from '@/hooks/use-theme';
 import { isAppError, mapError } from '@/services/errors';
 import { saveLocation } from '@/services/farm-service';
 
@@ -20,7 +19,6 @@ import { saveLocation } from '@/services/farm-service';
 export default function FarmLocationScreen() {
   const auth = useAuth();
   const router = useRouter();
-  const theme = useTheme();
   const farm = auth.farm;
   const [fields, setFields] = useState({ street: farm?.address_street ?? '', city: farm?.address_city ?? '', state: farm?.address_state ?? '', zip: farm?.address_zip ?? '' });
   const [choosing, setChoosing] = useState(false);
@@ -64,18 +62,18 @@ export default function FarmLocationScreen() {
 
   return (
     <FarmSetupPage step={2} title="Farm Location" subtitle="Where is your farm located?" busy={busy} disabled={!valid} error={error} onBack={() => router.replace('/contact?edit=1')} onNext={next}>
-      <TextField rounded label="Street Address" placeholder="e.g. 1420 Meadowbrook Road" value={fields.street} onChangeText={(street) => setFields({ ...fields, street })} editable={!busy} autoCapitalize="words" />
-      <TextField rounded label="City" placeholder="e.g. Salinas" value={fields.city} onChangeText={(city) => setFields({ ...fields, city })} editable={!busy} autoCapitalize="words" />
-      <View style={{ gap: 8 }}>
-        <ThemedText style={{ ...Typography.homeSmallBold, color: theme.gray2 }}>State / Region</ThemedText>
-        <Pressable accessibilityRole="button" accessibilityLabel="State / Region" accessibilityState={{ expanded: choosing, disabled: busy }} disabled={busy} onPress={() => setChoosing((open) => !open)} style={{ padding: 16, borderWidth: 1, borderColor: fields.state ? theme.primary : theme.gray4, borderRadius: 100, minHeight: 56, justifyContent: 'center', backgroundColor: theme.mist }}>
-          <ThemedText style={{ ...Typography.homeSmall, color: fields.state ? theme.gray1 : theme.gray3 }}>{fields.state || 'Select State'} {choosing ? '⌃' : '⌄'}</ThemedText>
+      <TextField wundergrow="small" label="Street Address" placeholder="e.g. 1420 Meadowbrook Road" value={fields.street} onChangeText={(street) => setFields({ ...fields, street })} editable={!busy} autoCapitalize="words" />
+      <TextField wundergrow="small" label="City" placeholder="e.g. Salinas" value={fields.city} onChangeText={(city) => setFields({ ...fields, city })} editable={!busy} autoCapitalize="words" />
+      <View style={field.group}>
+        <ThemedText style={field.label}>State / Region</ThemedText>
+        <Pressable accessibilityRole="button" accessibilityLabel="State / Region" accessibilityState={{ expanded: choosing, disabled: busy }} disabled={busy} onPress={() => setChoosing((open) => !open)} style={field.select}>
+          <ThemedText style={[field.value, !fields.state && field.placeholder]}>{fields.state || 'Select State'} {choosing ? '⌃' : '⌄'}</ThemedText>
         </Pressable>
         {choosing ? (
           <ScrollView
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
-            style={{ maxHeight: 240, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 16, backgroundColor: theme.white }}
+            style={field.list}
           >
             {US_STATES.map((state) => (
               <Pressable
@@ -83,16 +81,29 @@ export default function FarmLocationScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: fields.state === state }}
                 onPress={() => { setFields({ ...fields, state }); setChoosing(false); }}
-                style={{ padding: 14, backgroundColor: fields.state === state ? theme.primaryTint : theme.white }}
+                style={[field.option, fields.state === state && field.selected]}
               >
-                <ThemedText style={{ ...Typography.homeSmall, color: theme.gray1 }}>{state}</ThemedText>
+                <ThemedText style={field.value}>{state}</ThemedText>
               </Pressable>
             ))}
           </ScrollView>
         ) : null}
       </View>
-      <TextField rounded label="ZIP / Postal Code" placeholder="e.g. 93901" value={fields.zip} onChangeText={(zip) => setFields({ ...fields, zip })} editable={!busy} keyboardType="numbers-and-punctuation" helperText={fields.zip && !isZipCode(fields.zip) ? 'Enter a 5-digit ZIP or ZIP+4 code.' : undefined} />
+      <TextField wundergrow="small" label="ZIP / Postal Code" placeholder="e.g. 93901" value={fields.zip} onChangeText={(zip) => setFields({ ...fields, zip })} editable={!busy} keyboardType="numbers-and-punctuation" helperText={fields.zip && !isZipCode(fields.zip) ? 'Enter a 5-digit ZIP or ZIP+4 code.' : undefined} />
 
     </FarmSetupPage>
   );
 }
+
+// The State / Region picker, drawn like the setup frames' fields.
+const field = StyleSheet.create({
+  group: { gap: WundergrowLayout.fieldGap },
+  label: { ...WundergrowType.caption, color: Wundergrow.darkGray },
+  select: { minHeight: WundergrowLayout.inputHeight, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.controlRadius, backgroundColor: Wundergrow.white },
+  value: { ...WundergrowType.small, color: Wundergrow.forest },
+  placeholder: { color: Wundergrow.darkGray },
+  // TODO(design): the frames show the picker closed; the open list uses the card style.
+  list: { maxHeight: 240, borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white },
+  option: { padding: 14, backgroundColor: Wundergrow.white },
+  selected: { backgroundColor: Wundergrow.lightMist },
+});

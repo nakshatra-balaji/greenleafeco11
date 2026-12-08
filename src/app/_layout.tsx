@@ -5,6 +5,7 @@ import {
   Figtree_700Bold,
   useFonts,
 } from '@expo-google-fonts/figtree';
+import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
@@ -46,6 +47,8 @@ export default function RootLayout() {
     Figtree_400Regular,
     Figtree_600SemiBold,
     Figtree_700Bold,
+    // Numbers and code in the wundergrow style guide.
+    IBMPlexMono_400Regular,
   });
 
   if (!fontsLoaded && !fontError) return null;

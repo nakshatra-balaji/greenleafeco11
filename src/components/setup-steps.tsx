@@ -1,8 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 
 const STEPS = ['Contact', 'Location', 'Profile'];
 
@@ -20,8 +19,6 @@ type SetupStepsProps = {
  * 2026-11-03).
  */
 export function SetupSteps({ current, currentComplete = false }: SetupStepsProps) {
-  const theme = useTheme();
-
   return (
     <View
       accessibilityLabel={`Step ${current} of ${STEPS.length}: ${STEPS[current - 1]}`}
@@ -31,7 +28,7 @@ export function SetupSteps({ current, currentComplete = false }: SetupStepsProps
         {STEPS.map((label, index) => {
           const step = index + 1;
           const done = step < current || (step === current && currentComplete);
-          const active = step === current && !currentComplete;
+          const reached = step <= current;
 
           return (
             <View
@@ -41,84 +38,42 @@ export function SetupSteps({ current, currentComplete = false }: SetupStepsProps
               importantForAccessibility="no-hide-descendants"
               accessibilityElementsHidden
             >
-              <View
-                style={[
-                  styles.circle,
-                  {
-                    backgroundColor: done ? theme.primary : theme.white,
-                    borderColor: done || active ? theme.primary : theme.gray4,
-                  },
-                ]}
-              >
-                <ThemedText
-                  style={[
-                    active || done ? styles.bold : styles.regular,
-                    { color: done ? theme.white : active ? theme.primary : theme.gray3 },
-                  ]}
-                >
+              {/* TODO(design): the frames show no finished step; it keeps the leaf ring with a check. */}
+              <View style={[styles.circle, { borderColor: reached ? Wundergrow.leaf : Wundergrow.mist }]}>
+                <ThemedText style={[styles.number, { color: reached ? Wundergrow.leaf : Wundergrow.mist }]}>
                   {done ? '✓' : step}
                 </ThemedText>
               </View>
-              <ThemedText
-                style={[
-                  active ? styles.bold : styles.regular,
-                  { color: active ? theme.primary : theme.gray3 },
-                ]}
-              >
+              <ThemedText style={[styles.label, { color: step === current ? Wundergrow.forest : Wundergrow.darkGray }]}>
                 {label}
               </ThemedText>
             </View>
           );
         })}
       </View>
-      <View style={[styles.track, { backgroundColor: theme.borderSubtle }]}>
-        <View
-          style={[
-            styles.fill,
-            { backgroundColor: theme.primary, width: `${(current / STEPS.length) * 100}%` },
-          ]}
-        />
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${(current / STEPS.length) * 100}%` }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
-    width: '100%',
-    gap: 12,
-    paddingVertical: Spacing.two,
-  },
-  nodes: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.two,
-  },
-  node: {
-    flex: 1,
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
+  section: { width: '100%', gap: 12, paddingVertical: 8 },
+  nodes: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
+  node: { alignItems: 'center', gap: 4 },
   circle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
+    width: WundergrowLayout.stepNode,
+    height: WundergrowLayout.stepNode,
+    borderRadius: WundergrowLayout.controlRadius,
+    borderWidth: WundergrowLayout.stepBorder,
+    backgroundColor: Wundergrow.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bold: {
-    ...Typography.homeSmallBold,
-  },
-  regular: {
-    ...Typography.homeSmall,
-  },
-  track: {
-    height: 4,
-    borderRadius: 2,
-  },
-  fill: {
-    height: 4,
-    borderRadius: 2,
-  },
+  // Mist numbers on white are 2.26:1 (reported); the frames draw them so.
+  number: WundergrowType.subheading,
+  label: WundergrowType.small,
+  track: { height: WundergrowLayout.progressHeight, borderRadius: WundergrowLayout.cardRadius, borderWidth: 1, borderColor: Wundergrow.mist, backgroundColor: Wundergrow.white, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.leaf },
 });

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ui } from '@/components/farm-dashboard-ui';
+import { Wundergrow, WundergrowLayout } from '@/constants/theme';
 
 /** The picker's step, in minutes. */
 export const TIME_STEP_MINUTES = 5;
@@ -48,7 +49,7 @@ export function OpportunityTimeSelect({ label, value, onChange, disabled }: {
     </Pressable>
     {open && !disabled && <Modal transparent visible animationType="none" onRequestClose={() => setOpen(false)}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label} time options`} onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
-      <View style={{ position: 'absolute', top, left: Math.max(8, Math.min(anchor.x, window.width - width - 8)), width, height: menuHeight, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', overflow: 'hidden', elevation: 8, shadowColor: '#000000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
+      <View style={{ position: 'absolute', top, left: Math.max(8, Math.min(anchor.x, window.width - width - 8)), width, height: menuHeight, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white, borderWidth: 1, borderColor: Wundergrow.mist, overflow: 'hidden', elevation: 8, shadowColor: Wundergrow.navShadow, shadowOpacity: 1, shadowRadius: WundergrowLayout.navShadowRadius, shadowOffset: { width: 0, height: WundergrowLayout.navShadowOffsetY } }}>
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" accessibilityLabel={`${label} time options`} style={{ flex: 1 }} contentOffset={{ x: 0, y: Math.max(0, TIMES.indexOf(value)) * 48 }}>
       {TIMES.map(time => <Pressable key={time} accessibilityRole="radio" accessibilityLabel={`${label} ${formatTime12(time)}`} accessibilityState={{ checked: value === time }}
         onPress={() => { onChange(time); setOpen(false); }} style={{ minHeight: 48, justifyContent: 'center', padding: 12 }}>

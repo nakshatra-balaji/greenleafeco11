@@ -1,4 +1,3 @@
-import { FarmColors } from '@/constants/farm-theme';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,18 +10,17 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlertTriangleIcon } from '@/components/icons';
-import { FarmSetupHeader } from '@/components/farm-setup-header';
+import { Button } from '@/components/button';
+import { FarmSetupHeader, WundergrowHero } from '@/components/farm-setup-header';
+import { WgBackIcon } from '@/components/wundergrow-icons';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Sizes, Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Sizes, Spacing, Wundergrow, WundergrowLayout, WundergrowType } from '@/constants/theme';
 import { signIn, signOut } from '@/services/auth-service';
 import { isAppError, mapError } from '@/services/errors';
 import { getCurrentProfile } from '@/services/profile-service';
 
 export default function LoginScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,7 +58,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
+    <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -70,93 +68,82 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
-          <View style={styles.content}>
-            <FarmSetupHeader />
+          <WundergrowHero><FarmSetupHeader /></WundergrowHero>
+          <View style={styles.page}>
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Back"
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               style={styles.back}
             >
-              <ThemedText style={[styles.backLabel, { color: theme.gray2 }]}>← Back</ThemedText>
+              <WgBackIcon />
+              <ThemedText style={styles.backLabel}>Back</ThemedText>
             </Pressable>
-            <ThemedText
-              accessibilityRole="header"
-              style={[styles.title, { color: theme.forest }]}
-            >
-              Log in
-            </ThemedText>
-            <View style={styles.fields}>
-              <TextField
-                rounded
-                autoComplete="email"
-                editable={!loading}
-                error={errorMessage !== null}
-                icon="mail"
-                keyboardType="email-address"
-                label="Email Address"
-                onChangeText={setEmail}
-                placeholder="e.g. maria@farm.com"
-                textContentType="emailAddress"
-                value={email}
-              />
-              <TextField
-                rounded
-                autoComplete="password"
-                editable={!loading}
-                error={errorMessage !== null}
-                icon="user-key"
-                label="Password"
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry
-                showPasswordToggle
-                textContentType="password"
-                value={password}
-              />
-            </View>
-            {loading ? (
-              <ThemedText style={[styles.loading, { color: theme.gray2 }]}>
-                Loading…
+            <View style={styles.content}>
+              <ThemedText accessibilityRole="header" style={styles.title}>
+                Log in
               </ThemedText>
-            ) : null}
-            {errorMessage ? (
-              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { backgroundColor: theme.danger }]}>
-                <AlertTriangleIcon color={theme.white} />
-                <ThemedText style={[Typography.homeSmall, { color: theme.white, flex: 1 }]}>{errorMessage}</ThemedText>
+              {errorMessage ? (
+                <ThemedText accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+                  {errorMessage}
+                </ThemedText>
+              ) : null}
+              <View style={styles.fields}>
+                <TextField
+                  wundergrow
+                  autoComplete="email"
+                  editable={!loading}
+                  error={errorMessage !== null}
+                  icon="mail"
+                  keyboardType="email-address"
+                  label="Email Address"
+                  onChangeText={setEmail}
+                  placeholder="e.g. maria@farm.com"
+                  textContentType="emailAddress"
+                  value={email}
+                />
+                <View style={styles.passwordGroup}>
+                  <TextField
+                    wundergrow
+                    autoComplete="password"
+                    editable={!loading}
+                    error={errorMessage !== null}
+                    icon="user-key"
+                    label="Password"
+                    onChangeText={setPassword}
+                    placeholder="Enter your password"
+                    secureTextEntry
+                    showPasswordToggle
+                    textContentType="password"
+                    value={password}
+                  />
+                  <View style={styles.forgotRow}>
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel="Forgot password?"
+                      hitSlop={Spacing.two}
+                      onPress={() => router.push('/forgot-password')}
+                    >
+                      <ThemedText style={styles.link}>Forgot password?</ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
               </View>
-            ) : null}
-            <View style={styles.forgotRow}>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="Forgot password?"
-                hitSlop={Spacing.two}
-                onPress={() => router.push('/forgot-password')}
-              >
-                <ThemedText style={[styles.forgot, { color: theme.primary }]}>
-                  Forgot password?
-                </ThemedText>
-              </Pressable>
-            </View>
-            <View style={styles.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Log In" accessibilityState={{ disabled: !canSignIn }} disabled={!canSignIn} onPress={handleSignIn} style={[styles.loginButton, { backgroundColor: canSignIn ? FarmColors.primary : theme.gray5 }]}>
-                <ThemedText style={[Typography.homeButton, { color: canSignIn ? theme.white : theme.gray2 }]}>Log In</ThemedText>
-              </Pressable>
-              <View style={styles.signUpRow}>
-                <ThemedText style={[styles.signUpPrompt, { color: theme.gray2 }]}>
-                  New to Wundergrow?
-                </ThemedText>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel="Sign up"
-                  hitSlop={Spacing.two}
-                  style={{ minHeight: 48, justifyContent: 'center' }}
-                  onPress={() => router.replace('/')}
-                >
-                  <ThemedText style={[styles.signUpLink, { color: theme.primary }]}>
-                    Sign up
-                  </ThemedText>
-                </Pressable>
+              {loading ? <ThemedText style={styles.loading}>Loading…</ThemedText> : null}
+              <View style={styles.actions}>
+                <Button wundergrow label="Log in" accessibilityLabel="Log In" disabled={!canSignIn} onPress={handleSignIn} />
+                <View style={styles.signUpRow}>
+                  <ThemedText style={styles.signUpPrompt}>New to wundergrow?</ThemedText>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="Sign up"
+                    hitSlop={Spacing.two}
+                    style={{ minHeight: 48, justifyContent: 'center' }}
+                    onPress={() => router.replace('/')}
+                  >
+                    <ThemedText style={styles.link}>Sign up</ThemedText>
+                  </Pressable>
+                </View>
               </View>
             </View>
           </View>
@@ -167,67 +154,22 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  loginButton: { width: '100%', minHeight: 56, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
-  error: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 100, padding: 16 },
-  safeArea: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: Sizes.maxAuthWidth,
-    gap: 24,
-  },
-  back: {
-    alignSelf: 'flex-start',
-    paddingVertical: Spacing.two,
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  backLabel: {
-    ...Typography.homeSmall,
-  },
-  title: {
-    ...Typography.heading4,
-  },
-  fields: {
-    width: '100%',
-    gap: 18,
-  },
-  loading: {
-    ...Typography.homeSmall,
-  },
-  forgotRow: {
-    width: '100%',
-    alignItems: 'flex-end',
-  },
-  forgot: {
-    ...Typography.homeSmall,
-  },
-  actions: {
-    width: '100%',
-    alignItems: 'center',
-    gap: 14,
-    paddingTop: Spacing.two,
-  },
-  signUpRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.one,
-  },
-  signUpPrompt: {
-    ...Typography.homeSmall,
-  },
-  signUpLink: {
-    ...Typography.homeSmall,
-  },
+  safeArea: { flex: 1, backgroundColor: Wundergrow.canvas },
+  flex: { flex: 1 },
+  scrollContent: { flexGrow: 1, alignItems: 'center', gap: WundergrowLayout.sectionGap },
+  page: { width: '100%', maxWidth: Sizes.maxAuthWidth, paddingHorizontal: 6 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 7, minHeight: 48 },
+  backLabel: { ...WundergrowType.body, color: Wundergrow.forest },
+  content: { width: '100%', paddingHorizontal: 14, paddingTop: 25, paddingBottom: 30, gap: 25 },
+  title: { ...WundergrowType.h2, color: Wundergrow.forest },
+  // Error on canvas is 3.18:1 (reported); the frame uses it.
+  error: { ...WundergrowType.caption, color: Wundergrow.error },
+  fields: { width: '100%', gap: WundergrowLayout.pageGap },
+  passwordGroup: { gap: WundergrowLayout.fieldGap },
+  loading: { ...WundergrowType.small, color: Wundergrow.darkGray },
+  forgotRow: { width: '100%', alignItems: 'flex-end' },
+  link: { ...WundergrowType.small, color: Wundergrow.leaf },
+  actions: { width: '100%', alignItems: 'center', gap: WundergrowLayout.pageGap },
+  signUpRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  signUpPrompt: { ...WundergrowType.small, color: Wundergrow.darkGray },
 });
