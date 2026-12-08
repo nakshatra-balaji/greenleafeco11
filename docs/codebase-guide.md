@@ -9,7 +9,8 @@ How the code is organized, how to run it, and what the tests check. First-time s
 | Path | What's there |
 |---|---|
 | `src/app/` | **Screens.** Each file is a route (Expo Router). The `_layout.tsx` files hold the routing rules. |
-| `src/app/(public)/` | Signed-out screens: Landing (`index`), Login, Register, Disclosures, Create Admin, Accept Invitation |
+| `src/app/(public)/` | Signed-out screens: Landing (`index`), Login, Forgot password, Choose a new password (`reset-password`), Register, Disclosures, Create Admin, Accept Invitation |
+| `supabase/templates/` | The invitation and password reset emails' wording, which local Supabase reads through `config.toml`. A hosted project needs them pasted into its dashboard. |
 | `src/app/(farm-setup)/` | Farm Welcome and the Contact, Location (with "Is this your farm?"), and Profile steps |
 | `src/app/(app)/` | Signed-in screens: Home and Community Welcome. `(admin)/invite` is Invite User; `(admin)/audit` is the Audit log tab, and `(admin)/audit-event` its Log Detail. `(admin)/admin-more` is the More tab, which holds Sign out. `(admin)/admin-farm-badges` is a farm's badges, opened from its account on the Users tab, where an administrator expires one early or revokes it. |
 | `src/app/loading.tsx` | Shown while the signed-in state loads, or its error with Try again |
@@ -48,7 +49,7 @@ How the code is organized, how to run it, and what the tests check. First-time s
 - `npx supabase db reset` rebuilds the database with the test accounts.
 - `npx supabase db reset --no-seed` starts with no accounts, which is how to test first-admin setup.
 
-**After pulling:** run `npm install`. If anything in `supabase/` changed, run `npx supabase db reset`. If `supabase/config.toml` changed, run `npx supabase stop`, then `npx supabase start`.
+**After pulling:** run `npm install`. If anything in `supabase/` changed, run `npx supabase db reset`. If `supabase/config.toml` or `supabase/templates/` changed, run `npx supabase stop`, then `npx supabase start`.
 
 ---
 
@@ -132,6 +133,7 @@ These use a fake Supabase client or a fake signed-in state, so they need no data
 | Screens | `farm-discovery` (Near me), `device-location` | Near me: nearest first with each card's distance and farms without a point last, narrowing to a distance with its empty state and Show any distance, asking only when turned on and turning off from its sheet, the asking, refused, and unavailable lines, the member on the map, and the route never sending the location to farm browsing; `useDeviceLocation()`'s permission, position, refusal, failure, and turning off while asking |
 | Screens | `farm-pin-map-web` | The web pin map with Leaflet faked: opening on the farm's state, a click placing the pin, following the pin, ignoring clicks while saving, and removing the map; a starting view for every state in the list |
 | Screens | `farm-discovery-map-web` | The web map with Leaflet faked: Leaflet starts only once the map is on the page, with tiles and their credit; a pin per farm with a point and a circle per approximate one; fitting several, zooming to one, the country for none; a clicked pin's card opening the farm; and removing the map when it leaves the page |
+| Screens | `forgot-password-screen`, `reset-password-screen`, `routing-rules`, `auth-provider` | Password reset ([api.md §3.1](api.md#31-reset-a-password)): asking for a link with the same confirmation either way, a refused request and retrying; opening the link's code once, signed out only, and the invalid-link state with Send a new link; the hold on the reset screen from the recovery until the password is saved, through the reload a saved password causes, dropped on signing out and for a pending invitee; saving, a refused password, and signing out other devices only after it's saved |
 | Services | `criteria-service`, `evidence-service`, `review-service` | Active criteria; for administrators, every criterion with its status (draft, inactive, or active), saving one with its fields, turning it on or off, and the checks and messages for each; evidence drafts, answers, summaries, and submission; reviewer queue/detail/stats/history, review locks, a required reason for every decision, approvals included, and protected review transitions |
 | Services | `badge-service` | Active badge types in order; for administrators, every type, adding and editing one, turning it on or off, and the checks and messages for each; a farm's progress toward each badge type, with each criterion's status, the approved count, and its current badge; verifying a badge by its public ID, with unknown, blank, and malformed IDs; a badge's approvals with each reviewer, a refusal, and a bad ID refused before any call |
 | Services | `token-service` | The member's balances per farm and their history, with its cursor, and connection failures |

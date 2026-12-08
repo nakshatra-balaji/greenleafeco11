@@ -250,3 +250,88 @@ describe('authService', () => {
     expect(result).toBe(fake.subscription);
   });
 });
+
+describe('authService password reset', () => {
+  it('emails a reset link to the trimmed address, leaving the link to the email template', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.requestPasswordReset(' maria@farm.com ')).resolves.toBeUndefined();
+    expect(fake.auth.resetPasswordForEmail).toHaveBeenCalledWith('maria@farm.com');
+  });
+
+  it("maps Supabase's email limit when asking for a reset link", async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.resetPasswordForEmail.mockResolvedValue({
+      data: null,
+      error: { code: 'over_email_send_rate_limit', status: 429, message: 'Rate limit' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.requestPasswordReset('maria@farm.com')).rejects.toEqual({
+      code: 'RATE_LIMITED',
+      message: 'Too many attempts. Please wait and try again.',
+      retryable: true,
+    });
+  });
+
+  it("opens the reset with the link's one-time code", async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.verifyOtp.mockResolvedValue({ data: { user, session }, error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.openPasswordReset('hash-123')).resolves.toBeUndefined();
+    expect(fake.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash-123', type: 'recovery' });
+  });
+
+  it('rejects an expired or used reset link', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.verifyOtp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { code: 'otp_expired', status: 403, message: 'Email link is invalid or has expired' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.openPasswordReset('used-hash')).rejects.toMatchObject({ retryable: false });
+  });
+
+  it('saves the new password, then signs the account out everywhere else', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.updateUser.mockResolvedValue({ data: { user }, error: null });
+    fake.auth.signOut.mockResolvedValue({ error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.finishPasswordReset('new-password')).resolves.toBeUndefined();
+    expect(fake.auth.updateUser).toHaveBeenCalledWith({ password: 'new-password' });
+    expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
+    expect(fake.auth.updateUser.mock.invocationCallOrder[0]).toBeLessThan(
+      fake.auth.signOut.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('keeps the other sessions when the new password is refused', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.updateUser.mockResolvedValue({
+      data: { user: null },
+      error: { code: 'same_password', status: 422, message: 'New password should be different' },
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.finishPasswordReset('old-password')).rejects.toEqual({
+      code: 'VALIDATION_FAILED',
+      message: 'Choose a password different from your current one.',
+      retryable: false,
+    });
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when signing out the other sessions fails', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.auth.updateUser.mockResolvedValue({ data: { user }, error: null });
+    fake.auth.signOut.mockRejectedValue(new TypeError('Network request failed'));
+    const service = createAuthService(fake.client);
+
+    await expect(service.finishPasswordReset('new-password')).resolves.toBeUndefined();
+  });
+});

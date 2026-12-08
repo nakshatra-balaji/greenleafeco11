@@ -32,6 +32,13 @@ function AuthProbe() {
       <Text testID="admin-exists">{String(auth.administratorExists)}</Text>
       <Text testID="error">{auth.error?.code ?? 'none'}</Text>
       <Text testID="farm-name">{auth.farm?.farm_name ?? 'none'}</Text>
+      <Text testID="password-reset">{String(auth.passwordResetPending)}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Password saved"
+        onPress={() => auth.clearPasswordReset()}>
+        <Text>Password saved</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Rename farm"
@@ -144,6 +151,70 @@ describe('AuthProvider', () => {
       expect(services.getCurrentProfile).toHaveBeenCalledTimes(1);
     }
   );
+
+  it('holds a password recovery until the new password is saved', async () => {
+    const services = createServices();
+
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('false');
+
+    // Opening a reset link signs the person in and reports a recovery.
+    services.getSession.mockResolvedValue(session);
+    await act(async () => {
+      services.onAuthChange.mock.calls[0][0]('PASSWORD_RECOVERY', session);
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('true');
+
+    // Saving the password reports a user update, which reloads; the hold stays.
+    await act(async () => {
+      services.onAuthChange.mock.calls[0][0]('USER_UPDATED', session);
+    });
+    await waitFor(() => expect(services.getSession).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('true');
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Password saved' }));
+    });
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('false');
+    expect(screen.getByTestId('status')).toHaveTextContent('signedIn');
+  });
+
+  it('drops a password recovery on signing out', async () => {
+    const services = createServices();
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+
+    services.getSession.mockResolvedValue(session);
+    await act(async () => {
+      services.onAuthChange.mock.calls[0][0]('PASSWORD_RECOVERY', session);
+    });
+    await waitFor(() => expect(screen.getByTestId('password-reset')).toHaveTextContent('true'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('false');
+  });
+
+  it('leaves a pending invitee to set their password on the accept screen', async () => {
+    const services = createServices();
+    services.invitationPending.mockResolvedValue(true);
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+
+    services.getSession.mockResolvedValue(session);
+    await act(async () => {
+      services.onAuthChange.mock.calls[0][0]('PASSWORD_RECOVERY', session);
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('password-reset')).toHaveTextContent('false');
+  });
 
   it('replaces the farm after a save without reloading', async () => {
     const services = createServices();

@@ -31,6 +31,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     farm: null,
     administratorExists: true,
     invitationIsPending: false,
+    passwordResetPending: false,
     justSignedUp: false,
     error: null,
     reload: jest.fn(),
@@ -39,6 +40,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     signOut: jest.fn(),
     markJustSignedUp: jest.fn(),
     finishWelcome: jest.fn(),
+    clearPasswordReset: jest.fn(),
     ...overrides,
   };
 }
@@ -99,8 +101,39 @@ describe('authentication routing rules', () => {
     ['/login', 'Log in'],
     ['/accept-invite', 'Accept Your Invitation'],
     ['/disclosures', 'Consent Disclosures'],
+    ['/forgot-password', 'Reset your password'],
+    ['/reset-password', 'Choose a new password'],
   ])('allows signed-out users to reach %s', async (path, heading) => {
     await expectRoute(authState(), path, path.split('?')[0], heading);
+  });
+
+  it('keeps someone signed in from a reset link on the reset screen', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'member-id', name: 'Member', role: 'community_member' },
+        passwordResetPending: true,
+      }),
+      '/home',
+      null,
+      'Choose a new password'
+    );
+  });
+
+  it('keeps a pending invitee on the accept screen even after opening a reset link', async () => {
+    await expectRoute(
+      authState({
+        status: 'signedIn',
+        session,
+        profile: { id: 'reviewer-id', name: 'Riley Reviewer', role: 'reviewer' },
+        invitationIsPending: true,
+        passwordResetPending: true,
+      }),
+      '/reset-password',
+      null,
+      'Accept Your Invitation'
+    );
   });
 
   it('keeps an invitee with a pending invitation on the accept screen', async () => {
@@ -187,7 +220,7 @@ describe('authentication routing rules', () => {
     await expectRoute(state, '/verify-badge', '/verify-badge', 'Verify a badge');
   });
 
-  it.each(['/login', '/register?role=farm'])('keeps signed-in users off %s', async (path) => {
+  it.each(['/login', '/register?role=farm', '/forgot-password', '/reset-password'])('keeps signed-in users off %s', async (path) => {
     mockUseAuth.mockReturnValue(authState({
       status: 'signedIn', session, profile: { id: 'member-id', name: 'Member', role: 'community_member' },
     }));

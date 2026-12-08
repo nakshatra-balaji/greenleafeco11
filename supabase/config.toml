@@ -251,10 +251,19 @@ otp_expiry = 86400
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Green Leaf's email templates. A hosted project doesn't read these: paste
+# the same subject and file contents into its dashboard (Authentication →
+# Emails → Templates; docs/plans/hosting-plan.md). Restart the local stack
+# (npx supabase stop, then start) after changing them.
+[auth.email.template.invite]
+subject = "You're invited to Green Leaf"
+content_path = "./supabase/templates/invite.html"
+
+# The reset link opens the app's reset screen with a one-time code, which the
+# app exchanges for a session (api.md §3.1).
+[auth.email.template.recovery]
+subject = "Reset your Green Leaf password"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

@@ -13,7 +13,8 @@ Authentication is handled using Supabase's Auth service. This handles a few key 
         - `data.session`: the JWT access token, token type, expiry details, and a refresh token used to get a new JWT.
         - `data.user`: the user ID (matches `profiles.id`), email, sign-in times, and other metadata.
     - Failure: both `data` fields are null, and `error` holds an `AuthError`.
-    - Session storage: Access and refresh tokens are saved in the app's private storage by React Native's AsyncStorage for session persistence, and signing out deletes the token. 
+    - Session storage: Access and refresh tokens are saved in the app's private storage by React Native's AsyncStorage for session persistence, and signing out deletes the token.
+- Resetting a password ([api.md §3.1](api.md#31-reset-a-password)): Supabase emails a one-time link that works once, within 24 hours. Asking for one gives the same answer whether or not the address has an account, so it can't be used to find accounts, and Supabase limits how often an address can ask. The link carries a code rather than a session, and the app uses the code only when it runs, so email scanners that fetch links can't use it up. Saving the new password signs the account out on every other device. The link and code are never logged. 
 
 ## User roles
 The four roles are farm, reviewer, community member, and admin. A role dictates what a user can do in the app, for example, only farms can post volunteer opportunities, and only reviewers can review evidence submissions made by farms. Each role is stored in a column on the profiles table. Users can't change their own role after signup; only administrators can change a user's role. 

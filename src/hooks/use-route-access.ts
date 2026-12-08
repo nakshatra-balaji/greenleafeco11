@@ -6,19 +6,23 @@ export function useRouteAccess() {
   const signedIn = auth.status === 'signedIn';
   const role = auth.profile?.role;
   const invitation = signedIn && auth.invitationIsPending;
+  // Signed in from a reset link: held on the reset screen until the new
+  // password is saved (api.md §3.1).
+  const passwordReset = signedIn && !invitation && auth.passwordResetPending;
+  const held = invitation || passwordReset;
   const farmWelcome =
-    signedIn && !invitation && auth.justSignedUp && role === 'farm';
+    signedIn && !held && auth.justSignedUp && role === 'farm';
   const communityWelcome =
-    signedIn && !invitation && auth.justSignedUp && role === 'community_member';
+    signedIn && !held && auth.justSignedUp && role === 'community_member';
   const farmSetup =
     signedIn &&
-    !invitation &&
+    !held &&
     !auth.justSignedUp &&
     role === 'farm' &&
     auth.farm?.setup_at == null;
   const app =
     signedIn &&
-    !invitation &&
+    !held &&
     !farmWelcome &&
     !communityWelcome &&
     !farmSetup;
@@ -28,6 +32,7 @@ export function useRouteAccess() {
   const publicRoutes = signedOut && auth.administratorExists === true;
   const createAdmin = signedOut && auth.administratorExists === false;
   const acceptInvitation = publicRoutes || invitation;
+  const resetPassword = publicRoutes || passwordReset;
 
   return {
     loading: auth.status === 'loading',
@@ -35,7 +40,8 @@ export function useRouteAccess() {
     publicRoutes,
     createAdmin,
     acceptInvitation,
-    publicGroup: publicRoutes || createAdmin || acceptInvitation,
+    resetPassword,
+    publicGroup: publicRoutes || createAdmin || acceptInvitation || resetPassword,
     farmWelcome,
     farmContact: farmWelcome || farmSetup,
     farmSetupGroup: farmWelcome || farmSetup,

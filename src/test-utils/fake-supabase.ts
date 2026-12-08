@@ -45,6 +45,8 @@ export function createFakeSupabaseClient() {
     getUser: jest.fn(),
     setSession: jest.fn(),
     updateUser: jest.fn(),
+    resetPasswordForEmail: jest.fn(),
+    verifyOtp: jest.fn(),
     onAuthStateChange: jest.fn(() => ({
       data: {
         subscription,

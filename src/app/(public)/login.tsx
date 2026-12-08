@@ -127,12 +127,16 @@ export default function LoginScreen() {
               </View>
             ) : null}
             <View style={styles.forgotRow}>
-              <ThemedText
+              <Pressable
                 accessibilityRole="link"
-                style={[styles.forgot, { color: theme.primary }]}
+                accessibilityLabel="Forgot password?"
+                hitSlop={Spacing.two}
+                onPress={() => router.push('/forgot-password')}
               >
-                Forgot password?
-              </ThemedText>
+                <ThemedText style={[styles.forgot, { color: theme.primary }]}>
+                  Forgot password?
+                </ThemedText>
+              </Pressable>
             </View>
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" accessibilityLabel="Log In" accessibilityState={{ disabled: !canSignIn }} disabled={!canSignIn} onPress={handleSignIn} style={[styles.loginButton, { backgroundColor: canSignIn ? FarmColors.primary : theme.gray5 }]}>

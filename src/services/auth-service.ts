@@ -35,7 +35,14 @@ export type AuthChangeCallback = (event: AuthChangeEvent, session: Session | nul
 type AuthServiceClient = {
   auth: Pick<
     typeof supabase.auth,
-    'signUp' | 'signInWithPassword' | 'signOut' | 'getSession' | 'onAuthStateChange'
+    | 'signUp'
+    | 'signInWithPassword'
+    | 'signOut'
+    | 'getSession'
+    | 'onAuthStateChange'
+    | 'resetPasswordForEmail'
+    | 'verifyOtp'
+    | 'updateUser'
   >;
   rpc: typeof supabase.rpc;
 };
@@ -125,6 +132,46 @@ export function createAuthService(client: AuthServiceClient) {
     return client.auth.onAuthStateChange(callback).data.subscription;
   }
 
+  // Emails a password reset link (api.md §3.1). Supabase answers the same way
+  // whether or not the address has an account, so the result reveals nothing.
+  // The link's address comes from the project's reset email template.
+  async function requestPasswordReset(email: string): Promise<void> {
+    const { error } = await callSupabase(() => client.auth.resetPasswordForEmail(email.trim()));
+
+    if (error) {
+      throw mapError(error);
+    }
+  }
+
+  // Signs the person in with the one-time code from their reset link. Supabase
+  // then reports a password recovery, and the routing rules keep them on the
+  // reset screen until they choose a new password.
+  async function openPasswordReset(tokenHash: string): Promise<void> {
+    const { error } = await callSupabase(() =>
+      client.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+    );
+
+    if (error) {
+      throw mapError(error);
+    }
+  }
+
+  // Saves the new password, then signs the account out everywhere else, so a
+  // session on a lost or shared device stops working.
+  async function finishPasswordReset(password: string): Promise<void> {
+    const { error } = await callSupabase(() => client.auth.updateUser({ password }));
+
+    if (error) {
+      throw mapError(error);
+    }
+
+    try {
+      await client.auth.signOut({ scope: 'others' });
+    } catch {
+      // The password has changed either way; other sessions still expire.
+    }
+  }
+
   async function adminExists(): Promise<boolean> {
     const { data, error } = await callSupabase(() => client.rpc('admin_exists'));
 
@@ -145,11 +192,23 @@ export function createAuthService(client: AuthServiceClient) {
     signOut,
     getSession,
     onAuthChange,
+    requestPasswordReset,
+    openPasswordReset,
+    finishPasswordReset,
     adminExists,
   };
 }
 
 const defaultAuthService = createAuthService(supabase);
 
-export const { signUp, signIn, signOut, getSession, onAuthChange, adminExists } =
-  defaultAuthService;
+export const {
+  signUp,
+  signIn,
+  signOut,
+  getSession,
+  onAuthChange,
+  requestPasswordReset,
+  openPasswordReset,
+  finishPasswordReset,
+  adminExists,
+} = defaultAuthService;
