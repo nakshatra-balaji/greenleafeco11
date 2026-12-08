@@ -2,12 +2,15 @@
 // reviewer-home-filtered-empty, reviewer-home-error; plan step 4.5).
 // Presentation only; data comes from reviewer-home.tsx through use-role-home-data.ts.
 
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   FilterChevronDownIcon,
   FilterClearIcon,
+  ChevronLeftIcon,
+  CheckCircleFilledIcon,
   ReviewApproveIcon,
   QueueEmptyLeafIcon,
   QueueOfflineIcon,
@@ -18,15 +21,12 @@ import { ReviewQueueSheet } from '@/components/review-queue-sheet';
 import {
   HomeActionButton,
   HomeCard,
-  HomeListRow,
   HomeMutedText,
   HomeSampleLabel,
-  HomeSectionTitle,
   HomeShell,
-  HomeTextLink,
 } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, MobileLayout, Radii, ReviewerTypography, Sizes, Typography } from '@/constants/theme';
 import type { HomeData, ReviewerHomeData } from '@/hooks/use-role-home-data';
 import { useReviewerNav } from '@/hooks/use-reviewer-nav';
 import { useTheme } from '@/hooks/use-theme';
@@ -106,21 +106,15 @@ export function ReviewerHomeView({
     setCriterionName(null);
   };
 
-  const footer = (
-    <>
-      <HomeTextLink label="View criteria rubrics" onPress={onViewRubrics} />
-    </>
-  );
+  const footer = <CriteriaReferenceLink onPress={onViewRubrics} />;
 
   // TODO(design): not in the frames (plan entry 8.5).
   if (accessOff) {
     return (
-      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader>
+      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader account={onOpenProfile ? { onPress: onOpenProfile } : undefined}>
         <HomeCard variant="reviewer" style={styles.cardPadding}>
-          <Text accessibilityRole="header" style={[Typography.homeSmallBold, { color: theme.forest }]}>Reviewing turned off</Text>
-          <HomeMutedText>
-            An administrator has turned off your reviewing. You can still sign in, but you can’t see or review submissions. If you think this is a mistake, contact an administrator.
-          </HomeMutedText>
+          <Text accessibilityRole="header" style={[ReviewerTypography.detailTitle, { color: theme.reviewerForest }]}>Reviewing turned off</Text>
+          <Text style={[ReviewerTypography.body, { color: theme.reviewerMuted }]}>Reviewing access is turned off. Contact an administrator to restore it.</Text>
         </HomeCard>
         {footer}
       </HomeShell>
@@ -129,7 +123,7 @@ export function ReviewerHomeView({
 
   if (state.status === 'unavailable') {
     return (
-      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader>
+      <HomeShell variant="reviewer" name={name} nav={nav} fixedHeader account={onOpenProfile ? { onPress: onOpenProfile } : undefined}>
         <HomeCard variant="reviewer" style={styles.cardPadding}>
           <HomeMutedText>Your review queue will appear here once evidence review is connected.</HomeMutedText>
         </HomeCard>
@@ -210,6 +204,7 @@ export function ReviewerHomeView({
       name={name}
       nav={nav}
       fixedHeader
+      account={onOpenProfile ? { onPress: onOpenProfile } : undefined}
       sticky={{ above, header: stickyHeader }}
       toast={result ? <ResultToast result={result} onDismiss={onDismissResult} /> : undefined}
     >
@@ -243,6 +238,16 @@ export function ReviewerHomeView({
       />
     </HomeShell>
   );
+}
+
+function CriteriaReferenceLink({ onPress }: { onPress?: () => void }) {
+  const theme = useTheme();
+  return <Pressable accessibilityRole="link" accessibilityLabel="View criteria rubrics"
+    accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
+    style={({ pressed }) => [styles.criteriaLink, { backgroundColor: theme.white, borderColor: theme.reviewerBorder, opacity: pressed ? 0.8 : 1 }]}>
+    <Text style={[ReviewerTypography.small, styles.grow, { color: theme.reviewerForest }]}>View criteria rubrics</Text>
+    <View style={styles.linkChevron}><ChevronLeftIcon /></View>
+  </Pressable>;
 }
 
 /**
@@ -281,6 +286,10 @@ function Summary({
   onStartReview?: (id: string) => void;
 }) {
   const theme = useTheme();
+  // SVG paint-server IDs are document-global on web. A fixed ID can point at
+  // stale definitions after leaving Home and navigating back, making the glow
+  // disappear. Give each mounted summary its own stable ID instead.
+  const gradientId = `reviewerStatsGlow${useId().replace(/:/g, '')}`;
   const stats = [
     { label: 'pending', value: data.stats.pending },
     { label: 'awaiting farm', value: data.stats.awaitingFarm },
@@ -289,24 +298,33 @@ function Summary({
   return (
     <>
       <HomeCard variant="reviewer" style={styles.stats}>
+        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id={gradientId} cx="50%" cy="50%" rx="50%" ry="85%">
+              <Stop offset="0" stopColor={theme.reviewerAccent} stopOpacity="1" />
+              <Stop offset="1" stopColor={theme.reviewerCanvas} stopOpacity="1" />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
+        </Svg>
         {stats.map((stat, index) => (
           <View key={stat.label} style={styles.statGroup}>
-            {index > 0 && <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />}
+            {index > 0 && <View style={[styles.divider, { backgroundColor: theme.reviewerBorder }]} />}
             <View accessible accessibilityLabel={`${stat.value} ${stat.label}`} style={styles.stat}>
-              <Text style={[Typography.heading5, { color: theme.primary }]}>{stat.value}</Text>
-              <Text style={[Typography.homeCaption, styles.centered, { color: theme.gray2 }]}>{stat.label}</Text>
+              <Text style={[styles.statValue, { color: theme.reviewerForest }]}>{stat.value}</Text>
+              <Text style={[ReviewerTypography.caption, styles.centered, { color: theme.reviewerMuted }]}>{stat.label}</Text>
             </View>
           </View>
         ))}
       </HomeCard>
 
       <View style={styles.section}>
-        <HomeSectionTitle>Next in queue</HomeSectionTitle>
+        <Text accessibilityRole="header" style={[ReviewerTypography.smallSemibold, { color: theme.reviewerForest }]}>Next in queue</Text>
         {next ? (
           <HomeCard variant="reviewer" style={styles.next}>
             <View style={styles.nextDetails}>
-              <Text style={[Typography.homeTitle, { color: theme.forest }]}>{next.farmName}</Text>
-              <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{next.criterionName} · Submitted {formatShortDate(next.submittedAt)}</Text>
+              <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerForest }]}>{next.farmName}</Text>
+              <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>{next.criterionName} · Submitted {formatShortDate(next.submittedAt)}</Text>
             </View>
             <HomeActionButton
               variant="reviewer"
@@ -329,7 +347,7 @@ function ReviewTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void 
     <View
       accessibilityRole="tablist"
       accessibilityLabel="Review lists"
-      style={[styles.tabs, { backgroundColor: theme.mist, borderColor: theme.borderSubtle }]}
+      style={styles.tabs}
     >
       {(['Queue', 'History'] as const).map((label) => (
         <Pressable
@@ -337,9 +355,9 @@ function ReviewTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void 
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === label }}
           onPress={() => onChange(label)}
-          style={[styles.tab, { backgroundColor: tab === label ? theme.forest : theme.mist }]}
+          style={[styles.tab, { backgroundColor: tab === label ? theme.reviewerAccent : 'transparent' }]}
         >
-          <Text style={[Typography.homeSmallBold, tab !== label && styles.medium, { color: tab === label ? theme.white : theme.forest }]}>
+          <Text style={[ReviewerTypography.caption, tab === label && styles.semibold, { color: theme.reviewerForest }]}>
             {label}
           </Text>
         </Pressable>
@@ -374,12 +392,12 @@ function FilterChip({
       style={[
         styles.chip,
         active
-          ? { backgroundColor: theme.forest }
-          : { backgroundColor: theme.white, borderColor: theme.borderSubtle, borderWidth: Sizes.hairline },
+          ? { backgroundColor: theme.reviewerAccent, borderColor: theme.reviewerBorder, borderWidth: Sizes.hairline }
+          : { backgroundColor: theme.white, borderColor: theme.reviewerBorder, borderWidth: Sizes.hairline },
 
       ]}
     >
-      <Text style={[Typography.homeSmall, { color: active ? theme.white : theme.forest }]}>{label}</Text>
+      <Text style={[ReviewerTypography.caption, { color: theme.reviewerForest }]}>{label}</Text>
       <View style={styles.chipIcon}>{active ? <FilterClearIcon /> : <FilterChevronDownIcon />}</View>
     </Pressable>
   );
@@ -388,24 +406,32 @@ function FilterChip({
 function CountLine({ children }: { children: string }) {
   const theme = useTheme();
   return (
-    <Text accessibilityLiveRegion="polite" style={[Typography.homeCaption, { color: theme.gray2 }]}>
+    <Text accessibilityLiveRegion="polite" style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>
       {children}
     </Text>
   );
 }
 
 function History({ history }: { history: ReviewerHomeData['history'] }) {
+  const theme = useTheme();
   if (history.length === 0) return <HomeMutedText>You haven&apos;t reviewed any submissions yet.</HomeMutedText>;
   return (
-    <View style={styles.list}>
+    <View style={styles.historySection}>
+      <View style={styles.historyIntro}>
+        <Text accessibilityRole="header" style={[ReviewerTypography.cardTitle, { color: theme.reviewerForest }]}>Past decisions</Text>
+        <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>Your past decisions, most recent first.</Text>
+      </View>
       {history.map((item) => (
-        <HomeListRow
-          key={item.id}
-          variant="reviewer"
-          tall
-          title={item.farmName}
-          subtitle={`${item.criterionName} · ${outcomeLabels[item.outcome]} · ${formatShortDate(item.decidedAt)}`}
-        />
+        <View key={item.id} style={[styles.historyCard, { backgroundColor: theme.white, borderColor: theme.reviewerBorder }]}>
+          <Text style={[ReviewerTypography.body, { color: theme.reviewerForest }]}>{item.farmName}</Text>
+          <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>{`${item.criterionName} · ${formatShortDate(item.decidedAt)}`}</Text>
+          <View style={[styles.historyChip, {
+            backgroundColor: item.outcome === 'requires_clarification' ? theme.warningTint : theme.reviewerCanvas,
+          }]}>
+            {item.outcome === 'approved' && <View style={styles.historyIcon}><CheckCircleFilledIcon /></View>}
+            <Text style={[ReviewerTypography.small, { color: theme.reviewerForest }]}>{outcomeLabels[item.outcome]}</Text>
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -415,13 +441,13 @@ function StateMessage({ icon, iconTone, title, message }: { icon: ReactNode; ico
   const theme = useTheme();
   return (
     <>
-      <View style={[styles.emblem, { backgroundColor: iconTone === 'mist' ? theme.mist : theme.canvas }]}>
+      <View style={[styles.emblem, { backgroundColor: iconTone === 'mist' ? theme.reviewerCanvas : theme.white }]}>
         <View style={styles.emblemIcon}>{icon}</View>
       </View>
-      <Text accessibilityRole="header" style={[Typography.homeTitle, styles.centered, { color: theme.forest }]}>
+      <Text accessibilityRole="header" style={[ReviewerTypography.cardTitle, styles.centered, { color: theme.reviewerForest }]}>
         {title}
       </Text>
-      <Text style={[Typography.homeBody, styles.centered, { color: theme.gray2 }]}>{message}</Text>
+      <Text style={[ReviewerTypography.small, styles.centered, { color: theme.reviewerMuted }]}>{message}</Text>
     </>
   );
 }
@@ -440,7 +466,7 @@ function QueueFilteredEmpty({ onClear }: { onClear: () => void }) {
     <View style={styles.stateBlock}>
       <StateMessage icon={<QueueSearchIcon />} iconTone="mist" title="No matches" message="No submissions match your current filter." />
       <Pressable accessibilityRole="button" onPress={onClear} style={styles.textButton}>
-        <Text style={[Typography.homeSmall, { color: theme.forest }]}>Clear filters</Text>
+        <Text style={[ReviewerTypography.smallSemibold, { color: theme.reviewerPrimary }]}>Clear filters</Text>
       </Pressable>
     </View>
   );
@@ -459,23 +485,29 @@ function QueueError({ onRetry }: { onRetry?: () => void }) {
 
 const styles = StyleSheet.create({
   cardPadding: { padding: ReviewerLayout.cardPadding },
-  stats: { borderRadius: 24, flexDirection: 'row', alignItems: 'center' },
+  stats: { minHeight: 92, borderRadius: 24, flexDirection: 'row', alignItems: 'center', borderColor: '#97B67E' },
   statGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-  stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: HomeLayout.rowPadding },
+  stat: { flex: 1, minWidth: 0, alignItems: 'center', gap: HomeLayout.textGap, paddingHorizontal: HomeLayout.itemGap, paddingVertical: 16 },
+  statValue: { fontFamily: 'IBM Plex Mono', fontSize: 32, lineHeight: 40, fontWeight: '400' },
   divider: { width: Sizes.hairline, height: Sizes.homeDivider },
   centered: { textAlign: 'center' },
   section: { gap: ReviewerLayout.sectionGap },
   next: { padding: ReviewerLayout.cardPadding, gap: ReviewerLayout.sectionGap },
   nextDetails: { gap: HomeLayout.textGap },
-  tabs: { flexDirection: 'row', borderRadius: Radii.round, borderBottomWidth: 0 },
+  tabs: { flexDirection: 'row', borderRadius: Radii.round },
   tab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: HomeLayout.cardPadding,
+    minHeight: 44,
+    paddingVertical: HomeLayout.itemGap,
     borderRadius: Radii.round,
   },
   medium: { fontWeight: '500' },
+  semibold: { fontFamily: 'Figtree_600SemiBold', fontWeight: '600' },
+  grow: { flex: 1, minWidth: 0 },
+  criteriaLink: { minHeight: 56, borderWidth: Sizes.hairline, borderRadius: Radii.round, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  linkChevron: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '180deg' }] },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: HomeLayout.itemGap },
   chip: {
     flexDirection: 'row',
@@ -487,6 +519,11 @@ const styles = StyleSheet.create({
   },
   chipIcon: { width: Sizes.filterChipIcon, height: Sizes.filterChipIcon },
   list: { gap: HomeLayout.queueGap },
+  historySection: { gap: 12 },
+  historyIntro: { gap: 4, marginBottom: 4 },
+  historyCard: { borderWidth: Sizes.hairline, borderRadius: ReviewerLayout.cardRadius, padding: 16, gap: 4 },
+  historyChip: { alignSelf: 'flex-start', minHeight: 32, borderRadius: Radii.round, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  historyIcon: { width: 24, height: 24 },
   empty: { alignItems: 'center', minHeight: 310, borderWidth: 0, padding: HomeLayout.emptyPadding, paddingTop: 24, gap: HomeLayout.emptyGap },
   errorCard: { padding: ReviewerLayout.cardPadding },
   stateBlock: { paddingTop: 20, alignItems: 'center', gap: HomeLayout.emptyGap },

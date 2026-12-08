@@ -249,7 +249,7 @@ describe('the reviewer home when reviewing is turned off', () => {
   it('says so in place of the queue', async () => {
     await render(<ReviewerHomeView name="Sarah" state={{ status: 'loading' }} accessOff />);
     expect(screen.getByRole('header', { name: 'Reviewing turned off' })).toBeOnTheScreen();
-    expect(screen.getByText(/An administrator has turned off your reviewing/)).toBeOnTheScreen();
+    expect(screen.getByText('Reviewing access is turned off. Contact an administrator to restore it.')).toBeOnTheScreen();
     expect(screen.queryByText('Next in queue')).toBeNull();
   });
 

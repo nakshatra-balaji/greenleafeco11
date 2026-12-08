@@ -1,3 +1,10 @@
+import {
+  Figtree_300Light,
+  Figtree_400Regular,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  useFonts,
+} from '@expo-google-fonts/figtree';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
@@ -34,6 +41,14 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    Figtree_300Light,
+    Figtree_400Regular,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+  });
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
