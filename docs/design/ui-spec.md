@@ -466,6 +466,7 @@ Not yet specified by our team. Adopt these as general requirements:
 | Area | Default | Empty | Loading | Error | Success |
 |---|---|---|---|---|---|
 | Login | Decided | n/a | Not designed | Decided (wrong credentials) | Not designed |
+| Forgot password, Choose a new password ([api.md §3.1](../api.md#31-reset-a-password)) | Not designed (built like Login, 2026-12-07) | n/a | Not designed (plain "Loading…") | Not designed (an error banner; "This reset link is invalid or has expired." with `Send a new link`) | Not designed ("Check your email"; saving opens home) |
 | Register (all roles) | Decided | n/a | Not designed | Decided (field validation) | Decided (welcome screen) |
 | Farm setup | Decided | n/a | Not designed | Not designed | Decided (profile preview) |
 | Farm dashboard | Decided | Partial (empty badge circles) | Not designed | Not designed | Decided |

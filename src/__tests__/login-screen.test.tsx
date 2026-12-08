@@ -6,7 +6,8 @@ import { getCurrentProfile } from '@/services/profile-service';
 
 jest.mock('@/hooks/use-theme', () => ({ useTheme: () => jest.requireActual('@/constants/theme').Colors.light }));
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => false, replace: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => false, replace: jest.fn(), push: mockPush }) }));
 jest.mock('@/services/auth-service', () => ({ signIn: jest.fn(), signOut: jest.fn() }));
 jest.mock('@/services/profile-service', () => ({ getCurrentProfile: jest.fn() }));
 
@@ -33,6 +34,12 @@ it('shows a failed login and lets the user retry successfully', async () => {
   expect(signIn).toHaveBeenLastCalledWith({ email: 'maria@farm.com', password: 'secret' });
   expect(getCurrentProfile).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('opens Forgot password', async () => {
+  await render(<LoginScreen />);
+  await fireEvent.press(screen.getByRole('link', { name: 'Forgot password?' }));
+  expect(mockPush).toHaveBeenCalledWith('/forgot-password');
 });
 
 it('signs out when the authenticated account has no usable profile', async () => {

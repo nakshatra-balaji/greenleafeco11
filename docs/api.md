@@ -75,7 +75,7 @@ The application uses Supabase Auth for email/password authentication and session
 | Sign out | Session holder | Clears the local session and any cached private application data. |
 | Invite reviewer or administrator | Administrator only | Creates an administrator-issued invitation for a new reviewer or administrator; never a direct public signup. |
 | Accept invitation | Invitation holder | Sets a password for the invited email address. The profile receives the role recorded on the invitation. |
-| Reset password | Account owner | Uses Supabase's password-recovery flow; the application does not handle or store passwords. |
+| Reset password | Account owner | Emails a one-time link that lets the owner choose a new password (§3.1). The application does not handle or store passwords. |
 
 Profile creation must derive `profiles.id` from the authenticated `auth.users.id`. The client may request a permitted role but cannot set or later change the authoritative role directly.
 
@@ -90,6 +90,15 @@ Roles are obtained as follows:
 No user can change their own role; administrators can change other users' roles, except that the last administrator can't be demoted or deleted. All roles sign in through the same sign-in operation and screen.
 
 Opening the app lands on: first-admin setup while no administrator exists; role selection when signed out; or, with a saved session, the person's home, or their remaining setup step if setup isn't finished. Pending invitees must finish accepting their invitation. Signed-in users never see role selection. Administrator registration isn't a card on role selection; first-run setup is the only screen shown while no administrator exists.
+
+### 3.1 Reset a password
+
+Built 2026-12-07 with Supabase's password recovery, through the auth service's `requestPasswordReset`, `openPasswordReset`, and `finishPasswordReset`. No database or Edge Function change was needed.
+
+1. **Ask for a link.** Login's `Forgot password?` opens Forgot password, which calls `auth.resetPasswordForEmail(email)`. Supabase answers the same way whether or not the address has an account, and so does the screen ("If there's an account for…"), so it can't be used to find out who has one. Errors: `RATE_LIMITED` (retryable) when Supabase's email limit or its minimum interval per address is reached; `UNAVAILABLE` (retryable).
+2. **The email.** The project's reset template links straight to the app's reset screen with a one-time code: `{SiteURL}/reset-password?token_hash=…&type=recovery` ([`supabase/templates/recovery.html`](../supabase/templates/recovery.html)). Opening the link loads only the app's page; the code is used when the app runs. Email security scanners that fetch links without running them therefore can't use the code up, as they can with Supabase's default link. A hosted project needs the same template pasted into its dashboard, since it doesn't read `config.toml`.
+3. **Open the link.** Signed out, the reset screen exchanges the code for a session with `auth.verifyOtp({ token_hash, type: 'recovery' })`. Supabase then reports a password recovery, and the routing rules hold the person on the reset screen until they've chosen a new password, as for a pending invitation. The hold is kept in the app's memory only, so closing the app instead leaves the person signed in. An invalid, used, or expired code (the link works once, within `otp_expiry`, 24 hours) shows an "invalid or expired link" state with `Send a new link`. A signed-in person opening a link stays where they are; a pending invitee sets their password by accepting the invitation instead (§6.11).
+4. **Save the new password.** `auth.updateUser({ password })`, with the sign-up rules (at least 8 characters, confirmed). Errors: `VALIDATION_FAILED` with "Choose a password different from your current one." for the current password (`same_password`); `VALIDATION_FAILED` for a password Supabase rejects; `UNAVAILABLE` (retryable). Then `auth.signOut({ scope: 'others' })` ends the account's sessions on other devices: they can't renew, so they stop within an hour, when their current access token expires. If that call fails, the reset still counts, but the other sessions stay signed in. The person stays signed in and the routing rules open their home, or their remaining setup step.
 
 ## 4. API surface by resource
 

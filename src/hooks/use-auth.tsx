@@ -65,6 +65,12 @@ export interface AuthContextValue {
   farm: Farm | null;
   administratorExists: boolean | null;
   invitationIsPending: boolean;
+  /**
+   * Signed in from a password reset link and yet to choose a new password. Set
+   * when Supabase reports the recovery; kept in memory only, so reopening the
+   * app afterwards simply leaves the person signed in.
+   */
+  passwordResetPending: boolean;
   justSignedUp: boolean;
   error: AppError | null;
   reload(): Promise<void>;
@@ -74,6 +80,8 @@ export interface AuthContextValue {
   signOut(): Promise<void>;
   markJustSignedUp(): void;
   finishWelcome(): void;
+  /** After the new password is saved: the routing rules then open the person's home. */
+  clearPasswordReset(): void;
 }
 
 const defaultServices: AuthServices = {
@@ -93,6 +101,7 @@ const initialValue: AuthContextValue = {
   farm: null,
   administratorExists: null,
   invitationIsPending: false,
+  passwordResetPending: false,
   justSignedUp: false,
   error: null,
   reload: async () => {},
@@ -101,6 +110,7 @@ const initialValue: AuthContextValue = {
   signOut: async () => {},
   markJustSignedUp: () => {},
   finishWelcome: () => {},
+  clearPasswordReset: () => {},
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -149,6 +159,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
           farm: null,
           administratorExists,
           invitationIsPending: false,
+          passwordResetPending: false,
           justSignedUp: false,
           error: null,
         }));
@@ -196,6 +207,8 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         farm,
         administratorExists,
         invitationIsPending,
+        // A pending invitee sets their password by accepting the invitation.
+        passwordResetPending: invitationIsPending ? false : current.passwordResetPending,
         error: null,
       }));
     } catch (error) {
@@ -229,6 +242,11 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         setValue((current) => ({ ...current, session }));
         return;
       }
+      // Opening a password reset link signs the person in; they must choose a
+      // new password before going on.
+      if (event === 'PASSWORD_RECOVERY') {
+        setValue((current) => ({ ...current, passwordResetPending: true }));
+      }
       void reload();
     });
 
@@ -245,6 +263,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
       profile: null,
       farm: null,
       invitationIsPending: false,
+      passwordResetPending: false,
       justSignedUp: false,
       error: null,
     }));
@@ -269,6 +288,8 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         setValue((current) => ({ ...current, justSignedUp: true })),
       finishWelcome: () =>
         setValue((current) => ({ ...current, justSignedUp: false })),
+      clearPasswordReset: () =>
+        setValue((current) => ({ ...current, passwordResetPending: false })),
     }),
     [reload, signOut, value]
   );

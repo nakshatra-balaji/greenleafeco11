@@ -158,7 +158,7 @@ Starting work:
 After pulling changes:
 - If `package.json` changed: `npm install`
 - If anything in `supabase/migrations` or `supabase/seed.sql` changed: `npx supabase db reset`
-- If `supabase/config.toml` changed: `npx supabase stop`, then `npx supabase start`. Settings only apply on start.
+- If `supabase/config.toml` or `supabase/templates/` changed: `npx supabase stop`, then `npx supabase start`. Settings only apply on start.
 
 `db reset` deletes your local data and rebuilds the database from the migrations and seed file. That's normally what you want: everyone ends up with the same test data.
 
@@ -237,6 +237,8 @@ Opportunities can only be posted for the future, so the seed posts the planting 
 **Map points** ([farm map plan](plans/farm-map-plan.md)). The seed's addresses aren't real, so it sets fixed points instead of geocoding them: Fern Valley's as if its address matched, shown exactly; Willow Creek's as a pin the farm placed, shown approximately (the default); the Georgia farms' as in their table above; and none for Juniper Ridge. To try geocoding locally, run `npx supabase functions serve geocode-farm` and save a real address as a farm. It calls the US Census Geocoder, so it needs an internet connection. The hourly job does nothing locally unless the two Vault secrets are added.
 
 **First-run admin setup only appears while no administrator exists**, and then the app opens straight to it. A normal `db reset` seeds an admin; to try setup, run `npx supabase db reset --no-seed`, which starts with no accounts at all.
+
+**Emails.** Local Supabase delivers nothing: invitations and password reset emails go to the mail catcher at http://127.0.0.1:54324. To try a reset, choose `Forgot password?` on Login with a seed account's email, open the email there, and follow its link in the same browser as the app (`http://localhost:8081`). The email wording comes from `supabase/templates/`; restart Supabase after changing it.
 
 ---
 

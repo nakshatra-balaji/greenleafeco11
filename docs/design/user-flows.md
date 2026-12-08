@@ -82,7 +82,14 @@ These dependencies follow the [API specification](../api.md).
 5. On success: go to the role's home: **Farm dashboard**, **Community home**, **Reviewer home**, or **Admin home**. A farm that hasn't finished setup goes to its next setup step instead (Flow 1).
 
 **Returning users:** reopening the app with a saved session goes straight to the same place, skipping Landing. Signed-in users never see Landing, Login, or Register.
-**Gaps:** Forgot password (the link does nothing yet) and account lockout. While signing in, the screen shows "Loading…" (`TODO(design)`).
+**Forgot password** ([api.md §3.1](../api.md#31-reset-a-password)):
+1. **Login** → `Forgot password?`.
+2. **Forgot password:** enter the email address, tap `Send reset link`. See "Check your email", which reads the same whether or not the address has an account. `Back to log in`.
+3. Open the link from the email, on the same computer while the app only runs locally. Land on **Choose a new password**, with the email shown and locked.
+4. Enter a new password and confirm it. Tap `Save password`. Other devices are signed out.
+5. Go to the role's home, as after logging in. An expired or used link shows "This reset link is invalid or has expired." with `Send a new link`, which returns to step 2.
+
+**Gaps:** account lockout. While signing in, the screen shows "Loading…" (`TODO(design)`). Forgot password and Choose a new password aren't designed; they follow the Login screen (`TODO(design)`).
 
 ### Flow 4: Reviewer or admin accepts an invitation
 **User:** Invited reviewer or administrator.

@@ -107,6 +107,14 @@ export function mapError(error: unknown): AppError {
                 retryable: false,
             };
 
+        // A password reset to the account's current password.
+        case 'same_password':
+            return {
+                code: 'VALIDATION_FAILED',
+                message: 'Choose a password different from your current one.',
+                retryable: false,
+            };
+
         case 'session_not_found':
         case 'session_expired':
         case 'refresh_token_not_found':
