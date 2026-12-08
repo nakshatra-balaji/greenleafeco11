@@ -61,7 +61,7 @@ it('opens Delete account from the profile', async () => {
     { home: HomeScreen, 'reviewer-profile': ReviewerProfileScreen, 'delete-account': () => <Text>Delete account stub</Text> },
     { initialUrl: '/home' },
   );
-  await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
   await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
   expect(await screen.findByText('Delete account stub')).toBeOnTheScreen();
 });
