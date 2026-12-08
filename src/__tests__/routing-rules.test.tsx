@@ -32,6 +32,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     administratorExists: true,
     invitationIsPending: false,
     passwordResetPending: false,
+    accountDeleted: false,
     justSignedUp: false,
     error: null,
     reload: jest.fn(),
@@ -41,6 +42,7 @@ function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     markJustSignedUp: jest.fn(),
     finishWelcome: jest.fn(),
     clearPasswordReset: jest.fn(),
+    deleteAccount: jest.fn(),
     ...overrides,
   };
 }
@@ -289,6 +291,24 @@ describe('authentication routing rules', () => {
       '/invite',
       'Invite User'
     );
+  });
+
+  it.each([
+    ['community_member', null],
+    ['farm', farm],
+    ['reviewer', null],
+    ['admin', null],
+  ] as const)('lets a signed-in %s open Delete account', async (role, roleFarm) => {
+    await expectRoute(
+      authState({ status: 'signedIn', session, profile: { id: 'user-id', name: 'Someone', role }, farm: roleFarm }),
+      '/delete-account',
+      '/delete-account',
+      'Delete your account'
+    );
+  });
+
+  it('keeps signed-out visitors off Delete account', async () => {
+    await expectRoute(authState(), '/delete-account', '/', 'Wundergrow');
   });
 
   it('blocks non-administrators from invitation screens', async () => {

@@ -27,7 +27,6 @@ Each of these blocks the work beside it. Record the answer in the affected speci
 | How exchanging tokens works: who starts it, who confirms it, and what happens when a product runs out | WunderGrubs and project owner | Token exchanges |
 | Whether to check email addresses at sign-up | WunderGrubs | Email confirmation |
 | Opening invitation and reset links on phones: through a hosted web version, or app links into the installed app | Project owner | Invitation and reset links on phones |
-| What account deletion does to a deleted person's records, beyond what was decided on 2026-11-16 (token history goes, audit entries stay) | Project owner | Account deletion |
 | Whether the consent text mentions the map, and how far a farm may move its pin from its address | WunderGrubs | Small map changes |
 | Deleting the 63 remote branches already merged into main | The team | Housekeeping |
 
@@ -133,11 +132,10 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 
 ## 2. Required before a public release
 
-- **Deleting your own account (L).**
-  - Apple and Google both require it in the app. Google also requires a web page where people can ask for deletion without the app.
-  - An Edge Function deletes the sign-in account with the service key.
-  - Then check every table that points to a profile or farm: evidence files (the cleanup job removes them), badges (verification then finds nothing), volunteer sign-ups, and reviews.
-  - Stop the last administrator from deleting their account.
+- **Deleting your own account: built in the app on 2026-12-07** ([API §3.2](../api.md#32-delete-your-account)), with what happens to a deleted person's records decided the same day. What's left:
+  - **Google's web page (S).** Google also requires a web page where people can ask for deletion without the app. It could be a page of the hosted web version, or a published email address that an administrator acts on.
+  - **The consent text (S).** The disclosures still say to contact `[Green Leaf contact email]` to delete an account or data, and that the team must still define which records are kept ([consent disclosures](../design/consent-disclosures.md); `src/constants/consent.ts`). Updating them needs WunderGrubs' approval of the wording and a new consent version.
+  - **A farm still in setup (S).** Delete account sits on the farm dashboard, which a farm reaches only after setup, so a farm partway through setup can't delete its account yet.
 - **Reporting and moderation (L; the screens after the UI).**
   - Both stores require it for apps where people see what others post ([Apple's App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 1.2; [Google Play's user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937)). Apple asks for filtering, reporting with timely responses, blocking, and published contact details. Google asks for in-app reporting and blocking of both users and content, and terms of use.
   - In Green Leaf, members see farm names, descriptions, products, and opportunities, and will see photos once they're built. Farms see volunteers' names.

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorBanner } from '@/components/error-banner';
-import { HomeActionButton, HomeCard, HomeShell } from '@/components/role-home-ui';
+import { HomeActionButton, HomeCard, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
 import { Radii, Typography } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
@@ -36,6 +36,7 @@ export default function ReviewerProfileScreen() {
       </HomeCard>
       <HomeActionButton variant="reviewer" tone="secondary" label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : () => void signOut()} />
       {error && <ErrorBanner message={error} />}
+      <HomeTextLink label="Delete account" onPress={signingOut ? undefined : () => router.push('/delete-account')} />
     </HomeShell>
   );
 }

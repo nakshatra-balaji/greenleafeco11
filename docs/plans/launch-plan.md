@@ -7,7 +7,7 @@ This plan is for WunderGrubs and whoever continues the work after the student te
 ## Where things stand at handoff
 
 - **Built:**
-  - sign-up for community members and farms, with recorded consent, and password reset by email;
+  - sign-up for community members and farms, with recorded consent, password reset by email, and deleting your own account;
   - farm setup, with the farm's map pin, and administrator approval;
   - evidence submission and review, leading to badges, and anyone can verify a badge;
   - volunteer opportunities, with tokens credited when the farm confirms a volunteer;
@@ -66,7 +66,7 @@ This is a summary. The [remaining work plan](remaining-work-plan.md) has the det
 - **Photos of farms, and perhaps of products.** Farms would add photos that community members see when browsing. Phones record the location inside photos, so the app would remove it before uploading, and the server would refuse any photo that still carries it. It needs the decisions under "Photos" in section 2.
 
 **Required before a public release:**
-- **Deleting your own account inside the app.** Apple and Google both require it for any app where people create accounts, and Google also requires a web page for asking. It includes deciding what happens to a deleted person's records. It was decided on 2026-11-16 that deleting a member or farm deletes their token history, and the audit log keeps its entries.
+- **A web page for asking to delete an account.** Deleting your own account inside the app is built, which Apple and Google both require. Google also requires a web page where people can ask without the app. The consent text's contact address (section 2) would serve it.
 - **Reporting and removing what farms post.** Both stores require a way to report and block content in apps where people see what others post. Today, once a farm is approved, nobody can hide it.
 - **Links to the privacy policy, terms of use, and a support contact inside the app.**
 - **A minimum age at sign-up,** if WunderGrubs sets one.

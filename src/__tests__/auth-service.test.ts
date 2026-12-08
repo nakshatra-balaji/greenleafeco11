@@ -335,3 +335,104 @@ describe('authService password reset', () => {
     await expect(service.finishPasswordReset('new-password')).resolves.toBeUndefined();
   });
 });
+
+describe('authService account deletion', () => {
+  function functionError(error: Record<string, unknown>) {
+    return { context: { json: jest.fn().mockResolvedValue({ error }) } };
+  }
+
+  it('asks the server to delete the account with the password, then clears this device’s session', async () => {
+    const fake = createFakeSupabaseClient();
+    const calls: string[] = [];
+    fake.functions.invoke.mockImplementation(async () => {
+      calls.push('delete');
+      return { data: { status: 'deleted' }, error: null };
+    });
+    fake.auth.signOut.mockImplementation(async () => {
+      calls.push('signOut');
+      return { error: null };
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('my password')).resolves.toBeUndefined();
+    expect(fake.functions.invoke).toHaveBeenCalledWith('delete-account', { body: { password: 'my password' } });
+    expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(calls).toEqual(['delete', 'signOut']);
+  });
+
+  it('needs a password before asking the server', async () => {
+    const fake = createFakeSupabaseClient();
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: { password: 'Enter your password.' },
+    });
+    expect(fake.functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it('passes on a wrong password for the field, and stays signed in', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValue({
+      data: null,
+      error: functionError({
+        code: 'VALIDATION_FAILED',
+        message: "That password isn't right.",
+        retryable: false,
+        fieldErrors: { password: "That password isn't right." },
+      }),
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('wrong')).rejects.toEqual({
+      code: 'VALIDATION_FAILED',
+      message: "That password isn't right.",
+      retryable: false,
+      fieldErrors: { password: "That password isn't right." },
+    });
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('passes on the server’s reason when the account has to stay', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValue({
+      data: null,
+      error: functionError({
+        code: 'INVALID_STATE_TRANSITION',
+        message: "You're the only administrator, so your account can't be deleted. Invite another administrator first.",
+        retryable: false,
+      }),
+    });
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('my password')).rejects.toMatchObject({
+      code: 'INVALID_STATE_TRANSITION',
+      message: "You're the only administrator, so your account can't be deleted. Invite another administrator first.",
+    });
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('is unavailable when the server can’t be read, or answers oddly', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValueOnce({ data: null, error: new Error('Failed to send a request') });
+    fake.functions.invoke.mockResolvedValueOnce({ data: { status: 'sent' }, error: null });
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('my password')).rejects.toEqual({
+      code: 'UNAVAILABLE',
+      message: "Your account couldn't be deleted right now. Please try again.",
+      retryable: true,
+    });
+    await expect(service.deleteAccount('my password')).rejects.toMatchObject({ code: expect.any(String) });
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('counts the account as deleted even if clearing the session fails', async () => {
+    const fake = createFakeSupabaseClient();
+    fake.functions.invoke.mockResolvedValue({ data: { status: 'deleted' }, error: null });
+    fake.auth.signOut.mockRejectedValue(new Error('storage unavailable'));
+    const service = createAuthService(fake.client);
+
+    await expect(service.deleteAccount('my password')).resolves.toBeUndefined();
+  });
+});

@@ -33,6 +33,13 @@ function AuthProbe() {
       <Text testID="error">{auth.error?.code ?? 'none'}</Text>
       <Text testID="farm-name">{auth.farm?.farm_name ?? 'none'}</Text>
       <Text testID="password-reset">{String(auth.passwordResetPending)}</Text>
+      <Text testID="account-deleted">{String(auth.accountDeleted)}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Delete account"
+        onPress={() => auth.deleteAccount('my password').catch(() => {})}>
+        <Text>Delete account</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Password saved"
@@ -70,6 +77,7 @@ function createServices(): jest.Mocked<AuthServices> {
     getMyFarm: jest.fn().mockResolvedValue(farm),
     invitationPending: jest.fn().mockResolvedValue(false),
     signOut: jest.fn().mockResolvedValue(undefined),
+    deleteAccount: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -255,6 +263,67 @@ describe('AuthProvider', () => {
     expect(services.signOut).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('profile')).toHaveTextContent('none');
     expect(screen.getByTestId('farm')).toHaveTextContent('none');
+  });
+
+  it('shows the person signed out once their account is deleted, and says so until the next sign-in', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+    // Clearing the session reports a sign-out, which starts a reload.
+    services.deleteAccount.mockImplementation(async () => {
+      services.getSession.mockResolvedValue(null);
+      services.onAuthChange.mock.calls[0][0]('SIGNED_OUT', null);
+    });
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('account-deleted')).toHaveTextContent('false');
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(services.deleteAccount).toHaveBeenCalledWith('my password');
+    expect(screen.getByTestId('account-deleted')).toHaveTextContent('true');
+    expect(screen.getByTestId('profile')).toHaveTextContent('none');
+    expect(screen.getByTestId('farm')).toHaveTextContent('none');
+
+    // Signing in again, as anyone, clears it.
+    services.getSession.mockResolvedValue(session);
+    await act(async () => {
+      services.onAuthChange.mock.calls[0][0]('SIGNED_IN', session);
+    });
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+    expect(screen.getByTestId('account-deleted')).toHaveTextContent('false');
+  });
+
+  it('keeps the person signed in when deleting their account fails', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+    services.deleteAccount.mockRejectedValue({ code: 'VALIDATION_FAILED', message: "That password isn't right.", retryable: false });
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    });
+
+    expect(screen.getByTestId('status')).toHaveTextContent('signedIn');
+    expect(screen.getByTestId('account-deleted')).toHaveTextContent('false');
+    expect(screen.getByTestId('profile')).toHaveTextContent('Ana');
+  });
+
+  it('doesn’t say an account was deleted after an ordinary sign-out', async () => {
+    const services = createServices();
+    services.getSession.mockResolvedValue(session);
+    await render(<AuthProvider services={services}><AuthProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedIn'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    });
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signedOut'));
+    expect(screen.getByTestId('account-deleted')).toHaveTextContent('false');
   });
 
   it('signs out a saved session whose profile no longer exists', async () => {

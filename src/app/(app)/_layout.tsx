@@ -12,6 +12,8 @@ export default function AppLayout() {
       </Stack.Protected>
       <Stack.Protected guard={access.app}>
         <Stack.Screen name="home" />
+        {/* Every role reaches it from their account screen (api.md §3.2). */}
+        <Stack.Screen name="delete-account" />
       </Stack.Protected>
       <Stack.Protected guard={access.farm}>
         <Stack.Screen name="(farm)" />

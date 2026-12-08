@@ -6,7 +6,10 @@ import RoleSelectionScreen from '@/app/(public)/index';
 import type { AuthContextValue } from '@/hooks/use-auth';
 
 // Role selection must never offer administrator registration.
-const mockAuth: Pick<AuthContextValue, 'administratorExists'> = { administratorExists: true };
+const mockAuth: Pick<AuthContextValue, 'administratorExists' | 'accountDeleted'> = {
+  administratorExists: true,
+  accountDeleted: false,
+};
 
 jest.mock('@/hooks/use-auth', () => ({
   useAuth: () => mockAuth,
@@ -32,6 +35,21 @@ async function renderRoleSelection() {
 }
 
 describe('RoleSelectionScreen', () => {
+  it('says the account was deleted right after deleting one', async () => {
+    adminExists(true);
+    mockAuth.accountDeleted = true;
+    await renderRoleSelection();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your account has been deleted.');
+    mockAuth.accountDeleted = false;
+  });
+
+  it('says nothing about deletion otherwise', async () => {
+    adminExists(true);
+    await renderRoleSelection();
+    expect(await screen.findByRole('button', { name: "I'm a Farm" })).toBeOnTheScreen();
+    expect(screen.queryByText('Your account has been deleted.')).toBeNull();
+  });
+
   it('shows the role cards and hides the administrator card once an admin exists', async () => {
     adminExists(true);
     await renderRoleSelection();

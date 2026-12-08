@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 
 import {
   adminExists as checkAdminExists,
+  deleteAccount as deleteOwnAccount,
   getSession,
   onAuthChange,
   type AuthChangeCallback,
@@ -56,6 +57,7 @@ export interface AuthServices {
   getMyFarm(): Promise<Farm | null>;
   invitationPending(): Promise<boolean>;
   signOut(): Promise<void>;
+  deleteAccount(password: string): Promise<void>;
 }
 
 export interface AuthContextValue {
@@ -71,6 +73,8 @@ export interface AuthContextValue {
    * app afterwards simply leaves the person signed in.
    */
   passwordResetPending: boolean;
+  /** Signed out because the account was just deleted, so Landing can say so. Cleared by the next sign-in. */
+  accountDeleted: boolean;
   justSignedUp: boolean;
   error: AppError | null;
   reload(): Promise<void>;
@@ -82,6 +86,12 @@ export interface AuthContextValue {
   finishWelcome(): void;
   /** After the new password is saved: the routing rules then open the person's home. */
   clearPasswordReset(): void;
+  /**
+   * Deletes the signed-in account after the server checks the password, then
+   * shows the person signed out, on Landing. Throws the service's error, with
+   * nothing changed here.
+   */
+  deleteAccount(password: string): Promise<void>;
 }
 
 const defaultServices: AuthServices = {
@@ -92,6 +102,7 @@ const defaultServices: AuthServices = {
   getMyFarm,
   invitationPending,
   signOut: endSession,
+  deleteAccount: deleteOwnAccount,
 };
 
 const initialValue: AuthContextValue = {
@@ -102,6 +113,7 @@ const initialValue: AuthContextValue = {
   administratorExists: null,
   invitationIsPending: false,
   passwordResetPending: false,
+  accountDeleted: false,
   justSignedUp: false,
   error: null,
   reload: async () => {},
@@ -111,6 +123,7 @@ const initialValue: AuthContextValue = {
   markJustSignedUp: () => {},
   finishWelcome: () => {},
   clearPasswordReset: () => {},
+  deleteAccount: async () => {},
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -209,6 +222,7 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         invitationIsPending,
         // A pending invitee sets their password by accepting the invitation.
         passwordResetPending: invitationIsPending ? false : current.passwordResetPending,
+        accountDeleted: false,
         error: null,
       }));
     } catch (error) {
@@ -269,6 +283,24 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
     }));
   }, [services]);
 
+  const deleteAccount = useCallback(async (password: string) => {
+    await services.deleteAccount(password);
+    // Clearing the session may have started a reload; this replaces it.
+    loadVersion.current++;
+    setValue((current) => ({
+      ...current,
+      status: 'signedOut',
+      session: null,
+      profile: null,
+      farm: null,
+      invitationIsPending: false,
+      passwordResetPending: false,
+      accountDeleted: true,
+      justSignedUp: false,
+      error: null,
+    }));
+  }, [services]);
+
   const contextValue = useMemo<AuthContextValue>(
     () => ({
       ...value,
@@ -290,8 +322,9 @@ export function AuthProvider({ children, services = defaultServices }: AuthProvi
         setValue((current) => ({ ...current, justSignedUp: false })),
       clearPasswordReset: () =>
         setValue((current) => ({ ...current, passwordResetPending: false })),
+      deleteAccount,
     }),
-    [reload, signOut, value]
+    [deleteAccount, reload, signOut, value]
   );
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

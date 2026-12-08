@@ -467,6 +467,7 @@ Not yet specified by our team. Adopt these as general requirements:
 |---|---|---|---|---|---|
 | Login | Decided | n/a | Not designed | Decided (wrong credentials) | Not designed |
 | Forgot password, Choose a new password ([api.md §3.1](../api.md#31-reset-a-password)) | Not designed (built like Login, 2026-12-07) | n/a | Not designed (plain "Loading…") | Not designed (an error banner; "This reset link is invalid or has expired." with `Send a new link`) | Not designed ("Check your email"; saving opens home) |
+| Delete your account ([api.md §3.2](../api.md#32-delete-your-account)) | Not designed (built like Login, 2026-12-07: a full-screen confirmation, as in §3.7, with the password required and a red `Delete my account`, rather than a §4.2 modal) | n/a | Not designed ("Deleting…" on the button) | Not designed (a wrong password on its field; the reason an account has to stay, or any other failure, in a red banner) | Not designed (Landing with "Your account has been deleted.") |
 | Register (all roles) | Decided | n/a | Not designed | Decided (field validation) | Decided (welcome screen) |
 | Farm setup | Decided | n/a | Not designed | Not designed | Decided (profile preview) |
 | Farm dashboard | Decided | Partial (empty badge circles) | Not designed | Not designed | Decided |

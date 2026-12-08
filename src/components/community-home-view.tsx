@@ -59,7 +59,7 @@ export interface CommunityHomeViewProps {
   /** Opens the Wallet (the Wallet item in the bottom bar). */
   onOpenWallet?: () => void;
   notifications?: { unreadCount: number; onPress: () => void };
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void; onDeleteAccount?: () => void };
 }
 
 export function CommunityHomeView({ name, state, onRetry, onVerifyBadge, onOpenFarms, onEditProfile, onFindOpportunities, onOpenWallet, notifications, signOut }: CommunityHomeViewProps) {

@@ -111,6 +111,17 @@ These dependencies follow the [API specification](../api.md).
 
 **Gaps:** no separate success screen; the admin lands directly on the home. The home's figures are sample data until their services exist.
 
+### Delete your account (decided 2026-12-07)
+**User:** Any signed-in role, once a farm has finished setup ([api.md §3.2](../api.md#32-delete-your-account)).
+1. Open `Delete account`: at the end of the **Community home** and of the **Farm dashboard**'s account details, on the reviewer's **Profile**, or on the administrator's **More** tab.
+2. **Delete your account:** "This can't be undone." and what is deleted for the role. A note says the activity log keeps that changes were made, by whom, and when, but not the person's details.
+3. Enter the password and tap `Delete my account` (disabled until a password is entered). `Back` returns without deleting anything.
+4. On a wrong password: the message shows on the password field. Stay on the screen.
+5. A reviewer who has finished a review, or an administrator who has revoked or expired a badge, is told why the account has to stay and that an administrator can turn off their access instead. So is the last administrator. Nothing is deleted.
+6. On success: signed out, on **Landing**, with "Your account has been deleted." until the next sign-in.
+
+**Gaps:** Delete your account and Landing's notice aren't designed; they follow the Login screen (`TODO(design)`). The homes have no account section yet, so the member's and reviewer's links sit near Sign out (`TODO(design)`).
+
 ---
 
 ## Part 2: Farm flows

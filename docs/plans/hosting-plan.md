@@ -25,8 +25,8 @@ Do this the evening before a demo, and keep your local stack as the fallback: sw
 - [ ] **Sign in to the CLI** once: `npx supabase login` (opens the browser).
 - [ ] **Create the project** in the Supabase dashboard, in the team organization: name `green-leaf-demo`, region East US (North Virginia), and a generated database password saved in a password manager.
 - [ ] **Link it:** `npx supabase link --project-ref <demo-ref>`. The ref is the part of the dashboard's address after `/project/`. It asks for the database password. Then check with `npx supabase projects list`.
-- [ ] **Push the migrations and the seed:** `npx supabase db push --include-seed`. It lists 52 migrations to apply, then runs the seed. This is the first push to a hosted database, so watch for two possible failures: the sign-up trigger on `auth.users` (Supabase restricted some changes to its `auth` schema in April 2025, though its own docs still use this kind of trigger) and the seed inserting accounts into `auth.users`. If either fails, keep the error text and use the local stack for the demo.
-- [ ] **Deploy the Edge Functions:** `npx supabase functions deploy`, which deploys all four: `invite-user`, `evidence-upload`, `evidence-cleanup`, and `geocode-farm`.
+- [ ] **Push the migrations and the seed:** `npx supabase db push --include-seed`. It lists 53 migrations to apply, then runs the seed. This is the first push to a hosted database, so watch for two possible failures: the sign-up trigger on `auth.users` (Supabase restricted some changes to its `auth` schema in April 2025, though its own docs still use this kind of trigger) and the seed inserting accounts into `auth.users`. If either fails, keep the error text and use the local stack for the demo.
+- [ ] **Deploy the Edge Functions:** `npx supabase functions deploy`, which deploys all five: `invite-user`, `evidence-upload`, `evidence-cleanup`, `geocode-farm`, and `delete-account`.
 - [ ] **Set the invitation link's address:** `npx supabase secrets set ACCEPT_INVITATION_URL=http://localhost:8081/accept-invite`.
 - [ ] **Auth settings** in the dashboard, under Authentication:
   - Sign In / Providers → Email: turn **Confirm email** off. The app doesn't handle confirmation yet ([launch plan](launch-plan.md)), and the built-in email server only reaches team members, about two emails an hour.
@@ -61,6 +61,7 @@ Do this the evening before a demo, and keep your local stack as the fallback: sw
 - The seed's dates count from when it ran, so a week later its "upcoming" opportunities have passed. To start fresh: `npx supabase db reset --linked`, which should wipe the database and apply the migrations and seed again. It hasn't been tried against a hosted project, so try it well before a demo, never just before. Fallback: delete the project and repeat this section, about 15 minutes.
 - Free projects pause after a week without activity. Restore it from the dashboard before a demo; it takes a few minutes.
 - When a merged pull request adds a migration: `npx supabase db push` (no `--include-seed`) from `main`. Otherwise the app reads columns that aren't there.
+- When it adds or changes an Edge Function: `npx supabase functions deploy <name>` from `main`. Account deletion needs both: its migration, then `npx supabase functions deploy delete-account`. Until then, Delete account in the app says the account couldn't be deleted right now.
 
 ## B. Bringing the team up to date
 
@@ -140,6 +141,9 @@ THE SHARED DATABASE
   still works if you'd rather not send an email.
 - Forgot password works the same way once the password-reset branch merges:
   the emailed link only opens on the computer running the web app.
+- Delete account, once the delete-account branch merges, really deletes
+  the account for everyone. Please don't delete the seed accounts; sign up
+  a new member or farm to try it.
 - Phones: Expo Go still loads the app from your laptop, so your phone needs
   the same Wi-Fi, or run npx expo start --tunnel. The database no longer
   needs your IP address.

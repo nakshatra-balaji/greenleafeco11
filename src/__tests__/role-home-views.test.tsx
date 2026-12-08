@@ -15,6 +15,16 @@ function ready<T>(data: T, sample = false): HomeData<T> {
 }
 
 describe('community home', () => {
+  it('offers Delete account beside Sign out when given somewhere to go', async () => {
+    const onDeleteAccount = jest.fn();
+    await render(
+      <CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onVerifyBadge={jest.fn()} signOut={{ ...signOut, onDeleteAccount }} />
+    );
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the balance, the latest ledger entries, and signups with their status', async () => {
     await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome())} onVerifyBadge={jest.fn()} signOut={signOut} />);
 

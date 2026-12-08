@@ -34,7 +34,7 @@ export function CommunityHome() {
       notifications={{ unreadCount: unreadNotifications, onPress: () => router.push('/notifications') }}
       onFindOpportunities={() => router.navigate('/volunteer')}
       onOpenWallet={() => router.navigate('/wallet')}
-      signOut={{ signingOut, error, onSignOut: () => void signOut() }}
+      signOut={{ signingOut, error, onSignOut: () => void signOut(), onDeleteAccount: () => router.push('/delete-account') }}
     />
   );
 }

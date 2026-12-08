@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 
 import { adminHomeNav } from '@/components/admin-home-nav';
 import { ErrorBanner } from '@/components/error-banner';
-import { HomeActionButton, HomeShell } from '@/components/role-home-ui';
+import { HomeActionButton, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { useSignOut } from '@/hooks/use-sign-out';
 
 export default function AdminMoreScreen() {
@@ -25,6 +25,7 @@ export default function AdminMoreScreen() {
     <HomeShell variant="staff" name="" pageCaption="Administration" pageTitle="More" nav={nav} fixedHeader>
       <HomeActionButton variant="staff" tone="secondary" label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : () => void signOut()} />
       {error && <ErrorBanner message={error} />}
+      <HomeTextLink label="Delete account" onPress={signingOut ? undefined : () => router.push('/delete-account')} />
     </HomeShell>
   );
 }
