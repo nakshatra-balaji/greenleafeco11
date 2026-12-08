@@ -17,9 +17,10 @@ import {
 } from '@/components/review-page-ui';
 import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { HomeLayout, Sizes, Typography } from '@/constants/theme';
+import { HomeLayout, ReviewerTypography, Sizes, Typography } from '@/constants/theme';
 import type { ReviewSubmissionState } from '@/hooks/use-review-submission';
 import { useTheme } from '@/hooks/use-theme';
+import { formatLongDate } from '@/utils/home-format';
 import { canConfirmDecision, REVIEW_DECISIONS, type ReviewDecisionMode } from '@/utils/review-decision';
 
 export interface ReviewDecisionViewProps {
@@ -44,6 +45,7 @@ export function ReviewDecisionView({ mode, state, onCancel, onConfirm, error }: 
           mode={mode}
           farm={state.data.farm.name}
           criterion={state.data.criterion.name}
+          submittedAt={state.data.submittedAt}
           sample={state.sample}
           heldByOther={!!state.data.heldBy && !state.data.heldBy.self}
           onCancel={onCancel}
@@ -70,6 +72,7 @@ function DecisionForm({
   mode,
   farm,
   criterion,
+  submittedAt,
   sample,
   heldByOther,
   onCancel,
@@ -79,6 +82,7 @@ function DecisionForm({
   mode: ReviewDecisionMode;
   farm: string;
   criterion: string;
+  submittedAt: string;
   sample: boolean;
   heldByOther: boolean;
 } & Pick<ReviewDecisionViewProps, 'onCancel' | 'onConfirm' | 'error'>) {
@@ -101,7 +105,7 @@ function DecisionForm({
 
   return (
     <>
-      <ReviewContextCard farm={farm} criterion={criterion} />
+      <ReviewContextCard farm={farm} criterion={criterion} submitted={formatLongDate(submittedAt)} />
       <View style={styles.titleRow}>
         <View style={[styles.badge, { backgroundColor: tone.badge }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {tone.icon}
@@ -110,13 +114,13 @@ function DecisionForm({
           <ReviewPageTitle>{copy.title}</ReviewPageTitle>
         </View>
       </View>
-      {copy.explanation && <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{copy.explanation}</Text>}
+      {copy.explanation && <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>{copy.explanation}</Text>}
 
       <View style={styles.field}>
         <View style={styles.labelRow}>
-          <Text style={[Typography.homeCaption, styles.bold, { color: theme.forest }]}>Decision notes</Text>
+          <Text style={[ReviewerTypography.caption, styles.uppercase, { color: theme.reviewerForest }]}>Decision notes</Text>
           {/* Danger text on Canvas is about 3.3:1 (ui-spec §5); kept as in the frames. */}
-          <Text style={[Typography.homeCaption, { color: copy.notesRequired ? theme.danger : theme.gray2 }]}>
+          <Text style={[ReviewerTypography.caption, { color: theme.reviewerMuted }]}>
             {copy.notesRequired ? '(Required)' : '(Optional)'}
           </Text>
         </View>
@@ -135,9 +139,9 @@ function DecisionForm({
           placeholderTextColor={theme.gray2}
           textAlignVertical="top"
           style={[
-            Typography.homeSmall,
+            ReviewerTypography.small,
             styles.notes,
-            { backgroundColor: theme.white, borderColor: showError ? theme.danger : theme.borderSubtle, color: theme.forest },
+            { backgroundColor: theme.white, borderColor: showError ? theme.danger : theme.reviewerBorder, color: theme.reviewerForest },
           ]}
         />
         {showError && (
@@ -179,6 +183,7 @@ const styles = StyleSheet.create({
   field: { gap: HomeLayout.itemGap },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.textGap },
   bold: { fontWeight: '700' },
+  uppercase: { textTransform: 'uppercase' },
   notes: {
     minHeight: Sizes.reviewNotesHeight,
     padding: ReviewerLayout.cardPadding,

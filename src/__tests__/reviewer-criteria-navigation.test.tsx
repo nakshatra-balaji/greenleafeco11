@@ -19,14 +19,15 @@ beforeEach(() => {
 async function start() {
   await renderRouter({ home: HomeScreen, 'reviewer-criteria': ReviewerCriteriaScreen, 'reviewer-profile': ReviewerProfileScreen }, { initialUrl: '/home' });
 }
-it('connects both Home entry points, detail, and Profile', async () => {
+it('connects both Home entry points, detail, and the account control', async () => {
   await start();
   await fireEvent.press(screen.getByRole('link', { name: 'View criteria rubrics' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'View Living roots' }));
   expect(await screen.findByText('Check coverage')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('link', { name: '‹ All criteria' }));
   expect(await screen.findByRole('button', { name: 'View Living roots' })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
+  expect(await screen.findByText('Your account')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Criteria' }));
   expect(await screen.findByRole('button', { name: 'View Living roots' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));

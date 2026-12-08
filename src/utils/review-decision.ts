@@ -31,39 +31,39 @@ export const REVIEW_DECISIONS: Record<ReviewDecisionMode, ReviewDecisionCopy> = 
   approve: {
     outcome: 'approved',
     action: 'Approve',
-    title: 'Confirm approval',
+    title: 'Confirm Approval',
     // Every decision needs a rationale (iteration plan 2B, decided 2026-11-17);
     // the farm sees it as the reviewer's notes. TODO(design): the frame has
     // no explanation and optional notes.
     explanation: 'Your rationale will be visible to the farm owner.',
     notesRequired: true,
     placeholder: 'Explain how this evidence meets the approval rubric...',
-    confirm: 'Confirm approval',
+    confirm: 'Confirm Approval',
     blankError: 'Write your rationale before approving.',
     resultTitle: 'Approval recorded',
   },
   reject: {
     outcome: 'rejected',
     action: 'Reject',
-    title: 'Confirm rejection',
+    title: 'Confirm Rejection',
     // The frame continues "They may resubmit with updated evidence." A rejection is
     // final and the farm starts a new submission (plan, Decisions), so that sentence
     // is left out. TODO(design).
     explanation: 'This rejection and your reason will be visible to the farm owner.',
     notesRequired: true,
     placeholder: 'Explain why this evidence does not meet the approval rubric...',
-    confirm: 'Confirm rejection',
+    confirm: 'Confirm Rejection',
     blankError: 'Write a reason before confirming.',
     resultTitle: 'Rejection recorded',
   },
   clarify: {
     outcome: 'requires_clarification',
     action: 'Request clarification',
-    title: 'Request clarification',
+    title: 'Request Clarification',
     explanation: 'This will return the submission to the farm for resubmission. The submission stays open — it is not rejected.',
     notesRequired: true,
     placeholder: 'Describe what additional information or detail is needed...',
-    confirm: 'Send request',
+    confirm: 'Send Request',
     blankError: 'Write your request before sending.',
     resultTitle: 'Clarification requested',
   },

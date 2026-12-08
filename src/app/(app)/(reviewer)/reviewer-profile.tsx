@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ErrorBanner } from '@/components/error-banner';
 import { HomeActionButton, HomeCard, HomeShell, HomeTextLink } from '@/components/role-home-ui';
 import { ReviewerLayout } from '@/constants/reviewer-layout';
-import { Radii, Typography } from '@/constants/theme';
+import { Radii, ReviewerTypography } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useSignOut } from '@/hooks/use-sign-out';
 import { useReviewerNav } from '@/hooks/use-reviewer-nav';
@@ -19,19 +19,19 @@ export default function ReviewerProfileScreen() {
   const nav = useReviewerNav('Profile', { onHome: () => openHome('Queue'), onCriteria: () => router.push('/reviewer-criteria') });
 
   return (
-    <HomeShell variant="reviewer" name="" pageTitle="Profile" nav={nav} fixedHeader>
-      <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>Account details</Text>
+    <HomeShell variant="reviewer" name="" pageTitle="Profile" nav={nav} fixedHeader account={{ onPress: () => undefined, selected: true }}>
+      <Text accessibilityRole="header" style={[ReviewerTypography.sectionTitle, { color: theme.reviewerForest }]}>Account details</Text>
       <HomeCard variant="reviewer" style={styles.card}>
         <View style={styles.field}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Reviewer’s name</Text>
-          <Text selectable style={[Typography.homeSmallBold, { color: theme.forest }]}>{profile?.name ?? 'Unavailable'}</Text>
+          <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>Reviewer’s name</Text>
+          <Text selectable style={[ReviewerTypography.cardTitle, { color: theme.reviewerForest }]}>{profile?.name ?? 'Unavailable'}</Text>
         </View>
         <View style={styles.field}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>Email address</Text>
-          <Text selectable style={[Typography.homeSmall, { color: theme.forest }]}>{session?.user.email ?? 'Unavailable'}</Text>
+          <Text style={[ReviewerTypography.small, { color: theme.reviewerMuted }]}>Email address</Text>
+          <Text selectable style={[ReviewerTypography.body, { color: theme.reviewerForest }]}>{session?.user.email ?? 'Unavailable'}</Text>
         </View>
-        <View style={[styles.role, { backgroundColor: theme.mist }]}>
-          <Text style={[Typography.homeSmall, { color: theme.forest }]}>Authorized Reviewer</Text>
+        <View style={[styles.role, { backgroundColor: theme.reviewerCanvas }]}>
+          <Text style={[ReviewerTypography.small, { color: theme.reviewerForest }]}>Authorized Reviewer</Text>
         </View>
       </HomeCard>
       <HomeActionButton variant="reviewer" tone="secondary" label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : () => void signOut()} />
