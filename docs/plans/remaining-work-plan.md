@@ -24,10 +24,12 @@ Each of these blocks the work beside it. Record the answer in the affected speci
 | The terms of use, and whether accepting them is recorded like consent | WunderGrubs for the text, project owner for recording it | Reporting and moderation; policy links in the app |
 | A minimum age for accounts, with legal advice on state age-verification laws | WunderGrubs | Minimum age |
 | iPhone only, or iPad too | WunderGrubs | Store build configuration |
-| How exchanging tokens works: who starts it, who confirms it, and what happens when a product runs out | WunderGrubs and project owner | Token exchanges |
+| Exchanges: whether a member's request holds the tokens until the farm records it, or the balance is checked only when it's recorded. (Decided 2026-12-08: the member asks, and the farm records it.) | WunderGrubs and project owner | Token exchanges |
+| Exchanges: whether requests expire, and whether a farm can decline one, with a reason | WunderGrubs and project owner | Token exchanges |
+| Exchanges: which token value counts if the farm changes a product's price while a request is open | WunderGrubs and project owner | Token exchanges |
+| Exchanges: what happens when a product runs out. Products have no stock count today | WunderGrubs and project owner | Token exchanges |
 | Whether to check email addresses at sign-up | WunderGrubs | Email confirmation |
 | Opening invitation and reset links on phones: through a hosted web version, or app links into the installed app | Project owner | Invitation and reset links on phones |
-| What account deletion does to a deleted person's records, beyond what was decided on 2026-11-16 (token history goes, audit entries stay) | Project owner | Account deletion |
 | Whether the consent text mentions the map, and how far a farm may move its pin from its address | WunderGrubs | Small map changes |
 | Deleting the 63 remote branches already merged into main | The team | Housekeeping |
 
@@ -133,11 +135,10 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 
 ## 2. Required before a public release
 
-- **Deleting your own account (L).**
-  - Apple and Google both require it in the app. Google also requires a web page where people can ask for deletion without the app.
-  - An Edge Function deletes the sign-in account with the service key.
-  - Then check every table that points to a profile or farm: evidence files (the cleanup job removes them), badges (verification then finds nothing), volunteer sign-ups, and reviews.
-  - Stop the last administrator from deleting their account.
+- **Deleting your own account: built in the app on 2026-12-07** ([API §3.2](../api.md#32-delete-your-account)), with what happens to a deleted person's records decided the same day. What's left:
+  - **Google's web page (S).** Google also requires a web page where people can ask for deletion without the app. It could be a page of the hosted web version, or a published email address that an administrator acts on.
+  - **The consent text (S).** The disclosures still say to contact `[Green Leaf contact email]` to delete an account or data, and that the team must still define which records are kept ([consent disclosures](../design/consent-disclosures.md); `src/constants/consent.ts`). Updating them needs WunderGrubs' approval of the wording and a new consent version.
+  - **A farm still in setup (S).** Delete account sits on the farm dashboard, which a farm reaches only after setup, so a farm partway through setup can't delete its account yet.
 - **Reporting and moderation (L; the screens after the UI).**
   - Both stores require it for apps where people see what others post ([Apple's App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 1.2; [Google Play's user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937)). Apple asks for filtering, reporting with timely responses, blocking, and published contact details. Google asks for in-app reporting and blocking of both users and content, and terms of use.
   - In Green Leaf, members see farm names, descriptions, products, and opportunities, and will see photos once they're built. Farms see volunteers' names.
@@ -168,6 +169,19 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 - **Exchanging tokens for products (L).**
   - The ledger already allows exchange rows, with a product, quantity, and request ID ([token ledger migration](../../supabase/migrations/20261116235000_token_ledger.sql)). Nothing writes them.
   - It needs the workflow decided, a function that refuses to overspend a balance when two requests arrive at once, screens for members and farms, notifications, and audit.
+  - **Decided 2026-12-08: the member asks, and the farm records it.** The member starts an exchange from that farm's wallet (Redeem, as the community frames show), choosing a product and quantity. The farm then records it when the goods change hands. This replaces the 2026-11-15 plan, where the farm picked the member from its own completed volunteers ([admin and volunteering plan](admin-volunteering-plan.md), Tokens). What still stands from that plan: amounts and owners come from the server, the farm never sees the member's balance, and the balance lock and request IDs.
+  - **Products need IDs (decided 2026-12-08).** The public farm detail (`get_public_farm`, [API §5.1](../api.md#51-farm-browsing)) gives each product's name, category, and token value, but no ID, so a member's request can't name the product. Add an ID to each product there. Suggested: a separate public UUID, like farms' and badges' `public_id`, rather than the internal `id`. That's a new column on `products` and a change to a public interface, so update the data model and API §5.1 with it.
+  - **What to build:**
+    - a request table, written through a function: the member, the product, the quantity, its status, and when;
+    - the member's side: Redeem on a real farm's wallet, which today has no Redeem section (`items: null` in [use-wallet.ts](../../src/hooks/use-wallet.ts); only the labeled samples redeem, in memory). The member can see and cancel their requests;
+    - the farm's side: a list of open requests on its dashboard, where recording one writes the exchange row through the existing balance lock and request-ID rules;
+    - rewriting `exchange_tokens_for_product()` ([API §6.8](../api.md#68-exchange-tokens-for-a-product)) to record a request rather than take a member;
+    - notifications to the farm for a new request and to the member once it's recorded, plus audit, pgTAP tests, and a by-hand check.
+  - **Still to decide** (also in [Decisions needed first](#decisions-needed-first)):
+    - whether a request holds the tokens until it's recorded, or the balance is checked only when the farm records it;
+    - whether requests expire, and whether a farm can decline one, with a reason;
+    - which token value counts if the farm changes the product's price while a request is open;
+    - what happens when a product runs out. Products have no stock count today.
   - Products are now deleted along with their farm. Once exchanges point at products, exchanged products need protecting instead (see the comment in the products migration).
 - **Invitation and reset links on phones (S to M).** Both open the web version of the app at `localhost:8081` today, so they only work on the computer running it. Hosting the web version (`npx expo export -p web` on a free static host) and making it the Site URL makes the links work anywhere. App links that open the installed app are more work.
 - **The web map's tile provider (S).** The web map uses OpenStreetMap's own tile server, which isn't for public traffic.
@@ -207,6 +221,10 @@ Checked against main on 2026-12-07.
 - **Two Farms tab filters (S):**
   - farms wanting volunteers, using the `volunteers_needed` value browsing already returns;
   - badge type, by its ID.
+- **A farm's products and description on its page (S).** Members can filter the Farms tab by product category but can't see which products a farm has. `get_public_farm` already returns the description and each product's name, category, and token value, all approved public fields ([API §5.1](../api.md#51-farm-browsing)), and the service reads them; [use-farm-detail.ts](../../src/hooks/use-farm-detail.ts) drops them.
+  - Add a **Products** section to the farm's page, between Badges earned and Volunteer opportunities: a row per product with its name, category, and "N tokens", and "No products listed yet." when there are none. Show the description under the farm's name. No frame shows either (`TODO(design)`).
+  - Optionally, list the same products read-only on a real farm's wallet, as what its tokens can be spent on, until exchanges exist.
+  - No database or API change. Tests: the hook keeps the products and description; the page shows them and the empty state.
 - **Hide "Edit opportunity" once an opportunity has ended (S).** It's hidden only for cancelled ones now ([manage-opportunity.tsx](../../src/app/(app)/(farm)/manage-opportunity.tsx)).
 - **The farm map's remaining checks by hand** ([farm map plan](farm-map-plan.md), step 7):
   - on phones: the pin, "Farms near me", and the location prompt;

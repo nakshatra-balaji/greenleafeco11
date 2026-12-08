@@ -1,7 +1,8 @@
 import type { AuthChangeEvent, Session, Subscription, User } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
-import { mapError } from '@/services/errors';
+import type { AppError } from '@/services/errors';
+import { mapError, mapFunctionError } from '@/services/errors';
 
 export type SelfRegistrationRole = 'community_member' | 'farm';
 
@@ -44,8 +45,11 @@ type AuthServiceClient = {
     | 'verifyOtp'
     | 'updateUser'
   >;
+  functions: Pick<typeof supabase.functions, 'invoke'>;
   rpc: typeof supabase.rpc;
 };
+
+const DELETE_UNAVAILABLE = "Your account couldn't be deleted right now. Please try again.";
 
 export function createAuthService(client: AuthServiceClient) {
   async function callSupabase<T>(operation: () => PromiseLike<T>): Promise<T> {
@@ -172,6 +176,50 @@ export function createAuthService(client: AuthServiceClient) {
     }
   }
 
+  // Deletes the signed-in account (api.md §3.2): the delete-account Edge
+  // Function checks the password, deletes everything the account owns, then
+  // its login. This device's session is then cleared. Refused, with the
+  // reason, for the last administrator or a reviewer or administrator whose
+  // decisions must be kept (INVALID_STATE_TRANSITION).
+  async function deleteAccount(password: string): Promise<void> {
+    if (!password) {
+      throw {
+        code: 'VALIDATION_FAILED',
+        message: 'Enter your password to delete your account.',
+        fieldErrors: { password: 'Enter your password.' },
+        retryable: false,
+      } satisfies AppError;
+    }
+
+    let result;
+
+    try {
+      result = await client.functions.invoke('delete-account', { body: { password } });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) {
+      throw await mapFunctionError(result.error, DELETE_UNAVAILABLE);
+    }
+
+    const data = (typeof result.data === 'object' && result.data !== null ? result.data : {}) as {
+      status?: unknown;
+    };
+
+    if (data.status !== 'deleted') {
+      throw mapError(new Error('The delete-account function returned an unexpected response.'));
+    }
+
+    // The login is gone, so only this device's copy of the session is left.
+    try {
+      await client.auth.signOut({ scope: 'local' });
+    } catch {
+      // A leftover session has no profile, so the app signs it out on its
+      // next start.
+    }
+  }
+
   async function adminExists(): Promise<boolean> {
     const { data, error } = await callSupabase(() => client.rpc('admin_exists'));
 
@@ -195,6 +243,7 @@ export function createAuthService(client: AuthServiceClient) {
     requestPasswordReset,
     openPasswordReset,
     finishPasswordReset,
+    deleteAccount,
     adminExists,
   };
 }
@@ -210,5 +259,6 @@ export const {
   requestPasswordReset,
   openPasswordReset,
   finishPasswordReset,
+  deleteAccount,
   adminExists,
 } = defaultAuthService;

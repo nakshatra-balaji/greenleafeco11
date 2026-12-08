@@ -287,14 +287,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "changed_fields": (string)[],"created_at": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at": string | null,"title": string,"volunteer_opportunity_id": string
+                    "changed_fields": (string)[],"created_at": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at": string | null,"title": string,"volunteer_opportunity_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "changed_fields": (string)[],"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at"?: string | null,"title": string,"volunteer_opportunity_id": string
+                    "changed_fields": (string)[],"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"message": string,"profile_id": string,"read_at"?: string | null,"title": string,"volunteer_opportunity_id"?: string | null
                   }
                   Update: {
-                    "changed_fields"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"message"?: string,"profile_id"?: string,"read_at"?: string | null,"title"?: string,"volunteer_opportunity_id"?: string
+                    "changed_fields"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"message"?: string,"profile_id"?: string,"read_at"?: string | null,"title"?: string,"volunteer_opportunity_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -688,6 +688,9 @@ isOneToOne: false
                            },
 "criterion_has_submissions":
 { Args: { "p_criterion_id": string }; Returns: boolean
+                           },
+"delete_account":
+{ Args: { "p_profile_id": string }; Returns: undefined
                            },
 "evidence_files":
 { Args: { "p_submission_id": string }; Returns: {

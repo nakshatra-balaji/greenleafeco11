@@ -48,6 +48,7 @@ function services(signedInFarm: Farm): AuthServices {
     getMyFarm: jest.fn().mockResolvedValue(signedInFarm),
     invitationPending: jest.fn().mockResolvedValue(false),
     signOut: jest.fn().mockResolvedValue(undefined),
+    deleteAccount: jest.fn().mockResolvedValue(undefined),
   };
 }
 

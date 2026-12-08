@@ -1,32 +1,29 @@
-// An opportunity's page and the member's current opportunity page (Figma
-// community-volunteer-opportunity, -opportunity-blocked, -current, -current-today,
-// -current-completed; GLE-181). Presentation only: data comes from the routes
-// through use-volunteer.ts.
+// An opportunity's page (Figma community-volunteer-opportunity) and the page
+// for one of the member's signups, in the same layout. Presentation only: data
+// comes from the routes through use-volunteer.ts.
 
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { VolunteerCalendarIcon, VolunteerClockIcon, VolunteerRepeatIcon } from '@/components/icons';
-import { HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
-import { CancelSheet, SignUpSheet } from '@/components/volunteer-sheets';
 import {
-  SkeletonBar,
-  VolunteerBackButton,
-  VolunteerButton,
-  VolunteerErrorCard,
-  VolunteerFeatureChip,
-  type VolunteerNavProps,
-  volunteerNav,
-  VolunteerSection,
-  VolunteerStatusChip,
-} from '@/components/volunteer-ui';
-import { HomeLayout, Radii, Sizes, Typography } from '@/constants/theme';
-import { VolunteerLayout } from '@/constants/volunteer-layout';
+  CommunityButton,
+  CommunityCard,
+  CommunityChip,
+  CommunityLoading,
+  CommunityMessageCard,
+  CommunitySection,
+  CommunityShell,
+  communityNav,
+} from '@/components/community-ui';
+import { VolunteerApprovalIcon, VolunteerCalendarIcon, VolunteerCheckIcon, VolunteerClockIcon, VolunteerRepeatIcon } from '@/components/icons';
+import { HomeSampleLabel } from '@/components/role-home-ui';
+import { CancelSheet, SignUpSheet } from '@/components/volunteer-sheets';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import type { CurrentOpportunity, OpportunityItem, OpportunityPageData } from '@/hooks/use-volunteer';
-import { useTheme } from '@/hooks/use-theme';
+import type { CurrentOpportunity, CurrentStatus, OpportunityItem, OpportunityPageData } from '@/hooks/use-volunteer';
 import {
   ACCESSIBILITY_FEATURE_LABELS,
+  STATUS_LABELS,
   canWithdraw,
   farmLine,
   longDate,
@@ -36,10 +33,13 @@ import {
   type SignUpAvailability,
 } from '@/utils/volunteer';
 
-interface DetailViewProps extends VolunteerNavProps {
-  name: string;
+interface DetailViewProps {
   onBack: () => void;
   onRetry: () => void;
+  onHome: () => void;
+  onFarms: () => void;
+  onVolunteer?: () => void;
+  onWallet?: () => void;
 }
 
 export interface OpportunityPageViewProps extends DetailViewProps {
@@ -52,7 +52,7 @@ export interface OpportunityPageViewProps extends DetailViewProps {
   busy?: boolean;
 }
 
-export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, message, busy = false, ...nav }: OpportunityPageViewProps) {
+export function OpportunityPageView({ state, onBack, onRetry, onSignUp, message, busy = false, onHome, onFarms, onVolunteer, onWallet }: OpportunityPageViewProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<View>(null);
   const ready = state.status === 'ready' ? state.data : null;
@@ -68,8 +68,16 @@ export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, me
   );
 
   return (
-    <HomeShell variant="community" name={name} pageTitle="Opportunity" nav={volunteerNav(nav)} aboveNav={action || undefined}>
-      <DetailBody state={state} onBack={onBack} onRetry={onRetry} loadingLabel="Loading opportunity" errorTitle="Couldn’t load this opportunity">
+    <CommunityShell
+      detail
+      onBack={onBack}
+      backAccessibilityLabel="Back to volunteer"
+      title={ready?.opportunity.title}
+      subtitle={ready ? farmLine(ready.opportunity) : undefined}
+      nav={communityNav('Volunteer', { onHome, onFarms, onVolunteer, onWallet })}
+      aboveNav={action || undefined}
+    >
+      <DetailBody state={state} onRetry={onRetry} loadingLabel="Loading opportunity…" errorTitle="Couldn’t load this opportunity">
         {(data) => <OpportunityDetails opportunity={data.opportunity} showSpots showDescription />}
       </DetailBody>
       {ready && onSignUp && (
@@ -84,7 +92,7 @@ export function OpportunityPageView({ name, state, onBack, onRetry, onSignUp, me
           }}
         />
       )}
-    </HomeShell>
+    </CommunityShell>
   );
 }
 
@@ -102,33 +110,32 @@ function SignUpAction({
   onPress?: () => void;
   triggerRef: RefObject<View | null>;
 }) {
-  const theme = useTheme();
   let button: ReactNode;
   let reason: string | null = null;
   switch (availability.kind) {
     case 'open':
-      button = <VolunteerButton ref={triggerRef} label={busy ? 'Signing up…' : 'Sign up'} tone="lime" onPress={busy ? undefined : onPress} />;
+      button = <CommunityButton ref={triggerRef} label={busy ? 'Signing up…' : 'Sign up'} onPress={busy ? undefined : onPress} />;
       break;
     case 'full':
-      button = <VolunteerButton label="Full" tone="lime" accessibilityLabel="Full, no spots left" />;
+      button = <CommunityButton label="Full" accessibilityLabel="Full, no spots left" />;
       break;
     case 'signed_up':
       // TODO(design): no frame for an opportunity's own page once you've signed up for it.
       reason = 'You’re signed up for this opportunity.';
-      button = <VolunteerButton label="Signed up" tone="lime" accessibilityLabel={`Signed up, ${reason}`} />;
+      button = <CommunityButton label="Signed up" accessibilityLabel={`Signed up, ${reason}`} />;
       break;
   }
   return (
-    <View style={[styles.bottomAction, { backgroundColor: theme.canvas }]}>
+    <View style={styles.bottomAction}>
       {/* TODO(design): no frame for a refused sign-up; ui-spec §8's inline message above the button. */}
       {message && (
-        <Text accessibilityRole="alert" style={[Typography.homeSmall, styles.centered, { color: theme.forest }]}>
+        <Text accessibilityRole="alert" style={[CommunityType.body, styles.centered, styles.forest]}>
           {message}
         </Text>
       )}
       {button}
       {reason && (
-        <Text style={[Typography.homeSmall, styles.centered, { color: theme.gray2 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={[CommunityType.caption, styles.centered, styles.muted]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {reason}
         </Text>
       )}
@@ -146,37 +153,45 @@ export interface CurrentOpportunityViewProps extends DetailViewProps {
   busy?: boolean;
 }
 
-export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel, message, busy = false, ...nav }: CurrentOpportunityViewProps) {
-  const theme = useTheme();
+export function CurrentOpportunityView({ state, onBack, onRetry, onCancel, message, busy = false, onHome, onFarms, onVolunteer, onWallet }: CurrentOpportunityViewProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<View>(null);
   const ready = state.status === 'ready' ? state.data : null;
-  // Only an upcoming signup has the button (Figma community-volunteer-current-completed has none).
+  // Only an upcoming signup can be cancelled.
   const showCancel = ready && canWithdraw(ready.status);
 
   const action = showCancel ? (
-    <View style={[styles.bottomAction, { backgroundColor: theme.canvas }]}>
+    <View style={styles.bottomAction}>
       {message && (
-        <Text accessibilityRole="alert" style={[Typography.homeSmall, styles.centered, { color: theme.forest }]}>
+        <Text accessibilityRole="alert" style={[CommunityType.body, styles.centered, styles.forest]}>
           {message}
         </Text>
       )}
-      <VolunteerButton
+      <CommunityButton
         ref={trigger}
+        tone="outline"
         label={busy ? 'Cancelling…' : 'Cancel sign-up'}
-        tone="mist"
         onPress={onCancel && !busy ? () => setSheetOpen(true) : undefined}
       />
     </View>
   ) : undefined;
 
   return (
-    <HomeShell variant="community" name={name} pageTitle="Your opportunity" nav={volunteerNav(nav)} aboveNav={action}>
-      <DetailBody state={state} onBack={onBack} onRetry={onRetry} loadingLabel="Loading your opportunity" errorTitle="Couldn’t load your opportunity">
+    <CommunityShell
+      detail
+      onBack={onBack}
+      backAccessibilityLabel="Back to volunteer"
+      title={ready?.opportunity.title}
+      subtitle={ready ? farmLine(ready.opportunity) : undefined}
+      belowTitle={ready && <StatusChip status={ready.status} />}
+      nav={communityNav('Volunteer', { onHome, onFarms, onVolunteer, onWallet })}
+      aboveNav={action}
+    >
+      <DetailBody state={state} onRetry={onRetry} loadingLabel="Loading your opportunity…" errorTitle="Couldn’t load your opportunity">
         {(data) => (
           <>
-            <OpportunityDetails opportunity={data.opportunity} status={<VolunteerStatusChip status={data.status} />} />
             <SignupOutcome current={data} />
+            <OpportunityDetails opportunity={data.opportunity} />
           </>
         )}
       </DetailBody>
@@ -192,8 +207,17 @@ export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel,
           }}
         />
       )}
-    </HomeShell>
+    </CommunityShell>
   );
+}
+
+/**
+ * A signup's standing, in words with an icon, never color alone. TODO(design):
+ * the frames have no page for a signup; this is the Accessibility chip's style.
+ */
+function StatusChip({ status }: { status: CurrentStatus }) {
+  const icon = status === 'completed' ? <VolunteerApprovalIcon /> : status === 'signed_up' || status === 'today' ? <VolunteerCheckIcon /> : undefined;
+  return <CommunityChip label={STATUS_LABELS[status]} icon={icon} accessibilityLabel={`Status: ${STATUS_LABELS[status]}`} />;
 }
 
 /**
@@ -201,7 +225,6 @@ export function CurrentOpportunityView({ name, state, onBack, onRetry, onCancel,
  * TODO(design): no frame shows these; a section in the page's style.
  */
 function SignupOutcome({ current }: { current: CurrentOpportunity }) {
-  const theme = useTheme();
   let text: string | null = null;
   if (current.status === 'completed' && current.tokensEarned !== null) {
     text = `You earned ${current.tokensEarned} ${current.tokensEarned === 1 ? 'token' : 'tokens'} from ${current.opportunity.farm.name}.`;
@@ -214,169 +237,135 @@ function SignupOutcome({ current }: { current: CurrentOpportunity }) {
   }
   if (!text) return null;
   return (
-    <VolunteerSection title="Outcome">
-      <Text style={[Typography.homeBody, { color: theme.forest }]}>{text}</Text>
-    </VolunteerSection>
+    <CommunitySection small title="Outcome">
+      <Text style={[CommunityType.body, styles.forest]}>{text}</Text>
+    </CommunitySection>
   );
 }
 
 function DetailBody<T>({
   state,
-  onBack,
   onRetry,
   loadingLabel,
   errorTitle,
   children,
 }: {
   state: HomeData<T>;
-  onBack: () => void;
   onRetry: () => void;
   loadingLabel: string;
   errorTitle: string;
   children: (data: T) => ReactNode;
 }) {
-  let body: ReactNode;
   switch (state.status) {
     case 'loading':
-      // TODO(design): no loading frame for this page; bars in the loading frame's style.
-      body = (
-        <View accessible accessibilityLabel={loadingLabel} accessibilityState={{ busy: true }} style={styles.loading}>
-          <SkeletonBar width={VolunteerLayout.skeletonFarm} height={VolunteerLayout.skeletonHeadingHeight} />
-          <SkeletonBar width={VolunteerLayout.skeletonDate} height={VolunteerLayout.skeletonDateHeight} />
-          <SkeletonBar width={VolunteerLayout.skeletonFarm} height={VolunteerLayout.skeletonCardMinHeight / 2} />
-        </View>
-      );
-      break;
+      return <CommunityLoading label={loadingLabel} />;
     case 'error':
       // An unknown opportunity uses this card too (no not-found frame).
-      body = <VolunteerErrorCard title={errorTitle} onRetry={onRetry} />;
-      break;
+      return <CommunityMessageCard alert title={errorTitle} message="Please try again in a moment." action={{ label: 'Retry', onPress: onRetry }} />;
     case 'unavailable':
-      body = (
-        <HomeCard variant="community" style={styles.cardPadding}>
-          <HomeMutedText>Volunteer opportunities will appear here once they’re connected.</HomeMutedText>
-        </HomeCard>
-      );
-      break;
+      return <CommunityMessageCard title="Not connected yet" message="Volunteer opportunities will appear here once they’re connected." />;
     case 'ready':
-      body = (
+      return (
         <>
           {state.sample && <HomeSampleLabel />}
           {children(state.data)}
         </>
       );
-      break;
   }
-  return (
-    <>
-      <VolunteerBackButton label="Back to volunteer" onPress={onBack} />
-      {body}
-    </>
-  );
 }
 
 function OpportunityDetails({
   opportunity,
-  status,
   showSpots = false,
   showDescription = false,
 }: {
   opportunity: OpportunityItem;
-  status?: ReactNode;
   showSpots?: boolean;
   showDescription?: boolean;
 }) {
-  const theme = useTheme();
   const filled = Math.min(1, opportunity.spotsTotal ? opportunity.spotsFilled / opportunity.spotsTotal : 0);
   return (
     <>
-      <View style={styles.identity}>
-        <Text accessibilityRole="header" style={[Typography.heading4, { color: theme.forest }]}>
-          {opportunity.title}
-        </Text>
-        <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{farmLine(opportunity)}</Text>
-        {status}
-      </View>
-
-      <View style={[styles.summary, { backgroundColor: theme.white }]}>
+      <CommunityCard style={styles.summary}>
         <SummaryRow icon={<VolunteerCalendarIcon />} text={longDate(opportunity.date)} />
         <SummaryRow
           icon={<VolunteerClockIcon />}
           text={timeRange(opportunity.startTime, opportunity.endTime)}
           label={spokenTimeRange(opportunity.startTime, opportunity.endTime)}
         />
-        {/* TODO(design): the frames always show Repeats; one that doesn't repeat shows "Does not repeat". */}
-        <SummaryRow icon={<VolunteerRepeatIcon />} text={opportunity.repeats ?? 'Does not repeat'} />
-      </View>
+        {/* Only the samples repeat; real opportunities don't (recurring ones are out of scope). */}
+        {opportunity.repeats && <SummaryRow icon={<VolunteerRepeatIcon />} text={opportunity.repeats} />}
+      </CommunityCard>
 
       {showSpots && (
         <View style={styles.spots}>
-          <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{spotsFilledText(opportunity)}</Text>
+          <Text style={[CommunityType.caption, styles.muted]}>{spotsFilledText(opportunity)}</Text>
           {/* The text above is the bar's equivalent, so the bar itself is hidden from screen readers. */}
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[styles.track, { backgroundColor: theme.mist }]}
-          >
-            <View style={[styles.fill, { width: `${filled * 100}%`, backgroundColor: theme.primary }]} />
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.track}>
+            <View style={[styles.fill, { width: `${filled * 100}%` }]} />
           </View>
         </View>
       )}
 
-      {/* TODO(design): the current frames have no description; it's shown on the opportunity page only. */}
-      {showDescription && <Text style={[Typography.homeBody, { color: theme.forest }]}>{opportunity.description}</Text>}
+      {/* TODO(design): the frame has no description; the opportunity page shows it under the spots. */}
+      {showDescription && !!opportunity.description && <Text style={[CommunityType.body, styles.forest]}>{opportunity.description}</Text>}
 
-      <VolunteerSection title="What you’ll do">
+      <CommunitySection small title="What you’ll do">
         <View style={styles.list}>
           {opportunity.completionRequirements.map((item) => (
-            <Text key={item} style={[Typography.homeBody, { color: theme.forest }]}>
+            <Text key={item} style={[CommunityType.body, styles.forest]}>
               • {item}
             </Text>
           ))}
         </View>
-      </VolunteerSection>
+      </CommunitySection>
 
-      <VolunteerSection title="Safety">
-        <Text style={[Typography.homeBody, { color: theme.forest }]}>{opportunity.safetyInfo}</Text>
-      </VolunteerSection>
+      <CommunitySection small title="Safety">
+        <Text style={[CommunityType.body, styles.forest]}>{opportunity.safetyInfo}</Text>
+      </CommunitySection>
 
-      <VolunteerSection title="Accessibility">
+      <CommunitySection small title="Accessibility">
         {opportunity.accessibilityFeatures.length > 0 && (
           <View style={styles.chips}>
             {opportunity.accessibilityFeatures.map((feature) => (
-              <VolunteerFeatureChip key={feature} label={ACCESSIBILITY_FEATURE_LABELS[feature]} />
+              <CommunityChip key={feature} label={ACCESSIBILITY_FEATURE_LABELS[feature]} icon={<VolunteerApprovalIcon />} />
             ))}
           </View>
         )}
-        <Text style={[Typography.homeBody, { color: theme.forest }]}>{opportunity.accessibilityInfo}</Text>
-      </VolunteerSection>
+        <Text style={[CommunityType.body, styles.forest]}>{opportunity.accessibilityInfo}</Text>
+      </CommunitySection>
     </>
   );
 }
 
 function SummaryRow({ icon, text, label }: { icon: ReactNode; text: string; label?: string }) {
-  const theme = useTheme();
   return (
     <View style={styles.summaryRow} accessible accessibilityLabel={label ?? text}>
       <View style={styles.icon}>{icon}</View>
-      <Text style={[Typography.homeBody, styles.grow, { color: theme.forest }]}>{text}</Text>
+      <Text style={[CommunityType.body, styles.grow, styles.forest]}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.cardPadding },
-  loading: { gap: VolunteerLayout.cardGap },
-  identity: { gap: VolunteerLayout.cardGap },
-  summary: { padding: VolunteerLayout.cardPadding, gap: VolunteerLayout.detailRowGap, borderRadius: Radii.homeCommunity },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: VolunteerLayout.detailRowGap },
-  icon: { width: Sizes.homeIcon, height: Sizes.homeIcon, alignItems: 'center', justifyContent: 'center' },
+  forest: { color: CommunityColors.forest },
+  muted: { color: CommunityColors.darkGray },
+  summary: { gap: CommunityLayout.sectionGap },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: CommunityLayout.sectionGap },
+  icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 0 },
-  spots: { gap: VolunteerLayout.textGap },
-  track: { height: VolunteerLayout.progressHeight, borderRadius: Radii.round, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: Radii.round },
-  list: { gap: VolunteerLayout.textGap },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: VolunteerLayout.textGap },
-  bottomAction: { alignSelf: 'stretch', gap: VolunteerLayout.cardGap, paddingTop: VolunteerLayout.bottomActionPadding / 2 },
+  spots: { gap: CommunityLayout.listGap },
+  track: {
+    height: 11,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    backgroundColor: CommunityColors.white,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', borderRadius: 999, backgroundColor: CommunityColors.leaf },
+  list: { gap: CommunityLayout.listGap },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: CommunityLayout.listGap },
+  bottomAction: { alignSelf: 'stretch', gap: CommunityLayout.cardGap, paddingTop: CommunityLayout.listGap, backgroundColor: CommunityColors.canvas },
   centered: { textAlign: 'center' },
 });

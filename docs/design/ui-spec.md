@@ -47,6 +47,7 @@ The style guide defines one brand in two modes. The mode follows the role.
 | Calm | Admin, Reviewer | Canvas | Flat Mist header. Logo, "Green Leaf", a Leaf role tag (`Reviewer` or `Admin`), a bell, a "Your workspace" line, and the page title. See Section 9, item 9. | Cards 12px radius. Controls 12px radius. Quiet surfaces. No streaks, medals, rings, or display numerals. |
 
 - Farm detail screens use a back button, title, and farm name subtitle.
+- Community screens use the December design's headers instead: a greeting with Profile and bell icons on Home, a large title on the other tabs, and `← Back to {parent}`, a title, and a subtitle on inner pages ([December community design update](#december-community-design-update)).
 - Controls, toggles, and navigation inherit the mode radius. Use a floating shadow only for elevated navigation and transient feedback (toasts).
 - **Auth and public screens** (landing, login, register, badge verification) are not covered by the style guide yet. They keep the previous shell until a mode is chosen: white background with a centered logo for auth, `#F7FAF7` with a "Community badge verification" subtitle for verify. See Section 9.
 
@@ -319,7 +320,8 @@ Orange and purple are not in the style guide palette. Provisional.
   - **Locked:** white medallion with a neutral dashed outline and a lock badge.
 - Never rely on color alone. The check, clock, and lock carry the state.
 - Six practices: Soil Health, Cover Cropping, No-Till, Water Care, Biodiversity, Community. These are the badge types, and each criterion belongs to one of them (decided 2026-11-11; [data model](../data-model.md#badge_types)).
-- Only the Earned medal is built: the Farms tab's cards show one for each valid badge, chosen by its badge type's icon (GLE-157). No screen uses the three-state medal yet, so "in progress" and "locked" aren't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
+- Community screens show an earned badge as a scalloped seal with its practice's drawing (`src/components/badge-seal.tsx`, from the Figma "badges" artwork) in place of the ribbon medal: up to six on a farm's card, then "+N", and one beside each badge on a farm's page (December community design update, 2026-12-08). The seal is decorative; the badge's name is in the card's or row's label.
+- Only the Earned medal is built: the Farms tab's cards showed one for each valid badge, chosen by its badge type's icon (GLE-157), until the seal replaced it there. No screen uses the three-state medal yet, so "in progress" and "locked" aren't built for now (decided 2026-11-11). The Badges tab shows earned and upcoming badges, as in its frame, and progress counts approved criteria only ([badges plan](../plans/badges-and-discovery-plan.md)).
 - A badge's ID is shown in the Code style. IDs are UUIDs (decided 2026-11-11); the guide's `GL-SOIL-024` is a sample, and a short display code is a later option.
 - The farm dashboard shows a row of practice icons. Earned badges have a solid green circle with a white icon, and unearned badges have an outlined circle.
 - Use the outline and fill icon sets from Section 2.
@@ -348,9 +350,11 @@ Every role uses a bottom tab bar with icons, as in the Figma home frames (team d
 | Reviewer | Home, Criteria |
 | Admin | Home, Users, Criteria, Audit log, More |
 
-Community Home has an **Edit profile** action. The form prefills the member's name.
-Save updates the name and returns to Home, where the updated name appears. Cancel
-returns to Home without saving.
+Community Home's Profile icon, at the top right beside the bell, opens the member's
+**Profile**: their name, which they can edit and save in place, their email
+address, Sign out, and Delete account. `← Back to home` returns to Home, where an
+updated name appears (December community design update, 2026-12-08; it replaces
+the earlier Edit profile form).
 
 The reviewer bottom navigation is Home and Criteria. Home returns to Queue; review history remains accessible through the Queue/History toggle inside Home. The account icon in the top-right header opens Profile (updated reference, 2026-12-07). The Home navigation item remains selected because both lists belong to Home. Criteria follows the supplied read-only reference screens; Profile remains the signed-in reviewer's account screen ([badges plan](../plans/badges-and-discovery-plan.md) 3.6).
 
@@ -467,6 +471,7 @@ Not yet specified by our team. Adopt these as general requirements:
 |---|---|---|---|---|---|
 | Login | Decided | n/a | Not designed | Decided (wrong credentials) | Not designed |
 | Forgot password, Choose a new password ([api.md §3.1](../api.md#31-reset-a-password)) | Not designed (built like Login, 2026-12-07) | n/a | Not designed (plain "Loading…") | Not designed (an error banner; "This reset link is invalid or has expired." with `Send a new link`) | Not designed ("Check your email"; saving opens home) |
+| Delete your account ([api.md §3.2](../api.md#32-delete-your-account)) | Not designed (built like Login, 2026-12-07: a full-screen confirmation, as in §3.7, with the password required and a red `Delete my account`, rather than a §4.2 modal) | n/a | Not designed ("Deleting…" on the button) | Not designed (a wrong password on its field; the reason an account has to stay, or any other failure, in a red banner) | Not designed (Landing with "Your account has been deleted.") |
 | Register (all roles) | Decided | n/a | Not designed | Decided (field validation) | Decided (welcome screen) |
 | Farm setup | Decided | n/a | Not designed | Not designed | Decided (profile preview) |
 | Farm dashboard | Decided | Partial (empty badge circles) | Not designed | Not designed | Decided |
@@ -573,7 +578,7 @@ The style guide covers an upload-in-progress state (spinner and progress bar). U
     - Public data the list doesn't have. The farm discovery service (api.md §5.1) gives each listed farm's name, city, state, product categories, valid badges, whether it needs volunteers, and, since 2026-12-03, its public point: exact if the farm chose that, otherwise about 1 km off ([farm map plan](../plans/farm-map-plan.md)). Anything else needs an owner decision and its own public rule; the private `farms` table stays closed.
     - Map pins. The frame's map is a drawing with five pins; the app has a real map since 2026-12-04 (below), so every farm with a point gets a pin. How exact and approximate pins look isn't designed (`TODO(design)`).
     - Disabled bottom-bar items. §3.1's disabled look is a gray-5 fill; in the nav that would read as selected, so disabled items dim instead (grey label, faded icon). This now applies to every role's bottom bar.
-    - The Map pill in the loading and empty states. The frames show it; the app disables it when there are no farms to show.
+    - The Map pill in the loading and empty states. The frames show it; the app hides it when there are no farms to show (it was disabled until the December design).
 ### Farm setup implementation alignment (2026-10-30)
 
 After farm registration and Welcome, setup follows Contact → Location → Profile, based on the supplied prototype screenshots. The prototype's Products step is not part of setup: farms manage priced products from the dashboard instead (team decision, 2026-11-03; [API §6.1](../api.md#61-onboarding)). Profile previews name, city/state, and empty badge placeholders, followed by an optional bio and Finish Setup; the card's product tags come from the farm's products once it adds some. Finishing opens Home, which shows the farm dashboard for farm accounts. Location collects the address fields; once they're saved, the same step shows the farm's optional pin as "Is this your farm?" (**The farm's pin**, below; added 2026-12-04, replacing the earlier agreement to defer it). Back returns to saved details, and Next saves the current step. Contact retains the provisional Sign out link.
@@ -644,6 +649,71 @@ visible below the scrollable form. The evidence review and details screens show
 previews of the farm’s uploaded images through the existing private file flow
 ([API §7.3](../api.md#73-download-evidence)).
 
+### December community design update
+
+Every community member screen follows the Figma "new main community screens"
+frames (2026-12-08): Home, Profile, Farms, a farm's page, Volunteer and its
+opportunity pages, Wallet and a farm's wallet, and Notifications. Reviewer,
+administrator, and farm screens are unchanged. The data, services, and rules
+behind each screen are the same; only the presentation changed, apart from the
+decisions below.
+
+- **Shell and styles:** a pale green canvas, white cards with a Mist border and
+  24px corners, Lime highlights, and the floating bottom bar (§3.8). The frames'
+  colors, type scale, and sizes are `CommunityColors`, `CommunityType`, and
+  `CommunityLayout` in `src/constants/community-theme.ts`; the app keeps Manrope
+  rather than the frames' typeface. Tab pages show a large title; inner pages
+  show `← Back to {parent}`, a title, and a subtitle. Confirmations (sign up,
+  cancel, redeem) share one card over a dimmed page, with the main action and a
+  text link below it.
+- **Home:** "Hi, {name} 👋", the Profile and bell icons at the top right, the
+  token total in a Lime glow ("tokens in wallet"), and **My volunteering** as date
+  cards, the soonest upcoming one glowing, with "See all Opportunities". With no
+  signups it says "Nothing planned yet" with **Find opportunities**. Verify a
+  badge is no longer on the home; it stays on each farm's page. The total no
+  longer says "across N farms" and isn't a link; Wallet in the bottom bar opens
+  the Wallet.
+- **Profile** (`/community-profile`, from the home's Profile icon): Back to home,
+  the member's name (editable; **Save** appears once it changes, then "Your name
+  is saved."), their email address, **Sign out**, and **Delete account**
+  ([API §3.2](../api.md#32-delete-your-account)). This replaces the home's Edit profile action and the
+  Sign out at the end of the home.
+- **Farms:** "Discover Farms", the search field, and the Products, Badges, State,
+  and Near me pills, all kept from GLE-157 and the farm map plan. Each card shows
+  the farm's name, its city and state (and distance with Near me), a seal for
+  each valid badge (§3.6), up to six and then "+N", and "Volunteers needed". The
+  badge count is read in the card's spoken label, not shown. A Lime **Map** (or
+  **List**) button floats above the bottom bar, and is shown only while farms are
+  listed.
+- **A farm's page:** Back to farms, the farm's name, its city and state,
+  "Volunteers needed" and its seals; **Badges earned**, each with its seal, name,
+  ID, issue date, and **Verify**; and **Volunteer opportunities** as up to two
+  date cards with "See all volunteer opportunities".
+- **Volunteer and opportunity pages:** "Volunteer", with **Your opportunities**
+  and **Open opportunities** as date cards ("A little pause in the field" when
+  none are open). An opportunity's page shows its farm, date, time, spots, what
+  you'll do, safety, and accessibility, with Sign up or Cancel.
+- **Wallet:** a card per farm, its balance glowing, with the farm's name, place,
+  and when tokens were last earned there. With none, "Your first tokens start
+  here" and **Find volunteer opportunities**. A farm's wallet shows the same card
+  large, then **Redeem** and **Activity**, each row with a token pill (Lime for
+  tokens earned). Redeeming stays limited to the labeled samples, since token
+  exchanges aren't built ([admin volunteering plan](../plans/admin-volunteering-plan.md)
+  6.3). Once they are, Redeem sends the farm a request, and the farm records the
+  exchange (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md)
+  §2).
+- **Notifications:** no frame; the GLE-191 notification center in the same shell,
+  with Back to home.
+- **Frames not matched in detail** (`TODO(design)`): the empty and error frames for
+  Farms, a farm's page, Wallet, and a farm's wallet; a farm's page with no
+  volunteering; a farm's wallet with no rewards; the farm wallet popup; redeem
+  success; and the farm map. These screens use the shared pieces above and may
+  differ from their frames in small ways.
+- **Differences from the frames** (`TODO(design)`): disabled buttons use dark
+  gray text, as the frames' other disabled buttons do, rather than the redeem
+  frame's light gray (`#989D93`); and inner-page subtitles use one size (22px semibold) where the farm
+  wallet frame uses 28px bold.
+
 ### Farm products section (2026-11-04)
 
 The farm dashboard's Home tab ends with **Your products**, below the volunteer
@@ -666,8 +736,7 @@ production builds, until the services exist. Screens render loading, error,
 empty, and not-connected states from the same hook.
 
 - **Working:** Verify a badge (`/verify-badge`), Invite user (`/invite`),
-  the administrator's Manage criteria and See audit log, and Sign out. Sign out sits at the end of the community home because the frames have no
-  account section (`TODO(design)`); the administrator's is in the More tab ([admin volunteering plan](../plans/admin-volunteering-plan.md) 3.2).
+  the administrator's Manage criteria and See audit log, and Sign out. The community member's Sign out is on their Profile since the December design (it used to sit at the end of the community home), and Verify a badge is on each farm's page rather than the home; the administrator's Sign out is in the More tab ([admin volunteering plan](../plans/admin-volunteering-plan.md) 3.2).
 - **Disabled until their screens exist:** Find volunteer opportunities, Start
   review, View criteria rubrics, the Needs attention and Pilot feedback rows,
   notifications, and every bottom-nav item except Home, and the
@@ -681,7 +750,7 @@ empty, and not-connected states from the same hook.
   (`#FAF9F4`), `mist` (`#EAF3E5`), and `forest` (`#0F2318`) are style-guide tokens
   (Section 2). Check that the values in `src/constants/theme.ts` match.
 - The community home's presentation (`community-home-view.tsx`) is kept apart
-  from its data so the planned restyle doesn't touch data loading.
+  from its data, so the December restyle didn't touch data loading.
 
 ### Admin Users tab (GLE-203, 2026-11-17)
 
@@ -721,8 +790,8 @@ The screen renders loading, empty, and error states from the same hook.
 
 - **Working:** search by farm name or city on the device, with a no-results
   state and Clear search; product category, earned badge, and state filter
-  sheets shared by list and map; the Map and List pill, switching between the
-  cards and the map; Check again and Retry, which load the list again; and
+  sheets shared by list and map; the Map and List button (a floating Lime button
+  since the December design), switching between the cards and the map; Check again and Retry, which load the list again; and
   the bottom bar's Home and Farms items, now on the community home too.
 - **The map** (farm map plan step 4, 2026-12-04; `TODO(design)` beyond the
   frame): a real map, `react-native-maps` on phones and Leaflet on web, in a
@@ -732,7 +801,7 @@ The screen renders loading, empty, and error states from the same hook.
   zoomed in. Under the map, a line says how to read the pins and how many
   farms aren't on the map yet. Tapping a pin shows that farm's card, which
   opens the farm's page. The map fits the pins shown and follows the search
-  and filters. The Map pill is disabled while no farms are shown; the sample
+  and filters. The Map button is hidden while no farms are shown; the sample
   map that stood in for an empty list is gone.
 - **Near me** (farm map plan step 6, 2026-12-04; `TODO(design)`): a fourth pill
   after the filters. Off, it reads "Near me" and asks for the device's location
@@ -753,8 +822,8 @@ The screen renders loading, empty, and error states from the same hook.
   notification center; inner pages and other roles do not show it. When no real
   notices exist, the empty state offers a labeled `Show demo notification`
   preview for demonstrations; it is local-only and does not create database data.
-- **On live data:** every farm and its valid badges, with each badge's medal
-  chosen by its badge type's icon. Farm cards show only public fields: name,
+- **On live data:** every farm and its valid badges, with each badge's seal
+  chosen by its badge type's icon (§3.6). Farm cards show only public fields: name,
   city, state, earned badges, the badge count, and whether volunteers are needed.
 - **"Volunteers needed"** shows on a farm with at least one upcoming
   opportunity accepting volunteers that has a spot left (decided 2026-11-16).

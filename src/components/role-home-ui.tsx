@@ -487,16 +487,6 @@ export function HomeDataState<T>({
   }
 }
 
-export function HomeSignOut({ signingOut, error, onSignOut }: { signingOut: boolean; error: string | null; onSignOut: () => void }) {
-  return (
-    // TODO(design): the homes have no account section yet; Sign out sits at the end of the page.
-    <View style={styles.signOut}>
-      <HomeTextLink label={signingOut ? 'Signing out…' : 'Sign out'} onPress={signingOut ? undefined : onSignOut} />
-      {error && <ErrorBanner message={error} />}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   reviewerContent: { padding: ReviewerLayout.pagePadding, gap: ReviewerLayout.sectionGap },
   reviewerSection: { paddingHorizontal: ReviewerLayout.pagePadding, gap: ReviewerLayout.sectionGap },
@@ -565,5 +555,4 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   link: { alignSelf: 'flex-start', minHeight: MobileLayout.minTouchTarget, justifyContent: 'center' },
   sampleLabel: { alignSelf: 'flex-start', paddingHorizontal: HomeLayout.cardPadding, paddingVertical: HomeLayout.textGap },
-  signOut: { gap: HomeLayout.itemGap },
 });

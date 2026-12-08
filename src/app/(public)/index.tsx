@@ -11,6 +11,7 @@ import {
 } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Sizes, Spacing, Typography } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoleCardProps = {
@@ -62,6 +63,7 @@ function RoleCard({ label, description, icon, onPress, disabled = false }: RoleC
 export default function RoleSelectionScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { accountDeleted } = useAuth();
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: FarmColors.canvas }]}>
@@ -70,6 +72,19 @@ export default function RoleSelectionScreen() {
           <View style={styles.topSpacer} />
           <View style={styles.hero}><FarmBrandLeaf /></View>
           <ThemedText style={[styles.tagline, { color: theme.gray2 }]}>Grow trust. Earn recognition.</ThemedText>
+          {/* After Delete account (api.md §3.2). TODO(design). */}
+          {accountDeleted ? (
+            <View
+              accessible
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={[styles.notice, { backgroundColor: theme.primaryTint, borderColor: FarmColors.border }]}
+            >
+              <ThemedText style={[Typography.homeSmall, { color: theme.forest }]}>
+                Your account has been deleted.
+              </ThemedText>
+            </View>
+          ) : null}
           <View style={[styles.divider, { backgroundColor: theme.borderSubtle }]} />
           <View style={styles.cards}>
               <RoleCard
@@ -135,6 +150,11 @@ const styles = StyleSheet.create({
     ...Typography.homeBody,
     textAlign: 'center',
     marginTop: -8,
+  },
+  notice: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
   },
   divider: {
     width: '100%',

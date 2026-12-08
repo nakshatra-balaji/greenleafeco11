@@ -15,18 +15,17 @@ flowchart TD
   Landing -->|I'm a Community Member| Register[Enter name, email, password and confirm password, then give consent]
   Register -->|Error| RegistrationError[Show errors and keep form input] --> Register
   Register -->|Account created| Welcome[Welcome] -->|Explore Green Leaf| Home
-  Home -->|Account in header| Account[Account details: name, email and role]
-  Account -->|Back| Home
+  Home -->|Profile icon in header| Account[Profile: name, email, Sign out and Delete account]
+  Account -->|Back to home| Home
   Account -->|Sign out| Landing
-  Account -->|Edit profile| Edit[Update name]
-  Edit -->|Save changes| Saved[Name updated] --> Account
-  Edit -->|Save fails| SaveError[Show error and keep form input] --> Edit
-  Edit -->|Cancel| Account
+  Account -->|Edit name and Save| Saved[Name saved] --> Account
+  Account -->|Save fails| SaveError[Show error and keep the edited name] --> Account
+  Account -->|Delete account| Delete[Confirm with password and delete the account] --> Landing
 
   subgraph Discovery["Farms and Badge Verification"]
     Farms[Browse, search or filter approved listed farms] --> Farm[Open farm details]
     Farm -->|Back| Farms
-    Farm -->|View a badge| Badge
+    Farm -->|Verify a badge| Badge
   Verify[Enter badge ID] --> Found[Badge found?]
   Found -->|No| BadgeError[Show lookup error] --> Verify
   Found -->|Yes| Badge[View badge details: Valid, Expired or Revoked]
@@ -48,7 +47,6 @@ flowchart TD
     Signup -->|Cancelled by farm| Cancelled[Read cancellation status and any reason]
   end
   Home -->|Farms| Farms
-  Home -->|Verify a badge| Verify
   Landing -->|Verify a badge| Verify
   Home -->|Volunteer| Opportunities
   Opportunities -->|My volunteering| Mine

@@ -103,6 +103,13 @@ it('opens Farm settings and keeps sign-out in Account details', async () => {
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
 });
 
+it('opens Delete account from Account details', async () => {
+  await renderRouter({ home: HomeScreen, 'delete-account': () => <Text>Delete account stub</Text> }, { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Account' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
+  expect(await screen.findByText('Delete account stub')).toBeOnTheScreen();
+});
+
 it('separates sample badge progress from the farm’s records', async () => {
   await renderRouter({ home: HomeScreen, 'submit-evidence': SubmitEvidenceScreen }, { initialUrl: '/home' });
   await fireEvent.press(await screen.findByRole('tab', { name: 'Badges' }));

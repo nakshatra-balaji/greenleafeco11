@@ -288,7 +288,7 @@ create trigger my_table_audit after insert or update or delete on public.my_tabl
 | `npm run verify` | All four, in order |
 
 Edge Function logic is covered by Jest alongside the app tests. To run the
-`invite-user`, `evidence-upload`, or `evidence-cleanup` function locally for a manual request, start
+`invite-user`, `evidence-upload`, `evidence-cleanup`, or `delete-account` function locally for a manual request, start
 Supabase and then run `npx supabase functions serve invite-user` (or
 `evidence-upload`; with no name, every function) in a second terminal. The local
 Supabase URL and keys are supplied to the function automatically; never put a

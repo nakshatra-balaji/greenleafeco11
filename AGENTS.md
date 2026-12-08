@@ -26,9 +26,10 @@ with their upload, viewing, and removal checks and hourly cleanup, and badge typ
 issuing on approval, revoking, and public verification, administrator criteria and badge-type management, farm listing, and user listing, revoking pending invitations, turning reviewers' access off and on, approving reviewers on badges and badge status history with expiring early, and farm time zones and volunteer
 opportunities with finding, joining with an accepted terms version, withdrawing, and cancelling, the token ledger with confirming
 completion, administrators saving criteria and badge types and turning them on or off, the audit log with
-reading it as events, and farms' map points with geocoding and their public, rounded form in farm browsing, with pgTAP tests. The `invite-user`,
-`evidence-upload`, `evidence-cleanup`, and `geocode-farm` Edge Functions are under `supabase/functions`, and the sign-up, sign-in, and password reset
-services and routing are under `src/services` and `src/hooks` (email wording in `supabase/templates`), along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token
+reading it as events, farms' map points with geocoding and their public, rounded form in farm browsing, and deleting your own account
+with its audit rows blanked down to their IDs, with pgTAP tests. The `invite-user`,
+`evidence-upload`, `evidence-cleanup`, `geocode-farm`, and `delete-account` Edge Functions are under `supabase/functions`, and the sign-up, sign-in, password reset,
+and account deletion services and routing are under `src/services` and `src/hooks` (email wording in `supabase/templates`), along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token
 exchanges, are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 
@@ -41,8 +42,9 @@ planned components or commands exist.
   not only through navigation guards or client validation.
 - Use database constraints and transactions for workflows that must remain correct
   under concurrent requests or retries, including signups, badge awards, and token
-  credits. Preserve append-only audit and token history; the one exception is that deleting a farm
-  or member deletes its ledger rows (decided 2026-11-16).
+  credits. Preserve append-only audit and token history; the exceptions are that deleting a farm
+  or member deletes its ledger rows (decided 2026-11-16), and that deleting your own account
+  blanks the audit rows about what it deleted down to their IDs (decided 2026-12-07).
 - Follow the specified private evidence-storage workflow and deliberately limited
   public read interfaces. Never commit secrets, embed elevated credentials in the
   client, or log credentials, signed URLs, or private evidence.

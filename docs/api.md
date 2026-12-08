@@ -76,6 +76,7 @@ The application uses Supabase Auth for email/password authentication and session
 | Invite reviewer or administrator | Administrator only | Creates an administrator-issued invitation for a new reviewer or administrator; never a direct public signup. |
 | Accept invitation | Invitation holder | Sets a password for the invited email address. The profile receives the role recorded on the invitation. |
 | Reset password | Account owner | Emails a one-time link that lets the owner choose a new password (§3.1). The application does not handle or store passwords. |
+| Delete account | Account owner | Deletes the signed-in account and everything it owns once the owner confirms their password (§3.2). Refused for the last administrator and for reviewers and administrators whose decisions must be kept. |
 
 Profile creation must derive `profiles.id` from the authenticated `auth.users.id`. The client may request a permitted role but cannot set or later change the authoritative role directly.
 
@@ -99,6 +100,32 @@ Built 2026-12-07 with Supabase's password recovery, through the auth service's `
 2. **The email.** The project's reset template links straight to the app's reset screen with a one-time code: `{SiteURL}/reset-password?token_hash=…&type=recovery` ([`supabase/templates/recovery.html`](../supabase/templates/recovery.html)). Opening the link loads only the app's page; the code is used when the app runs. Email security scanners that fetch links without running them therefore can't use the code up, as they can with Supabase's default link. A hosted project needs the same template pasted into its dashboard, since it doesn't read `config.toml`.
 3. **Open the link.** Signed out, the reset screen exchanges the code for a session with `auth.verifyOtp({ token_hash, type: 'recovery' })`. Supabase then reports a password recovery, and the routing rules hold the person on the reset screen until they've chosen a new password, as for a pending invitation. The hold is kept in the app's memory only, so closing the app instead leaves the person signed in. An invalid, used, or expired code (the link works once, within `otp_expiry`, 24 hours) shows an "invalid or expired link" state with `Send a new link`. A signed-in person opening a link stays where they are; a pending invitee sets their password by accepting the invitation instead (§6.11).
 4. **Save the new password.** `auth.updateUser({ password })`, with the sign-up rules (at least 8 characters, confirmed). Errors: `VALIDATION_FAILED` with "Choose a password different from your current one." for the current password (`same_password`); `VALIDATION_FAILED` for a password Supabase rejects; `UNAVAILABLE` (retryable). Then `auth.signOut({ scope: 'others' })` ends the account's sessions on other devices: they can't renew, so they stop within an hour, when their current access token expires. If that call fails, the reset still counts, but the other sessions stay signed in. The person stays signed in and the routing rules open their home, or their remaining setup step.
+
+### 3.2 Delete your account
+
+Built 2026-12-07 (project owner's decisions that day), because the App Store and Google Play require it ([remaining work plan](plans/remaining-work-plan.md) §2). Google also requires a web page for asking without the app, which isn't built yet.
+
+- **Where:** `Delete account`, beside `Sign out` on each role's account screen, opens Delete your account, which says what deleting means for the person's role and asks for their password. A farm still in setup can't reach it until setup is finished.
+- **Call:** the auth service's `deleteAccount(password)` calls the `delete-account` Edge Function (`supabase/functions/delete-account`) with `{ password }` and the caller's session.
+  1. The function checks the password by signing in with it apart from the caller's session, then ends that sign-in. So a phone left signed in, or a stolen session, can't delete the account. The password is never logged.
+  2. It calls the server-only `delete_account(p_profile_id)`, which in one transaction:
+     - releases a reviewer's reviews in progress, as turning their access off does;
+     - tells a farm's volunteers who are signed up for an opportunity that hasn't ended that it's cancelled: a `volunteer_opportunity_cancelled` notification, "{farm} cancelled “{title}” when it left Green Leaf.";
+     - deletes the person's invitation, which holds their email and name;
+     - deletes the profile, which deletes everything that hangs off it ([data model](data-model.md#relationships));
+     - blanks the audit log's copies of every record it deleted down to their IDs ([data model](data-model.md#audit_log)).
+     The log records the deletion against the person.
+  3. It deletes the login through Supabase's admin API, which ends every session.
+  4. The app clears its own session and opens Landing, which says "Your account has been deleted."
+- **Who can't:** reviewers and administrators whose decisions must be kept: a finished review decision, a badge approval, or a badge status change. Their foreign keys refuse the deletion, and an administrator can turn a reviewer's access off instead (§6.19). Nor can the last administrator. Community members and farms always can.
+- **Repeating it** finishes a deletion whose last step failed: with the profile already gone, the function just deletes the login. A login left behind can't use the app, which signs a profile-less session straight out.
+- **Errors:**
+  - `AUTH_REQUIRED` with no valid session;
+  - `VALIDATION_FAILED` with `fieldErrors.password` for a missing or wrong password;
+  - `RATE_LIMITED` (retryable) at Supabase's sign-in limit;
+  - `INVALID_STATE_TRANSITION` with the reason, written to be shown, for the last administrator or decisions that must be kept;
+  - `UNAVAILABLE` (retryable), including when only the login is left, which says to try again.
+- **Not covered:** an account deleted another way, such as by SQL or from the Supabase dashboard, keeps its audit data. Evidence files go within the hour, through the existing cleanup.
 
 ## 4. API surface by resource
 
@@ -142,6 +169,7 @@ Returns only farms that an administrator has approved and that have turned their
 
 - **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, valid badges, and `volunteers_needed`: whether it has at least one upcoming opportunity accepting volunteers with a spot left (decided 2026-11-16). It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
+- **Planned (decided 2026-12-08), not built:** each product in the detail gains an ID, so a member can name it when asking for an exchange (§6.8). Suggested: a public UUID like the farm's and badges' `public_id`, not the internal `id`. Add it to the response below when it's built ([remaining work plan](plans/remaining-work-plan.md) §2).
 
 The detail's response:
 
@@ -366,6 +394,8 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 ### 6.8 Exchange tokens for a product
 
 **Proposed RPC:** `exchange_tokens_for_product(p_profile_id, p_product_id, p_quantity, p_request_id)`
+
+**Changing (decided 2026-12-08), not built:** the member starts an exchange by asking for a product and quantity from the farm's wallet, and the farm then records that request; the farm no longer names the member. Each product gets an ID in the public farm detail (§5.1) so the request can name it. The amount, balance lock, and retry rules below still apply. Rewrite this section when it's built ([remaining work plan](plans/remaining-work-plan.md) §2, which lists what's still to decide).
 
 - Access: the farm that offers the product, recording the exchange when the goods change hands. `p_profile_id` must be a community member.
 - Inserts one negative entry in `token_transactions` for `p_quantity` units of the product, in the tokens of the product's farm. See the [data model](data-model.md#token_transactions) for the row rules.
@@ -790,7 +820,7 @@ The exact enum vocabulary must be reconciled before migrations and client types 
 - the farm's complete or incomplete decision is final;
 - an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
 - opportunity capacity is checked transactionally;
-- token and audit rows are append-only, and token mistakes are fixed only by administrator corrections that reference the row they fix; and
+- token and audit rows are append-only, except as deleting an account allows (§3.2), and token mistakes are fixed only by administrator corrections that reference the row they fix; and
 - client-supplied timestamps, roles, token amounts, administrator IDs, owner IDs, storage paths, and badge public IDs are ignored or rejected when the server owns those values.
 
 ## 10. Type generation and client boundary

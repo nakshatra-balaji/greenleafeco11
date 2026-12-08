@@ -6,7 +6,8 @@ export type NotificationKind = 'volunteer_opportunity_changed' | 'volunteer_oppo
 
 export interface AppNotification {
   id: string;
-  opportunityId: string;
+  /** Null once the opportunity is gone, as when its farm deleted its account; the message still names it. */
+  opportunityId: string | null;
   kind: NotificationKind;
   title: string;
   message: string;
@@ -26,7 +27,7 @@ type NotificationClient = Pick<typeof supabase, 'rpc'>;
 
 type NotificationRow = {
   id: string;
-  volunteer_opportunity_id: string;
+  volunteer_opportunity_id: string | null;
   kind: NotificationKind;
   title: string;
   message: string;

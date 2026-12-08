@@ -5,8 +5,8 @@ import { usStateName } from '@/constants/us-states';
 import type { DiscoveryFarm, FarmPractice } from '@/hooks/use-farm-discovery';
 import type { ProductCategory } from '@/services/farm-discovery-service';
 
-/** The card shows up to four medals, then a "+N" pill. */
-export const MAX_MEDALS = 4;
+/** The card shows up to six badge seals, then a "+N" pill. */
+export const MAX_MEDALS = 6;
 
 export interface FarmDiscoveryFilters {
   productCategory?: ProductCategory;

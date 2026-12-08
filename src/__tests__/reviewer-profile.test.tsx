@@ -1,3 +1,4 @@
+import { Text } from 'react-native';
 import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
@@ -53,4 +54,14 @@ it('shows a safe error and allows retrying sign out', async () => {
   expect(screen.queryByText('private backend detail')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   await waitFor(() => expect(mockAuth.signOut).toHaveBeenCalledTimes(2));
+});
+
+it('opens Delete account from the profile', async () => {
+  await renderRouter(
+    { home: HomeScreen, 'reviewer-profile': ReviewerProfileScreen, 'delete-account': () => <Text>Delete account stub</Text> },
+    { initialUrl: '/home' },
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Open reviewer profile' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
+  expect(await screen.findByText('Delete account stub')).toBeOnTheScreen();
 });

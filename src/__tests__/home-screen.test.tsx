@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import HomeScreen from '@/app/(app)/home';
@@ -45,37 +45,44 @@ beforeEach(() => {
   mockAuth.signOut.mockResolvedValue(undefined);
 });
 
-it.each([
-  // Every community destination is built; the Wallet item is checked as one that was disabled before.
-  ['community_member', 'Wallet', true],
-  // Every administrator destination is built; More holds the account details and Sign out.
-  ['admin', 'More', true],
-] as const)('shows the %s home with its name and navigation', async (role, tab, built) => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role };
+it('shows the community home with a greeting and its navigation', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana Rivera', role: 'community_member' };
+  await renderHome();
+
+  expect(await screen.findByRole('header', { name: 'Hi, Ana 👋' })).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
+  // Every community destination is built; Wallet is checked as one that was disabled before.
+  expect(screen.getByRole('tab', { name: 'Wallet' })).toBeEnabled();
+});
+
+it('shows the admin home with its name and navigation', async () => {
+  mockAuth.profile = { id: 'account', name: 'Ana', role: 'admin' };
   await renderHome();
 
   expect(await screen.findByRole('header', { name: 'Green Leaf' })).toBeOnTheScreen();
   expect(screen.getByText('Welcome back,')).toBeOnTheScreen();
   expect(screen.getByText('Ana')).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
-  // A destination that isn't built yet is disabled.
-  if (built) expect(screen.getByRole('tab', { name: tab })).toBeEnabled();
-  else expect(screen.getByRole('tab', { name: tab })).toBeDisabled();
+  // Every administrator destination is built; More holds the account details and Sign out.
+  expect(screen.getByRole('tab', { name: 'More' })).toBeEnabled();
 });
 
-it('opens the profile editor from Community Home', async () => {
+it('opens Profile from the community home', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
   await renderHome();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Profile' }));
   expect(await screen.findByText('Community profile stub')).toBeOnTheScreen();
 });
 
-it.each(['community_member', 'reviewer'] as const)('hides Invite user from the %s home', async (role) => {
+it.each([
+  ['community_member', 'Hi, Ana 👋'],
+  ['reviewer', 'Ana'],
+] as const)('hides Invite user from the %s home', async (role, name) => {
   mockAuth.profile = { id: 'account', name: 'Ana', role };
   await renderHome();
 
-  expect(await screen.findByText('Ana')).toBeOnTheScreen();
+  expect(await screen.findByText(name)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Invite user' })).toBeNull();
 });
 
@@ -96,37 +103,7 @@ it('opens the invite screen from the admin home', async () => {
   expect(router.getPathname()).toBe('/invite');
 });
 
-it('opens badge verification from the community home', async () => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
-  const { router } = await renderHome();
-
-  await fireEvent.press(await screen.findByRole('button', { name: 'Verify a badge' }));
-
-  expect(await screen.findByText('Verify stub')).toBeOnTheScreen();
-  expect(router.getPathname()).toBe('/verify-badge');
-});
-
-it('signs out from the community home', async () => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
-  await renderHome();
-
-  await fireEvent.press(await screen.findByRole('link', { name: 'Sign out' }));
-
-  await waitFor(() => expect(mockAuth.signOut).toHaveBeenCalledTimes(1));
-});
-
-it('keeps the home and allows retrying a failed sign-out', async () => {
-  mockAuth.profile = { id: 'account', name: 'Ana', role: 'community_member' };
-  mockAuth.signOut.mockRejectedValueOnce(new Error('private backend detail'));
-  await renderHome();
-
-  await fireEvent.press(await screen.findByRole('link', { name: 'Sign out' }));
-  expect(await screen.findByText('Unable to sign out. Please try again.')).toBeOnTheScreen();
-  expect(screen.getByText('Ana')).toBeOnTheScreen();
-
-  await fireEvent.press(screen.getByRole('link', { name: 'Sign out' }));
-  await waitFor(() => expect(mockAuth.signOut).toHaveBeenCalledTimes(2));
-});
+// Sign out and Delete account moved to the community Profile (community-profile.test.tsx).
 
 it('shows the farm dashboard to farms', async () => {
   mockAuth.profile = { id: 'account', name: 'Ana', role: 'farm' };

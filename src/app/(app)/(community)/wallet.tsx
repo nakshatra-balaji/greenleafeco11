@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { WalletView } from '@/components/wallet-view';
-import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type FarmWallet, useWallet } from '@/hooks/use-wallet';
 
@@ -10,7 +9,6 @@ import { type FarmWallet, useWallet } from '@/hooks/use-wallet';
 // `preview=sample` the frames' labeled samples.
 export default function WalletScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const { state, refetch } = useWallet({ sample: preview === 'sample' });
   const shown: HomeData<FarmWallet[]> =
@@ -24,7 +22,6 @@ export default function WalletScreen() {
 
   return (
     <WalletView
-      name={profile?.name ?? ''}
       state={shown}
       onRetry={() => {
         router.setParams({ preview: undefined });

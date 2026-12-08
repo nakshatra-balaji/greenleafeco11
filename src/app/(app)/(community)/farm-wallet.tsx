@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FarmWalletView } from '@/components/farm-wallet-view';
-import { useAuth } from '@/hooks/use-auth';
 import type { HomeData } from '@/hooks/use-role-home-data';
 import { type FarmWalletData, useFarmWallet } from '@/hooks/use-wallet';
 
@@ -9,7 +8,6 @@ import { type FarmWalletData, useFarmWallet } from '@/hooks/use-wallet';
 // loading or error state; the frames keep the farm's name above both.
 export default function FarmWalletScreen() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { id, preview } = useLocalSearchParams<{ id?: string; preview?: string }>();
   const { state, refetch, redeem } = useFarmWallet(id);
   const shown: HomeData<FarmWalletData> =
@@ -22,7 +20,6 @@ export default function FarmWalletScreen() {
 
   return (
     <FarmWalletView
-      name={profile?.name ?? ''}
       state={shown}
       heading={state.status === 'ready' ? state.data.wallet : undefined}
       onBack={backToWallet}

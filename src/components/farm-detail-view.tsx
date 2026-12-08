@@ -1,34 +1,47 @@
 // A farm's page for community members (Figma community-farm-detail, -no-
-// volunteering, -loading, and -error). Presentation only: data comes from
-// src/app/(app)/(community)/farm-detail.tsx through use-farm-detail.ts.
+// volunteering, and -error, December community design). Presentation only:
+// data comes from src/app/(app)/(community)/farm-detail.tsx through
+// use-farm-detail.ts.
 
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { FarmBadgeRow } from '@/components/farm-badge-row';
-import { FarmVolunteerRow } from '@/components/farm-volunteer-row';
+import { BadgeSeal } from '@/components/badge-seal';
 import {
-  FarmBackIcon,
-  FarmErrorIcon,
-  FarmRetryIcon,
-  NavFarmsSelectedIcon,
-  NavHomeOutlineIcon,
-  NavVolunteerIcon,
-  NavWalletIcon,
-} from '@/components/icons';
-import { HomeActionButton, HomeCard, HomeMutedText, HomeSampleLabel, HomeShell } from '@/components/role-home-ui';
-import { HomeLayout, MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
+  CommunityCard,
+  CommunityLoading,
+  CommunityMessageCard,
+  CommunityMutedText,
+  CommunityPill,
+  CommunitySection,
+  CommunityShell,
+  CommunityTextLink,
+  DateCard,
+  communityNav,
+} from '@/components/community-ui';
+import { FarmBadgeRow } from '@/components/farm-badge-row';
+import { HomeSampleLabel } from '@/components/role-home-ui';
+import { CommunityLayout } from '@/constants/community-theme';
 import { usStateName } from '@/constants/us-states';
-import type { FarmDetail } from '@/hooks/use-farm-detail';
+import type { FarmDetail, FarmVolunteerOpportunity } from '@/hooks/use-farm-detail';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import { useTheme } from '@/hooks/use-theme';
-import { badgeWord } from '@/utils/farm-discovery';
 
 /** The page lists up to two opportunities; "See all" leads to the rest. */
 export const MAX_OPPORTUNITIES = 2;
 
+const spokenDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** "3 of 5 spots filled". */
+function spotsText(opportunity: FarmVolunteerOpportunity): string {
+  return `${opportunity.spotsFilled} of ${opportunity.spotsTotal} spots filled`;
+}
+
+/** An opportunity card's label: "Help plant winter greens, Saturday, November 21, 2026, 3 of 5 spots filled". */
+export function farmOpportunityLabel(opportunity: FarmVolunteerOpportunity): string {
+  return `${opportunity.title}, ${spokenDate.format(new Date(`${opportunity.date}T12:00:00Z`))}, ${spotsText(opportunity)}`;
+}
+
 export interface FarmDetailViewProps {
-  name: string;
   state: HomeData<FarmDetail>;
   /** Back, to farm discovery. */
   onBack: () => void;
@@ -41,14 +54,13 @@ export interface FarmDetailViewProps {
   onWallet?: () => void;
   /** Opens Verify a badge. */
   onVerifyBadge?: (badgeId: string) => void;
-  /** Opens an opportunity's page. Undefined for the samples, whose rows aren't real opportunities. */
+  /** Opens an opportunity's page. Undefined for the samples, whose cards aren't real opportunities. */
   onOpenOpportunity?: (opportunityId: string) => void;
   /** Opens the Volunteer tab, narrowed to this farm. */
   onSeeAllOpportunities?: () => void;
 }
 
 export function FarmDetailView({
-  name,
   state,
   onBack,
   onRetry,
@@ -59,25 +71,25 @@ export function FarmDetailView({
   onOpenOpportunity,
   onSeeAllOpportunities,
 }: FarmDetailViewProps) {
-  // Farms stays selected: this page is part of the Farms destination.
-  const nav = [
-    { label: 'Home', icon: <NavHomeOutlineIcon />, onPress: onHome },
-    { label: 'Farms', icon: <NavFarmsSelectedIcon />, selected: true },
-    { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onVolunteer },
-    { label: 'Wallet', icon: <NavWalletIcon />, onPress: onWallet },
-  ];
+  const farm = state.status === 'ready' ? state.data : null;
+  // As on the discovery card: an upcoming opportunity with a spot left (decided 2026-11-16).
+  const volunteersNeeded = !!farm?.opportunities.some((opportunity) => opportunity.spotsFilled < opportunity.spotsTotal);
+  const seals = farm?.badges.flatMap((badge) => (badge.practice ? [badge.practice] : [])) ?? [];
 
   let body: ReactNode;
   if (state.status === 'loading') {
-    body = <FarmDetailLoading />;
+    body = <CommunityLoading label="Loading farm…" />;
   } else if (state.status === 'error') {
-    body = <FarmDetailError onRetry={onRetry} />;
-  } else if (state.status === 'unavailable') {
     body = (
-      <HomeCard variant="community" style={styles.cardPadding}>
-        <HomeMutedText>Farm details will appear here once farm listings are connected.</HomeMutedText>
-      </HomeCard>
+      <CommunityMessageCard
+        alert
+        title="Couldn’t load this farm"
+        message="Please try again in a moment."
+        action={{ label: 'Retry', onPress: onRetry, tone: 'leaf' }}
+      />
     );
+  } else if (state.status === 'unavailable') {
+    body = <CommunityMessageCard title="Not connected yet" message="Farm details will appear here once farm listings are connected." />;
   } else {
     body = (
       <FarmDetailContent
@@ -90,23 +102,33 @@ export function FarmDetailView({
     );
   }
 
-  return (
-    <HomeShell variant="community" name={name} pageTitle="Farm details" nav={nav}>
-      <BackButton onPress={onBack} />
-      {body}
-    </HomeShell>
-  );
-}
+  // Volunteers needed and the seals, close under the name. The seals are
+  // decorative: the badges below say the same in words.
+  const overview = farm && (volunteersNeeded || seals.length > 0) ? (
+    <View style={styles.overview}>
+      {volunteersNeeded && <View style={styles.pillRow}><CommunityPill label="Volunteers needed" /></View>}
+      {seals.length > 0 && (
+        <View style={styles.seals} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {seals.map((practice, index) => <BadgeSeal key={`${practice}-${index}`} practice={practice} />)}
+        </View>
+      )}
+    </View>
+  ) : undefined;
 
-function BackButton({ onPress }: { onPress: () => void }) {
-  const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back to farms" onPress={onPress} style={[styles.back, { backgroundColor: theme.white }]}>
-      <View style={styles.icon}>
-        <FarmBackIcon />
-      </View>
-      <Text style={[Typography.homeSmall, { color: theme.forest }]}>Back</Text>
-    </Pressable>
+    <CommunityShell
+      detail
+      onBack={onBack}
+      backAccessibilityLabel="Back to farms"
+      title={farm?.name}
+      subtitle={farm ? `${farm.city}, ${farm.state}` : undefined}
+      subtitleAccessibilityLabel={farm ? `${farm.city}, ${usStateName(farm.state)}` : undefined}
+      belowTitle={overview}
+      // Farms stays selected: this page is part of the Farms destination.
+      nav={communityNav('Farms', { onHome, onVolunteer, onWallet })}
+    >
+      {body}
+    </CommunityShell>
   );
 }
 
@@ -117,195 +139,57 @@ function FarmDetailContent({
   onOpenOpportunity,
   onSeeAllOpportunities,
 }: { farm: FarmDetail; sample: boolean } & Pick<FarmDetailViewProps, 'onVerifyBadge' | 'onOpenOpportunity' | 'onSeeAllOpportunities'>) {
-  const theme = useTheme();
-  const count = farm.badges.length;
-  // As on the discovery card: an upcoming opportunity with a spot left (decided 2026-11-16).
-  const volunteersNeeded = farm.opportunities.some((opportunity) => opportunity.spotsFilled < opportunity.spotsTotal);
   const shown = farm.opportunities.slice(0, MAX_OPPORTUNITIES);
+  // The soonest with a spot left glows, as on the Volunteer tab.
+  const soonestOpen = shown.findIndex((opportunity) => opportunity.spotsFilled < opportunity.spotsTotal);
 
   return (
     <>
       {sample && <HomeSampleLabel />}
-      <View style={styles.identity}>
-        <Text accessibilityRole="header" style={[Typography.heading4, { color: theme.forest }]}>
-          {farm.name}
-        </Text>
-        <Text accessibilityLabel={`${farm.city}, ${usStateName(farm.state)}`} style={[Typography.homeSmall, { color: theme.gray2 }]}>
-          {farm.city}, {farm.state}
-        </Text>
-      </View>
-
-      <View
-        accessible
-        accessibilityLabel={`${count} ${badgeWord(count)}${volunteersNeeded ? ', volunteers needed' : ''}`}
-        style={[styles.summary, { backgroundColor: theme.white }]}
-      >
-        {/* Stat pill (ui-spec §3.11): Lime fill, Forest text. */}
-        <View style={[styles.stat, { backgroundColor: theme.accent }]}>
-          <Text style={[Typography.homeButton, { color: theme.forest }]}>{count}</Text>
-          <Text style={[Typography.homeCaption, { color: theme.forest }]}>{badgeWord(count)}</Text>
-        </View>
-        {volunteersNeeded && (
-          <View style={styles.volunteers}>
-            <View style={styles.icon}>
-              <NavVolunteerIcon />
-            </View>
-            <Text style={[Typography.homeCaption, { color: theme.forest }]}>Volunteers needed</Text>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>
-          Badges earned
-        </Text>
-        {count === 0 ? (
-          // TODO(design): no frame for a farm without badges; §8's Playful empty line.
-          <HomeMutedText>No badges earned yet.</HomeMutedText>
+      <CommunitySection title="Badges earned">
+        {farm.badges.length === 0 ? (
+          // TODO(design): no frame for a farm without badges.
+          <CommunityMutedText>No badges earned yet.</CommunityMutedText>
         ) : (
           farm.badges.map((badge) => <FarmBadgeRow key={badge.id} badge={badge} onVerify={onVerifyBadge} />)
         )}
-      </View>
+      </CommunitySection>
 
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={[Typography.heading5, { color: theme.forest }]}>
-          Volunteer opportunities
-        </Text>
+      <CommunitySection title="Volunteer opportunities">
         {shown.length === 0 ? (
-          <View style={[styles.none, { backgroundColor: theme.mist }]}>
-            <Text style={[Typography.homeBody, { color: theme.forest }]}>No open opportunities right now.</Text>
-          </View>
+          // TODO(design): community-farm-detail-no-volunteering not yet matched; the earlier wording.
+          <CommunityCard muted>
+            <CommunityMutedText>No open opportunities right now.</CommunityMutedText>
+          </CommunityCard>
         ) : (
           <>
-            {shown.map((opportunity) => (
-              <FarmVolunteerRow key={opportunity.id} opportunity={opportunity} onOpen={onOpenOpportunity} />
-            ))}
-            {/* The frame's white-on-Leaf label (3.15:1) is Forest here (5.23:1), per the project owner. */}
-            <HomeActionButton
-              variant="community"
-              tone="primaryDarkLabel"
-              label="See all volunteer opportunities"
-              onPress={onSeeAllOpportunities}
-            />
+            {shown.map((opportunity, index) => {
+              const full = opportunity.spotsFilled >= opportunity.spotsTotal;
+              return (
+                <DateCard
+                  key={opportunity.id}
+                  date={opportunity.date}
+                  title={opportunity.title}
+                  lines={[spotsText(opportunity)]}
+                  muted={full}
+                  highlight={index === soonestOpen}
+                  onPress={onOpenOpportunity && (() => onOpenOpportunity(opportunity.id))}
+                  accessibilityLabel={farmOpportunityLabel(opportunity)}
+                />
+              );
+            })}
+            {onSeeAllOpportunities && (
+              <CommunityTextLink label="See all volunteer opportunities" align="right" onPress={onSeeAllOpportunities} />
+            )}
           </>
         )}
-      </View>
+      </CommunitySection>
     </>
   );
 }
 
-/** The error card (Figma community-farm-detail-error) and a Lime Retry button. */
-function FarmDetailError({ onRetry }: { onRetry: () => void }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.section}>
-      <View accessibilityRole="alert" style={[styles.error, { backgroundColor: theme.mist, shadowColor: theme.navShadow }]}>
-        <View style={styles.errorIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <FarmErrorIcon />
-        </View>
-        <View style={styles.errorText}>
-          <Text style={[Typography.homeSmall, { color: theme.forest }]}>Couldn’t load this farm</Text>
-          <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>Please try again in a moment.</Text>
-        </View>
-        <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <FarmRetryIcon />
-        </View>
-      </View>
-      <HomeActionButton variant="community" tone="secondary" label="Retry" onPress={onRetry} />
-    </View>
-  );
-}
-
-/** Loading skeleton (Figma community-farm-detail-loading). */
-function FarmDetailLoading() {
-  const theme = useTheme();
-  const bar = (width: number | `${number}%`, height: number) => <View style={[styles.bar, { width, height, backgroundColor: theme.mist }]} />;
-  const card = (children: ReactNode, key: number) => (
-    <View key={key} style={[styles.skeletonCard, { backgroundColor: theme.white }]}>
-      {children}
-    </View>
-  );
-  return (
-    <View accessible accessibilityLabel="Loading farm" accessibilityState={{ busy: true }} style={styles.section}>
-      <View style={styles.identity}>
-        {bar('80%', Sizes.skeletonNameHeight)}
-        {bar(Sizes.skeletonLocation, Sizes.skeletonLocationHeight)}
-      </View>
-      {card(
-        <View style={styles.skeletonRow}>
-          {bar(Sizes.skeletonStat, Sizes.skeletonStatHeight)}
-          {bar('50%', Sizes.skeletonLocationHeight)}
-        </View>,
-        0,
-      )}
-      {bar(Sizes.skeletonMedals, Sizes.skeletonNameHeight)}
-      {[1, 2, 3].map((key) =>
-        card(
-          <View style={styles.skeletonRow}>
-            <View style={[styles.skeletonMedal, { backgroundColor: theme.mist }]} />
-            <View style={styles.skeletonFacts}>
-              {bar('80%', Sizes.skeletonLocationHeight)}
-              {bar('55%', Sizes.skeletonLocationHeight)}
-              {bar('70%', Sizes.skeletonLocationHeight)}
-            </View>
-          </View>,
-          key,
-        ),
-      )}
-      {bar('75%', Sizes.skeletonNameHeight)}
-      {[4, 5].map((key) => card(<>{bar('70%', Sizes.skeletonLocationHeight)}{bar('45%', Sizes.skeletonLocationHeight)}{bar('40%', Sizes.skeletonLocationHeight)}</>, key))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  cardPadding: { padding: HomeLayout.cardPadding },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: HomeLayout.itemGap,
-    minHeight: MobileLayout.minTouchTarget,
-    paddingHorizontal: HomeLayout.discoveryCardPadding,
-    borderRadius: Radii.round,
-  },
-  icon: { width: Sizes.homeIcon, height: Sizes.homeIcon },
-  identity: { gap: HomeLayout.itemGap },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: HomeLayout.discoveryGap,
-    padding: HomeLayout.discoveryCardPadding,
-    borderRadius: Radii.homeCommunity,
-  },
-  stat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: HomeLayout.entryGap,
-    minHeight: Sizes.statPillHeight,
-    paddingHorizontal: HomeLayout.emptyPadding,
-    borderRadius: Radii.round,
-  },
-  volunteers: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.textGap },
-  section: { gap: HomeLayout.discoveryGap },
-  none: { padding: HomeLayout.emptyPadding, borderRadius: Radii.homeCommunity },
-  error: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: HomeLayout.discoveryGap,
-    padding: HomeLayout.discoveryCardPadding,
-    borderRadius: Radii.homeCommunity,
-    shadowOffset: { width: 0, height: HomeLayout.navShadowOffsetY },
-    shadowOpacity: 1,
-    shadowRadius: HomeLayout.navShadowRadius,
-    elevation: 4,
-  },
-  // The frame turns the 24px error icon 60° inside a 26px box.
-  errorIcon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '60deg' }] },
-  errorText: { flex: 1, minWidth: 0, gap: HomeLayout.textGap },
-  bar: { borderRadius: Radii.round },
-  skeletonCard: { gap: HomeLayout.itemGap, padding: HomeLayout.discoveryCardPadding, borderRadius: Radii.homeCommunity },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: HomeLayout.discoveryGap },
-  skeletonMedal: { width: Sizes.medalWidth, height: Sizes.medalWidth, borderRadius: Radii.round },
-  skeletonFacts: { flex: 1, gap: HomeLayout.itemGap },
+  overview: { gap: CommunityLayout.cardGap },
+  pillRow: { flexDirection: 'row' },
+  seals: { flexDirection: 'row', flexWrap: 'wrap', gap: CommunityLayout.sealGap },
 });

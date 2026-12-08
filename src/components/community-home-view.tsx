@@ -1,38 +1,38 @@
 // Community member home (Figma community-home). Presentation only: it renders
-// the props it's given, so the planned game-like restyle can replace this file
-// without touching data loading (community-home.tsx, use-role-home-data.ts).
+// the props it's given; data loading is in community-home.tsx and
+// use-role-home-data.ts.
 
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { NavFarmsIcon, NavHomeIcon, NavVolunteerIcon, NavWalletIcon } from '@/components/icons';
 import {
-  HomeActionButton,
-  HomeCard,
-  HomeDataState,
-  HomeListRow,
-  HomeMutedText,
-  HomeSectionTitle,
-  HomeShell,
-  HomeSignOut,
-  HomeTextLink,
-} from '@/components/role-home-ui';
-import { HomeLayout, Sizes, Typography } from '@/constants/theme';
+  CommunityHeaderActions,
+  CommunityLoading,
+  CommunityMessageCard,
+  CommunitySection,
+  CommunityShell,
+  CommunityTextLink,
+  DateCard,
+  DateCardGrid,
+  GlowNumber,
+  communityNav,
+} from '@/components/community-ui';
+import { HomeSampleLabel, type NotificationControl } from '@/components/role-home-ui';
+import { CommunityLayout } from '@/constants/community-theme';
 import type { CommunityHomeData, HomeData } from '@/hooks/use-role-home-data';
-import { useTheme } from '@/hooks/use-theme';
-import { formatShortDate, formatTokenAmount } from '@/utils/home-format';
+import { formatCount, formatTokenAmount } from '@/utils/home-format';
+import { spokenDate } from '@/utils/volunteer';
 
 type Signup = CommunityHomeData['signups'][number];
 
-/** Each standing in words (plan entry 5.3): never color alone. */
-export function signupSubtitle(signup: Pick<Signup, 'status' | 'date' | 'reason' | 'tokensEarned'>): string {
-  const day = formatShortDate(signup.date);
+/** Each standing in words, never color alone (plan entry 5.3), with the farm's reason. */
+export function signupStatusText(signup: Pick<Signup, 'status' | 'reason' | 'tokensEarned'>): string {
   switch (signup.status) {
     case 'upcoming':
-      return `${day} – upcoming`;
+      return 'Upcoming';
     case 'awaiting_confirmation':
-      return 'Awaiting farm confirmation';
+      return 'Awaiting confirmation';
     case 'completed':
-      return signup.tokensEarned == null ? `${day} – completed` : `${day} – completed, ${formatTokenAmount(signup.tokensEarned)} tokens`;
+      return signup.tokensEarned == null ? 'Completed' : `Completed, ${formatTokenAmount(signup.tokensEarned)} tokens`;
     case 'not_completed':
       return signup.reason ? `Not completed: ${signup.reason}` : 'Not completed';
     case 'cancelled_by_farm':
@@ -40,9 +40,17 @@ export function signupSubtitle(signup: Pick<Signup, 'status' | 'date' | 'reason'
   }
 }
 
-/** "across 2 farms" */
-export function acrossFarms(count: number): string {
-  return `across ${count} ${count === 1 ? 'farm' : 'farms'}`;
+/** "Hi, Maria 👋", with the first name. */
+export function greeting(name: string): string {
+  const first = name.trim().split(/\s+/)[0];
+  return first ? `Hi, ${first} 👋` : 'Hi 👋';
+}
+
+/** The soonest upcoming signup glows (Figma's first card). */
+function soonestUpcoming(signups: Signup[]): string | undefined {
+  return signups
+    .filter((signup) => signup.status === 'upcoming')
+    .reduce<Signup | undefined>((soonest, signup) => (!soonest || signup.date < soonest.date ? signup : soonest), undefined)?.id;
 }
 
 export interface CommunityHomeViewProps {
@@ -50,93 +58,99 @@ export interface CommunityHomeViewProps {
   state: HomeData<CommunityHomeData>;
   /** Loads the tokens and signups again, after an error. */
   onRetry?: () => void;
-  onVerifyBadge: () => void;
-  /** Opens farm discovery (the Farms item in the bottom bar). */
   onOpenFarms?: () => void;
-  onEditProfile?: () => void;
-  /** Opens the Volunteer tab (the button and the Volunteer item in the bottom bar). */
-  onFindOpportunities?: () => void;
-  /** Opens the Wallet (the Wallet item in the bottom bar). */
+  /** Opens the Volunteer tab (See all Opportunities, and the bottom bar). */
+  onOpenVolunteer?: () => void;
   onOpenWallet?: () => void;
-  notifications?: { unreadCount: number; onPress: () => void };
-  signOut: { signingOut: boolean; error: string | null; onSignOut: () => void };
+  /** Opens one of the member's signups. */
+  onOpenSignup?: (id: string) => void;
+  /** The header's profile icon: name, email, Sign out, and Delete account. */
+  onOpenProfile?: () => void;
+  notifications?: NotificationControl;
 }
 
-export function CommunityHomeView({ name, state, onRetry, onVerifyBadge, onOpenFarms, onEditProfile, onFindOpportunities, onOpenWallet, notifications, signOut }: CommunityHomeViewProps) {
-  const theme = useTheme();
-  const nav = [
-    { label: 'Home', icon: <NavHomeIcon />, selected: true },
-    { label: 'Farms', icon: <NavFarmsIcon />, onPress: onOpenFarms },
-    { label: 'Volunteer', icon: <NavVolunteerIcon />, onPress: onFindOpportunities },
-    { label: 'Wallet', icon: <NavWalletIcon />, onPress: onOpenWallet },
-  ];
-
+export function CommunityHomeView({
+  name,
+  state,
+  onRetry,
+  onOpenFarms,
+  onOpenVolunteer,
+  onOpenWallet,
+  onOpenSignup,
+  onOpenProfile,
+  notifications,
+}: CommunityHomeViewProps) {
   return (
-    <HomeShell variant="community" name={name} nav={nav} notifications={notifications}>
-      <HomeDataState
-        variant="community"
-        state={state}
-        unavailableMessage="Your tokens and volunteering will appear here once they're connected."
-      >
-        {(data) => (
-          <HomeCard variant="community" style={styles.balanceCard}>
-            <View style={[styles.balance, { borderColor: theme.borderSubtle }]}>
-              <Text accessibilityRole="header" style={[Typography.heading1, { color: theme.primary }]}>
-                {data.tokenBalance} tokens
-              </Text>
-              {/* Tokens are per farm, so the total says how many it adds up (plan entry 6.3). */}
-              {data.farmCount > 0 && <HomeMutedText>{acrossFarms(data.farmCount)}</HomeMutedText>}
-              {onOpenWallet && <HomeTextLink label="Open your wallet" onPress={onOpenWallet} />}
-            </View>
-            <View style={styles.ledger}>
-              {data.recentLedger.length === 0 ? (
-                <HomeMutedText>No token activity yet.</HomeMutedText>
-              ) : (
-                data.recentLedger.map((entry) => (
-                  <View key={entry.id} style={styles.ledgerEntry}>
-                    <Text style={[Typography.homeBody, styles.shrink, { color: theme.forest }]}>
-                      {entry.label} · {formatShortDate(entry.date)}
-                    </Text>
-                    <Text style={[Typography.homeBody, { color: theme.primary }]}>{formatTokenAmount(entry.amount)}</Text>
-                  </View>
-                ))
-              )}
-            </View>
-          </HomeCard>
-        )}
-      </HomeDataState>
-      {state.status === 'error' && onRetry && <HomeTextLink label="Try again" onPress={onRetry} />}
+    <CommunityShell
+      title={greeting(name)}
+      headerRight={<CommunityHeaderActions notifications={notifications} onOpenProfile={onOpenProfile} />}
+      nav={communityNav('Home', { onFarms: onOpenFarms, onVolunteer: onOpenVolunteer, onWallet: onOpenWallet })}
+    >
+      {state.status === 'loading' && <CommunityLoading />}
+      {state.status === 'error' && (
+        <CommunityMessageCard
+          alert
+          title="Couldn’t load your home"
+          message={state.message}
+          action={onRetry && { label: 'Retry', onPress: onRetry }}
+        />
+      )}
+      {state.status === 'unavailable' && (
+        <CommunityMessageCard title="Not connected yet" message="Your tokens and volunteering will appear here once they're connected." />
+      )}
+      {state.status === 'ready' && (
+        <>
+          {state.sample && <HomeSampleLabel />}
+          <GlowNumber size="total" value={formatCount(state.data.tokenBalance)} label="tokens in wallet" />
+          <MyVolunteering signups={state.data.signups} onOpenSignup={onOpenSignup} onOpenVolunteer={onOpenVolunteer} />
+        </>
+      )}
+    </CommunityShell>
+  );
+}
 
-      <View style={styles.actions}>
-        <HomeActionButton variant="community" label="Verify a badge" onPress={onVerifyBadge} />
-        <HomeActionButton variant="community" label="Find volunteer opportunities" tone="secondary" onPress={onFindOpportunities} />
-      </View>
-
-      <View style={styles.section}>
-        <HomeSectionTitle>My volunteering</HomeSectionTitle>
-        {state.status === 'ready' &&
-          (state.data.signups.length === 0 ? (
-            <HomeMutedText>You haven&apos;t signed up for any opportunities yet.</HomeMutedText>
-          ) : (
-            state.data.signups.map((signup) => (
-              <HomeListRow key={signup.id} variant="community" title={signup.title} subtitle={signupSubtitle(signup)} />
-            ))
-          ))}
-        {state.status !== 'ready' && <HomeMutedText>Your signups will appear here.</HomeMutedText>}
-      </View>
-
-      {onEditProfile && <HomeActionButton variant="community" label="Edit profile" tone="secondary" onPress={onEditProfile} />}
-      <HomeSignOut {...signOut} />
-    </HomeShell>
+function MyVolunteering({ signups, onOpenSignup, onOpenVolunteer }: {
+  signups: Signup[];
+  onOpenSignup?: (id: string) => void;
+  onOpenVolunteer?: () => void;
+}) {
+  const glowing = soonestUpcoming(signups);
+  return (
+    <CommunitySection small title="My volunteering">
+      {signups.length === 0 ? (
+        <CommunityMessageCard
+          title="Nothing planned yet"
+          message="You haven't signed up for any opportunities yet."
+          action={onOpenVolunteer && { label: 'Find opportunities', onPress: onOpenVolunteer, tone: 'leaf' }}
+        />
+      ) : (
+        <View style={styles.list}>
+          <DateCardGrid>
+            {signups.map((signup) => {
+              const status = signupStatusText(signup);
+              return (
+                <DateCard
+                  key={signup.id}
+                  compact
+                  date={signup.day}
+                  title={signup.title}
+                  lines={[signup.farmName]}
+                  status={status}
+                  muted={signup.status !== 'upcoming'}
+                  highlight={signup.id === glowing}
+                  onPress={onOpenSignup && (() => onOpenSignup(signup.id))}
+                  accessibilityLabel={[signup.title, signup.farmName, spokenDate(signup.day), status].join(', ')}
+                />
+              );
+            })}
+          </DateCardGrid>
+          {onOpenVolunteer && <CommunityTextLink align="right" label="See all Opportunities" onPress={onOpenVolunteer} />}
+        </View>
+      )}
+    </CommunitySection>
   );
 }
 
 const styles = StyleSheet.create({
-  balanceCard: { padding: HomeLayout.cardPadding, gap: HomeLayout.ledgerGap },
-  balance: { borderBottomWidth: Sizes.hairline, paddingBottom: HomeLayout.itemGap },
-  ledger: { gap: HomeLayout.itemGap },
-  ledgerEntry: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: HomeLayout.itemGap },
-  shrink: { flexShrink: 1 },
-  actions: { gap: HomeLayout.itemGap },
-  section: { gap: HomeLayout.itemGap },
+  list: { gap: CommunityLayout.listGap },
 });

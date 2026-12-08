@@ -69,9 +69,7 @@ These dependencies follow the [API specification](../api.md).
 2. **Register:** name, email, password, confirm, consent.
 3. `CREATE ACCOUNT` stays disabled until the form is valid and consent is checked.
 4. See **Welcome**. Tap `EXPLORE GREEN LEAF →`.
-5. Land on **Community home**, from the Figma `community-home` frame.
-
-**Gaps:** of the home's actions, only `Verify a badge` works. Volunteer browsing and token tracking, which Welcome promises, wait on their features, and the bottom bar's Farms, Volunteer, and Wallet items are disabled until then. A restyle of the community home is planned.
+5. Land on **Community home**, from the Figma "new main community screens" frames (restyled 2026-12-08; [UI spec](ui-spec.md#december-community-design-update)): the token total, My volunteering, the Profile and bell icons, and the bottom bar's Home, Farms, Volunteer, and Wallet.
 
 ### Flow 3: Log in
 **User:** Any role. Reviewers and Admins use the same Login screen as Farms and Community members; their accounts are created only through an invitation (Flow 4) or first-run setup (Flow 5).
@@ -110,6 +108,17 @@ These dependencies follow the [API specification](../api.md).
 4. Land on **Admin home**, from the Figma `admin-home` frame, with `Invite user`.
 
 **Gaps:** no separate success screen; the admin lands directly on the home. The home's figures are sample data until their services exist.
+
+### Delete your account (decided 2026-12-07)
+**User:** Any signed-in role, once a farm has finished setup ([api.md §3.2](../api.md#32-delete-your-account)).
+1. Open `Delete account`: on the community member's **Profile** (the home's Profile icon), at the end of the **Farm dashboard**'s account details, on the reviewer's **Profile**, or on the administrator's **More** tab.
+2. **Delete your account:** "This can't be undone." and what is deleted for the role. A note says the activity log keeps that changes were made, by whom, and when, but not the person's details.
+3. Enter the password and tap `Delete my account` (disabled until a password is entered). `Back` returns without deleting anything.
+4. On a wrong password: the message shows on the password field. Stay on the screen.
+5. A reviewer who has finished a review, or an administrator who has revoked or expired a badge, is told why the account has to stay and that an administrator can turn off their access instead. So is the last administrator. Nothing is deleted.
+6. On success: signed out, on **Landing**, with "Your account has been deleted." until the next sign-in.
+
+**Gaps:** Delete your account and Landing's notice aren't designed; they follow the Login screen (`TODO(design)`). No frame places it, so the member's and reviewer's links sit near Sign out on their Profiles (`TODO(design)`).
 
 ---
 
@@ -227,32 +236,32 @@ Signed-in community members browse approved farms that have turned their listing
 
 **Built so far** (GLE-157's frames, on live data since 2026-11-16):
 1. Tap `Farms` in the community bottom bar.
-2. See "Discover farms": a card per farm with its name, city and state, a medal for each valid badge, the badge count, and "Volunteers needed" when an upcoming opportunity has a spot left.
+2. See "Discover Farms": a card per farm with its name, city and state, a seal for each valid badge (up to six, then "+N"), and "Volunteers needed" when an upcoming opportunity has a spot left. The badge count is read in the card's spoken label.
 3. Type in `Search farms` to narrow the list by farm name or city, or use Products, Badges, and State filters. The same result set is used by the list and map. No match shows "No farms found" with a clear action.
 4. Tap `Map` to see the same farms on a map, and `List` to return. Each farm with a point has a pin: green where it's exact, dark where it's approximate (within about 1 km, circled when zoomed in). Tapping a pin shows the farm's card, which opens its page. A line under the map says how many farms aren't on it yet.
-5. Tap a farm to open its page: its name, city and state, description, products with their token values, valid badges, each opening its verification result, and its upcoming opportunities, each opening its sign-up page.
+5. Tap a farm to open its page: its name, city and state, its valid badges, each with `Verify` opening its verification result, and up to two upcoming opportunities, each opening its sign-up page, with `See all volunteer opportunities`.
 
 Search covers every listed farm, by name or city (decided 2026-11-16; [badges plan](../plans/badges-and-discovery-plan.md) 3.5).
 6. Tap `Near me` to sort by distance ([farm map plan](../plans/farm-map-plan.md) step 6). The phone, or the browser, asks for location once. Cards come nearest first with "About 12 mi", and farms without a point come last. Tap the pill again to show only farms within 10, 25, 50, or 100 miles, or to turn Near me off. The map marks the member with a blue dot. If location is refused or unavailable, a line says why and the list works as before. The location is used only on the device: it's never sent or saved.
 
-**Gap:** the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)).
+**Gaps:** the web map's tile provider is still to be chosen ([farm map plan](../plans/farm-map-plan.md)). A farm's page doesn't show its description or products yet, though browsing returns them ([remaining work plan](../plans/remaining-work-plan.md), section 4).
 
 ### Find and join an opportunity (admin and volunteering plan entry 5.3)
 **User:** Community member.
-1. Tap `Volunteer` in the community bottom bar, or `Find volunteer opportunities` on Home. The member's own upcoming signups come first, soonest first, above the open opportunities.
+1. Tap `Volunteer` in the community bottom bar, or `See all Opportunities` under My volunteering on Home (`Find opportunities` when nothing is planned). The member's own upcoming signups come first, soonest first, above the open opportunities.
 2. Tap an opportunity. Its page shows the farm, the date and times in the farm's time zone, the spots left, the tokens, the completion requirements, and safety and accessibility.
 3. Tap `Sign up` to accept the terms shown. If the farm has changed them since the page opened, the sign-up is refused, the page says so and shows the new terms, and signing up again accepts them. A full opportunity shows `Full`.
 4. Until it starts, `Cancel sign-up` withdraws and frees the spot.
 5. On Home, My volunteering shows each signup's standing: upcoming, awaiting confirmation, completed with the tokens earned, not completed with the farm's reason, or cancelled by the farm with its reason.
 
-A member can be signed up at several farms at once (decided 2026-11-18). A farm's page lists its upcoming opportunities, and `See all` opens the tab narrowed to that farm.
+A member can be signed up at several farms at once (decided 2026-11-18). A farm's page lists its next two opportunities, and `See all volunteer opportunities` opens the tab narrowed to that farm.
 
 ### Wallet (admin and volunteering plan entry 6.3)
 **User:** Community member.
-1. Tap `Wallet`, or the token total on Home ("across N farms"). Each farm where the member has tokens has a card with the balance and when tokens were last earned there.
+1. Tap `Wallet` in the community bottom bar. Each farm where the member has tokens has a card with the balance and when tokens were last earned there.
 2. Tap a card to open that farm's wallet: its balance and its history, newest first, each credit named by its opportunity.
 
-**Gap:** the frames' Redeem isn't offered for real farms. Exchanges are recorded by the farm and come later ([admin and volunteering plan](../plans/admin-volunteering-plan.md), Later volunteering work).
+**Gap:** the frames' Redeem isn't offered for real farms yet. When exchanges are built, Redeem will ask the farm for a product, and the farm records the exchange when the member collects it (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md) §2).
 
 ### Volunteer change notifications (GLE-191)
 1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.
@@ -364,8 +373,12 @@ Farm dashboard (bottom bar: Home · Badges · Farm settings)
  └─ Manage opportunity [shared creation form; final design pending]
 
 Community home (bottom bar: Home · Farms · Volunteer · Wallet)
- ├─ Farms ─► Farm detail   [not designed]
- └─ Verify a badge
+ ├─ Profile: name (editable), email, Sign out, Delete account
+ ├─ Notifications
+ ├─ Farms ─► Farm page ─► Verify a badge result
+ │                     └─ Opportunity ─► Sign up
+ ├─ Volunteer ─► Opportunity ─► Sign up / Cancel sign-up
+ └─ Wallet ─► Farm wallet
 
 Invitation link ─► Accept Invitation ─► Reviewer home or Admin home
 Reviewer home (bottom bar: Home · Criteria · Profile; History is available through the toggle inside Home, updated 2026-11-15)

@@ -64,7 +64,7 @@ The application layer consists of:
 - typed client services that translate UI actions into the interfaces in `api.md`;
 - PostgreSQL views for deliberately exposed read models;
 - PostgreSQL functions for atomic, multi-table workflows and protected state transitions; and
-- Edge Functions for evidence-file ingestion and cleanup, invitations, and farm geocoding.
+- Edge Functions for evidence-file ingestion and cleanup, invitations, farm geocoding, and deleting your own account.
 
 Business rules that must remain correct under concurrent requests belong in PostgreSQL constraints or transactions, not only in the mobile client. Examples include opportunity capacity, one signup per member and opportunity, one token credit per signup, valid evidence-review transitions, and badge issuance.
 
@@ -84,6 +84,7 @@ Evidence JPEGs and PDFs are stored outside PostgreSQL in private buckets. The da
 4. The application loads the matching `profiles` row and routes the user according to its server-controlled role.
 5. Public registration may create only `community_member` or `farm` profiles. Reviewer and administrator profiles require an administrator-issued invitation (see [`api.md`](./api.md) §3).
 6. A database trigger creates the user's profile and data-collection consent in the same transaction as the Auth user. A farm's record is created by the first step of the farm setup wizard and marked complete (`setup_at`) when setup finishes. See [`api.md`](./api.md) §6.1.
+7. A signed-in user deletes their own account through the `delete-account` Edge Function, which checks their password again, has the database delete their profile and everything that belongs to it in one transaction, and then deletes their login. See [`api.md`](./api.md) §3.2.
 
 ### 6.2 Evidence submission and review
 
@@ -108,7 +109,7 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 4. The owning farm marks a signup complete or incomplete, once; either decision is final. An incomplete result requires a reason.
 5. Marking a signup complete and inserting its token transaction, for the token amount of the terms version the member accepted, occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
 6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
-7. When a member exchanges tokens for products, the offering farm records it, inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
+7. When a member exchanges tokens for products, the member asks for it and the offering farm records it (decided 2026-12-08; not built yet), inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
 8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
 
 ## 7. Security and privacy architecture
@@ -140,7 +141,7 @@ Sensitive data includes names, email addresses, volunteer history, farm contact 
 
 Database triggers record create, update, and delete activity on protected application tables. Application roles cannot update or delete audit rows or query the isolated audit schema directly. Audit recording must occur in the same transaction as the change it describes.
 
-The audit log is a protected record, not an operational log. It copies whole rows, so it holds private evidence and contact details, and nobody reads it directly: administrators see it only as events through `admin_audit_events()`, which leaves private values out ([api.md](api.md) §6.17). Each row records who made the change, and a signed-in user is always the one recorded ([data model](data-model.md#audit_log)).
+The audit log is a protected record, not an operational log. It copies whole rows, so it holds private evidence and contact details, and nobody reads it directly: administrators see it only as events through `admin_audit_events()`, which leaves private values out ([api.md](api.md) §6.17). Each row records who made the change, and a signed-in user is always the one recorded ([data model](data-model.md#audit_log)). The one change ever made to its rows is when someone deletes their own account: the rows about what that deleted keep only their IDs, in the same transaction, so the log still shows who did what and when without the person's details ([api.md](api.md) §3.2).
 
 ## 8. Data integrity and concurrency
 
@@ -154,7 +155,7 @@ The database, rather than the client, must enforce:
 - token balances that never go negative, even under concurrent exchanges;
 - valid foreign-key relationships and restricted deletion of referenced records;
 - capacity checks that remain correct under concurrent signups;
-- append-only token and audit records, except that deleting a farm or member deletes its ledger rows; and
+- append-only token and audit records, except that deleting a farm or member deletes its ledger rows, and deleting your own account blanks the audit rows about what it deleted down to their IDs; and
 - at most one valid badge per farm and badge type at a time.
 
 Multi-table operations use database functions and transactions. Client retries must be safe: functions should either be naturally idempotent or accept/deduce a stable record identifier and return the existing result when the requested transition has already completed.

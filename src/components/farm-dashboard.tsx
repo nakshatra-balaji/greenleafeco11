@@ -76,6 +76,10 @@ export function FarmDashboard() {
         </Card>
         <Button label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={() => void logout()} />
         {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+        <Pressable accessibilityRole="link" disabled={signingOut} onPress={() => router.push('/delete-account')}
+          style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center' }}>
+          <Text style={ui.green}>Delete account</Text>
+        </Pressable>
       </>}
       {!showAccount && tab === 'Home' && <>
         {!farm?.approval_status && <View style={[ui.card, { backgroundColor: FarmColors.warning, borderColor: FarmColors.warning }]}>

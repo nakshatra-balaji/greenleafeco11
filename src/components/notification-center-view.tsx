@@ -1,11 +1,22 @@
+// The community notification center, on the December community design's
+// shell and cards. TODO(design): the community frames have no notifications
+// screen; this follows the other detail pages.
+
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import {
+  CommunityButton,
+  CommunityCard,
+  CommunityChip,
+  CommunityLoading,
+  CommunityMessageCard,
+  CommunityMutedText,
+  CommunityShell,
+  communityNav,
+} from '@/components/community-ui';
 import { ErrorBanner } from '@/components/error-banner';
-import { NavHomeIcon } from '@/components/icons';
-import { HomeActionButton, HomeCard, HomeMutedText, HomeSectionTitle, HomeShell, HomeTextLink } from '@/components/role-home-ui';
-import { Radii, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
 import type { AppNotification } from '@/services/notification-service';
 import { formatActivityTime } from '@/utils/home-format';
 
@@ -29,23 +40,25 @@ function createPreviewNotification(): AppNotification {
   };
 }
 
-export function NotificationCenterView({ state, actionError, loadingMore, markingAll, onRetry, onBack, onRead, onMarkAll, onLoadMore }: {
+export function NotificationCenterView({ state, actionError, loadingMore, markingAll, onRetry, onBack, onRead, onMarkAll, onLoadMore, onFarms, onVolunteer, onWallet }: {
   state: NotificationCenterState;
   actionError: string | null;
   loadingMore: boolean;
   markingAll: boolean;
   onRetry: () => void;
+  /** Back, and the Home item in the bottom bar. */
   onBack: () => void;
   onRead: (notification: AppNotification) => void;
   onMarkAll: () => void;
   onLoadMore: () => void;
+  onFarms?: () => void;
+  onVolunteer?: () => void;
+  onWallet?: () => void;
 }) {
-  const theme = useTheme();
   const [preview, setPreview] = useState<AppNotification | null>(null);
   const notifications = useMemo(() => state.status !== 'ready' ? [] :
     state.notifications.length > 0 ? state.notifications : preview ? [preview] : [], [preview, state]);
   const unread = notifications.filter(item => !item.readAt).length;
-  const nav = [{ label: 'Home', icon: <NavHomeIcon />, onPress: onBack }];
 
   function read(item: AppNotification) {
     if (item.id === PREVIEW_NOTIFICATION_ID) {
@@ -63,69 +76,107 @@ export function NotificationCenterView({ state, actionError, loadingMore, markin
     onMarkAll();
   }
 
-  return <HomeShell variant="community" name="" pageTitle="Notifications" nav={nav} fixedHeader>
-    <HomeTextLink label="‹ Home" onPress={onBack} />
-    <View style={styles.headingRow}>
-      <View style={styles.grow}>
-        <HomeSectionTitle>Updates</HomeSectionTitle>
-        <HomeMutedText>Changes to volunteer opportunities you joined appear here.</HomeMutedText>
-      </View>
-      {unread > 0 && <HomeActionButton variant="community" tone="secondary"
-        label={markingAll ? 'Marking…' : 'Mark all read'} onPress={markingAll ? undefined : markAll} style={styles.markAll} />}
+  const intro = (
+    <View style={styles.intro}>
+      <CommunityMutedText>Changes to volunteer opportunities you joined appear here.</CommunityMutedText>
+      {unread > 0 && (
+        <CommunityButton
+          size="small"
+          tone="outline"
+          label={markingAll ? 'Marking…' : 'Mark all read'}
+          onPress={markingAll ? undefined : markAll}
+          style={styles.markAll}
+        />
+      )}
     </View>
+  );
 
-    {actionError && <ErrorBanner message={actionError} />}
-    {state.status === 'loading' ? <>
-      <HomeMutedText>Loading notifications…</HomeMutedText>
-      {[0, 1, 2].map(key => <HomeCard key={key} variant="community" style={styles.card}>
-        <View accessible accessibilityLabel="Loading notification" accessibilityState={{ busy: true }}
-          style={[styles.skeleton, { backgroundColor: theme.mist }]} />
-      </HomeCard>)}
-    </> : state.status === 'error' ? <>
-      <ErrorBanner message={state.message} />
-      <HomeActionButton variant="community" tone="secondary" label="Try again" onPress={onRetry} />
-    </> : state.notifications.length === 0 && !preview ? <HomeCard variant="community" style={styles.empty}>
-      <HomeSectionTitle>No notifications yet</HomeSectionTitle>
-      <HomeMutedText>When a farm changes an opportunity you joined, its update will appear here.</HomeMutedText>
-      <HomeActionButton variant="community" label="Show demo notification" onPress={() => setPreview(createPreviewNotification())} />
-    </HomeCard> : <>
-      {notifications.map(item => {
-        const isUnread = !item.readAt;
-        const isPreview = item.id === PREVIEW_NOTIFICATION_ID;
-        return <Pressable key={item.id} accessibilityRole={isUnread ? 'button' : undefined}
-          accessibilityLabel={`${isUnread ? 'Unread' : 'Read'} notification: ${item.title}`}
-          onPress={isUnread ? () => read(item) : undefined}
-          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
-          <HomeCard variant="community" style={[styles.card, isUnread && { borderColor: theme.primary, backgroundColor: theme.primaryTint }]}>
-            {isPreview && <Text style={[Typography.homeCaption, styles.previewLabel, { color: theme.primary }]}>DEMO PREVIEW</Text>}
-            <View style={styles.titleRow}>
-              {isUnread && <View accessibilityLabel="Unread" style={[styles.dot, { backgroundColor: theme.primary }]} />}
-              <Text style={[Typography.homeSmallBold, styles.grow, { color: theme.forest }]}>{item.title}</Text>
-              <Text style={[Typography.homeCaption, { color: theme.gray3 }]}>{formatActivityTime(item.createdAt)}</Text>
-            </View>
-            <Text style={[Typography.homeSmall, { color: theme.gray2 }]}>{item.message}</Text>
-            <View style={styles.fields}>{item.changedFields.map(field => <View key={field}
-              style={[styles.chip, { backgroundColor: theme.mist }]}><Text style={[Typography.homeCaption, { color: theme.forest }]}>{field}</Text></View>)}</View>
-            {isUnread && <HomeMutedText>Tap to mark as read</HomeMutedText>}
-          </HomeCard>
-        </Pressable>;
-      })}
-      {state.nextBefore && <HomeActionButton variant="community" tone="secondary"
-        label={loadingMore ? 'Loading…' : 'Load more'} onPress={loadingMore ? undefined : onLoadMore} />}
-    </>}
-  </HomeShell>;
+  let body;
+  if (state.status === 'loading') {
+    body = <CommunityLoading label="Loading notifications…" />;
+  } else if (state.status === 'error') {
+    body = (
+      <CommunityMessageCard
+        alert
+        title="Couldn’t load notifications"
+        message={state.message}
+        action={{ label: 'Try again', onPress: onRetry, tone: 'leaf' }}
+      />
+    );
+  } else if (state.notifications.length === 0 && !preview) {
+    body = (
+      <CommunityMessageCard
+        title="No notifications yet"
+        message="When a farm changes an opportunity you joined, its update will appear here."
+        action={{ label: 'Show demo notification', onPress: () => setPreview(createPreviewNotification()), tone: 'leaf' }}
+      />
+    );
+  } else {
+    body = (
+      <>
+        {notifications.map(item => {
+          const isUnread = !item.readAt;
+          const isPreview = item.id === PREVIEW_NOTIFICATION_ID;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole={isUnread ? 'button' : undefined}
+              accessibilityLabel={`${isUnread ? 'Unread' : 'Read'} notification: ${item.title}`}
+              onPress={isUnread ? () => read(item) : undefined}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <CommunityCard highlight={isUnread} style={styles.card}>
+                {isPreview && <Text style={[CommunityType.caption, styles.previewLabel]}>DEMO PREVIEW</Text>}
+                <View style={styles.titleRow}>
+                  {isUnread && <View accessibilityLabel="Unread" style={styles.dot} />}
+                  <Text style={[CommunityType.body, styles.title]}>{item.title}</Text>
+                  <Text style={[CommunityType.caption, styles.gray]}>{formatActivityTime(item.createdAt)}</Text>
+                </View>
+                <Text style={[CommunityType.body, styles.gray]}>{item.message}</Text>
+                <View style={styles.fields}>
+                  {item.changedFields.map(field => <CommunityChip key={field} label={field} />)}
+                </View>
+                {isUnread && <Text style={[CommunityType.caption, styles.gray]}>Tap to mark as read</Text>}
+              </CommunityCard>
+            </Pressable>
+          );
+        })}
+        {state.nextBefore && (
+          <CommunityButton
+            size="small"
+            tone="outline"
+            label={loadingMore ? 'Loading…' : 'Load more'}
+            onPress={loadingMore ? undefined : onLoadMore}
+          />
+        )}
+      </>
+    );
+  }
+
+  return (
+    <CommunityShell
+      detail
+      onBack={onBack}
+      backAccessibilityLabel="Back to home"
+      title="Notifications"
+      belowTitle={intro}
+      nav={communityNav(null, { onHome: onBack, onFarms, onVolunteer, onWallet })}
+    >
+      {actionError && <ErrorBanner message={actionError} />}
+      {body}
+    </CommunityShell>
+  );
 }
 
 const styles = StyleSheet.create({
-  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  grow: { flex: 1, minWidth: 0, gap: 4 },
-  markAll: { width: 132 },
-  card: { padding: 18, gap: 12 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 9, height: 9, borderRadius: Radii.round },
-  fields: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderRadius: Radii.round, paddingHorizontal: 10, paddingVertical: 5 },
-  previewLabel: { fontWeight: '700', letterSpacing: 0.8 },
-  skeleton: { height: 80, borderRadius: Radii.homeCommunity },
-  empty: { minHeight: 220, padding: 28, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  intro: { gap: CommunityLayout.cardGap },
+  markAll: { alignSelf: 'flex-start' },
+  pressed: { opacity: 0.85 },
+  card: { gap: CommunityLayout.cardGap },
+  previewLabel: { color: CommunityColors.leaf, fontWeight: '700', letterSpacing: 0.8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: CommunityLayout.listGap },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: CommunityColors.leaf },
+  title: { flex: 1, minWidth: 0, fontWeight: '600', color: CommunityColors.forest },
+  gray: { color: CommunityColors.darkGray },
+  fields: { flexDirection: 'row', flexWrap: 'wrap', gap: CommunityLayout.listGap },
 });

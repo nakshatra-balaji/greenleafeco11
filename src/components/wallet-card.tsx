@@ -1,105 +1,75 @@
-// The Wallet card (Figma community-wallet "Farm wallet card": Default, Pressed,
-// Loading). One card per farm, with that farm's balance only.
+// The Wallet card (Figma community-wallet "Farm wallet card", December
+// community design): the farm's glowing balance, a chevron, the farm's name and
+// place, and when tokens were last earned there. One card per farm, with that
+// farm's balance only.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { WalletOpenIcon } from '@/components/icons';
-import { SkeletonBar } from '@/components/volunteer-ui';
-import { Radii, Typography } from '@/constants/theme';
-import { WalletLayout } from '@/constants/wallet-layout';
+import { GlowNumber } from '@/components/community-ui';
+import { CommunityChevronRightIcon } from '@/components/icons';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
 import type { FarmWallet } from '@/hooks/use-wallet';
-import { useTheme } from '@/hooks/use-theme';
 import { walletCardLabel, walletDate, walletLocation } from '@/utils/wallet';
 
-function CardContent({ wallet, chevron }: { wallet: FarmWallet; chevron: boolean }) {
-  const theme = useTheme();
-  return (
-    <>
-      <View style={styles.titleRow}>
-        <View style={styles.grow}>
-          <Text style={[Typography.homeTitle, { color: theme.forest }]}>{wallet.name}</Text>
-          <Text style={[Typography.homeSmall, { color: theme.forest }]}>{walletLocation(wallet)}</Text>
-        </View>
-        {chevron && (
-          <View style={styles.chevron}>
-            <WalletOpenIcon />
-          </View>
-        )}
-      </View>
-      <View style={styles.balance}>
-        {/* TODO(design): the frame's Leaf numeral is 2.77:1 on Mist and fails even 3:1 for large text; Forest until a passing color is chosen. */}
-        <Text style={[Typography.heading3, { color: theme.forest }]}>{wallet.balance}</Text>
-        <Text style={[Typography.homeSmall, { color: theme.forest }]}>tokens</Text>
-      </View>
-      {wallet.lastEarned ? (
-        <Text style={[Typography.homeSmall, { color: theme.forest }]}>Last earned {walletDate(wallet.lastEarned)}</Text>
-      ) : (
-        <View />
-      )}
-    </>
-  );
+function tokenWord(count: number): string {
+  return count === 1 ? 'token' : 'tokens';
 }
 
 /** Opens that farm's wallet. The whole card is one button with one label. */
 export function WalletCard({ wallet, onOpen }: { wallet: FarmWallet; onOpen?: (farmId: string) => void }) {
-  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={walletCardLabel(wallet)}
+      accessibilityState={{ disabled: !onOpen }}
+      disabled={!onOpen}
       onPress={onOpen && (() => onOpen(wallet.farmId))}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: theme.mist, borderColor: pressed ? theme.accent : theme.primary, borderWidth: pressed ? WalletLayout.pressedBorder : WalletLayout.cardBorder },
-      ]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <CardContent wallet={wallet} chevron />
+      <View style={styles.balanceRow}>
+        <GlowNumber value={String(wallet.balance)} label={tokenWord(wallet.balance)} size="balance" />
+        {onOpen && <CommunityChevronRightIcon />}
+      </View>
+      <View style={styles.farm}>
+        <Text style={[CommunityType.subheading, styles.forest]}>{wallet.name}</Text>
+        {walletLocation(wallet) !== '' && <Text style={[CommunityType.body, styles.forest]}>{walletLocation(wallet)}</Text>}
+      </View>
+      {wallet.lastEarned && <Text style={[CommunityType.caption, styles.forest]}>Last earned {walletDate(wallet.lastEarned)}</Text>}
     </Pressable>
   );
 }
 
 /**
- * The same card at the top of a farm's wallet. It opens nothing there, so it
- * isn't a button and has no chevron. TODO(design): the farm frames still show the chevron.
+ * The same card, centered, at the top of a farm's wallet (Figma "Farm Wallet
+ * Card Expanded"). It opens nothing there, so it isn't a button and has no chevron.
  */
-export function WalletHeaderCard({ wallet }: { wallet: FarmWallet }) {
-  const theme = useTheme();
+export function WalletHeroCard({ wallet }: { wallet: FarmWallet }) {
   return (
-    <View
-      accessible
-      accessibilityLabel={walletCardLabel(wallet)}
-      style={[styles.card, { backgroundColor: theme.mist, borderColor: theme.primary, borderWidth: WalletLayout.cardBorder }]}
-    >
-      <CardContent wallet={wallet} chevron={false} />
-    </View>
-  );
-}
-
-export function WalletCardLoading() {
-  const theme = useTheme();
-  return (
-    <View style={[styles.card, styles.loading, { backgroundColor: theme.white }]}>
-      <View style={styles.loadingTop}>
-        <SkeletonBar width={WalletLayout.skeletonName} height={WalletLayout.skeletonNameHeight} />
-        <SkeletonBar width={WalletLayout.skeletonLocation} height={WalletLayout.skeletonLocationHeight} />
+    <View accessible accessibilityLabel={walletCardLabel(wallet)} style={[styles.card, styles.hero]}>
+      <GlowNumber value={String(wallet.balance)} label={tokenWord(wallet.balance)} size="balance" />
+      <View style={[styles.farm, styles.hero]}>
+        <Text style={[CommunityType.subheading, styles.forest, styles.centered]}>{wallet.name}</Text>
+        {walletLocation(wallet) !== '' && <Text style={[CommunityType.body, styles.forest, styles.centered]}>{walletLocation(wallet)}</Text>}
       </View>
-      <SkeletonBar width={WalletLayout.skeletonBalance} height={WalletLayout.skeletonBalanceHeight} />
-      <SkeletonBar width={WalletLayout.skeletonDate} height={WalletLayout.skeletonDateHeight} />
+      {wallet.lastEarned && <Text style={[CommunityType.caption, styles.forest]}>Last earned {walletDate(wallet.lastEarned)}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  hero: { alignItems: 'center' },
+  centered: { textAlign: 'center' },
   card: {
-    minHeight: WalletLayout.cardHeight,
-    padding: WalletLayout.cardPadding - WalletLayout.cardBorder,
-    justifyContent: 'space-between',
-    borderRadius: Radii.homeCommunity,
+    gap: CommunityLayout.walletCardGap,
+    paddingHorizontal: CommunityLayout.walletCardPaddingX,
+    paddingVertical: CommunityLayout.walletCardPaddingY,
+    borderWidth: 1,
+    borderColor: CommunityColors.mist,
+    borderRadius: CommunityLayout.cardRadius,
+    backgroundColor: CommunityColors.white,
   },
-  loading: { padding: WalletLayout.cardPadding },
-  loadingTop: { gap: WalletLayout.textGap },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: WalletLayout.textGap },
-  grow: { flex: 1, minWidth: 0, gap: WalletLayout.textGap / 2 },
-  chevron: { width: WalletLayout.chevron, height: WalletLayout.chevron, marginTop: WalletLayout.textGap / 2, transform: [{ rotate: '180deg' }] },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: WalletLayout.textGap },
+  pressed: { backgroundColor: CommunityColors.lightMist },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  farm: { gap: CommunityLayout.listGap },
+  forest: { color: CommunityColors.forest },
 });

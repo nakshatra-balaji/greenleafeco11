@@ -52,6 +52,9 @@ export interface FarmDetail {
   badges: FarmDetailBadge[];
   /** Upcoming opportunities accepting volunteers, soonest first, full ones included. The page shows up to two. */
   opportunities: FarmVolunteerOpportunity[];
+  // TODO: add the farm's description and products (name, category, token value).
+  // getFarm() already returns them as public fields (API §5.1); the page needs a
+  // Products section (remaining work plan, section 4).
 }
 
 export interface FarmDetailResult {

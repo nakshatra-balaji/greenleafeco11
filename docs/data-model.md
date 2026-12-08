@@ -91,6 +91,8 @@ Each US state's time zone, used to set `farms.time_zone` (decided 2026-11-15). R
 ### products
 One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
 
+**Planned (decided 2026-12-08), not built:** members will ask for exchanges, naming the product, so each product gets an ID that browsing can show. Suggested: a `public_id` column like farms' and badges', rather than exposing `id` ([remaining work plan](plans/remaining-work-plan.md) §2).
+
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
@@ -357,7 +359,7 @@ Durable in-app notices for community members who are signed up when a farm chang
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade. The recipient; indexed with created_at and id |
-| volunteer_opportunity_id | uuid | no | | FK → volunteer_opportunities.id, on delete cascade; indexed |
+| volunteer_opportunity_id | uuid | yes | | FK → volunteer_opportunities.id, on delete set null; indexed. Null once the opportunity is gone, so a member still sees that it was cancelled after its farm deletes its account (decided 2026-12-07); the title and message carry the details |
 | kind | notification_kind | no | | Changed or cancelled |
 | title | text | no | | Nonblank, safe display title |
 | message | text | no | | Nonblank description of the changed fields or cancellation reason |
@@ -365,7 +367,7 @@ Durable in-app notices for community members who are signed up when a farm chang
 | created_at | timestamptz | no | now() | |
 | read_at | timestamptz | yes | | Set through the read RPCs; never before created_at |
 
-Only the recipient can select a row. The app cannot insert, update, or delete notifications directly: an opportunity trigger creates them and the protected functions in [api.md](api.md) §6.19 mark them read.
+Only the recipient can select a row. The app cannot insert, update, or delete notifications directly: an opportunity trigger creates them, as does a farm deleting its account ([api.md](api.md) §3.2), and the protected functions in [api.md](api.md) §6.19 mark them read.
 
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
@@ -417,7 +419,7 @@ Derived status, not stored:
 - **Accepted:** `accepted_at` is set.
 - **Revoked:** `revoked_at` is set (admin and volunteering plan entry 8.3, decided 2026-11-17). Only a pending invitation can be revoked. Revoking deletes the invitee's profile, then their login, so the link stops working and the invitation grants nothing: the sign-up trigger and accepting ignore it. The row is kept.
 
-An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one, and so can a revoked invitation's, which clears `revoked_at`.
+An email with a pending or accepted invitation, or with any other existing account, can't be invited. If an accepted invitee's account has since been deleted, the email can be invited again, like an expired one, and so can a revoked invitation's, which clears `revoked_at`. A reviewer or administrator who deletes their own account deletes their invitation with it, since it holds their email and name ([api.md](api.md) §3.2); inviting the email again then creates a new one.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -550,7 +552,7 @@ Used by `token_transactions.kind`.
 Badge types are a table, [badge_types](#badge_types), not an enum (decided 2026-11-11). The placeholder `badge_type` enum is dropped.
 
 ### audit_log
-**Append-only:** rows are never updated or deleted, by any role, including the rows of a farm or member that has since been deleted. Logs every create, update, and delete on the tables that hold user or farm data, recording which user made the change. Kept indefinitely, to meet the business requirement to record all actions for accountability. Shape decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md)).
+**Append-only:** rows are never deleted, by any role, including the rows of a farm or member that has since been deleted, and never updated, with one exception, enforced by the same trigger: when someone deletes their own account ([api.md](api.md) §3.2), `delete_account()` blanks the data of every row about a record it deleted down to the row's IDs (`id` and the `…_id` columns), once, and sets `redacted_at` (decided 2026-12-07). Who did what to which record, and when, stays. Nothing else in a row can change, and the trigger allows even that only when the function asks for it in the same transaction. Logs every create, update, and delete on the tables that hold user or farm data, recording which user made the change. Kept indefinitely, to meet the business requirement to record all actions for accountability. Shape decided 2026-11-17 ([audit log plan](plans/audit-log-plan.md)).
 
 Lives in the `audit` schema, which the public API doesn't expose and no application role can use. Each logged table fires `audit.log_change()` after every insert, update, and delete, in the same transaction as the change:
 - **Logged:** every table in `public` except `state_time_zones`, which is reference data set by migration. Supabase's own `auth` and `storage` tables aren't logged.
@@ -569,11 +571,13 @@ The data columns copy whole rows, so they hold private evidence answers, file pa
 | new_data | jsonb | yes | | The whole row after the change. Null for delete |
 | transaction_id | xid8 | no | pg_current_xact_id() | Groups the rows one action wrote, such as a review decision with the badge it issues |
 | changed_at | timestamptz | no | clock_timestamp() | The time of the change itself, not of its transaction's start, so one transaction's rows keep their order |
+| redacted_at | timestamptz | yes | | When the row's data was blanked down to its IDs because its account was deleted; null otherwise. Events built from such rows have no names or field values |
 
 **Who a change is recorded against:**
 - the signed-in user, whenever there is one, including through database functions;
 - for a public sign-up, or the first administrator's, the new account;
 - for an invitation, and the invitee's account it creates or updates, the administrator who sent it. Supabase's sign-up and the invite function run with nobody signed in, so `handle_new_user()` and `prepare_invitation()` name the user themselves;
+- for deleting your own account, the person deleting it, named by `delete_account()`;
 - otherwise nobody: SQL, Supabase Studio, the seed's own steps, scheduled jobs, and the invite function undoing an invitation it couldn't send.
 
 ### audit_action (enum)
@@ -602,7 +606,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | evidence_submission_fields.evidence_submission_id | evidence_submissions | N:1 | Junction. Deleted with the submission |
 | evidence_submission_fields.evidence_field_id | evidence_fields | N:1 | Junction |
 | review_decisions.evidence_submission_id | evidence_submissions | N:1 | One per review round. Deleted with the submission |
-| review_decisions.reviewer_id | profiles | N:1 | |
+| review_decisions.reviewer_id | profiles | N:1 | Keeps a reviewer's account from being deleted, as do `badge_submissions.approved_by` and an administrator's `badge_status_changes.changed_by` ([api.md](api.md) §3.2). A review still in progress is released instead |
 | badges.farm_id | farms | N:1 | Deleted with the farm |
 | badges.badge_type_id | badge_types | N:1 | |
 | badge_submissions.badge_id | badges | N:1 | Junction. Deleted with the badge |
@@ -616,6 +620,8 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | token_transactions.product_id | products | N:1, nullable | Exchanges only |
 | token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
 | invitations.invited_by | profiles | N:1, nullable | Set to null if the sending administrator's account is deleted |
+| notifications.profile_id | profiles | N:1 | Deleted with the member |
+| notifications.volunteer_opportunity_id | volunteer_opportunities | N:1, nullable | Set to null when the opportunity goes, so the notification stays (decided 2026-12-07) |
 
 ## File storage
 Evidence files pass through two stages in Supabase Storage: a temporary staging bucket, then a final bucket. Documents must be PDFs, and images are stored as JPEG. The app converts images to JPEG on device with `expo-image-manipulator` before upload. The server checks that each file is a PDF or JPEG, but it doesn't convert anything.

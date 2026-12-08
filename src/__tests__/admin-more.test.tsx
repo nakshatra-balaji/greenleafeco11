@@ -66,3 +66,14 @@ it('shows a safe error and allows retrying sign out', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   await waitFor(() => expect(mockAuth.signOut).toHaveBeenCalledTimes(2));
 });
+
+it('opens Delete account from More', async () => {
+  const router = renderRouter(
+    { home: HomeScreen, 'admin-more': AdminMoreScreen, 'delete-account': () => <Text>Delete account stub</Text> },
+    { initialUrl: '/home' },
+  );
+  await router;
+  await fireEvent.press(await screen.findByRole('tab', { name: 'More' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
+  expect(await screen.findByText('Delete account stub')).toBeOnTheScreen();
+});

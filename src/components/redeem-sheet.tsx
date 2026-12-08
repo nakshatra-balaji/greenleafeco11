@@ -1,18 +1,17 @@
-// The redeem bottom sheet and its success state (Figma
-// community-wallet-redeem-sheet, -redeem-success), on the ui-spec §3.7 bottom
-// sheet. The frames have no title row or ×; both are added from §3.7 and §5,
-// with the item name as the title (approved in planning).
+// The redeem sheet and its success state, on the community sheet card (as the
+// sign-up sheet, Figma community-volunteer-signup-sheet). The item's name is
+// the title (approved in planning). Redeeming runs only on the labeled samples:
+// token exchanges aren't built.
+// TODO(design): community-wallet-farm-popup and -redeem-success aren't matched yet.
 
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
-import { VolunteerCloseIcon, WalletRedeemedCheckIcon } from '@/components/icons';
-import { VolunteerButton } from '@/components/volunteer-ui';
+import { CommunityButton, CommunitySheet, CommunitySheetLink, CommunitySheetSummary } from '@/components/community-ui';
+import { WalletRedeemedCheckIcon } from '@/components/icons';
 import { returnFocus } from '@/components/volunteer-sheets';
-import { MobileLayout, Radii, Sizes, Typography } from '@/constants/theme';
-import { WalletLayout } from '@/constants/wallet-layout';
+import { CommunityColors, CommunityType } from '@/constants/community-theme';
 import type { RewardItem } from '@/hooks/use-wallet';
-import { useTheme } from '@/hooks/use-theme';
 import { balanceAfter, moreTokens, tokenCount } from '@/utils/wallet';
 
 export interface RedeemSheetProps {
@@ -28,7 +27,6 @@ export interface RedeemSheetProps {
 }
 
 export function RedeemSheet({ item, balance, onConfirm, onClose, trigger }: RedeemSheetProps) {
-  const theme = useTheme();
   const [redeemed, setRedeemed] = useState(false);
   const visible = item !== null;
   const wasVisible = useRef(visible);
@@ -51,120 +49,65 @@ export function RedeemSheet({ item, balance, onConfirm, onClose, trigger }: Rede
     }
   }
 
-  return (
-    // The Modal keeps focus inside the sheet; onRequestClose handles Android back and Escape on web (ui-spec §5).
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={redeemed ? 'Close' : 'Close redeem'}
-          onPress={onClose}
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme.backdrop }]}
-        />
-        {item && (
-          <View testID="redeem-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: theme.white }]}>
-            <View style={styles.handleRegion}>
-              <View style={[styles.handle, { backgroundColor: theme.gray5 }]} />
-            </View>
-            {redeemed ? (
-              <>
-                <View style={styles.titleRow}>
-                  <View style={styles.check} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <WalletRedeemedCheckIcon />
-                  </View>
-                  <CloseButton onPress={onClose} />
-                </View>
-                <Text accessibilityRole="header" style={[Typography.heading4, { color: theme.forest }]}>
-                  Redeemed
-                </Text>
-                <Text style={[Typography.homeTitle, { color: theme.forest }]}>{item.name}</Text>
-                {/* TODO(design): pickup is undecided in the frames; this is the frame's placeholder line. */}
-                <Text style={[Typography.homeSmall, { color: theme.forest }]}>More details about your item will follow.</Text>
-                <Text style={[Typography.homeSmall, { color: theme.forest }]}>Current balance: {tokenCount(balance)}</Text>
-                <VolunteerButton label="Done" tone="lime" onPress={onClose} />
-              </>
-            ) : (
-              <>
-                <View style={styles.titleRow}>
-                  <Text accessibilityRole="header" style={[Typography.homeTitle, styles.grow, { color: theme.forest }]}>
-                    {item.name}
-                  </Text>
-                  <CloseButton onPress={onClose} />
-                </View>
-                <View accessible accessibilityLabel={`Costs ${tokenCount(item.cost)}`} style={[styles.cost, { backgroundColor: theme.mist }]}>
-                  <Text style={[Typography.heading5, { color: theme.forest }]}>{item.cost}</Text>
-                  <Text style={[Typography.homeSmall, { color: theme.forest }]}>tokens</Text>
-                </View>
-                <View style={[styles.summary, { backgroundColor: theme.mist }]}>
-                  <Text style={[Typography.homeSmall, { color: theme.forest }]}>Your balance: {tokenCount(balance)}</Text>
-                  <Text style={[Typography.homeSmall, { color: theme.forest }]}>Cost: {tokenCount(item.cost)}</Text>
-                  <Text style={[Typography.homeSmall, { color: theme.forest }]}>
-                    {/* Never shown below zero: the sheet can't be confirmed then. */}
-                    Balance after: {after >= 0 ? tokenCount(after) : 'not enough tokens'}
-                  </Text>
-                </View>
-                <VolunteerButton
-                  label="Confirm redeem"
-                  tone="lime"
-                  onPress={canConfirm ? confirm : undefined}
-                  accessibilityLabel={canConfirm ? 'Confirm redeem' : `Confirm redeem, need ${moreTokens(-after)}`}
-                />
-                <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onClose} style={styles.link}>
-                  <Text style={[Typography.homeSmall, styles.centered, { color: theme.forest }]}>Cancel</Text>
-                </Pressable>
-              </>
-            )}
+  let content = null;
+  if (item && redeemed) {
+    content = (
+      <>
+        <View style={styles.check} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <WalletRedeemedCheckIcon />
+        </View>
+        <Text accessibilityRole="header" style={[CommunityType.heading, styles.forest]}>
+          Redeemed
+        </Text>
+        <CommunitySheetSummary>
+          <Text style={[CommunityType.subheading, styles.forest]}>{item.name}</Text>
+          {/* TODO(design): pickup is undecided in the frames; this is the frame's placeholder line. */}
+          <Text style={[CommunityType.caption, styles.muted]}>More details about your item will follow.</Text>
+        </CommunitySheetSummary>
+        <Text style={[CommunityType.body, styles.muted]}>Current balance: {tokenCount(balance)}</Text>
+        <CommunityButton size="small" label="Done" tone="leaf" onPress={onClose} />
+      </>
+    );
+  } else if (item) {
+    content = (
+      <>
+        <Text accessibilityRole="header" style={[CommunityType.heading, styles.forest]}>
+          {item.name}
+        </Text>
+        <Text style={[CommunityType.body, styles.muted]}>{item.description}</Text>
+        <CommunitySheetSummary>
+          <Text accessibilityLabel={`Costs ${tokenCount(item.cost)}`} style={[CommunityType.subheading, styles.forest]}>
+            {tokenCount(item.cost)}
+          </Text>
+          <View>
+            <Text style={[CommunityType.caption, styles.muted]}>Your balance: {tokenCount(balance)}</Text>
+            <Text style={[CommunityType.caption, styles.muted]}>
+              {/* Never shown below zero: the sheet can't be confirmed then. */}
+              Balance after: {after >= 0 ? tokenCount(after) : 'not enough tokens'}
+            </Text>
           </View>
-        )}
-      </View>
-    </Modal>
-  );
-}
+        </CommunitySheetSummary>
+        <CommunityButton
+          size="small"
+          label="Confirm redeem"
+          tone="leaf"
+          onPress={canConfirm ? confirm : undefined}
+          accessibilityLabel={canConfirm ? 'Confirm redeem' : `Confirm redeem, need ${moreTokens(-after)}`}
+        />
+        <CommunitySheetLink label="Cancel" onPress={onClose} />
+      </>
+    );
+  }
 
-function CloseButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onPress} style={styles.close}>
-      <VolunteerCloseIcon />
-    </Pressable>
+    <CommunitySheet visible={visible} closeLabel={redeemed ? 'Close' : 'Close redeem'} onClose={onClose} testID="redeem-sheet">
+      {content}
+    </CommunitySheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: {
-    width: '100%',
-    maxWidth: MobileLayout.contentWidth,
-    paddingHorizontal: WalletLayout.cardPadding,
-    paddingTop: WalletLayout.textGap * 1.5,
-    paddingBottom: WalletLayout.cardPadding,
-    gap: WalletLayout.listGap,
-    borderTopLeftRadius: Radii.homeCommunity,
-    borderTopRightRadius: Radii.homeCommunity,
-  },
-  handleRegion: { alignItems: 'center' },
-  // TODO(design): the frame's handle is 40px wide; the shared token is 36px.
-  handle: { width: Sizes.sheetHandleWidth, height: Sizes.sheetHandleHeight, borderRadius: Radii.round },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: WalletLayout.textGap },
-  grow: { flex: 1, minWidth: 0 },
-  check: { width: WalletLayout.sheetIcon, height: WalletLayout.sheetIcon },
-  close: {
-    width: MobileLayout.minTouchTarget,
-    height: MobileLayout.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: -(MobileLayout.minTouchTarget - Sizes.homeIcon) / 2,
-  },
-  cost: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-    gap: WalletLayout.textGap,
-    width: WalletLayout.sheetCostWidth,
-    height: WalletLayout.sheetCostHeight,
-    borderRadius: Radii.round,
-  },
-  summary: { padding: WalletLayout.rowPadding, gap: WalletLayout.textGap, borderRadius: Radii.homeCommunity },
-  link: { minHeight: MobileLayout.minTouchTarget, justifyContent: 'center' },
-  centered: { textAlign: 'center' },
+  check: { width: 48, height: 48 },
+  forest: { color: CommunityColors.forest },
+  muted: { color: CommunityColors.darkGray },
 });
