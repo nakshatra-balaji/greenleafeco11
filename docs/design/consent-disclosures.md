@@ -1,16 +1,16 @@
-# Green Leaf Consent Disclosures
+# Wundergrow Consent Disclosures
 
 **Status:** The contact address and withdrawal/retention details below remain unresolved before use in live registration. The community member disclosures are a draft that still needs team and client approval.
 
-**Consent version:** `consent-disclosures-v1`. One version covers both sets of disclosures. Sign-up records it in [`consents.version`](../data-model.md#consents); change it (for example, to `consent-disclosures-v2`) whenever either set of text changes.
+**Consent version:** `consent-disclosures-v2` (2026-12-08: the community members' sentence about exchanges changed for instant redemption, where `consent-disclosures-v1` said a farm records each exchange; and the app's name changed from Green Leaf to Wundergrow throughout both sets). One version covers both sets of disclosures. Sign-up records it in [`consents.version`](../data-model.md#consents); change it (for example, to `consent-disclosures-v2`) whenever either set of text changes.
 
 Farmers and community members each agree to their own disclosures when they register. Reviewers and administrators are invited to run the pilot rather than take part in it, so they don't give consent.
 
 ## Farmers
 
-These disclosures apply to farmers registering to use the Green Leaf app.
+These disclosures apply to farmers registering to use the Wundergrow app.
 
-Green Leaf is an app that helps farms share regenerative farming
+Wundergrow is an app that helps farms share regenerative farming
 practices, submit evidence for review, receive verified badges, and offer volunteer
 opportunities.
 
@@ -36,16 +36,16 @@ reviewers and administrators for program operations.
 
 ### Your choices
 
-Using Green Leaf is voluntary. To ask about your information, request
-withdrawal of consent, or request account or data deletion, contact **[Green Leaf contact
+Using Wundergrow is voluntary. To ask about your information, request
+withdrawal of consent, or request account or data deletion, contact **[Wundergrow contact
 email]**. Before this disclosure is approved, the team must define how these
 requests affect participation and which records must be retained.
 
 ## Community members
 
-These disclosures apply to community members registering to use the Green Leaf app.
+These disclosures apply to community members registering to use the Wundergrow app.
 
-Green Leaf is an app that connects community members with local farms that use
+Wundergrow is an app that connects community members with local farms that use
 regenerative farming practices. Community members can volunteer at participating
 farms, earn tokens from those farms, and exchange the tokens for the farms' products.
 
@@ -63,16 +63,18 @@ confirm completed volunteering, and keep track of your tokens at each farm.
 
 ### Public and private information
 
-Nothing about you appears in Green Leaf's public listings. A farm can see your
+Nothing about you appears in Wundergrow's public listings. A farm can see your
 signups for its own volunteer opportunities so it can confirm whether you completed
-them, and a farm records each exchange of your tokens for its products.
+them. When you redeem tokens for a farm's product, that farm sees your name, the
+product, the quantity, and when you redeemed it, so it can hand the product over.
+Farms never see your token balance.
 Administrators can see your account, volunteer, and token records for program
 operations.
 
 ### Your choices
 
-Using Green Leaf is voluntary. To ask about your information, request
-withdrawal of consent, or request account or data deletion, contact **[Green Leaf contact
+Using Wundergrow is voluntary. To ask about your information, request
+withdrawal of consent, or request account or data deletion, contact **[Wundergrow contact
 email]**. Before this disclosure is approved, the team must define how these
 requests affect participation and which records must be retained.
 
@@ -82,8 +84,8 @@ The registration form shows one checkbox, matching the role being registered, un
 
 | Role | Checkbox text | Link beside it |
 |---|---|---|
-| Farm | I have read the Green Leaf Farmer Consent Disclosures and consent to the collection and use of my information as described above when registering for and using Green Leaf. | **Farmer Consent Disclosures** |
-| Community member | I have read the Green Leaf Community Member Consent Disclosures and consent to the collection and use of my information as described above when registering for and using Green Leaf. | **Community Member Consent Disclosures** |
+| Farm | I have read the Wundergrow Farmer Consent Disclosures and consent to the collection and use of my information as described above when registering for and using Wundergrow. | **Farmer Consent Disclosures** |
+| Community member | I have read the Wundergrow Community Member Consent Disclosures and consent to the collection and use of my information as described above when registering for and using Wundergrow. | **Community Member Consent Disclosures** |
 
 The link opens the disclosures for that role. This wording replaces the earlier
 checkbox copy in the UI specification. Consent must be explicitly acknowledged

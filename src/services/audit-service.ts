@@ -184,6 +184,8 @@ const FIELD_LABELS: Record<string, string> = {
   approved_at: 'Approved',
   review_decision_id: 'Review',
   reason: 'Reason',
+  handed_over_at: 'Handed over',
+  exchange_id: 'Redemption',
 };
 
 /** A readable name for a column: from the list above, or its name in words. */
@@ -349,6 +351,8 @@ function volunteeringTitle(changes: AuditRowChange[], kind: AuditSubjectKind): s
 
 function tokenTitle(changes: AuditRowChange[]): string {
   const created = rows(changes, 'token_transactions', 'create')[0];
+  // A hand-over is logged against its exchange.
+  if (!created && rows(changes, 'redemption_handovers', 'create').length) return 'Redemption handed over';
   if (!created) return 'Token record deleted';
   const kind = created.fields.find((field) => field.field === 'kind')?.after;
   if (kind === 'exchange') return 'Tokens exchanged';

@@ -3,17 +3,25 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { SHOW_SAMPLE_HOME_DATA } from '@/constants/role-home';
 import { isSampleId } from '@/constants/volunteer-samples';
 import { getSampleWallet, redeemSample, type SampleFarmWallet, subscribeSampleWallet } from '@/constants/wallet-samples';
-import { useFocusedLoad } from '@/hooks/use-focused-load';
+import { messageOf, useFocusedLoad } from '@/hooks/use-focused-load';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import { type FarmTokenBalance, listMyBalances, listMyHistory, type TokenHistoryEntry } from '@/services/token-service';
+import {
+  type FarmTokenBalance,
+  listMyBalances,
+  listMyHistory,
+  listWalletProducts,
+  redeemProduct,
+  type TokenHistoryEntry,
+  type WalletProduct,
+} from '@/services/token-service';
 import { localToday } from '@/utils/volunteer';
 
 /**
  * The community Wallet screens (Figma community-wallet*), connected to the
  * token service (admin and volunteering plan entry 6.3). Tokens are per farm.
- * Members can't spend them in the app yet: exchanges are later work, recorded
- * by the farm (the plan's Later volunteering work), so a real farm's wallet
- * has no items to redeem. The labeled samples stay as previews in development
+ * A farm's wallet lists its products, and redeeming one spends the tokens at
+ * once (decided 2026-12-08; api.md §6.8); it then waits for pickup until the
+ * farm hands it over. The labeled samples stay as previews in development
  * builds (the Wallet tab's `?preview=sample`, and any `sample-` farm ID), and
  * redeeming there changes only that sample state in memory.
  */
@@ -34,9 +42,11 @@ export interface FarmWallet {
 
 /** One of a farm's items to redeem. */
 export interface RewardItem {
+  /** A real product's public ID; a sample's own ID. */
   id: string;
   name: string;
-  description: string;
+  /** Null when the farm hasn't written one. */
+  description: string | null;
   /** In that farm's tokens. */
   cost: number;
   status: 'available' | 'sold_out';
@@ -50,15 +60,23 @@ export interface WalletActivity {
   /** YYYY-MM-DD */
   date: string;
   amount: number;
+  /** A redemption's pickup: waiting until the farm hands it over. Samples have none. */
+  pickup?: 'waiting' | 'collected';
 }
 
 export interface FarmWalletData {
   wallet: FarmWallet;
-  /** The farm's items to redeem; null when redeeming isn't in the app yet (every real farm, for now). */
-  items: RewardItem[] | null;
+  /** The farm's items to redeem, by name. */
+  items: RewardItem[];
   /** Newest first. */
   activity: WalletActivity[];
 }
+
+/**
+ * How a redemption went: done, with the balance afterwards when the server
+ * gave it, or why not, in words for the member.
+ */
+export type RedeemResult = { ok: true; balance?: number } | { ok: false; message: string };
 
 /** History pages read for a wallet; plenty for a member's history. */
 const MAX_HISTORY_PAGES = 10;
@@ -85,7 +103,7 @@ export function historyTitle(entry: TokenHistoryEntry): string {
     const product = entry.productName ?? 'An item';
     return entry.quantity && entry.quantity > 1 ? `${product} × ${entry.quantity}` : product;
   }
-  return 'Adjustment by Green Leaf';
+  return 'Adjustment by Wundergrow';
 }
 
 /** The day a row was made, on this device's calendar, YYYY-MM-DD. */
@@ -102,6 +120,17 @@ function activityFrom(entry: TokenHistoryEntry): WalletActivity {
     title: historyTitle(entry),
     date: dayOf(entry.createdAt),
     amount: Math.abs(entry.amount),
+    ...(entry.kind === 'exchange' ? { pickup: entry.handedOverAt ? 'collected' : 'waiting' } : {}),
+  };
+}
+
+function itemFrom(product: WalletProduct): RewardItem {
+  return {
+    id: product.publicId,
+    name: product.name,
+    description: product.description,
+    cost: product.tokenValue,
+    status: product.soldOut ? 'sold_out' : 'available',
   };
 }
 
@@ -144,8 +173,11 @@ export function useWallet(options: { sample?: boolean } = {}): { state: HomeData
 export interface FarmWalletResult {
   state: HomeData<FarmWalletData>;
   refetch: () => void;
-  /** Redeems one item and reports whether it went through. Samples only: undefined for a real farm. */
-  redeem?: (itemId: string) => boolean;
+  /**
+   * Redeems one of the farm's items, at the price shown on it. `requestId` is
+   * one per attempt: send the same one again to retry, so it's spent once.
+   */
+  redeem: (item: RewardItem, requestId: string) => Promise<RedeemResult>;
 }
 
 /** One farm's wallet, by the farm's public ID (a sample's is its own `sample-` ID). */
@@ -154,27 +186,46 @@ export function useFarmWallet(farmId: string | undefined, today: string = localT
   const sample = isSampleId(farmId);
 
   const load = useCallback(async (): Promise<FarmWalletData> => {
-    const [balances, history] = await Promise.all([listMyBalances(), loadTokenHistory()]);
+    const [balances, history, products] = await Promise.all([
+      listMyBalances(),
+      loadTokenHistory(),
+      farmId ? listWalletProducts(farmId) : Promise.resolve([]),
+    ]);
     const balance = balances.find((entry) => entry.farm.publicId === farmId);
     if (!balance) throw { code: 'NOT_FOUND', message: WALLET_NOT_FOUND, retryable: false };
     const mine = history.filter((entry) => entry.farm.publicId === farmId);
-    // TODO: token exchanges (remaining work plan, section 2). Until then a real
-    // farm has no items; a read-only list of its products could go here first.
-    return { wallet: walletFrom(balance, mine), items: null, activity: mine.map(activityFrom) };
+    return { wallet: walletFrom(balance, mine), items: products.map(itemFrom), activity: mine.map(activityFrom) };
   }, [farmId]);
 
-  const { state, reload } = useFocusedLoad(sample ? null : load, 'This wallet could not be loaded.');
-  const redeem = useCallback((itemId: string) => (farmId ? redeemSample(farmId, itemId, today) : false), [farmId, today]);
+  const { state, reload, run } = useFocusedLoad(sample ? null : load, 'This wallet could not be loaded.');
+
+  const redeemReal = useCallback(async (item: RewardItem, requestId: string): Promise<RedeemResult> => {
+    try {
+      const redemption = await redeemProduct({ productPublicId: item.id, tokenValue: item.cost, requestId });
+      return { ok: true, balance: redemption.balance };
+    } catch (error) {
+      return { ok: false, message: messageOf(error, 'This couldn’t be redeemed. Please try again.') };
+    } finally {
+      // Quietly, so the open sheet stays: the new balance, the item's state, and the activity.
+      run();
+    }
+  }, [run]);
+
+  const redeemSampleItem = useCallback(
+    async (item: RewardItem): Promise<RedeemResult> =>
+      farmId && redeemSample(farmId, item.id, today) ? { ok: true } : { ok: false, message: 'This couldn’t be redeemed.' },
+    [farmId, today],
+  );
 
   if (sample) {
-    if (!SHOW_SAMPLE_HOME_DATA) return { state: { status: 'unavailable' }, refetch: () => undefined };
+    const none = { refetch: () => undefined, redeem: redeemSampleItem };
+    if (!SHOW_SAMPLE_HOME_DATA) return { state: { status: 'unavailable' }, ...none };
     const entry = sampleData.find((candidate) => candidate.wallet.farmId === farmId);
-    if (!entry) return { state: { status: 'error', message: WALLET_NOT_FOUND }, refetch: () => undefined };
+    if (!entry) return { state: { status: 'error', message: WALLET_NOT_FOUND }, ...none };
     return {
       state: { status: 'ready', sample: true, data: { wallet: { ...entry.wallet }, items: entry.items, activity: entry.activity } },
-      refetch: () => undefined,
-      redeem,
+      ...none,
     };
   }
-  return { state, refetch: reload };
+  return { state, refetch: reload, redeem: redeemReal };
 }

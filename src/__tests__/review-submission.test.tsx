@@ -81,7 +81,7 @@ describe('Review Submission', () => {
     expect(screen.getByLabelText('Criterion: Cover Cropping')).toBeOnTheScreen();
     expect(screen.getByText('Sample rubric text.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Status: Awaiting review')).toBeOnTheScreen();
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     // Photo and PDF: a file row with a disabled View, and the caption.
     expect(screen.getByRole('button', { name: 'View soil.jpg' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'View record.pdf' })).toBeDisabled();

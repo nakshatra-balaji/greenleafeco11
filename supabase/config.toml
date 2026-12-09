@@ -157,13 +157,13 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-# Green Leaf: the Expo web dev server, where invitation links land when no
+# Wundergrow: the Expo web dev server, where invitation links land when no
 # redirect is given.
 site_url = "http://localhost:8081"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# Green Leaf: the accept-invitation screen (docs/api.md §6.11). Supabase silently
+# Wundergrow: the accept-invitation screen (docs/api.md §6.11). Supabase silently
 # falls back to site_url for any redirect not listed here.
 additional_redirect_urls = ["http://localhost:8081/accept-invite", "http://127.0.0.1:8081/accept-invite"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
@@ -184,7 +184,7 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-# Green Leaf: 8, matching the UI spec's "Password must be at least 8 characters".
+# Wundergrow: 8, matching the UI spec's "Password must be at least 8 characters".
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
@@ -237,7 +237,7 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-# Green Leaf: 24 hours, so invitation links last a day. This covers every Supabase
+# Wundergrow: 24 hours, so invitation links last a day. This covers every Supabase
 # email link, and 86400 is the maximum Supabase allows.
 otp_expiry = 86400
 
@@ -251,18 +251,18 @@ otp_expiry = 86400
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Green Leaf's email templates. A hosted project doesn't read these: paste
+# Wundergrow's email templates. A hosted project doesn't read these: paste
 # the same subject and file contents into its dashboard (Authentication →
 # Emails → Templates; docs/plans/hosting-plan.md). Restart the local stack
 # (npx supabase stop, then start) after changing them.
 [auth.email.template.invite]
-subject = "You're invited to Green Leaf"
+subject = "You're invited to Wundergrow"
 content_path = "./supabase/templates/invite.html"
 
 # The reset link opens the app's reset screen with a one-time code, which the
 # app exchanges for a session (api.md §3.1).
 [auth.email.template.recovery]
-subject = "Reset your Green Leaf password"
+subject = "Reset your Wundergrow password"
 content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template

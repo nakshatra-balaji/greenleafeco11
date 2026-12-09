@@ -1,6 +1,6 @@
 import { Wundergrow, WundergrowLayout } from '@/constants/theme';
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Card, Field, ui, FarmButton as Button } from '@/components/farm-dashboard-ui';
 import { useAuth } from '@/hooks/use-auth';
 import type { AppError } from '@/services/errors';
@@ -8,7 +8,9 @@ import { isAppError, mapError } from '@/services/errors';
 import {
   createProduct,
   deleteProduct,
+  isSoldOut,
   listMyProducts,
+  MAX_PRODUCT_DESCRIPTION_LENGTH,
   MAX_PRODUCT_NAME_LENGTH,
   PRODUCT_CATEGORIES,
   updateProduct,
@@ -16,8 +18,9 @@ import {
   type ProductCategory,
 } from '@/services/product-service';
 
-type Form = { name: string; category: ProductCategory | null; tokenValue: string };
-const EMPTY_FORM: Form = { name: '', category: null, tokenValue: '' };
+/** `quantity` is blank for no limit. */
+type Form = { name: string; category: ProductCategory | null; tokenValue: string; description: string; quantity: string; soldOut: boolean };
+const EMPTY_FORM: Form = { name: '', category: null, tokenValue: '', description: '', quantity: '', soldOut: false };
 
 function categoryLabel(category: ProductCategory): string {
   return PRODUCT_CATEGORIES.find((option) => option.value === category)?.label ?? category;
@@ -25,6 +28,14 @@ function categoryLabel(category: ProductCategory): string {
 
 function tokens(count: number): string {
   return `${count} ${count === 1 ? 'token' : 'tokens'}`;
+}
+
+/** "Eggs · 5 tokens · 3 left", or "· Sold out"; the farm sees its own count, members never do. */
+function productLine(product: Product): string {
+  const parts = [categoryLabel(product.category), tokens(product.tokenValue)];
+  if (isSoldOut(product)) parts.push('Sold out');
+  else if (product.quantity !== null) parts.push(`${product.quantity} left`);
+  return parts.join(' · ');
 }
 
 function toAppError(error: unknown): AppError {
@@ -74,7 +85,14 @@ export function FarmProducts() {
 
   function openForm(product?: Product) {
     setEditing(product ? product.id : 'new');
-    setForm(product ? { name: product.name, category: product.category, tokenValue: String(product.tokenValue) } : EMPTY_FORM);
+    setForm(product ? {
+      name: product.name,
+      category: product.category,
+      tokenValue: String(product.tokenValue),
+      description: product.description ?? '',
+      quantity: product.quantity === null ? '' : String(product.quantity),
+      soldOut: product.soldOut,
+    } : EMPTY_FORM);
     setCategoryOpen(false);
     setRemoving(null);
     setError(null);
@@ -89,7 +107,14 @@ export function FarmProducts() {
     if (!farm || !form.category || busy) return;
     setBusy(true);
     setError(null);
-    const input = { name: form.name, category: form.category, tokenValue: Number(form.tokenValue) };
+    const input = {
+      name: form.name,
+      category: form.category,
+      tokenValue: Number(form.tokenValue),
+      description: form.description,
+      quantity: form.quantity.trim() ? Number(form.quantity) : null,
+      soldOut: form.soldOut,
+    };
     try {
       const saved = editing === 'new' ? await createProduct(farm.id, input) : await updateProduct(editing as string, input);
       setProducts((current) =>
@@ -143,6 +168,13 @@ export function FarmProducts() {
       {fieldError('category') && <Text style={ui.error}>{fieldError('category')}</Text>}
       <Field editable={!busy} label="Token value" value={form.tokenValue} onChangeText={(tokenValue) => setForm({ ...form, tokenValue })} numeric placeholder="Tokens to exchange for it" error={fieldError('tokenValue')} />
       <Text style={ui.muted}>Members exchange tokens earned at your farm for this product.</Text>
+      <Field editable={!busy} multiline label="Description (optional)" value={form.description} onChangeText={(description) => setForm({ ...form, description })} placeholder="What members get, and anything about pickup" error={form.description.trim().length > MAX_PRODUCT_DESCRIPTION_LENGTH ? `Description must be at most ${MAX_PRODUCT_DESCRIPTION_LENGTH} characters` : fieldError('description')} />
+      <Field editable={!busy} label="Quantity (optional)" value={form.quantity} onChangeText={(quantity) => setForm({ ...form, quantity })} numeric placeholder="Leave blank for no limit" error={fieldError('quantity')} />
+      <Text style={ui.muted}>Each redemption lowers it. At 0 the product shows as sold out. Members never see how many are left.</Text>
+      <View style={styles.preference}>
+        <View style={ui.grow}><Text style={ui.body}>Sold out</Text><Text style={ui.muted}>Members can’t redeem it until you turn this off.</Text></View>
+        <Switch accessibilityLabel="Sold out" accessibilityState={{ disabled: busy, checked: form.soldOut }} value={form.soldOut} disabled={busy} onValueChange={(soldOut) => setForm({ ...form, soldOut })} />
+      </View>
       {error && !error.fieldErrors && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
       <Button label={busy ? 'Saving…' : editing === 'new' ? 'Add product' : 'Save product'} disabled={!canSave || busy} onPress={() => void save()} />
       <Pressable accessibilityRole="button" onPress={closeForm} disabled={busy} style={styles.link}><Text style={ui.link}>Cancel</Text></Pressable>
@@ -160,7 +192,8 @@ export function FarmProducts() {
     {status === 'ready' && editing === null && products.map(product => <View key={product.id} style={styles.product}>
       <View style={styles.productRow}>
         <Text style={ui.body}>{product.name}</Text>
-        <Text style={ui.muted}>{categoryLabel(product.category)} · {tokens(product.tokenValue)}</Text>
+        {!!product.description && <Text style={ui.muted}>{product.description}</Text>}
+        <Text style={ui.muted}>{productLine(product)}</Text>
       </View>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${product.name}`} disabled={busy}
@@ -178,10 +211,10 @@ export function FarmProducts() {
       <View style={styles.overlay}>
         <View accessibilityViewIsModal style={styles.sheet}>
           <Text accessibilityRole="header" style={ui.heading}>Remove {productToRemove.name}?</Text>
-          <Text style={ui.body}>This permanently removes the product from your farm.</Text>
+          <Text style={ui.body}>This permanently removes the product from your farm. A product members have redeemed can’t be removed; mark it sold out instead.</Text>
           <View style={[ui.card, styles.summary]}>
             <Text style={ui.cardTitle}>{productToRemove.name}</Text>
-            <Text style={ui.muted}>{categoryLabel(productToRemove.category)} · {tokens(productToRemove.tokenValue)}</Text>
+            <Text style={ui.muted}>{productLine(productToRemove)}</Text>
           </View>
           {!!error && <Text accessibilityRole="alert" style={ui.error}>{error.message}</Text>}
           <Pressable accessibilityRole="button" accessibilityLabel={`Confirm removing ${productToRemove.name}`}
@@ -199,6 +232,8 @@ export function FarmProducts() {
 
 const styles = StyleSheet.create({
   select: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // As the public profile switch in Farm settings.
+  preference: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   options: { borderWidth: 1, borderColor: Wundergrow.mist, borderRadius: WundergrowLayout.cardRadius, backgroundColor: Wundergrow.white, overflow: 'hidden' },
   option: { minHeight: 48, justifyContent: 'center', padding: 12 },
   // Figma "Vegetables product": the row, then Edit and Remove under it.

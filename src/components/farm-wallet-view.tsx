@@ -21,7 +21,7 @@ import { HomeSampleLabel } from '@/components/role-home-ui';
 import { TokenRow } from '@/components/token-row';
 import { WalletHeroCard } from '@/components/wallet-card';
 import type { HomeData } from '@/hooks/use-role-home-data';
-import { type FarmWallet, type FarmWalletData, type RewardItem, WALLET_NOT_FOUND } from '@/hooks/use-wallet';
+import { type FarmWallet, type FarmWalletData, type RedeemResult, type RewardItem, WALLET_NOT_FOUND } from '@/hooks/use-wallet';
 import { spokenWalletLocation, walletLocation } from '@/utils/wallet';
 
 export interface FarmWalletViewProps {
@@ -30,8 +30,8 @@ export interface FarmWalletViewProps {
   heading?: Pick<FarmWallet, 'name' | 'city' | 'state'>;
   onBack: () => void;
   onRetry: () => void;
-  /** Redeems one item. Undefined in production builds, which leaves every Redeem button disabled. */
-  onRedeem?: (itemId: string) => boolean;
+  /** Redeems one item; `requestId` stays the same for each try at one redemption. Undefined leaves every Redeem button off. */
+  onRedeem?: (item: RewardItem, requestId: string) => Promise<RedeemResult>;
   onHome: () => void;
   onFarms: () => void;
   onVolunteer: () => void;
@@ -71,35 +71,32 @@ export function FarmWalletView({ state, heading, onBack, onRetry, onRedeem, onHo
         <>
           {state.sample && <HomeSampleLabel />}
           <WalletHeroCard wallet={wallet} />
-          {/* A real farm has no items yet: exchanges aren't in the app (plan, Later volunteering work). */}
-          {items && (
-            <CommunitySection title="Redeem">
-              {items.length === 0 ? (
-                // TODO(design): community-wallet-farm-no-rewards not yet matched; the earlier wording.
-                <CommunityCard muted>
-                  <CommunityMutedText>Nothing to redeem just yet. Check back for more from this farm.</CommunityMutedText>
-                </CommunityCard>
-              ) : (
-                items.map((item) => (
-                  <RewardRow
-                    key={item.id}
-                    ref={(node) => {
-                      buttons.current[item.id] = node;
-                    }}
-                    item={item}
-                    balance={wallet.balance}
-                    onRedeem={
-                      onRedeem &&
-                      ((chosen) => {
-                        trigger.current = buttons.current[chosen.id] ?? null;
-                        setRedeeming(chosen);
-                      })
-                    }
-                  />
-                ))
-              )}
-            </CommunitySection>
-          )}
+          <CommunitySection title="Redeem">
+            {items.length === 0 ? (
+              // TODO(design): community-wallet-farm-no-rewards not yet matched; the earlier wording.
+              <CommunityCard muted>
+                <CommunityMutedText>Nothing to redeem just yet. Check back for more from this farm.</CommunityMutedText>
+              </CommunityCard>
+            ) : (
+              items.map((item) => (
+                <RewardRow
+                  key={item.id}
+                  ref={(node) => {
+                    buttons.current[item.id] = node;
+                  }}
+                  item={item}
+                  balance={wallet.balance}
+                  onRedeem={
+                    onRedeem &&
+                    ((chosen) => {
+                      trigger.current = buttons.current[chosen.id] ?? null;
+                      setRedeeming(chosen);
+                    })
+                  }
+                />
+              ))
+            )}
+          </CommunitySection>
           <CommunitySection title="Activity">
             {activity.length === 0 ? (
               // TODO(design): no frame for a farm with no activity.
@@ -110,10 +107,11 @@ export function FarmWalletView({ state, heading, onBack, onRetry, onRedeem, onHo
           </CommunitySection>
           {onRedeem && (
             <RedeemSheet
-              item={redeeming}
+              // As it is now, after any refresh: a new price or Sold out shows in the open sheet.
+              item={redeeming && (items.find((item) => item.id === redeeming.id) ?? redeeming)}
               balance={wallet.balance}
               trigger={trigger}
-              onConfirm={(item) => onRedeem(item.id)}
+              onConfirm={onRedeem}
               onClose={() => setRedeeming(null)}
             />
           )}

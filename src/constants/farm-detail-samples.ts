@@ -1,10 +1,12 @@
 // SAMPLE DATA for the farm detail page, one per sample farm on the discovery
 // screen. Clover Creek Farm is from the Figma community-farm-detail frame; the
 // others are placeholders. Not real farms or badges; always labeled as sample.
+// Products are the sample wallet's items, so the two pages agree.
 
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
+import { sampleFarmWallets } from '@/constants/wallet-samples';
 import type { FarmPractice } from '@/hooks/use-farm-discovery';
-import type { FarmDetail, FarmDetailBadge, FarmVolunteerOpportunity } from '@/hooks/use-farm-detail';
+import type { FarmDetail, FarmDetailBadge, FarmDetailProduct, FarmVolunteerOpportunity } from '@/hooks/use-farm-detail';
 
 // TODO(design): badge IDs are UUIDs (badges plan, Decisions); the frame's short
 // codes like GL-SOIL-024 are a later option, used here as sample IDs.
@@ -44,5 +46,9 @@ export function sampleFarmDetail(id: string): FarmDetail | null {
     name: practiceCodes[badge.practice].name,
     issuedAt: `${issueDates[index]}T16:00:00Z`,
   }));
-  return { id: farm.id, name: farm.name, city: farm.city, state: farm.state, badges, opportunities: opportunities[farm.id] ?? [] };
+  const items = sampleFarmWallets().find((entry) => entry.wallet.farmId === farm.id)?.items ?? [];
+  const products: FarmDetailProduct[] = items
+    .map((item) => ({ id: item.id, name: item.name, description: item.description, tokenValue: item.cost, soldOut: item.status === 'sold_out' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { id: farm.id, name: farm.name, city: farm.city, state: farm.state, badges, opportunities: opportunities[farm.id] ?? [], products };
 }

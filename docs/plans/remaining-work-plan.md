@@ -24,10 +24,8 @@ Each of these blocks the work beside it. Record the answer in the affected speci
 | The terms of use, and whether accepting them is recorded like consent | WunderGrubs for the text, project owner for recording it | Reporting and moderation; policy links in the app |
 | A minimum age for accounts, with legal advice on state age-verification laws | WunderGrubs | Minimum age |
 | iPhone only, or iPad too | WunderGrubs | Store build configuration |
-| Exchanges: whether a member's request holds the tokens until the farm records it, or the balance is checked only when it's recorded. (Decided 2026-12-08: the member asks, and the farm records it.) | WunderGrubs and project owner | Token exchanges |
-| Exchanges: whether requests expire, and whether a farm can decline one, with a reason | WunderGrubs and project owner | Token exchanges |
-| Exchanges: which token value counts if the farm changes a product's price while a request is open | WunderGrubs and project owner | Token exchanges |
-| Exchanges: what happens when a product runs out. Products have no stock count today | WunderGrubs and project owner | Token exchanges |
+| Exchanges: whether a redemption can be undone, when the member changes their mind or the farm can't supply it, and by whom. Today only administrators correct ledger rows ([API §6.9](../api.md#69-correct-a-token-transaction)). Until it's decided, there's no undo in the app | WunderGrubs and project owner | Undoing a redemption |
+| Whether members who agreed to `consent-disclosures-v1` must accept `consent-disclosures-v2`, whose exchange sentence changed for instant redemption (2026-12-08, [consent disclosures](../design/consent-disclosures.md)) | Project owner, with WunderGrubs | Consent records |
 | Whether to check email addresses at sign-up | WunderGrubs | Email confirmation |
 | Opening invitation and reset links on phones: through a hosted web version, or app links into the installed app | Project owner | Invitation and reset links on phones |
 | Whether the consent text mentions the map, and how far a farm may move its pin from its address | WunderGrubs | Small map changes |
@@ -137,11 +135,11 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
 
 - **Deleting your own account: built in the app on 2026-12-07** ([API §3.2](../api.md#32-delete-your-account)), with what happens to a deleted person's records decided the same day. What's left:
   - **Google's web page (S).** Google also requires a web page where people can ask for deletion without the app. It could be a page of the hosted web version, or a published email address that an administrator acts on.
-  - **The consent text (S).** The disclosures still say to contact `[Green Leaf contact email]` to delete an account or data, and that the team must still define which records are kept ([consent disclosures](../design/consent-disclosures.md); `src/constants/consent.ts`). Updating them needs WunderGrubs' approval of the wording and a new consent version.
+  - **The consent text (S).** The disclosures still say to contact `[Wundergrow contact email]` to delete an account or data, and that the team must still define which records are kept ([consent disclosures](../design/consent-disclosures.md); `src/constants/consent.ts`). Updating them needs WunderGrubs' approval of the wording and a new consent version.
   - **A farm still in setup (S).** Delete account sits on the farm dashboard, which a farm reaches only after setup, so a farm partway through setup can't delete its account yet.
 - **Reporting and moderation (L; the screens after the UI).**
   - Both stores require it for apps where people see what others post ([Apple's App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 1.2; [Google Play's user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937)). Apple asks for filtering, reporting with timely responses, blocking, and published contact details. Google asks for in-app reporting and blocking of both users and content, and terms of use.
-  - In Green Leaf, members see farm names, descriptions, products, and opportunities, and will see photos once they're built. Farms see volunteers' names.
+  - In Wundergrow, members see farm names, descriptions, products, and opportunities, and will see photos once they're built. Farms see volunteers' names.
   - Today an administrator approves a farm once, and approval is one-way ([API §6.12](../api.md#612-approve-a-farm)), so nobody can take an approved farm's content down.
   - **What to build:**
     - **Reporting:** a `Report` action on a farm's page, with a reason and an optional note. A new reports table, written through a function, allows one open report per member per farm and notifies administrators. Consider letting farms report a volunteer too.
@@ -166,23 +164,12 @@ The seed has no photos, since `seed.sql` can't upload files, so the screens' pla
   - So it needs a "check your email" screen, resending, and the link.
   - Check how consent and the farm's row are saved before there's a session.
   - Turn it on in the production project only once that's built.
-- **Exchanging tokens for products (L).**
-  - The ledger already allows exchange rows, with a product, quantity, and request ID ([token ledger migration](../../supabase/migrations/20261116235000_token_ledger.sql)). Nothing writes them.
-  - It needs the workflow decided, a function that refuses to overspend a balance when two requests arrive at once, screens for members and farms, notifications, and audit.
-  - **Decided 2026-12-08: the member asks, and the farm records it.** The member starts an exchange from that farm's wallet (Redeem, as the community frames show), choosing a product and quantity. The farm then records it when the goods change hands. This replaces the 2026-11-15 plan, where the farm picked the member from its own completed volunteers ([admin and volunteering plan](admin-volunteering-plan.md), Tokens). What still stands from that plan: amounts and owners come from the server, the farm never sees the member's balance, and the balance lock and request IDs.
-  - **Products need IDs (decided 2026-12-08).** The public farm detail (`get_public_farm`, [API §5.1](../api.md#51-farm-browsing)) gives each product's name, category, and token value, but no ID, so a member's request can't name the product. Add an ID to each product there. Suggested: a separate public UUID, like farms' and badges' `public_id`, rather than the internal `id`. That's a new column on `products` and a change to a public interface, so update the data model and API §5.1 with it.
-  - **What to build:**
-    - a request table, written through a function: the member, the product, the quantity, its status, and when;
-    - the member's side: Redeem on a real farm's wallet, which today has no Redeem section (`items: null` in [use-wallet.ts](../../src/hooks/use-wallet.ts); only the labeled samples redeem, in memory). The member can see and cancel their requests;
-    - the farm's side: a list of open requests on its dashboard, where recording one writes the exchange row through the existing balance lock and request-ID rules;
-    - rewriting `exchange_tokens_for_product()` ([API §6.8](../api.md#68-exchange-tokens-for-a-product)) to record a request rather than take a member;
-    - notifications to the farm for a new request and to the member once it's recorded, plus audit, pgTAP tests, and a by-hand check.
-  - **Still to decide** (also in [Decisions needed first](#decisions-needed-first)):
-    - whether a request holds the tokens until it's recorded, or the balance is checked only when the farm records it;
-    - whether requests expire, and whether a farm can decline one, with a reason;
-    - which token value counts if the farm changes the product's price while a request is open;
-    - what happens when a product runs out. Products have no stock count today.
-  - Products are now deleted along with their farm. Once exchanges point at products, exchanged products need protecting instead (see the comment in the products migration).
+- **Exchanging tokens for products: built on 2026-12-08** ([API §6.8](../api.md#68-exchange-tokens-for-a-product), §6.23, and §6.24; [token exchanges migration](../../supabase/migrations/20261208100000_token_exchanges.sql)). Members redeem a farm's products from its wallet, at once, as the community frames show. Products gained a public ID, a description, a quantity, and Sold out. The farm sees its redemptions on its dashboard and marks each one handed over, and the member's activity says "Waiting for pickup" or "Collected". The decisions behind it (2026-12-08): redeeming is instant; members see only "Sold out", never how many are left; a member can redeem at an approved farm while it's unlisted; and the consent text says what the farm sees (`consent-disclosures-v2`). What's left:
+  - **Undoing a redemption** waits on its decision ([Decisions needed first](#decisions-needed-first)). Until then, only an administrator's correction can give tokens back, and that isn't built either ([API §6.9](../api.md#69-correct-a-token-transaction)).
+  - **Notifications (S).** Neither side is told about a redemption: the farm sees it when it opens its dashboard, and the member when the activity says "Collected".
+  - **A frame for the farm's Redemptions list and the pickup line** (`TODO(design)`): no Figma frame shows either, so they're built from the dashboard's and wallet's own pieces.
+  - **A by-hand check** of the whole path on a seeded database: Morgan has a Herb Bundle waiting at Fern Valley.
+  - **Editing a product's quantity while members redeem it:** the form saves the number the farm typed, so a redemption made while the form was open is counted again. Fine for small farms; a later change could send only the difference.
 - **Invitation and reset links on phones (S to M).** Both open the web version of the app at `localhost:8081` today, so they only work on the computer running it. Hosting the web version (`npx expo export -p web` on a free static host) and making it the Site URL makes the links work anywhere. App links that open the installed app are more work.
 - **The web map's tile provider (S).** The web map uses OpenStreetMap's own tile server, which isn't for public traffic.
 - **Store build configuration (M).**
@@ -218,13 +205,23 @@ Checked against main on 2026-12-07.
 
 - **Tokens credited on the administrator's home (S).** The tile has no real number yet: the hook passes `null` ([use-role-home-data.ts](../../src/hooks/use-role-home-data.ts)). It needs an administrator-only total function and a service call.
 - **Reviews in progress, with Release, for administrators (S).** `release_review` already lets an administrator free a stuck review. Only the screen under the administrator's More tab is missing ([admin-more.tsx](../../src/app/(app)/(admin)/admin-more.tsx)).
+- **A Refresh button on the audit log (S).** Noted 2026-12-08: an administrator watching the log can't see new events. It loads when it opens and when a filter changes, and at no other time ([use-audit-log.ts](../../src/hooks/use-audit-log.ts)). The hook's `retry` already reloads the first page with the current filters and moves the date range up to now. What's missing is a button in the header, and keeping the current rows on screen while the new page loads, since `retry` blanks them. No frame shows one (`TODO(design)`).
+  - No screen in the app refreshes while it's open: there are no live updates, no polling, and no pull-to-refresh. The other screens load each time they're opened. That's enough unless someone stays on one while other people change it. These are the screens where that happens most, roughly most useful first (suggested 2026-12-08, not decided):
+    - the reviewer's queue on Home: new submissions arrive, and ones another reviewer has started drop out of it;
+    - Farm approvals: new farms waiting for approval;
+    - a farm's volunteer list for an opportunity ([opportunity-volunteers.tsx](../../src/components/opportunity-volunteers.tsx)): members sign up and withdraw;
+    - Notifications: new ones arrive while the list is open;
+    - the administrator's home: its figures and recent activity;
+    - the member's Wallet, while they wait for a farm to confirm their volunteering;
+    - the farm's Evidence tab, while it waits for a review decision;
+    - Users: invitations being accepted, and new members.
+  - Use one shared control, so every screen's looks and works the same. Make it a button, not only pull-to-refresh: the demo runs as a web app, where pulling down does nothing. Phones could have pull-to-refresh as well.
+  - A cheap addition: reload when the app comes back to the foreground, as [use-farm-approval-refresh.ts](../../src/hooks/use-farm-approval-refresh.ts) already does for a farm waiting for approval.
+  - Tests: refreshing loads again with the same filters, keeps the rows while it loads, and shows an error without losing them.
 - **Two Farms tab filters (S):**
   - farms wanting volunteers, using the `volunteers_needed` value browsing already returns;
   - badge type, by its ID.
-- **A farm's products and description on its page (S).** Members can filter the Farms tab by product category but can't see which products a farm has. `get_public_farm` already returns the description and each product's name, category, and token value, all approved public fields ([API §5.1](../api.md#51-farm-browsing)), and the service reads them; [use-farm-detail.ts](../../src/hooks/use-farm-detail.ts) drops them.
-  - Add a **Products** section to the farm's page, between Badges earned and Volunteer opportunities: a row per product with its name, category, and "N tokens", and "No products listed yet." when there are none. Show the description under the farm's name. No frame shows either (`TODO(design)`).
-  - Optionally, list the same products read-only on a real farm's wallet, as what its tokens can be spent on, until exchanges exist.
-  - No database or API change. Tests: the hook keeps the products and description; the page shows them and the empty state.
+- **A farm's description on its page (S).** The **Products** section was built on 2026-12-08, between Badges earned and Volunteer opportunities: a card per product with its name, its description, "N tokens", and "Sold out", like the wallet's Redeem cards without the button, and "No products listed yet." when there are none. It leaves out the category, as the Redeem cards do. What's left is the farm's description under its name: `get_public_farm` already returns it ([API §5.1](../api.md#51-farm-browsing)), and [use-farm-detail.ts](../../src/hooks/use-farm-detail.ts) drops it. No frame shows either (`TODO(design)`). Tests: the hook keeps the description; the page shows it.
 - **Hide "Edit opportunity" once an opportunity has ended (S).** It's hidden only for cancelled ones now ([manage-opportunity.tsx](../../src/app/(app)/(farm)/manage-opportunity.tsx)).
 - **The farm map's remaining checks by hand** ([farm map plan](farm-map-plan.md), step 7):
   - on phones: the pin, "Farms near me", and the location prompt;

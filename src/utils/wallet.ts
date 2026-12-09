@@ -63,7 +63,15 @@ export function signedAmount(entry: WalletActivity): string {
   return `${entry.type === 'earned' ? '+' : '−'}${entry.amount}`;
 }
 
-/** States the sign in words: "Harvest help, October 12, earned 2 tokens". */
+/** A redemption's pickup, "Waiting for pickup" until the farm hands it over; null for other rows. */
+export function pickupLabel(entry: WalletActivity): string | null {
+  if (!entry.pickup) return null;
+  return entry.pickup === 'waiting' ? 'Waiting for pickup' : 'Collected';
+}
+
+/** States the sign in words: "Harvest help, October 12, earned 2 tokens", then any pickup. */
 export function tokenRowLabel(entry: WalletActivity): string {
-  return `${entry.title}, ${spokenWalletDate(entry.date)}, ${entry.type} ${tokenCount(entry.amount)}`;
+  const label = `${entry.title}, ${spokenWalletDate(entry.date)}, ${entry.type} ${tokenCount(entry.amount)}`;
+  const pickup = pickupLabel(entry);
+  return pickup ? `${label}, ${pickup.toLowerCase()}` : label;
 }

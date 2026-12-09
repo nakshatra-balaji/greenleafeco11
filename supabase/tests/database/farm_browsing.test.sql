@@ -2,7 +2,7 @@
 -- the privacy-safe list and detail shapes (docs/api.md §5.1).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 select has_column('public', 'farms', 'public_id', 'farms have a public browsing ID');
 select col_not_null('public', 'farms', 'public_id', 'the public farm ID is required');
@@ -40,10 +40,13 @@ insert into public.farms (
    'Hidden Farm', 'Not listed.', true, false, null, null, null, null, 'Buffalo', 'New York', '14201');
 
 insert into public.products (farm_id, name, category, token_value) values
-  ('00000000-0000-0000-0000-000000fbfa01', 'Carrots', 'vegetables', 4),
-  ('00000000-0000-0000-0000-000000fbfa01', 'Honey', 'honey', 7),
   ('00000000-0000-0000-0000-000000fbfb01', 'Strawberries', 'fruits', 5),
   ('00000000-0000-0000-0000-000000fbfc01', 'Secret Herbs', 'herbs', 3);
+-- Carrots have some left and Honey has none: the detail says only whether
+-- each is sold out, never how many are left (decided 2026-12-08).
+insert into public.products (farm_id, public_id, name, category, token_value, description, quantity) values
+  ('00000000-0000-0000-0000-000000fbfa01', '00000000-0000-0000-0000-000000fbca01', 'Carrots', 'vegetables', 4, 'Crunchy.', 12),
+  ('00000000-0000-0000-0000-000000fbfa01', '00000000-0000-0000-0000-000000fbca02', 'Honey', 'honey', 7, null, 0);
 
 insert into public.badge_types (id, name, icon, position) values
   ('00000000-0000-0000-0000-000000fb7001', 'Browse Soil', 'soil', 9401),
@@ -141,8 +144,13 @@ select is(
 );
 select is(
   public.get_public_farm('00000000-0000-0000-0000-000000fbda01') #> '{products,0}',
-  '{"name":"Carrots","category":"vegetables","token_value":4}'::jsonb,
-  'detail includes public product fields in name order'
+  '{"public_id":"00000000-0000-0000-0000-000000fbca01","name":"Carrots","category":"vegetables","token_value":4,"description":"Crunchy.","sold_out":false}'::jsonb,
+  'detail includes public product fields in name order, without how many are left'
+);
+select is(
+  public.get_public_farm('00000000-0000-0000-0000-000000fbda01') #> '{products,1,sold_out}',
+  'true'::jsonb,
+  'a product whose quantity reached zero is sold out'
 );
 select ok(
   public.get_public_farm('00000000-0000-0000-0000-000000fbda01')::text !~* '(fbfa01|fb0fa1|Hidden Road|14850|555-0101|a-private@example|Private A|Private reason|fbe002|fbe003)',

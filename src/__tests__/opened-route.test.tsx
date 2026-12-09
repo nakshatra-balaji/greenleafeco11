@@ -18,7 +18,7 @@ describe('openedRoute', () => {
     ['http://localhost:8081/accept-invite#access_token=abc', '/accept-invite'],
     ['http://localhost:8081/register?role=farm', '/register?role=farm'],
     ['exp://192.168.1.24:8081/--/login', '/login'],
-    ['greenleaf://accept-invite#access_token=abc', '/accept-invite'],
+    ['wundergrow://accept-invite#access_token=abc', '/accept-invite'],
   ])('reads %s as %s', (url, route) => {
     expect(openedRoute(url)).toBe(route);
   });

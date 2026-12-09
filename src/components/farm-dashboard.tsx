@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { FarmEvidence, type EvidenceSectionState } from '@/components/farm-evidence';
 import { FarmBadges } from '@/components/farm-badges';
 import { FarmProducts } from '@/components/farm-products';
+import { FarmRedemptions } from '@/components/farm-redemptions';
 import { PracticeIcon, type PracticeIconName } from '@/components/practice-icon';
 import { FarmSettings } from '@/components/farm-settings';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -121,6 +122,8 @@ export function FarmDashboard() {
         ].map(item => <Card key={item.name}><View style={ui.row}><View style={ui.iconTile}><PracticeIcon size={20} name="calendar" color={Wundergrow.forest} /></View><View style={ui.grow}><Text style={styles.oppTitle}>{item.name}</Text><View style={[ui.row, { marginTop: 4 }]}><View style={[ui.chip, styles.activeChip]}><Text style={ui.chipText}>{item.status}</Text></View><Text style={styles.oppDate}>{item.date}</Text><Text style={styles.oppMeta}>{item.spots}</Text></View></View><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} accessibilityState={{ disabled: true }} disabled style={{ minHeight: 48, justifyContent: 'center' }}><Text style={ui.green}>Manage</Text></Pressable></View></Card>)}</View> : <FarmOpportunities />}
         <Button compact label="＋ Post a volunteer opportunity" disabled={!farm?.approval_status} onPress={() => router.push('/create-opportunity')} />
         {!farm?.approval_status && <Text style={ui.muted}>Post opportunities once your farm is approved.</Text>}
+        {/* Only real redemptions: the sample dashboard has none. */}
+        {!sample && <FarmRedemptions />}
         <FarmProducts />
       </>}
       {!showAccount && tab === 'Badges' && <FarmBadges state={badges.state} onRetry={badges.reload} />}

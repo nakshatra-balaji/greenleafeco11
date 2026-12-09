@@ -1,4 +1,5 @@
 
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -313,14 +314,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "category": Database["public"]['Enums']["product_category"],"created_at": string,"farm_id": string,"id": string,"name": string,"token_value": number,"updated_at": string
+                    "category": Database["public"]['Enums']["product_category"],"created_at": string,"description": string | null,"farm_id": string,"id": string,"name": string,"public_id": string,"quantity": number | null,"sold_out": boolean,"token_value": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": Database["public"]['Enums']["product_category"],"created_at"?: string,"farm_id": string,"id"?: string,"name": string,"token_value": number,"updated_at"?: string
+                    "category": Database["public"]['Enums']["product_category"],"created_at"?: string,"description"?: string | null,"farm_id": string,"id"?: string,"name": string,"public_id"?: string,"quantity"?: number | null,"sold_out"?: boolean,"token_value": number,"updated_at"?: string
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"farm_id"?: string,"id"?: string,"name"?: string,"token_value"?: number,"updated_at"?: string
+                    "category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"description"?: string | null,"farm_id"?: string,"id"?: string,"name"?: string,"public_id"?: string,"quantity"?: number | null,"sold_out"?: boolean,"token_value"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -344,6 +345,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"redemption_handovers": {
+                  Row: {
+                    "exchange_id": string,"handed_over_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "exchange_id": string,"handed_over_at"?: string
+                  }
+                  Update: {
+                    "exchange_id"?: string,"handed_over_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "redemption_handovers_exchange_id_fkey"
+      columns: ["exchange_id"]
+isOneToOne: true
+      referencedRelation: "token_transactions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"review_decisions": {
                   Row: {
@@ -697,6 +718,11 @@ isOneToOne: false
               "created_at": string,"evidence_field_id": string,"file_kind": string,"file_path": string,"size_bytes": number,"upload_id": string
             }[]
                            },
+"exchange_tokens_for_product":
+{ Args: { "p_product_public_id": string,"p_quantity": number,"p_request_id": string,"p_token_value": number }; Returns: {
+              "amount": number,"created_at": string,"exchange_id": string,"token_balance": number
+            }[]
+                           },
 "expire_badge":
 { Args: { "p_badge_id": string,"p_reason": string }; Returns: {
               "badge_type_id": string,
@@ -722,9 +748,19 @@ isOneToOne: false
               "file_path": string
             }[]
                            },
+"farm_redemptions":
+{ Args: { "p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_waiting": boolean }; Returns: {
+              "created_at": string,"exchange_id": string,"handed_over_at": string,"member_name": string,"product_name": string,"quantity": number
+            }[]
+                           },
 "farm_review_decisions":
 { Args: { "p_submission_id": string }; Returns: {
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
+            }[]
+                           },
+"farm_wallet_products":
+{ Args: { "p_farm_public_id": string }; Returns: {
+              "category": Database["public"]['Enums']["product_category"],"description": string,"name": string,"public_id": string,"sold_out": boolean,"token_value": number
             }[]
                            },
 "farms_awaiting_approval":
@@ -805,6 +841,9 @@ isOneToOne: false
 "mark_notification_read":
 { Args: { "p_notification_id": string }; Returns: string
                            },
+"mark_redemption_handed_over":
+{ Args: { "p_exchange_id": string }; Returns: string
+                           },
 "my_badge_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -820,7 +859,7 @@ isOneToOne: false
                            },
 "my_token_history":
 { Args: { "p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number }; Returns: {
-              "amount": number,"created_at": string,"farm_name": string,"farm_public_id": string,"id": string,"kind": Database["public"]['Enums']["token_transaction_kind"],"opportunity_title": string,"product_name": string,"quantity": number
+              "amount": number,"created_at": string,"farm_name": string,"farm_public_id": string,"handed_over_at": string,"id": string,"kind": Database["public"]['Enums']["token_transaction_kind"],"opportunity_title": string,"product_name": string,"quantity": number
             }[]
                            },
 "my_volunteer_opportunities":

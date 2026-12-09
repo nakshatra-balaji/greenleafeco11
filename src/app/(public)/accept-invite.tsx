@@ -138,7 +138,7 @@ export default function AcceptInviteScreen() {
                     Accept Your Invitation
                   </ThemedText>
                   <ThemedText style={[styles.subtitle, { color: theme.gray3 }]}>
-                    An admin has invited you to join Green Leaf&apos;s pilot program as{' '}
+                    An admin has invited you to join Wundergrow&apos;s pilot program as{' '}
                     {isAdmin ? 'an administrator' : 'a reviewer'}.
                   </ThemedText>
                 </View>

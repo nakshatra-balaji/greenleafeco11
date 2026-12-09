@@ -63,7 +63,7 @@ export function nearMeMessage(location: DeviceLocation | undefined): { text: str
     case 'on':
       return { text: 'Nearest first. Distances are worked out on your device; your location isn’t sent or saved.', problem: false };
     case 'denied':
-      return { text: 'Green Leaf can’t use your location. Allow location access for this app or site to see farms near you.', problem: true };
+      return { text: 'Wundergrow can’t use your location. Allow location access for this app or site to see farms near you.', problem: true };
     case 'unavailable':
       return { text: 'Your location isn’t available right now. Check that location services are on, then try Near me again.', problem: true };
     default:

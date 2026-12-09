@@ -14,11 +14,12 @@ import {
   sampleFarmWallets,
 } from '@/constants/wallet-samples';
 import { historyTitle, useFarmWallet } from '@/hooks/use-wallet';
-import { balanceAfter, rewardState, tokenRowLabel, walletCardLabel, walletLocation } from '@/utils/wallet';
+import { balanceAfter, pickupLabel, rewardState, tokenRowLabel, walletCardLabel, walletLocation } from '@/utils/wallet';
 
 // The community Wallet screens (Figma community-wallet*; plan entry 6.3): the
-// member's real balances and history from the token service, which is
-// mocked, and the frames' labeled samples, kept as previews. Tokens are per farm.
+// member's real balances, history, and a farm's products from the token
+// service, which is mocked, redeeming them (api.md §6.8), and the frames'
+// labeled samples, kept as previews. Tokens are per farm.
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn(), canGoBack: () => true };
 let mockParams: Record<string, string | undefined> = {};
@@ -31,16 +32,25 @@ jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ profile: { name: 'Jorda
 
 const mockBalances = jest.fn();
 const mockHistory = jest.fn();
+const mockProducts = jest.fn();
+const mockRedeem = jest.fn();
 jest.mock('@/services/token-service', () => ({
   listMyBalances: () => mockBalances(),
   listMyHistory: (...args: unknown[]) => mockHistory(...args),
+  listWalletProducts: (...args: unknown[]) => mockProducts(...args),
+  redeemProduct: (...args: unknown[]) => mockRedeem(...args),
 }));
 
 const FERN = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
 const OAK = '7d1e2f30-3c1d-4e6f-9a7b-2d5c8e1f0a37';
 function entry(id: string, farm: string, kind: string, amount: number, createdAt: string, extra: Record<string, unknown> = {}) {
-  return { id, kind, amount, createdAt, farm: { publicId: farm, name: farm === FERN ? 'Fern Valley Farm' : 'Oak Hollow' }, opportunityTitle: null, productName: null, quantity: null, ...extra };
+  return { id, kind, amount, createdAt, farm: { publicId: farm, name: farm === FERN ? 'Fern Valley Farm' : 'Oak Hollow' }, opportunityTitle: null, productName: null, quantity: null, handedOverAt: null, ...extra };
 }
+function product(publicId: string, name: string, tokenValue: number, extra: Record<string, unknown> = {}) {
+  return { publicId, name, description: null, category: 'other', tokenValue, soldOut: false, ...extra };
+}
+// Labels of activity rows, which may end with a pickup status.
+const ROW_LABEL = /, (earned|redeemed) \d+ tokens?(, .*)?$/;
 
 // Redeemed rows take today's date; the tests never read the real clock.
 jest.mock('@/utils/volunteer', () => ({ ...jest.requireActual('@/utils/volunteer'), localToday: () => '2026-11-17' }));
@@ -63,9 +73,15 @@ beforeEach(() => {
     { farm: { publicId: OAK, name: 'Oak Hollow', city: null, state: null }, balance: 0 },
   ]);
   // Newest first, as the service returns them. Noon UTC keeps the day the same in any zone.
+  mockProducts.mockResolvedValue([
+    product('prod-eggs', 'Dozen eggs', 3, { description: 'Brown eggs.' }),
+    product('prod-honey', 'Honey', 9),
+    product('prod-jam', 'Jam', 2, { soldOut: true }),
+  ]);
   mockHistory.mockResolvedValue({
     entries: [
-      entry('h4', FERN, 'exchange', -3, '2026-11-10T12:00:00Z', { productName: 'Dozen eggs', quantity: 1 }),
+      entry('h5', FERN, 'exchange', -3, '2026-11-12T12:00:00Z', { productName: 'Dozen eggs', quantity: 1 }),
+      entry('h4', FERN, 'exchange', -3, '2026-11-10T12:00:00Z', { productName: 'Dozen eggs', quantity: 1, handedOverAt: '2026-11-11T12:00:00Z' }),
       entry('h3', FERN, 'credit', 5, '2026-11-08T12:00:00Z', { opportunityTitle: 'Harvest squash' }),
       entry('h2', OAK, 'correction', -1, '2026-11-05T12:00:00Z'),
       entry('h1', FERN, 'credit', 5, '2026-11-01T12:00:00Z', { opportunityTitle: 'Fence repair' }),
@@ -113,19 +129,91 @@ describe('real wallet', () => {
     expect(await screen.findByRole('button', { name: /^Fern Valley Farm/ })).toBeOnTheScreen();
   });
 
-  it("shows one farm's balance and activity, with no Redeem: exchanges aren't in the app yet", async () => {
+  it("shows one farm's balance, its products, and activity with each redemption's pickup", async () => {
     mockParams = { id: FERN };
     await render(<FarmWalletScreen />);
     expect(await screen.findByLabelText('Fern Valley Farm, Asheville, North Carolina, 7 tokens, last earned November 8')).toBeOnTheScreen();
-    const rows = screen.getAllByLabelText(/, (earned|redeemed) \d+ tokens?$/);
+    expect(mockProducts).toHaveBeenCalledWith(FERN);
+    const rows = screen.getAllByLabelText(ROW_LABEL);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-      'Dozen eggs, November 10, redeemed 3 tokens',
+      'Dozen eggs, November 12, redeemed 3 tokens, waiting for pickup',
+      'Dozen eggs, November 10, redeemed 3 tokens, collected',
       'Harvest squash, November 8, earned 5 tokens',
       'Fence repair, November 1, earned 5 tokens',
     ]);
-    expect(screen.queryByText('Redeem')).toBeNull();
-    expect(screen.queryAllByRole('button', { name: /^Redeem/ })).toHaveLength(0);
+    expect(within(rows[0]).getByText('Nov 12 · Waiting for pickup')).toBeOnTheScreen();
+    expect(within(rows[1]).getByText('Nov 10 · Collected')).toBeOnTheScreen();
+
+    // Products by name, with a description only when there is one.
+    expect(screen.getByText('Brown eggs.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Redeem Honey, need 2 more tokens' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Jam is sold out' })).toBeDisabled();
     expect(screen.queryByText(/Sample data/)).toBeNull();
+  });
+
+  it('redeems a product: spends once with one request ID, shows the new balance, and refreshes quietly', async () => {
+    mockParams = { id: FERN };
+    mockRedeem.mockResolvedValue({ exchangeId: 'x-1', amount: -3, balance: 4, createdAt: '2026-11-17T12:00:00Z' });
+    await render(<FarmWalletScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' }));
+
+    const sheet = within(screen.getByTestId('redeem-sheet'));
+    expect(sheet.getByText('Cost: 3 tokens')).toBeOnTheScreen();
+    expect(sheet.getByText('Balance after: 4 tokens')).toBeOnTheScreen();
+    mockBalances.mockResolvedValue([{ farm: { publicId: FERN, name: 'Fern Valley Farm', city: 'Asheville', state: 'NC' }, balance: 4 }]);
+    await fireEvent.press(sheet.getByRole('button', { name: 'Redeem for 3 tokens' }));
+
+    expect(mockRedeem).toHaveBeenCalledTimes(1);
+    const [request] = mockRedeem.mock.calls[0];
+    expect(request).toEqual({ productPublicId: 'prod-eggs', tokenValue: 3, requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    const success = within(screen.getByTestId('redeem-sheet'));
+    expect(await success.findByRole('header', { name: 'Redeemed' })).toBeOnTheScreen();
+    expect(success.getByText('Dozen eggs')).toBeOnTheScreen();
+    expect(success.getByText('Current balance: 4 tokens')).toBeOnTheScreen();
+    // The quiet refresh: the wallet loads again without a loading state.
+    expect(mockBalances).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText('Loading this wallet…')).toBeNull();
+
+    await fireEvent.press(success.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('redeem-sheet')).toBeNull();
+    expect(screen.getByLabelText(/^Fern Valley Farm, Asheville, North Carolina, 4 tokens/)).toBeOnTheScreen();
+  });
+
+  it('says why a redemption failed, shows the new price, and retries with the same request ID', async () => {
+    mockParams = { id: FERN };
+    mockRedeem
+      .mockRejectedValueOnce({ code: 'CONFLICT', message: 'The price has changed to 4 tokens. Check it and try again.', retryable: false })
+      .mockResolvedValueOnce({ exchangeId: 'x-2', amount: -4, balance: 3, createdAt: '2026-11-17T12:00:00Z' });
+    await render(<FarmWalletScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' }));
+    mockProducts.mockResolvedValue([product('prod-eggs', 'Dozen eggs', 4)]);
+    await fireEvent.press(within(screen.getByTestId('redeem-sheet')).getByRole('button', { name: 'Redeem for 3 tokens' }));
+
+    const sheet = within(screen.getByTestId('redeem-sheet'));
+    expect(await sheet.findByRole('alert')).toHaveTextContent('The price has changed to 4 tokens. Check it and try again.');
+    // The open sheet follows the refreshed product.
+    expect(await sheet.findByText('Cost: 4 tokens')).toBeOnTheScreen();
+    await fireEvent.press(sheet.getByRole('button', { name: 'Redeem for 4 tokens' }));
+
+    expect(await sheet.findByRole('header', { name: 'Redeemed' })).toBeOnTheScreen();
+    const [first, second] = mockRedeem.mock.calls.map(([request]) => request);
+    expect(second).toMatchObject({ tokenValue: 4, requestId: first.requestId });
+  });
+
+  it('uses a new request ID each time the sheet opens', async () => {
+    mockParams = { id: FERN };
+    mockRedeem.mockRejectedValue({ code: 'CAPACITY_REACHED', message: 'This product is sold out.', retryable: false });
+    await render(<FarmWalletScreen />);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' }));
+      const sheet = within(screen.getByTestId('redeem-sheet'));
+      await fireEvent.press(sheet.getByRole('button', { name: 'Redeem for 3 tokens' }));
+      expect(await sheet.findByRole('alert')).toHaveTextContent('This product is sold out.');
+      await fireEvent.press(sheet.getByRole('button', { name: 'Cancel' }));
+    }
+    const [first, second] = mockRedeem.mock.calls.map(([request]) => request.requestId);
+    expect(first).not.toEqual(second);
   });
 
   it("shows the error card for a farm the member has no tokens at", async () => {
@@ -137,7 +225,7 @@ describe('real wallet', () => {
   it('names each kind of history row', () => {
     expect(historyTitle(entry('a', FERN, 'credit', 5, '2026-11-01T12:00:00Z', { opportunityTitle: 'Harvest squash' }) as never)).toBe('Harvest squash');
     expect(historyTitle(entry('b', FERN, 'exchange', -6, '2026-11-01T12:00:00Z', { productName: 'Dozen eggs', quantity: 2 }) as never)).toBe('Dozen eggs × 2');
-    expect(historyTitle(entry('c', FERN, 'correction', 1, '2026-11-01T12:00:00Z') as never)).toBe('Adjustment by Green Leaf');
+    expect(historyTitle(entry('c', FERN, 'correction', 1, '2026-11-01T12:00:00Z') as never)).toBe('Adjustment by Wundergrow');
     expect(walletLocation({ city: '', state: 'NC' })).toBe('NC');
   });
 });
@@ -151,7 +239,7 @@ describe('Wallet tab', () => {
     await render(<WalletScreen />);
 
     expect(screen.getByRole('header', { name: 'Wallet' })).toBeOnTheScreen();
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: CLOVER_LABEL })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Sunbeam Acres, Athens, Georgia, 2 tokens, last earned October 12' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Willow Bend Farm, Durham, North Carolina, 6 tokens, last earned October 12' })).toBeOnTheScreen();
@@ -234,7 +322,7 @@ describe('farm wallet', () => {
   it('announces earned and redeemed rows in words, newest first', async () => {
     mockParams = { id: SAMPLE_CLOVER_CREEK };
     await render(<FarmWalletScreen />);
-    const rows = screen.getAllByLabelText(/, (earned|redeemed) \d+ tokens?$/);
+    const rows = screen.getAllByLabelText(ROW_LABEL);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
       'Harvest help, October 12, earned 2 tokens',
       'Seasonal produce box, October 10, redeemed 5 tokens',
@@ -254,15 +342,16 @@ describe('farm wallet', () => {
     const sheet = within(screen.getByTestId('redeem-sheet'));
     expect(sheet.getByRole('header', { name: 'Seasonal produce box' })).toBeOnTheScreen();
     expect(sheet.getByText('Your balance: 11 tokens')).toBeOnTheScreen();
-    expect(sheet.getByLabelText('Costs 5 tokens')).toBeOnTheScreen();
+    expect(sheet.getByText('Cost: 5 tokens')).toBeOnTheScreen();
     expect(sheet.getByText('Balance after: 6 tokens')).toBeOnTheScreen();
-    await fireEvent.press(sheet.getByRole('button', { name: 'Confirm redeem' }));
+    await fireEvent.press(sheet.getByRole('button', { name: 'Redeem for 5 tokens' }));
 
     const success = within(screen.getByTestId('redeem-sheet'));
-    expect(success.getByRole('header', { name: 'Redeemed' })).toBeOnTheScreen();
+    expect(await success.findByRole('header', { name: 'Redeemed' })).toBeOnTheScreen();
     expect(success.getByText('Seasonal produce box')).toBeOnTheScreen();
-    expect(success.getByText('More details about your item will follow.')).toBeOnTheScreen();
+    expect(success.getByText('The farm will hand it over when you pick it up.')).toBeOnTheScreen();
     expect(success.getByText('Current balance: 6 tokens')).toBeOnTheScreen();
+    expect(mockRedeem).not.toHaveBeenCalled();
 
     expect(balances()).toEqual({ [SAMPLE_CLOVER_CREEK]: 6, [SAMPLE_SUNBEAM]: 2, [SAMPLE_WILLOW_BEND]: 6 });
     const clover = getSampleWallet().find((entry) => entry.wallet.farmId === SAMPLE_CLOVER_CREEK)!;
@@ -298,10 +387,10 @@ describe('farm wallet', () => {
     expect(balances()[SAMPLE_CLOVER_CREEK]).toBe(11);
 
     // Even if the sheet were opened for it, Confirm stays disabled.
-    const onConfirm = jest.fn(() => true);
+    const onConfirm = jest.fn(async () => ({ ok: true as const }));
     await render(<RedeemSheet item={honey} balance={11} onConfirm={onConfirm} onClose={jest.fn()} trigger={{ current: null }} />);
     expect(screen.getByText('Balance after: not enough tokens')).toBeOnTheScreen();
-    const confirm = screen.getByRole('button', { name: 'Confirm redeem, need 3 more tokens' });
+    const confirm = screen.getByRole('button', { name: 'Redeem for 14 tokens, need 3 more tokens' });
     expect(confirm).toBeDisabled();
     await fireEvent.press(confirm);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -353,16 +442,16 @@ describe('farm wallet', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/wallet');
   });
 
-  it('keeps Redeem disabled in production builds', async () => {
+  it('keeps the samples out of production builds, and Redeem off without a way to redeem', async () => {
     mockShowSample = false;
     mockParams = { id: SAMPLE_CLOVER_CREEK };
     await render(<FarmWalletScreen />);
     expect(screen.getByText('This wallet will appear here once it’s connected.')).toBeOnTheScreen();
     expect(screen.queryAllByRole('button', { name: /^Redeem/ })).toHaveLength(0);
     const { result } = await renderHook(() => useFarmWallet(SAMPLE_CLOVER_CREEK));
-    expect(result.current.redeem).toBeUndefined();
+    expect(result.current.state).toEqual({ status: 'unavailable' });
 
-    // With data but no redeem (a production build once data is connected), every button is disabled.
+    // With data but no onRedeem, every button is disabled.
     const [clover] = sampleFarmWallets();
     await render(
       <FarmWalletView
@@ -406,5 +495,10 @@ describe('labels', () => {
     expect(walletCardLabel(clover.wallet)).toBe(CLOVER_LABEL);
     expect(walletCardLabel({ ...clover.wallet, balance: 1, lastEarned: null })).toBe('Clover Creek Farm, Asheville, North Carolina, 1 token');
     expect(tokenRowLabel({ id: 'a', type: 'redeemed', title: 'Dozen eggs', date: '2026-10-06', amount: 1 })).toBe('Dozen eggs, October 6, redeemed 1 token');
+    expect(tokenRowLabel({ id: 'a', type: 'redeemed', title: 'Dozen eggs', date: '2026-10-06', amount: 1, pickup: 'waiting' })).toBe(
+      'Dozen eggs, October 6, redeemed 1 token, waiting for pickup',
+    );
+    expect(pickupLabel({ id: 'a', type: 'redeemed', title: 'Eggs', date: '2026-10-06', amount: 1, pickup: 'collected' })).toBe('Collected');
+    expect(pickupLabel({ id: 'a', type: 'earned', title: 'Harvest', date: '2026-10-06', amount: 1 })).toBeNull();
   });
 });

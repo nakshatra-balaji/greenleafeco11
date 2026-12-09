@@ -57,7 +57,7 @@ describe('community home', () => {
 
   it('labels sample data', async () => {
     await render(<CommunityHomeView name="Alex" state={ready(sampleCommunityHome(), true)} />);
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
   });
 
   it('shows an empty list, with a way to find opportunities', async () => {

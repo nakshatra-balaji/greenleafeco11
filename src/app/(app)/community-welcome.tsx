@@ -60,7 +60,7 @@ export default function CommunityWelcomeScreen() {
                 accessibilityRole="header"
                 style={[styles.title, { color: theme.black }]}
               >
-                Welcome to Green Leaf!
+                Welcome to Wundergrow!
               </ThemedText>
               <View style={styles.benefits}>
                 <ThemedText style={[styles.benefitsIntro, { color: theme.gray3 }]}>
@@ -78,7 +78,7 @@ export default function CommunityWelcomeScreen() {
             <WelcomeDecoration variant="community" />
           </View>
           <View style={styles.actions}>
-            <Button label="EXPLORE GREEN LEAF →" onPress={explore} />
+            <Button label="EXPLORE WUNDERGROW →" onPress={explore} />
           </View>
         </View>
       </ScrollView>

@@ -24,7 +24,7 @@ export function getOpenedUrl(): string | null {
 
 // The screen within the app the opened address points to, if it isn't the start.
 // Handles web addresses, Expo Go's exp://host/--/path, and app-scheme links
-// (greenleaf://path). The fragment (#…) isn't part of the route.
+// (wundergrow://path). The fragment (#…) isn't part of the route.
 export function openedRoute(url: string | null): string | null {
   if (!url) {
     return null;

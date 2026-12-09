@@ -1,11 +1,11 @@
-# Green Leaf System Architecture
+# Wundergrow System Architecture
 
 **Status:** Draft for team and client review  
 **Last updated:** 2026-10-11
 
 ## 1. Purpose and scope
 
-Green Leaf is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, reviewers to evaluate that evidence, admins to manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
+Wundergrow is a mobile application for a regenerative-agriculture pilot program. It enables farms to submit evidence of regenerative practices, reviewers to evaluate that evidence, admins to manage the program, and community members to discover farms, verify badges, volunteer, and receive nonfinancial tokens for completed work.
 
 This document defines the target software architecture and the boundaries that implementation must preserve. The repository's [`data-model.md`](./data-model.md) is authoritative for database entities, columns, relationships, enumerations, and file-storage rules. [`api.md`](./api.md) defines the application-facing interfaces.
 
@@ -24,7 +24,7 @@ The architecture must:
 
 ## 3. System context
 
-Green Leaf has four user roles:
+Wundergrow has four user roles:
 
 | Role | Primary capabilities |
 |---|---|
@@ -109,7 +109,7 @@ Public verification accepts a badge's `public_id`, never its internal primary ke
 4. The owning farm marks a signup complete or incomplete, once; either decision is final. An incomplete result requires a reason.
 5. Marking a signup complete and inserting its token transaction, for the token amount of the terms version the member accepted, occur atomically. The unique constraint on `token_transactions.volunteer_signup_id` makes retries safe and prevents double credit.
 6. Tokens are issued per farm: credits from an opportunity are in the posting farm's tokens and can be exchanged only for that farm's products, at each product's token value. Token balances are calculated per profile and farm from the append-only ledger through `profile_token_balances`; they are not stored on a profile.
-7. When a member exchanges tokens for products, the member asks for it and the offering farm records it (decided 2026-12-08; not built yet), inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the member's balance at that farm, rejects an exchange that would make it negative, and uses a per-request ID so a retry spends only once.
+7. When a member exchanges tokens for products, the member redeems the product from the farm's wallet and the exchange is recorded at once (decided 2026-12-08; [API](api.md) §6.8), inserting a negative ledger entry for the product's current token value times the quantity. The operation locks the product, so redemptions of it wait for each other, and the member's balance at that farm. It rejects an exchange that would make the balance negative, that is for a sold-out product or more than are left, or whose price changed after the member saw it, and it lowers the product's quantity. A per-request ID means a retry spends only once. The farm marks each redemption handed over in a table of its own ([API](api.md) §6.23), since ledger rows never change.
 8. Mistakes in the ledger are fixed only by an administrator adding a correction row that references the row it fixes. Corrections follow the same balance lock, non-negative rule, and per-request ID as exchanges.
 
 ## 7. Security and privacy architecture

@@ -177,7 +177,7 @@ export function HomeHeader({
           <HomePlantIcon />
         </View>
         <Text accessibilityRole="header" style={variant === 'staff' ? [WundergrowType.body, { color: Wundergrow.forest }] : [Typography.homeTitle, { color: theme.forest }]}>
-          {variant === 'staff' ? 'wundergrow' : 'Green Leaf'}
+          {variant === 'staff' ? 'wundergrow' : 'Wundergrow'}
         </Text>
       </View>}
       {pageTitle && variant === 'reviewer' ? (
@@ -461,7 +461,7 @@ export function HomeTextLink({ label, onPress, variant }: { label: string; onPre
 }
 
 /** The label on every screen that shows sample data (GLE-138 pattern). */
-export function HomeSampleLabel({ children = 'Sample data · not connected to Green Leaf records yet' }: { children?: string }) {
+export function HomeSampleLabel({ children = 'Sample data · not connected to Wundergrow records yet' }: { children?: string }) {
   const theme = useTheme();
   return (
     <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground, borderRadius: Radii.homeStaff }]}>
@@ -513,7 +513,7 @@ export function HomeDataState<T>({
           {state.sample && (
             <View style={[styles.sampleLabel, { backgroundColor: theme.chipBackground, borderRadius: radiusFor(variant).control }]}>
               <Text style={[Typography.homeCaption, { color: theme.gray2 }]}>
-                Sample data · not connected to Green Leaf records yet
+                Sample data · not connected to Wundergrow records yet
               </Text>
             </View>
           )}

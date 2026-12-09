@@ -1,5 +1,5 @@
 ## Purpose
-This file defines the Green Leaf database schema: its entities, their columns and constraints, the relationships between them, and the enums and file storage rules they depend on. It is the authoritative reference for the schema. It also details how files (documents/images) are uploaded and stored. 
+This file defines the Wundergrow database schema: its entities, their columns and constraints, the relationships between them, and the enums and file storage rules they depend on. It is the authoritative reference for the schema. It also details how files (documents/images) are uploaded and stored. 
 
 ## Entities
 Below are the entities contained in the PostgreSQL database hosted by Supabase, their attributes, and connections to other entities, as well as a table which documents all relationships.
@@ -34,7 +34,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (a profile's consents are deleted with it). Indexed |
 | type | consent_type | no | | |
-| version | text | no | | Which wording of the disclosure was agreed to, currently `consent-disclosures-v1` ([consent disclosures](design/consent-disclosures.md)). Changes whenever the disclosure text changes |
+| version | text | no | | Which wording of the disclosure was agreed to, currently `consent-disclosures-v2` ([consent disclosures](design/consent-disclosures.md)). Changes whenever the disclosure text changes |
 | granted_at | timestamptz | no | | |
 | revoked_at | timestamptz | yes | | Null while the consent is active |
 | created_at | timestamptz | no | now() | |
@@ -91,19 +91,23 @@ Each US state's time zone, used to set `farms.time_zone` (decided 2026-11-15). R
 ### products
 One product, offered by exactly one farm, and managed by that farm from its dashboard (not during setup). `token_value` is the number of that farm's tokens the product can be exchanged for; tokens earned at another farm can't be used. Exchanges are recorded in [token_transactions](#token_transactions), which keeps the value charged at the time.
 
-**Planned (decided 2026-12-08), not built:** members will ask for exchanges, naming the product, so each product gets an ID that browsing can show. Suggested: a `public_id` column like farms' and badges', rather than exposing `id` ([remaining work plan](plans/remaining-work-plan.md) §2).
+Members redeem products themselves, at once (decided 2026-12-08; [API](api.md) §6.8). They name a product by its `public_id`, never `id`. A product is **sold out** when the farm has marked it (`sold_out`) or its `quantity` is zero; members see only whether it's sold out, never how many are left. Restocking one that ran out makes it available again, while one marked by hand stays sold out until the farm unmarks it. A product that has been redeemed can't be deleted, since the ledger refers to it; the farm can mark it sold out instead.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | uuid | no | gen_random_uuid() | PK |
-| farm_id | uuid | no | | FK → farms.id, on delete cascade (deleting a farm deletes its products). Indexed. Not changeable after creation. Once exchanges reference products, an exchanged product must be protected from deletion instead |
+| public_id | uuid | no | gen_random_uuid() | Unique. What members name the product by, in farm browsing, the wallet, and redeeming. Never written by the farm |
+| farm_id | uuid | no | | FK → farms.id, on delete cascade (deleting a farm deletes its products, with its ledger rows). Indexed. Not changeable after creation |
 | name | text | no | | |
 | category | product_category | no | | |
 | token_value | integer | no | | Tokens of the owning farm needed to exchange for this product. Must be greater than zero (check constraint) |
+| description | text | yes | | Optional, written by the farm and shown to members. Not blank, at most 500 characters (check constraint) |
+| quantity | integer | yes | | How many are left; null for no limit. Each redemption lowers it, in the same transaction. Never below zero (check constraint). Seen only by the owning farm |
+| sold_out | boolean | no | false | Marked by the farm by hand, whatever the quantity |
 | created_at | timestamptz | no | now() | |
 | updated_at | timestamptz | no | now() | |
 
-**Constraints:** check (token_value > 0), check (name is not blank)
+**Constraints:** unique (public_id), check (token_value > 0), check (name is not blank), check (description is null, or not blank and at most 500 characters), check (quantity >= 0)
 
 ### criteria
 One criterion of a badge type. Evidence fields that make up its rubric point here through `evidence_fields.criteria_id`. Administrators add and edit criteria with their fields, and turn them on or off, only through `save_criterion()` and `set_criterion_active()` ([api.md](api.md) §6.14). A criterion they add starts inactive, as a draft. It can be edited until a farm starts a submission for it, counting an unsubmitted draft; after that it can only be turned on or off (simplified 2026-11-16). The local seed adds placeholder criteria.
@@ -372,7 +376,7 @@ Only the recipient can select a row. The app cannot insert, update, or delete no
 ### token_transactions
 Ledger of token movements. Each row is one of three kinds, recorded in `kind`:
 - **Credit:** tokens earned for a completed volunteer signup, one per signup. `volunteer_signup_id` is set and `amount` is zero or greater.
-- **Exchange:** a member's tokens spent on a quantity of one product, recorded by the farm that offers it as a negative entry. `product_id` and `quantity` are set and `amount` is the negative of the product's `token_value` at the time of the exchange times `quantity`, so later price changes don't alter past exchanges.
+- **Exchange:** a member's tokens spent on a quantity of one product, as a negative entry. The member redeems it themselves, and it's recorded at once (decided 2026-12-08; [API](api.md) §6.8). The farm marks each one handed over in [redemption_handovers](#redemption_handovers), since these rows never change. `product_id` and `quantity` are set and `amount` is the negative of the product's `token_value` at the time of the exchange times `quantity`, so later price changes don't alter past exchanges.
 - **Correction:** an adjustment that fixes an earlier row, made only by an administrator. `corrects_transaction_id` points to the row being fixed and `amount` is the positive or negative adjustment. A row can be corrected more than once.
 
 **Append-only:** rows are never updated or deleted, enforced by a trigger. Mistakes are fixed only by adding correction rows. The one exception: deleting a farm deletes its ledger rows, and deleting a member deletes theirs, since a farm's tokens can be spent nowhere else (decided 2026-11-16). Token balances are not stored on profiles or farms; they are calculated from this ledger.
@@ -392,7 +396,7 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (decided 2026-11-16). The profile whose balance changes: the volunteer for a credit, the exchanging member for an exchange, the corrected row's profile for a correction |
 | farm_id | uuid | no | | FK → farms.id, on delete cascade (decided 2026-11-16). Indexed. The farm whose tokens are moved |
 | volunteer_signup_id | uuid | yes | | FK → volunteer_signups.id, on delete cascade, which happens only when its farm or member is deleted. Unique (a signup is credited at most once). Set on credits only |
-| product_id | uuid | yes | | FK → products.id, checked at the end of the statement, so a farm's deletion can take its products with these rows. Indexed. Set on exchanges only. One product per exchange |
+| product_id | uuid | yes | | FK → products.id, checked at the end of the statement, so a farm's deletion can take its products with these rows, while a product with exchanges can't be deleted on its own. Indexed. Set on exchanges only. One product per exchange |
 | quantity | integer | yes | | Set on exchanges only: how many units of the product were exchanged. Must be greater than zero (check constraint) |
 | corrects_transaction_id | uuid | yes | | FK → token_transactions.id, checked at the end of the statement. Indexed. Set on corrections only: the row being fixed |
 | request_id | uuid | yes | | Unique. Set on exchanges and corrections: the client generates one per attempt, so a retried request returns the existing row instead of applying it again |
@@ -405,6 +409,14 @@ Derived balance, as a view: `profile_token_balances`, the sum of `amount` per pr
 - `correction`: `corrects_transaction_id`, `request_id` set, `amount <> 0`; `volunteer_signup_id`, `product_id`, and `quantity` null
 
 **Indexes:** (profile_id, farm_id), for balance lookups
+
+### redemption_handovers
+When a farm handed over a redemption (an exchange row in [token_transactions](#token_transactions)) to the member who redeemed it (decided 2026-12-08; [API](api.md) §6.23). A redemption with no row here is waiting for pickup. Written only by `mark_redemption_handed_over()`; no role reads or writes the table directly. There's no undo yet ([remaining work plan](plans/remaining-work-plan.md), Decisions needed first).
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| exchange_id | uuid | no | | PK. FK → token_transactions.id, on delete cascade, which happens only when its farm or member is deleted. Audit rows are logged against it, so they read as the redemption's |
+| handed_over_at | timestamptz | no | now() | |
 
 ### invitations
 One administrator-issued invitation for a reviewer or administrator, one row per email address. It is the server-side record the role comes from ([api.md](api.md) §3 and §6.10).
@@ -619,6 +631,7 @@ How entities connect. The foreign key lives on the "From" side. Cardinality is r
 | token_transactions.volunteer_signup_id | volunteer_signups | 1:1, nullable | Unique: one credit per signup. Credits only. Deleted with the signup, which goes only with its farm or member |
 | token_transactions.product_id | products | N:1, nullable | Exchanges only |
 | token_transactions.corrects_transaction_id | token_transactions | N:1, nullable | Corrections only. Self-reference; a row can have many corrections |
+| redemption_handovers.exchange_id | token_transactions | 1:1 | Exchanges only. Deleted with its ledger row |
 | invitations.invited_by | profiles | N:1, nullable | Set to null if the sending administrator's account is deleted |
 | notifications.profile_id | profiles | N:1 | Deleted with the member |
 | notifications.volunteer_opportunity_id | volunteer_opportunities | N:1, nullable | Set to null when the opportunity goes, so the notification stays (decided 2026-12-07) |

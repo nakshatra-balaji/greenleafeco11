@@ -196,7 +196,7 @@ describe('farm discovery screen', () => {
     await renderView();
     expect(screen.getByRole('header', { name: 'Discover Farms' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Clover Creek Farm', 'Sunbeam Acres', 'Willow Bend Farm', 'Meadow Roots', 'Fern Hollow Farm']);
   });
 
@@ -364,7 +364,7 @@ describe('farms near me', () => {
 
   it.each([
     [{ status: 'asking' } as const, 'Finding where you are…'],
-    [{ status: 'denied' } as const, 'Green Leaf can’t use your location. Allow location access for this app or site to see farms near you.'],
+    [{ status: 'denied' } as const, 'Wundergrow can’t use your location. Allow location access for this app or site to see farms near you.'],
     [{ status: 'unavailable' } as const, 'Your location isn’t available right now. Check that location services are on, then try Near me again.'],
   ])('says so when the location is %o, and the list works as before', async (location, text) => {
     await renderView(ready(), { nearMe: nearMe(location) });
@@ -482,7 +482,7 @@ describe('farms route', () => {
   it('previews the labeled sample farms', async () => {
     mockParams = { preview: 'sample' };
     await render(<FarmsScreen />);
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(cardNames()).toEqual(sampleDiscoveryFarms().map((farm) => farm.name));
   });
 });

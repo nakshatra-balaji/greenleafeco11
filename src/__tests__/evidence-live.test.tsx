@@ -23,6 +23,10 @@ import { getSubmission, listMySubmissions, saveAnswer, startSubmission, submit }
 let mockApproved = true;
 
 jest.mock('@/services/volunteer-service', () => ({ listMyOpportunities: jest.fn(() => Promise.resolve({ opportunities: [], nextBefore: null })) }));
+jest.mock('@/services/token-service', () => ({
+  listFarmRedemptions: jest.fn(() => Promise.resolve({ redemptions: [], nextBefore: null })),
+  markRedemptionHandedOver: jest.fn(),
+}));
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({

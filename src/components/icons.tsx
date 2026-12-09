@@ -837,20 +837,6 @@ export function VolunteerCheckIcon() {
   return <SvgXml xml={volunteerApprovalXml.replace('fill="#62A12F"', 'fill="none"')} />;
 }
 
-// Wallet (Figma community-wallet*): the Redeemed check.
-
-const walletRedeemedCheckXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Redeemed check">
-<circle id="Bg" cx="24" cy="24" r="23.25" stroke-width="1.5" stroke="#62A12F"/>
-<path id="Vector" d="M19.5238 29.4544L13.6577 23.5884L11.6672 25.5789L19.5238 33.4355L36.4044 16.5548L34.4139 14.5643L19.5238 29.4544Z" fill="#0F2318"/>
-</g>
-</svg>
-`;
-
-export function WalletRedeemedCheckIcon() {
-  return <SvgXml xml={walletRedeemedCheckXml} />;
-}
-
 // Community screens (Figma "new main community screens").
 
 const communityChevronRightXml = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

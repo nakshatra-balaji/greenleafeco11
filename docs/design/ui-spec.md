@@ -1,4 +1,4 @@
-# Green Leaf UI Spec
+# Wundergrow UI Spec
 
 **Status:** Mid-Level Draft
 **Last updated:** 2026-11-07
@@ -24,7 +24,7 @@ This is not a final design. We are currently in the mid-fidelity prototype stage
 
 General rules:
 - Structure, content, and key states are **Decided**.
-- Colors, fonts, type sizes, spacing, grid, shape, and core component specs come from the Green Leaf Style Guidelines (revised 2026-11-07). They are **Decided**, except values marked `TBD`.
+- Colors, fonts, type sizes, spacing, grid, shape, and core component specs come from the Wundergrow Style Guidelines (revised 2026-11-07). They are **Decided**, except values marked `TBD`.
 - Page shells for public and auth screens, state tints, input radius, and anything the style guide does not cover are **Provisional**.
 - Sample data in the prototype (names, counts, dates) is placeholder content. It is not a data requirement.
 - Screens that predate the revision may still show the previous look. See Section 9.
@@ -43,8 +43,8 @@ The style guide defines one brand in two modes. The mode follows the role.
 
 | Mode | Roles | Page background | Header | Shape |
 |---|---|---|---|---|
-| Playful | Farm, Community | Canvas | Mist-to-white gradient. Logo, "Green Leaf", a Lime role tag (`Farmer` or `Community`), a bell, a "Welcome back" line, and the farm or member name. | Pill controls. Cards 24px radius. |
-| Calm | Admin, Reviewer | Canvas | Flat Mist header. Logo, "Green Leaf", a Leaf role tag (`Reviewer` or `Admin`), a bell, a "Your workspace" line, and the page title. See Section 9, item 9. | Cards 12px radius. Controls 12px radius. Quiet surfaces. No streaks, medals, rings, or display numerals. |
+| Playful | Farm, Community | Canvas | Mist-to-white gradient. Logo, "Wundergrow", a Lime role tag (`Farmer` or `Community`), a bell, a "Welcome back" line, and the farm or member name. | Pill controls. Cards 24px radius. |
+| Calm | Admin, Reviewer | Canvas | Flat Mist header. Logo, "Wundergrow", a Leaf role tag (`Reviewer` or `Admin`), a bell, a "Your workspace" line, and the page title. See Section 9, item 9. | Cards 12px radius. Controls 12px radius. Quiet surfaces. No streaks, medals, rings, or display numerals. |
 
 - Farm detail screens use a back button, title, and farm name subtitle.
 - Community screens use the December design's headers instead: a greeting with Profile and bell icons on Home, a large title on the other tabs, and `← Back to {parent}`, a title, and a subtitle on inner pages ([December community design update](#december-community-design-update)).
@@ -64,7 +64,7 @@ The style guide defines one brand in two modes. The mode follows the role.
 
 ## 2. Design tokens
 
-Source: Green Leaf Style Guidelines (revised 2026-11-07).
+Source: Wundergrow Style Guidelines (revised 2026-11-07).
 
 ### Color
 
@@ -389,7 +389,7 @@ Used in farm setup: three steps (Contact, Location, Profile). The prototype's Pr
 
 ### 3.11 Mode components
 
-**Top app bar.** Logo, "Green Leaf", a role tag (`Farmer`, `Community`, `Reviewer`, `Admin`), and a notification bell. The role stays visible in every app bar.
+**Top app bar.** Logo, "Wundergrow", a role tag (`Farmer`, `Community`, `Reviewer`, `Admin`), and a notification bell. The role stays visible in every app bar.
 - Playful: Mist-to-white gradient. Lime role tag. "Welcome back" with the farm or member name.
 - Calm: flat Mist header. Leaf role tag with white text. "Your workspace" with the page title (for example "Evidence review", "Farm overview"). The guide's component sheet also shows a dark Forest version. See Section 9, item 9.
 
@@ -697,17 +697,23 @@ decisions below.
   and when tokens were last earned there. With none, "Your first tokens start
   here" and **Find volunteer opportunities**. A farm's wallet shows the same card
   large, then **Redeem** and **Activity**, each row with a token pill (Lime for
-  tokens earned). Redeeming stays limited to the labeled samples, since token
-  exchanges aren't built ([admin volunteering plan](../plans/admin-volunteering-plan.md)
-  6.3). Once they are, Redeem sends the farm a request, and the farm records the
-  exchange (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md)
-  §2).
+  tokens earned). Redeem spends the tokens at once (decided 2026-12-08;
+  [API](../api.md) §6.8): the sheet shows "Your balance", "Cost", and "Balance
+  after", then "Redeemed" with the current balance, as the
+  community-wallet-farm-popup and -redeem-success frames show. If it fails, the
+  reason shows in the sheet, which follows the product's latest price and Sold
+  out. A product's description shows only when it has one. Each redemption in
+  Activity says "Waiting for pickup" or "Collected" after its date, and the
+  success state says the farm hands it over at pickup; no frame shows either
+  (`TODO(design)`).
+- **A farm's page** also lists its **Products** between Badges earned and Volunteer
+  opportunities: name, description, "N tokens", and "Sold out", like the Redeem
+  cards without the button (no frame, `TODO(design)`).
 - **Notifications:** no frame; the GLE-191 notification center in the same shell,
   with Back to home.
 - **Frames not matched in detail** (`TODO(design)`): the empty and error frames for
   Farms, a farm's page, Wallet, and a farm's wallet; a farm's page with no
-  volunteering; a farm's wallet with no rewards; the farm wallet popup; redeem
-  success; and the farm map. These screens use the shared pieces above and may
+  volunteering; a farm's wallet with no rewards; and the farm map. These screens use the shared pieces above and may
   differ from their frames in small ways.
 - **Differences from the frames** (`TODO(design)`): disabled buttons use dark
   gray text, as the frames' other disabled buttons do, rather than the redeem
@@ -723,6 +729,20 @@ product** opens a form card with the name, a category dropdown, and the token
 value; Edit opens the same card filled in. Remove opens a confirmation sheet before deleting. The section covers loading, empty, and load-failure (with Try
 again) states, and shows the server's field errors under each field. The rules
 are in the [data model](../data-model.md#products).
+
+Since 2026-12-08 the form also has **Description (optional)**, **Quantity
+(optional)**, blank for no limit, and a **Sold out** switch, and each product's
+line adds "N left" or "Sold out" ("Honey · 3 tokens · 2 left"); the farm sees its
+own count, members never do. Removing a product members have redeemed is
+refused, with the suggestion to mark it sold out instead.
+
+**Redemptions** sits above Your products: "Waiting for pickup" and "Handed over"
+tabs, each redemption with the product and quantity ("Eggs × 2"), the member's
+name, and when it was redeemed, and **Handed over** on those waiting, which moves
+it to the other tab ([API](../api.md) §6.23). It has loading, empty, and
+load-failure (with Try again) states, and Show more for older ones. It isn't in
+the sample dashboard. No frame shows these; they use the dashboard's own pieces
+(`TODO(design)`).
 
 ### Community, reviewer, and admin homes UI (2026-11-04)
 

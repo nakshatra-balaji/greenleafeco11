@@ -1,4 +1,4 @@
-# Agent instructions for Green Leaf
+# Agent instructions for Wundergrow
 
 These instructions apply throughout this repository. Project documents define the
 solution; this file defines how to work on it.
@@ -25,12 +25,12 @@ review functions, farm details and review holders for reviewers, the evidence st
 with their upload, viewing, and removal checks and hourly cleanup, and badge types and badges, with
 issuing on approval, revoking, and public verification, administrator criteria and badge-type management, farm listing, and user listing, revoking pending invitations, turning reviewers' access off and on, approving reviewers on badges and badge status history with expiring early, and farm time zones and volunteer
 opportunities with finding, joining with an accepted terms version, withdrawing, and cancelling, the token ledger with confirming
-completion, administrators saving criteria and badge types and turning them on or off, the audit log with
+completion and members redeeming farms' products, which farms mark handed over, administrators saving criteria and badge types and turning them on or off, the audit log with
 reading it as events, farms' map points with geocoding and their public, rounded form in farm browsing, and deleting your own account
 with its audit rows blanked down to their IDs, with pgTAP tests. The `invite-user`,
 `evidence-upload`, `evidence-cleanup`, `geocode-farm`, and `delete-account` Edge Functions are under `supabase/functions`, and the sign-up, sign-in, password reset,
 and account deletion services and routing are under `src/services` and `src/hooks` (email wording in `supabase/templates`), along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token
-exchanges, are not yet implemented. Inspect the actual repository before assuming that
+corrections, are not yet implemented. Inspect the actual repository before assuming that
 planned components or commands exist.
 
 ## Respect development boundaries
@@ -90,7 +90,7 @@ planned components or commands exist.
 - Do not silently resolve contradictions by choosing whichever document is easiest
   to implement. Identify the conflicting sections and ask the project owner for a
   decision when behavior, permissions, schema, or public contracts would change.
-- Resolved: Green Leaf has four roles (`community_member`, `farm`, `reviewer`, `admin`),
+- Resolved: Wundergrow has four roles (`community_member`, `farm`, `reviewer`, `admin`),
   and reviewers and administrators join only through administrator-issued invitations
   (see [API specification](docs/api.md) §3). Invitations use Supabase's built-in invite
   with a server-only `invitations` record ([data model](docs/data-model.md), API §6.10
