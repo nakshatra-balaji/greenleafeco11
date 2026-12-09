@@ -98,6 +98,7 @@ User-facing:
 
 **Promised or planned functionality that isn't in 1.0**
 - **Farm and product photos**, which WunderGrubs requested. Nothing stores a photo yet, due to limitations with Supabase's free plan. Discussed with client. (§1)
+- **Separate testing and production databases** Also a Supabase limitation; will need to separate out the two databases. Currently, the hosted database is meant for testing only. 
 - **Admin Reports and export** (user flow 20). Not built. (`docs/plans/admin-volunteering-plan.md`)
 - An admin screen to release a stuck review. The database function exists; the screen doesn't.
 - Admin corrections to token transactions. The ledger already allows correction rows, but neither the function (`correct_token_transaction`, still only proposed in API §6.9) nor its screen is built.
