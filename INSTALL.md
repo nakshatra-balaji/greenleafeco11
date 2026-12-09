@@ -4,18 +4,6 @@ This guide takes you from a fresh computer to running **Wundergrow 1.0** from it
 
 Wundergrow isn't in the App Store or Google Play yet, so there's no installable app to download. Everyone runs it from the source code, as described here.
 
-**Contents**
-1. [Prerequisites](#1-prerequisites)
-2. [Dependent libraries](#2-dependent-libraries)
-3. [Download](#3-download)
-4. [Build](#4-build)
-5. [Installation](#5-installation)
-6. [Run](#6-run)
-7. [Optional: use a hosted Supabase project](#7-optional-use-a-hosted-supabase-project)
-8. [Troubleshooting](#8-troubleshooting)
-9. [Further reading](#9-further-reading)
-
----
 
 ## 1. Prerequisites
 
@@ -282,8 +270,6 @@ Instead of a local database, the app can use a Supabase project in the cloud, fo
 | The phone can't open the app | The phone and computer must be on the same Wi-Fi network. If they can't be, start the app with `npx expo start --tunnel`. |
 | Expo Go says the project is incompatible with this version of Expo Go | Update Expo Go from the App Store or Google Play. Wundergrow uses Expo SDK 57. |
 | `npx supabase start` fails, or `docker run hello-world` fails | Docker Desktop isn't running, or its engine hasn't finished starting. On Windows, check that WSL 2 is installed and virtualization is turned on in the computer's settings. |
-| `npx supabase start` says a port is already in use | Another program, or another Supabase project, is using ports 54321 to 54324. Stop it (for another Supabase project, run `npx supabase stop` in its folder), then try again. |
-| Expo offers a port other than 8081 | Something else is using port 8081. Close it and restart Expo; invitation and password-reset links only work on port 8081. |
 | `node -v` shows the wrong version on Windows | nvm-windows doesn't read `.nvmrc`. Run `nvm use 24.21.0`. |
 | Pressing `i` or `a` in Expo fails | Those need Xcode or Android Studio. Use Expo Go on a phone, or press `w` for the browser. |
 | Invitation or password-reset emails never arrive (local database) | The local database doesn't send real email. Open the mail catcher at http://127.0.0.1:54324. |
@@ -296,14 +282,3 @@ Instead of a local database, the app can use a Supabase project in the cloud, fo
 | Commands are very slow, or the linter times out | The project is in a folder synced by iCloud or OneDrive. Move it to an unsynced folder. |
 | "Farms near me" does nothing in a browser | Allow the site to use your location, or set the browser's location in its developer tools (More tools → Sensors). |
 | Windows PowerShell: `curl` behaves differently from the docs | Type `curl.exe` instead of `curl`. |
-
----
-
-## 9. Further reading
-
-- [README](README.md): the release notes, with features, fixed bugs, and known issues
-- [`docs/dev-env-setup.md`](docs/dev-env-setup.md): the development team's setup guide, with every sample account and the daily workflow
-- [`docs/codebase-guide.md`](docs/codebase-guide.md): where the code is, and what the tests check
-- [`docs/plans/hosting-plan.md`](docs/plans/hosting-plan.md): setting up hosted demo and production databases
-- [`docs/plans/launch-plan.md`](docs/plans/launch-plan.md): what's still needed to reach the App Store and Google Play
-- [`docs/architecture.md`](docs/architecture.md), [`docs/data-model.md`](docs/data-model.md), [`docs/api.md`](docs/api.md), and [`docs/security.md`](docs/security.md): the technical design
