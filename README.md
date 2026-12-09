@@ -2,6 +2,8 @@
 
 It's a mobile app (iPhone and Android through Expo Go, plus a web version, prior to approval and release on the App Store and Google Play Store) for WunderGrubs' regenerative-agriculture pilot. Farms submit evidence of regenerative practices and earn verified badges. Community members find farms, verify badges, volunteer, and earn nonfinancial tokens for each farm.
 
+**To install and run Wundergrow, see the [installation guide](INSTALL.md).**
+
 Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Supabase (Postgres 17, Auth, Storage, Edge Functions).
 
 ### Features in 1.0
