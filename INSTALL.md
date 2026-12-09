@@ -1,284 +1,358 @@
-# Wundergrow Installation Guide
+# How to Install Wundergrow: A Step-by-Step Guide
 
-This guide takes you from a fresh computer to running **Wundergrow 1.0** from its source code, with its own local database. You can then open the app on a phone through Expo Go, or in a web browser. The [README](README.md) describes the release: its features, fixed bugs, and known issues.
+This guide helps you get **Wundergrow 1.0** running on your own computer. When you finish, Wundergrow will open in your web browser, and you can sign in with sample accounts to try every part of it. You can also try it on your phone.
 
-Wundergrow isn't in the App Store or Google Play yet, so there's no installable app to download. Everyone runs it from the source code, as described here.
+Wundergrow isn't in the App Store or Google Play yet. For now, the only way to try it is to set it up on a computer, as this guide explains.
 
 
-## 1. Prerequisites
+**Contents**
+- [How to use this guide](#how-to-use-this-guide)
+- [Part 1: Prerequisites](#part-1-prerequisites)
+- [Part 2: Installing dependent libraries (outside software Wundergrow uses)](#part-2-installing-dependent-libraries-outside-software-wundergrow-uses)
+- [Part 3: Download Wundergrow (download)](#part-3-download-wundergrow-download)
+- [Part 4: Set up Wundergrow (installation)](#part-4-set-up-wundergrow-installation)
+- [Part 5: Start and use Wundergrow (run)](#part-5-start-and-use-wundergrow-run)
+- [Part 6: Optional: use Wundergrow on your phone](#part-6-optional-use-wundergrow-on-your-phone)
+- [Part 7: If something goes wrong (troubleshooting)](#part-7-if-something-goes-wrong-troubleshooting)
 
-### Hardware
+---
 
-- **A computer running macOS or 64-bit Windows 10 or 11** that can run Docker Desktop, with hardware virtualization turned on. The team set up and tested Wundergrow on macOS and Windows.
-- **Memory:** Docker Desktop needs at least 4 GB of RAM. The local database runs about a dozen containers, so 8 GB or more is recommended.
-- **Disk:** about 10 GB free is recommended, for the database images, the project's libraries, and the project itself.
-- **Optional: an iPhone or Android phone** that can install Expo Go, on the same Wi-Fi network as the computer. Without a phone, any modern web browser works.
-- **An internet connection**, to download everything. The app's map tiles and address lookups also need it while running.
+## How to use this guide
 
-### Software
+**Follow the parts in order.** Some steps are different on a Mac and on Windows. Those steps are marked, so follow only the ones for your computer.
 
-| Software | Version | Where to get it |
-|---|---|---|
-| Git | Any recent version | https://git-scm.com/downloads |
-| Node.js, installed through a version manager | **24.21.0** exactly (the project pins it in `.nvmrc`) | macOS: nvm, https://github.com/nvm-sh/nvm · Windows: nvm-windows, https://github.com/coreybutler/nvm-windows/releases |
-| npm | Comes with Node.js | — |
-| Docker Desktop | Current version | https://www.docker.com/products/docker-desktop/ ([Windows requirements](https://docs.docker.com/desktop/setup/install/windows-install/), [Mac requirements](https://docs.docker.com/desktop/setup/install/mac-install/)) |
-| WSL 2 (Windows only) | — | https://learn.microsoft.com/windows/wsl/install |
-| Expo Go (optional, on the phone) | Current version from the App Store or Google Play | https://expo.dev/go |
-
-**macOS**
-
-1. Install Apple's command line tools: `xcode-select --install`
-2. Make sure your shell profile exists: `touch ~/.zshrc`
-3. Install nvm:
-   ```
-   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
-   ```
-4. Close and reopen Terminal, check that `nvm --version` works, then install Node.js:
-   ```
-   nvm install 24.21.0
-   nvm alias default 24.21.0
-   ```
-5. Install Docker Desktop for your chip (Apple silicon or Intel), open it, and wait until its engine is running.
-
-**Windows**
-
-1. Uninstall any existing Node.js from Settings → Apps.
-2. Install nvm-windows by running `nvm-setup.exe` from its latest release.
-3. Open a new terminal **as Administrator**, then run:
-   ```
-   nvm install 24.21.0
-   nvm use 24.21.0
-   ```
-4. Install WSL 2, then restart the computer: `wsl --install`
-5. Install Docker Desktop, open it, and wait until its engine is running.
-
-**Check before moving on.** Each of these should succeed:
+**Some steps ask you to type a command.** Use your computer's terminal for this. Instructions for opening a terminal are below. For example: 
 
 ```
 node -v
-npm -v
-docker run hello-world
 ```
 
-`node -v` should print `v24.21.0`.
+- You can copy a command from this guide and paste it into the terminal, instead of typing it.
+- Type each command exactly as shown.
+- Some commands take several minutes. A command is finished when the terminal lets you type again.
+- Lines with the word **"warn"** or **"warning"** are usually harmless. If you see the word **"error"** and the step doesn't work, look up the problem in [Part 7](#part-7-if-something-goes-wrong-troubleshooting).
 
-### Accounts
-
-- **GitHub:** access to the repository. It's private, so the repository owner must add you before you can download it.
-- **Supabase:** only needed for [section 7](#7-optional-use-a-hosted-supabase-project). The local setup needs no Supabase account.
-- No Expo account is needed to run the app in Expo Go or a browser.
-
----
-
-## 2. Dependent libraries
-
-**All of the app's libraries install with one command, `npm install`** ([section 5](#5-installation)). They install at the exact versions recorded in `package-lock.json`, including the Supabase command-line tool, so nothing else needs installing globally.
-
-The main ones are listed below for reference; `package.json` has the full list.
-
-| Library | Version | Used for |
-|---|---|---|
-| Expo SDK (`expo`) | ~57.0 | The app platform: running on phones and the web |
-| React Native / React | 0.86.3 / 19.2.3 | The user interface |
-| Expo Router | ~57.0 | Screens and navigation |
-| `@supabase/supabase-js` | ^2.117 | Talking to the database, sign-in, and file storage |
-| `react-native-maps`, `leaflet` | 1.27.2, ^1.9.4 | The farm map on phones and on the web |
-| `expo-location` | ~57.0 | "Farms near me" |
-| `expo-image-picker`, `expo-image-manipulator`, `expo-document-picker`, `expo-file-system` | ~57.0 | Evidence photos and PDFs |
-| `supabase` (command-line tool) | ^2.120 | Running the local database |
-| TypeScript, Jest, ESLint | ~6.0, ~29.7, ^9 | Type checking, tests, and linting (developers only) |
-
-**Downloaded on first use:**
-- **Supabase's Docker images** (Postgres 17, Auth, Storage, the Studio dashboard, a mail catcher, and others) download the first time you run `npx supabase start`. This takes a while.
-
-**Outside services the app uses:**
-
-| Service | Needs an account? | Notes |
-|---|---|---|
-| Supabase | Only for a hosted project | Runs locally in Docker by default |
-| US Census Geocoder | No | Turns farm addresses into map points. US addresses only |
-| OpenStreetMap tiles | No | The web map's tiles. Fine for testing and demos; a public launch needs a tile provider ([`.env.example`](.env.example)) |
-| An email provider (SMTP) | Yes | Only for a hosted project. Locally, emails go to a built-in mail catcher instead |
+**To open a terminal:**
+- **Mac:** press **Command + Space**, type **Terminal**, and press **Enter**.
+- **Windows:** click **Start**, type **cmd**, and press **Enter**. This opens a black window called **Command Prompt**.
 
 ---
 
-## 3. Download
+## Part 1: Prerequisites
 
-Download the source code with Git:
+### What your computer needs
 
-```
-git clone https://github.com/nakshatra-balaji/greenleafeco11.git
-cd greenleafeco11
-```
-
-Or, on the repository's GitHub page, choose **Code → Download ZIP** and unzip it. Keep it out of folders synced by iCloud or OneDrive, which can make commands very slow (see [Troubleshooting](#8-troubleshooting)).
-
-To use a phone, install **Expo Go** from the App Store or Google Play.
-
----
-
-## 4. Build
-
-**No build step is needed to run Wundergrow.** When you start the app ([section 6](#6-run)), Expo builds the JavaScript automatically, and Expo Go or the browser loads it.
-
-Optional builds:
-
-- **A static web version** for a web host:
-  ```
-  npx expo export -p web
-  ```
-  This writes the site to the `dist/` folder. Hosting it is also what makes invitation and password-reset links work away from the computer running the app (see the [README](README.md)'s known issues).
-- **Installable iPhone and Android apps aren't set up yet.** They'll need Expo's build service (EAS Build), an `eas.json` file, and store settings in `app.json`; `docs/plans/remaining-work-plan.md` lists what's needed.
-
----
-
-## 5. Installation
-
-Run these commands in the project folder (`greenleafeco11`).
-
-1. **Switch to the project's Node.js version.**
-   - macOS: `nvm use`, which reads `.nvmrc`
-   - Windows: `nvm use 24.21.0`, since nvm-windows doesn't read `.nvmrc`
-
-2. **Install the libraries.** This creates the `node_modules` folder:
-   ```
-   npm install
-   ```
-
-3. **Start the local database.** Docker Desktop must be running:
-   ```
-   npx supabase start
-   ```
-   The first run downloads the database images, builds the database from every file in `supabase/migrations/`, and loads the sample data in `supabase/seed.sql`. When it finishes, it prints the local addresses and keys. To see them again later, run `npx supabase status`.
-
-4. **Create your settings file** from the example:
-   - macOS: `cp .env.example .env.local`
-   - Windows (PowerShell): `Copy-Item .env.example .env.local`
-
-5. **Fill in `.env.local`:**
-   ```
-   EXPO_PUBLIC_SUPABASE_URL=http://<your computer's local IP address>:54321
-   EXPO_PUBLIC_SUPABASE_KEY=<the Publishable key from npx supabase status>
-   ```
-   - To find your IP address: on macOS, run `ipconfig getifaddr en0`. On Windows, run `ipconfig` and use the IPv4 Address under your Wi-Fi adapter.
-   - Use the IP address, not `127.0.0.1`. On a phone, `127.0.0.1` means the phone itself.
-   - Use only the **publishable** key. Never put a secret key in this file.
-   - The web map's tile settings are optional, and `.env.example` explains them.
-
-6. **Optional: check the installation.** With the database running:
-   ```
-   npm run verify
-   ```
-   This runs the type checker, the linter, the app tests, and the database tests. If all four pass, everything is installed correctly.
-
-**Files and folders involved**
-
-| Path | What it is |
+| You need | Details |
 |---|---|
-| The project folder | All the source code. Everything runs from here |
-| `.env.local` | Your settings. Git ignores it, so it never gets uploaded |
-| `node_modules/` | The libraries `npm install` downloaded |
-| `supabase/` | The database's settings, migrations, sample data, server functions, and email wording |
-| Docker volumes | The local database's data, managed by the Supabase command-line tool |
+| A computer | A Mac, or a Windows 10 or Windows 11 computer |
+| Memory (RAM) | At least 4 GB. 8 GB or more is better |
+| Free storage space | About 10 GB |
+| A web browser | Chrome, Edge, Firefox, or Safari |
+| Internet | Throughout setup, and while using the app |
+| A phone (optional) | An iPhone or Android phone on the same Wi-Fi as the computer. See [Part 6](#part-6-optional-use-wundergrow-on-your-phone) |
+
+### Install the programs you need
+
+You need to install two programs, plus a third on Windows only.
+
+**1. Node.js, version 24.21.0.** This program runs Wundergrow's code. Download the installer for your computer:
+
+- **Mac:** [node-v24.21.0.pkg](https://nodejs.org/dist/v24.21.0/node-v24.21.0.pkg)
+- **Windows:** [node-v24.21.0-x64.msi](https://nodejs.org/dist/v24.21.0/node-v24.21.0-x64.msi). Most Windows computers use this one. If your computer has an ARM processor, use [node-v24.21.0-arm64.msi](https://nodejs.org/dist/v24.21.0/node-v24.21.0-arm64.msi) instead.
+
+Open the file you downloaded, and click **Continue** or **Next** through the installer. You can keep all of its standard choices. 
+
+**2. Windows only: WSL 2.** This Windows feature is needed by the next program, Docker Desktop.
+
+1. Click **Start** and type **PowerShell**.
+2. Right-click **Windows PowerShell**, and choose **Run as administrator**. Click **Yes** if Windows asks for permission.
+3. Type this command and press **Enter**:
+   ```
+   wsl --install
+   ```
+4. When it finishes, restart your computer.
+
+**3. Docker Desktop.** This program runs Wundergrow's database on your computer. A database is where an app keeps its information, such as accounts and farms. Download Docker Desktop from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
+
+- **Mac:** choose the download that matches your Mac's chip. To find out which chip you have, open the **Apple menu**, then **About This Mac**. If it says **Chip: Apple M1** (or M2, M3, and so on), choose **Apple chip**. If it says **Intel**, choose **Intel chip**.
+- **Windows:** if the installer offers an option to use WSL 2, keep it checked. If it asks you to sign out or restart, do so.
+
+Then open Docker Desktop:
+- **You don't need a Docker account.** If it asks you to sign in, choose **Skip** or **Continue without signing in**.
+- Wait until the bottom-left corner of the Docker Desktop window says **Engine running**.
+
+### Check that everything worked
+
+Open a terminal (see [How to use this guide](#how-to-use-this-guide)), type this command, and press **Enter**:
+
+```
+node -v
+```
+
+It should show **v24.21.0**. If it shows something else, or an error, see [Part 7](#part-7-if-something-goes-wrong-troubleshooting). Then close the terminal.
 
 ---
 
-## 6. Run
+## Part 2: Installing dependent libraries (outside software Wundergrow uses)
+
+Wundergrow uses a number of external software libraries, which can be installed easily. 
+In [Part 4](#part-4-set-up-wundergrow-installation), a single command, `npm install`, downloads every library Wundergrow needs.
+
+The most important libraries are:
+
+| Library | What it does in Wundergrow |
+|---|---|
+| [Expo](https://expo.dev) and [React Native](https://reactnative.dev) | Let the same app run on phones and in web browsers |
+| [Supabase](https://supabase.com) | Stores the information, handles signing in, and keeps uploaded photos and files |
+| [Leaflet](https://leafletjs.com) and React Native Maps | Draw the farm map |
+
+Wundergrow also uses two free online services, which need no account. [OpenStreetMap](https://www.openstreetmap.org) provides the map images, and the [US Census Bureau's address lookup](https://geocoding.geo.census.gov) finds where each farm is.
+
+The full list is in the file `package.json`, in the project folder.
+
+---
+
+## Part 3: Download Wundergrow (download)
+
+1. Sign in to [GitHub](https://github.com), or create a free account there.
+2. Go to the project's page: https://github.com/nakshatra-balaji/greenleafeco11. 
+3. Click the green **Code** button, then click **Download ZIP**.
+4. Unzip the file you downloaded, which is in your **Downloads** folder:
+   - **Mac:** double-click the file.
+   - **Windows:** right-click the file, choose **Extract All**, then click **Extract**.
+5. Open the new folder. If there's another folder inside it with the same name, open that one too. Keep going until you see files named **README.md**, **INSTALL.md**, and **package.json**.
+
+This is the **project folder**. You'll come back to it in [Part 4](#part-4-set-up-wundergrow-installation).
+
+If you already use Git, you can download the project with `git clone https://github.com/nakshatra-balaji/greenleafeco11.git` instead.
+
+**You don't need to build anything.** Some software must be turned into a finished app before it can run, a step called building. Wundergrow does this automatically each time you start it in [Part 5](#part-5-start-and-use-wundergrow-run).
+
+---
+
+
+## Part 4: Set up Wundergrow (installation)
+
+You only need to do this part once.
+
+### Step 1: Open a terminal in the project folder
+
+- **Mac:**
+  1. Open Terminal (press **Command + Space**, type **Terminal**, and press **Enter**).
+  2. Type `cd` followed by a space, but **don't press Enter yet**.
+  3. Drag the project folder from Finder onto the Terminal window. Its location appears after `cd`.
+  4. Press **Enter**.
+- **Windows:**
+  1. Open the project folder in File Explorer.
+  2. Click the bar at the top of the window that shows the folder's location.
+  3. Type **cmd** and press **Enter**. A Command Prompt window opens, already in the project folder.
+
+**Check:** type `ls` (Mac) or `dir` (Windows) and press **Enter**. You should see **package.json** in the list. If you don't, the terminal isn't in the project folder, so try this step again.
+
+### Step 2: Download the libraries
+
+Type this command and press **Enter**:
+
+```
+npm install
+```
+
+This takes a few minutes. It's finished when you see a line that starts with **"added"**, such as "added 1175 packages", and you can type again. Lines that start with **"npm warn"** are normal.
+
+### Step 3: Start the database
+
+First, make sure Docker Desktop is open and its bottom-left corner says **Engine running**. Then type:
+
+```
+npx supabase start
+```
+
+**The first time, this can take 5 to 15 minutes**, because it downloads the database's components and sets up sample farms. This step is complete when a series of web addresses appear on screen.
+
+### Step 4: Create your settings file
+
+Wundergrow needs a small settings file named **.env.local**. These commands create it from an example and open it in a text editor:
+
+- **Mac:**
+  ```
+  cp .env.example .env.local
+  open -e .env.local
+  ```
+- **Windows:**
+  ```
+  copy .env.example .env.local
+  notepad .env.local
+  ```
+
+### Step 5: Fill in your settings
+
+In the file that opened, find these two lines:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=http://<your-ip-address>:54321
+EXPO_PUBLIC_SUPABASE_KEY=<publishable-key>
+```
+
+1. **Change the first line** so that it reads exactly:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   ```
+2. **Get the key for the second line.** Go back to the terminal, type this command, and press **Enter**:
+   ```
+   npx supabase status
+   ```
+   Look for the label **Publishable**. Beside it is a long code that starts with **sb_publishable_**. Copy this. 
+   - **Don't use the code labeled "Secret."** Wundergrow must only ever use the publishable one.
+3. **Back in the text editor, replace `<publishable-key>`** with the code you copied. Remove the `<` and `>` as well.
+4. **Save the file** (**Command + S** on a Mac, **Ctrl + S** on Windows), then close the text editor.
+
+When you're done, the two lines should look like this, with your own code at the end:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_AbC123...
+```
+
+These settings work in a web browser on this computer. To use a phone as well, follow [Part 6](#part-6-optional-use-wundergrow-on-your-phone) after Part 5.
+
+### What's in the project folder
+
+| Folder or file | What it is |
+|---|---|
+| The project folder | All of Wundergrow's code. Every command in this guide runs from here |
+| `.env.local` | Your settings file from Steps 4 and 5. It stays on your computer and is never uploaded |
+| `node_modules` | The libraries that `npm install` downloaded in Step 2 |
+| `supabase` | The database's setup instructions and sample information |
+
+The database's information is stored by Docker Desktop, not in the project folder.
+
+On a Mac, Finder hides file names that start with a dot, such as `.env.local`. That's normal, and the file is still there.
+
+---
+
+## Part 5: Start and use Wundergrow (run)
 
 ### Start the app
 
-1. Open Docker Desktop and wait until its engine is running.
-2. Start the database: `npx supabase start`
-3. Start the app:
-   ```
-   npx expo start
-   ```
-   - **On a phone:** scan the QR code with the Camera app (iPhone) or with Expo Go (Android). The phone must be on the same Wi-Fi network as the computer.
-   - **In a browser:** press `w`. The app opens at http://localhost:8081.
-   - Don't press `i` or `a`. Those open an iPhone or Android simulator, which needs Xcode or Android Studio.
-4. **For some features, also start the server functions** in a second terminal:
+In the terminal, still in the project folder, type:
+
+```
+npx expo start --web
+```
+
+After a minute or so, your web browser opens Wundergrow at **http://localhost:8081**. If it doesn't open by itself, type that address into your browser.
+
+- **Keep the terminal window open while you use Wundergrow.** Closing it stops the app.
+- On Windows, if a security window asks whether to allow Node.js on networks, click **Allow**.
+
+### Turn on the helper functions (recommended)
+
+A few features need extra helper programs. These are sending invitations, uploading photos and files, deleting an account, and placing a farm on the map. To turn them on:
+
+1. Open a **second** terminal in the project folder, the same way as in [Part 4, Step 1](#step-1-open-a-terminal-in-the-project-folder).
+2. Type this command:
    ```
    npx supabase functions serve
    ```
-   Sending invitations, uploading evidence files, deleting an account, and looking up a farm's address on the map all use these functions.
+3. Keep this window open too.
 
 ### Sign in with a sample account
 
-The sample data includes ready-made accounts. Every password is **`password123`**. These accounts are for local or demo databases only, and must never exist on a production server.
+The sample information includes ready-made accounts. **The password for every one is `password123`.**
 
-| Email | Role | What it has |
-|---|---|---|
-| `admin@greenleaf.test` | Administrator | Every administrator tool: users, invitations, criteria, badge types, farm approvals, and the audit log |
-| `reviewer@greenleaf.test` | Reviewer | A queue with Fern Valley Farm's soil test waiting for review |
-| `member@greenleaf.test` | Community member | Volunteer signups. 10 tokens earned at Fern Valley, 3 of them spent on a Herb Bundle that's waiting for pickup |
-| `volunteer@greenleaf.test` | Community member | Signups, including one Fern Valley hasn't confirmed yet |
-| `farm@greenleaf.test` | Farm | Fern Valley Farm: approved, with products (one sold out), evidence in every state, badges, opportunities, and a redemption to hand over |
-| `pendingfarm@greenleaf.test` | Farm | A farm waiting for an administrator's approval |
-| `setupfarm@greenleaf.test` | Farm | A farm partway through setup |
-| `newfarm@greenleaf.test` | Farm | A farm account that hasn't started setup |
-
-There are also eleven more approved farms: Willow Creek Orchard (`orchard@greenleaf.test`) and ten around Atlanta, Georgia, for trying the map and "Farms near me". To try "Farms near me" in a browser, set the browser's location to Atlanta in its developer tools (More tools → Sensors). [`docs/dev-env-setup.md`](docs/dev-env-setup.md), under "Test accounts", lists every account and what it contains.
-
-### Useful local addresses
-
-| Address | What it is |
+| Email | Signs you in as |
 |---|---|
-| http://localhost:8081 | The app in a browser |
-| http://127.0.0.1:54323 | Supabase Studio, a dashboard for browsing the local database |
-| http://127.0.0.1:54324 | The mail catcher. The local database sends no real email; invitations and password-reset emails arrive here instead |
+| `member@greenleaf.test` | A **community member**, who browses farms, volunteers, and earns tokens (Wundergrow's reward points). This account has tokens to spend, and a product waiting to be picked up |
+| `farm@greenleaf.test` | **Fern Valley Farm**, with products, volunteer events, badges, and evidence of its practices |
+| `reviewer@greenleaf.test` | A **reviewer**, who checks the evidence farms send in. A soil test is waiting to be checked |
+| `admin@greenleaf.test` | An **administrator**, who manages users, invitations, badges, and farm approvals |
 
-### Other ways to run it
+These email addresses are made up, and no email is ever sent to them. They end in "greenleaf" because of the app's earlier name.
 
-- **Start over with fresh sample data:** `npx supabase db reset`. This deletes all local data and rebuilds the database. The sample data's dates count from when it loads, so run this if its "upcoming" volunteer opportunities have passed.
-- **Try first-run setup, where the first administrator is created:** `npx supabase db reset --no-seed`. This starts with no accounts at all, so the app opens on the screen for creating the first administrator.
-- **Invitation and password-reset links** point at http://localhost:8081. Open them in a browser on the computer running the app. Each invitation link works once.
+Wundergrow doesn't send real emails while it runs on your computer. Invitations and password-reset emails appear at **http://127.0.0.1:54324** instead. Open their links in the same browser, on the same computer.
 
-### Stop
+### Stop Wundergrow
 
-Press `Ctrl+C` in the terminal running Expo, then stop the database:
+1. In each terminal window, press **Ctrl + C**. On a Mac, this is the **Control** key, not Command. On Windows, if it asks **"Terminate batch job (Y/N)?"**, type **Y** and press **Enter**.
+2. In one terminal, stop the database:
+   ```
+   npx supabase stop
+   ```
+3. You can then quit Docker Desktop.
+
+### Start Wundergrow again later
+
+You don't need to repeat Part 4. Next time:
+
+1. Open Docker Desktop, and wait until it says **Engine running**.
+2. Open a terminal in the project folder ([Part 4, Step 1](#step-1-open-a-terminal-in-the-project-folder)).
+3. Start the database. This is much faster after the first time:
+   ```
+   npx supabase start
+   ```
+4. Start the app:
+   ```
+   npx expo start --web
+   ```
+5. Optional: start the helper functions in a second terminal with `npx supabase functions serve`.
+
+Everything you did last time is still there.
+
+### Start over with fresh sample information
+
+This command **erases everything you've done in Wundergrow**, and reloads the original sample farms and accounts:
 
 ```
-npx supabase stop
+npx supabase db reset
 ```
+
+The sample volunteer events are dated from when the sample information was loaded, so after a few weeks they're all in the past. Run this command to get upcoming events again.
 
 ---
 
-## 7. Optional: use a hosted Supabase project
+## Part 6: Optional: use Wundergrow on your phone
 
-Instead of a local database, the app can use a Supabase project in the cloud, for example so a team can share one demo. The steps are in [`docs/plans/hosting-plan.md`](docs/plans/hosting-plan.md). In outline:
+1. Install **Expo Go** on your phone, from the [App Store](https://apps.apple.com/app/expo-go/id982107779) or [Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent).
+2. Connect your phone to the **same Wi-Fi network** as your computer.
+3. **Find your computer's address on your Wi-Fi network.** In a terminal:
+   - **Mac:** type `ipconfig getifaddr en0` and press **Enter**. It shows a number like **192.168.1.23**.
+   - **Windows:** type `ipconfig` and press **Enter**. Under **Wireless LAN adapter Wi-Fi**, find **IPv4 Address**, and note the number beside it, like **192.168.1.23**.
+4. **Open your settings file again** from the project folder, with `open -e .env.local` (Mac) or `notepad .env.local` (Windows). In the first line, replace **127.0.0.1** with your number, then save and close the file. For example:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.23:54321
+   ```
+5. If Wundergrow is running, stop it with **Ctrl + C**. Then start it with this command, which makes it read the new setting:
+   ```
+   npx expo start --clear
+   ```
+   A square barcode, called a QR code, appears in the terminal.
+6. **Scan the QR code.** On an iPhone, open the **Camera** app, point it at the code, and tap the link that appears. On Android, open **Expo Go** and tap **Scan QR code**.
 
-1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard), then link it from the project folder: `npx supabase login`, then `npx supabase link --project-ref <project ref>`.
-2. Upload the database: `npx supabase db push`. For a demo only, add `--include-seed` to load the sample accounts. **Never load the sample data into a production project**, since every sample password is `password123`.
-3. Deploy the server functions: `npx supabase functions deploy`.
-4. Configure the project in the dashboard:
-   - Set the `ACCEPT_INVITATION_URL` secret.
-   - Under Authentication, turn off email confirmation, which the app doesn't handle yet.
-   - Set the site and redirect addresses.
-   - Set up an email provider (SMTP), and paste in both email templates from `supabase/templates/`.
-5. Optional: to turn on the hourly cleanup and geocoding jobs, add the two Vault secrets the hosting plan describes.
-6. **On a production project, create the first administrator immediately.** Until one exists, anyone who opens the app can become the administrator.
-7. In `.env.local`, set `EXPO_PUBLIC_SUPABASE_URL` to `https://<project ref>.supabase.co` and `EXPO_PUBLIC_SUPABASE_KEY` to the project's publishable key. Then restart the app with `npx expo start --clear`.
+To also open Wundergrow in your browser, press the **w** key in the terminal.
+
+If your computer joins a different Wi-Fi network, its number may change. If the app stops connecting, repeat steps 3 to 5.
 
 ---
 
-## 8. Troubleshooting
+## Part 7: If something goes wrong (troubleshooting)
 
-| Problem | Cause and fix |
+| What you see | What to do |
 |---|---|
-| The app shows "Unable to connect", or a loading error with Try again, after about 15 seconds | The IP address in `.env.local` is out of date, for example after changing networks. Update it, then restart with `npx expo start --clear`. |
-| The phone can't open the app | The phone and computer must be on the same Wi-Fi network. If they can't be, start the app with `npx expo start --tunnel`. |
-| Expo Go says the project is incompatible with this version of Expo Go | Update Expo Go from the App Store or Google Play. Wundergrow uses Expo SDK 57. |
-| `npx supabase start` fails, or `docker run hello-world` fails | Docker Desktop isn't running, or its engine hasn't finished starting. On Windows, check that WSL 2 is installed and virtualization is turned on in the computer's settings. |
-| `node -v` shows the wrong version on Windows | nvm-windows doesn't read `.nvmrc`. Run `nvm use 24.21.0`. |
-| Pressing `i` or `a` in Expo fails | Those need Xcode or Android Studio. Use Expo Go on a phone, or press `w` for the browser. |
-| Invitation or password-reset emails never arrive (local database) | The local database doesn't send real email. Open the mail catcher at http://127.0.0.1:54324. |
-| An invitation or password-reset link doesn't open, or says it's invalid or expired | The links point at `localhost:8081`, so open them in a browser on the computer running the app; use a private window for invitations. Each invitation link works only once. |
-| Sending an invitation, uploading evidence, or deleting an account fails | The server functions aren't running. Start them with `npx supabase functions serve`. |
-| Changes to `supabase/config.toml` or the email templates don't take effect | Settings only load on start: run `npx supabase stop`, then `npx supabase start`. |
-| After downloading a newer version, screens fail or data is missing | Run `npm install` if `package.json` changed. Run `npx supabase migration up --local` if anything in `supabase/` changed, which keeps your data, or `npx supabase db reset` to rebuild it with fresh sample data. |
-| The sample data's "upcoming" opportunities are in the past | The sample dates count from when the data loaded. Run `npx supabase db reset`. |
-| `npm run verify` fails in the database tests | The database must be running. Two test files, `volunteer_opportunities.test.sql` and `volunteer_notifications.test.sql`, also fail if the local database has leftover opportunities or notifications from earlier use. `npx supabase db reset` clears them (it deletes local data). |
-| Commands are very slow, or the linter times out | The project is in a folder synced by iCloud or OneDrive. Move it to an unsynced folder. |
-| "Farms near me" does nothing in a browser | Allow the site to use your location, or set the browser's location in its developer tools (More tools → Sensors). |
-| Windows PowerShell: `curl` behaves differently from the docs | Type `curl.exe` instead of `curl`. |
+| **"node is not recognized"** or **"command not found: node"** | Node.js isn't installed, or the terminal was opened before you installed it. Close the terminal and open a new one. If that doesn't help, install Node.js again ([Part 1](#install-the-programs-you-need)). |
+| `node -v` shows a version other than **v24.21.0** | Another version of Node.js was already installed. On Windows, uninstall **Node.js** in **Settings → Apps**, then install it again from [Part 1](#install-the-programs-you-need). On a Mac, run the installer from Part 1 again. Then open a new terminal. |
+| On Windows: **"running scripts is disabled on this system"** | You're using PowerShell instead of Command Prompt. Open Command Prompt as described in [Part 4, Step 1](#step-1-open-a-terminal-in-the-project-folder). |
+| On a Mac: a window asks to install **"command line developer tools"** | Click **Install**, wait for it to finish, then try the command again. |
+| `npm install` or other commands are extremely slow | The project folder is probably in a folder that iCloud or OneDrive backs up. Move it to your Downloads folder, then open the terminal there again. |
+| `npx supabase start` shows an error mentioning **Docker** | Open Docker Desktop, wait until it says **Engine running**, then try again. |
+| Docker Desktop shows an error about **WSL** or **virtualization** (Windows) | Make sure you did the WSL step in [Part 1](#install-the-programs-you-need), then restarted. If it mentions virtualization, that setting is in your computer's startup menu (BIOS). Search the web for your computer's model and "enable virtualization", or ask someone technical for help. |
+| `npx supabase start` says a **port is already in use** | Another copy of the database may be running. Type `npx supabase stop`, then `npx supabase start`. If that doesn't work, restart your computer. |
+| The app says **"Unable to connect"**, or shows a loading error | Check your settings file ([Part 4, Step 5](#step-5-fill-in-your-settings)). Make sure there are no spaces, `<`, or `>` in the two lines. Make sure the database is running (`npx supabase start`). After changing the file, stop the app with **Ctrl + C**, then start it with `npx expo start --web --clear`. |
+| The browser doesn't open by itself | Type **http://localhost:8081** into your browser. |
+| Expo asks to use a different port, such as 8082 | Type **n**, close any other terminal window that's running Wundergrow, and try again. Invitation and password-reset links only work at the usual address. |
+| Sending an invitation, uploading a photo or file, or deleting an account doesn't work | Turn on the helper functions ([Part 5](#turn-on-the-helper-functions-recommended)). |
+| An invitation or password-reset link doesn't work | Open it in the browser on the computer that's running Wundergrow. Each invitation link works only once. |
+| The phone can't open the app | Check that the phone and computer are on the same Wi-Fi, and that the number in your settings file is current ([Part 6](#part-6-optional-use-wundergrow-on-your-phone)). Some school or work networks block this. If yours does, start the app with `npx expo start --tunnel` instead. |
+| Expo Go says the project isn't compatible | Update Expo Go from the App Store or Google Play. |
+| All the sample volunteer events are in the past | Type `npx supabase db reset`. This erases what you've done in the app, and reloads the sample information. |
+
+**Still stuck?** Contact the Wundergrow team.
