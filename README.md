@@ -81,6 +81,8 @@ User-facing:
 | 2026-11-18 | On the web, the bottom bar's Home icon drew thick after navigating (duplicate SVG mask IDs). | Each copy of an icon gets its own mask ID. | `b88d171`, PR #43 |
 | 2026-11-18 | The farm page's bottom-bar Wallet button didn't open the Wallet. | Fixed. | `b295d12` |
 | 2026-11-18 | The farm dashboard's badge row showed six hard-coded practice names while loading or after a failure, and "sample" previews appeared in production builds. | It shows a loading or error message instead, and sample previews appear only in development builds. | `5d3c8ef`, PR #48 |
+| 2026-12-08 | A redemption refused for one token said "You need 1 more tokens" or "The price has changed to 1 tokens". | The database says "token" for one, and its tests check both messages. | `0646649`, PR #57 |
+| 2026-12-08 | A product's Redeem card always drew a description line, leaving an empty gap for a product without one. | The line shows only when the product has a description. | `0646649`, PR #57 |
 
 ### Known bugs and missing functionality
 
@@ -98,11 +100,15 @@ User-facing:
 - **Farm and product photos**, which WunderGrubs requested. Nothing stores a photo yet, due to limitations with Supabase's free plan. Discussed with client. (§1)
 - **Admin Reports and export** (user flow 20). Not built. (`docs/plans/admin-volunteering-plan.md`)
 - An admin screen to release a stuck review. The database function exists; the screen doesn't.
-- Admin corrections to token transactions. The ledger already allows correction rows, but neither the function (`correct_token_transaction`, still only proposed in API §6.9) nor its screen is built. **[redemption]** This is also the only way a redemption could be reversed today.
+- Admin corrections to token transactions. The ledger already allows correction rows, but neither the function (`correct_token_transaction`, still only proposed in API §6.9) nor its screen is built.
 - **Reporting and moderation** (report a farm, a reports queue, suspending or hiding farms), which both app stores require for apps that show what others post.
 - Links in the app to a privacy policy, terms of use, and a support contact; the stores require these.
 - A minimum age at sign-up, and email confirmation at sign-up. Both wait on WunderGrubs' decision.
 - Google's web page for asking for account deletion without the app.
+- **Undoing a redemption.** A redemption can't be undone in the app. Whether it can be, when the member changes their mind or the farm can't supply the product, and by whom, waits on WunderGrubs and the project owner.
+- **Notifications about redemptions.** Neither side is told: the farm sees a new redemption when it opens its dashboard, and the member sees "Collected" in their wallet's activity.
+- **Designs for the redemption screens that have no Figma frame:** the farm's Redemptions list, the pickup status in the member's activity, and the Products section on a farm's page. They're built from existing components and marked `TODO(design)`.
+- **Product quantities while members redeem.** If a farm edits a product's quantity while members are redeeming it, saving writes the number the farm typed, so a redemption made meanwhile is counted again. The form could send only the change instead.
 - Push, email, or SMS notifications. Notifications are in-app only.
 - Browsing farms while signed out (deferred), and searching farms on the server (the app loads every farm, which is fine for dozens, not hundreds).
 - Recurring volunteer opportunities (deferred). Criterion versions and deleting criteria (simplified: a criterion is editable until its first submission, then only turned on or off).
