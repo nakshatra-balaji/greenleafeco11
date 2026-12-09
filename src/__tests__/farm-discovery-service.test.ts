@@ -202,7 +202,10 @@ describe('farmDiscoveryService', () => {
           description: 'Apples and vegetables.',
           public_location: { city: 'Ithaca', state: 'New York' },
           location: { latitude: 42.443961, longitude: -76.501881, exact: true },
-          products: [{ name: 'Carrots', category: 'vegetables', token_value: 4 }],
+          products: [
+            { public_id: 'ca000000-3c1d-4e6f-9a7b-2d5c8e1f0a34', name: 'Carrots', category: 'vegetables', token_value: 4, description: 'Crunchy.', sold_out: false },
+            { public_id: 'cb000000-3c1d-4e6f-9a7b-2d5c8e1f0a34', name: 'Honey', category: 'honey', token_value: 9, description: null, sold_out: true },
+          ],
           badges: [badgeRow],
         },
         error: null,
@@ -215,7 +218,10 @@ describe('farmDiscoveryService', () => {
           description: 'Apples and vegetables.',
           location: { city: 'Ithaca', state: 'New York' },
           point: { latitude: 42.443961, longitude: -76.501881, exact: true },
-          products: [{ name: 'Carrots', category: 'vegetables', tokenValue: 4 }],
+          products: [
+            { publicId: 'ca000000-3c1d-4e6f-9a7b-2d5c8e1f0a34', name: 'Carrots', category: 'vegetables', tokenValue: 4, description: 'Crunchy.', soldOut: false },
+            { publicId: 'cb000000-3c1d-4e6f-9a7b-2d5c8e1f0a34', name: 'Honey', category: 'honey', tokenValue: 9, description: null, soldOut: true },
+          ],
           badges: [{
             publicId: badgeRow.public_id,
             badgeType: 'Soil Health',

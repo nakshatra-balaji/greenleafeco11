@@ -1,11 +1,11 @@
-# Green Leaf API and Interface Specification
+# Wundergrow API and Interface Specification
 
 **Status:** Draft for team and client review  
 **Last updated:** 2026-10-11
 
 ## 1. Purpose
 
-Green Leaf uses Supabase rather than a separately hosted custom API server. Its application-facing interface consists of Supabase Auth, deliberately exposed PostgreSQL tables and views, PostgreSQL functions called through Supabase RPC, and an Edge Function for evidence uploads.
+Wundergrow uses Supabase rather than a separately hosted custom API server. Its application-facing interface consists of Supabase Auth, deliberately exposed PostgreSQL tables and views, PostgreSQL functions called through Supabase RPC, and an Edge Function for evidence uploads.
 
 This document defines the boundary between the mobile application and those services. It does not repeat the complete schema; [`data-model.md`](./data-model.md) remains authoritative for entities, fields, relationships, enumerations, and storage rules.
 
@@ -80,7 +80,7 @@ The application uses Supabase Auth for email/password authentication and session
 
 Profile creation must derive `profiles.id` from the authenticated `auth.users.id`. The client may request a permitted role but cannot set or later change the authoritative role directly.
 
-Green Leaf has four application roles: `community_member`, `farm`, `reviewer`, and `admin`. The user-facing names for the elevated roles are **Reviewer** and **Administrator**. Reviewers evaluate evidence submissions and record review decisions. Administrators run the program: they manage criteria, users, badges, token corrections, and audit and reporting, and they issue invitations.
+Wundergrow has four application roles: `community_member`, `farm`, `reviewer`, and `admin`. The user-facing names for the elevated roles are **Reviewer** and **Administrator**. Reviewers evaluate evidence submissions and record review decisions. Administrators run the program: they manage criteria, users, badges, token corrections, and audit and reporting, and they issue invitations.
 
 Roles are obtained as follows:
 
@@ -110,7 +110,7 @@ Built 2026-12-07 (project owner's decisions that day), because the App Store and
   1. The function checks the password by signing in with it apart from the caller's session, then ends that sign-in. So a phone left signed in, or a stolen session, can't delete the account. The password is never logged.
   2. It calls the server-only `delete_account(p_profile_id)`, which in one transaction:
      - releases a reviewer's reviews in progress, as turning their access off does;
-     - tells a farm's volunteers who are signed up for an opportunity that hasn't ended that it's cancelled: a `volunteer_opportunity_cancelled` notification, "{farm} cancelled “{title}” when it left Green Leaf.";
+     - tells a farm's volunteers who are signed up for an opportunity that hasn't ended that it's cancelled: a `volunteer_opportunity_cancelled` notification, "{farm} cancelled “{title}” when it left Wundergrow.";
      - deletes the person's invitation, which holds their email and name;
      - deletes the profile, which deletes everything that hangs off it ([data model](data-model.md#relationships));
      - blanks the audit log's copies of every record it deleted down to their IDs ([data model](data-model.md#audit_log)).
@@ -136,7 +136,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows; every account's name, email, role, and status, for administrators, through `admin_users()` (§6.18) | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
 | `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
-| `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1) | Owning farm: add, edit, and delete its own products; can't move a product to another farm | None currently |
+| `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1); a farm's products in the wallet, for members with tokens there (§6.24); never how many are left, except to the owning farm | Owning farm: add, edit, and delete its own products, with their description, quantity, and sold-out mark; can't move a product to another farm or set its `public_id` | A redemption lowers the quantity (§6.8); a redeemed product can't be deleted |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators; inactive ones too, and whether farms have submitted, for administrators through `admin_criteria()` (§6.14) | No | Saved and turned on or off by administrators (§6.14); versioning later |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Saved with their criterion by administrators (§6.14); versioning later (seeded until then) |
 | `evidence_submissions` | No | Owning farm (all its own); reviewers and administrators (submitted or later, never drafts) | Owning farm creates a draft, once approved, and edits its summary while `draft` or `needs_clarification` | Submit for approved farms (§6.2); review transitions for reviewers (§6.3). No withdrawal |
@@ -150,7 +150,8 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 | `volunteer_opportunity_terms` | No | Through `volunteer_opportunity_terms_version()` only: any version, for the owning farm; the version their signup accepted, for a member (§6.4) | Never | Written only by a trigger when an opportunity is posted or a term changes; never changed |
 | `volunteer_signups` | No | A member's own, directly and through `my_volunteer_signups()`; for the owning farm, each volunteer's name, status, accepted terms version, and decision time through `opportunity_volunteers()` (§6.5) | No | Join, accepting a terms version (§6.4), withdraw (§6.5), and verify completion, which is final (§6.6) |
 | `notifications` | No | A community member's own, directly and through `my_notifications()` (§6.19) | No direct writes | Created by an opportunity-change trigger; the recipient marks one or all read through §6.19 |
-| `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none | No | Credit through `verify_volunteer_completion()` (§6.6); exchange (§6.8) and correct (§6.9) through controlled functions, later |
+| `token_transactions` | No | Community member's own ledger, directly and through `my_token_history()` (§6.6); farms none, except their own redemptions without balances through `farm_redemptions()` (§6.23) | No | Credit through `verify_volunteer_completion()` (§6.6); exchange through `exchange_tokens_for_product()` (§6.8); correct (§6.9) through a controlled function, later |
+| `redemption_handovers` | No | No direct reads; through `farm_redemptions()` (§6.23) and `my_token_history()` (§6.6) | Never | Written only by `mark_redemption_handed_over()` (§6.23); deleted only with its ledger row |
 | `profile_token_balances` | No | Own balance per farm, directly and with the farm's public details through `my_token_balances()` (§6.6); authorized aggregate reporting if approved | Never | Read-only view, read as the caller |
 | `invitations` | No | No; administrators see open invitations' name, email, role, and status through `admin_users()` (§6.18) | Never | Created, re-sent, and revoked only by the `invite-user` Edge Function (§6.10); completed through `complete_invitation()` (§6.11) |
 | `audit_log` | Never | Never through public API | Never | Written only by triggers ([data model](data-model.md#audit_log)); administrators read it as events through `admin_audit_events()` (§6.17), never the raw rows |
@@ -165,11 +166,11 @@ Public and shared reads must use purpose-built views or stable functions rather 
 
 Only signed-in community members can browse farms, for now. Other roles and signed-out callers get nothing. Browsing while signed out is deferred: signed-out users open to Landing (role selection), so allowing it means a signed-out home of its own with farm browsing and a launch flow that doesn't start at sign-in or sign-up.
 
-Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
+Returns only farms that an administrator has approved and that have turned their listing on (`approval_status` and `listed_status`, [data model](data-model.md#farms)). The project owner approved the following public fields on 2026-10-27: farm name, description, city, state, product names, categories and token values, and public badge information. Each product's public ID, description, and whether it's sold out were added on 2026-12-08. Badges shown are valid ones only, not expired or revoked. Farms have no photo or logo yet.
 
 - **The list** returns one page at a time, sorted by farm name with `public_id` as the tiebreaker (§2.3). Each farm has its `public_id`, name, city and state, product categories, valid badges, and `volunteers_needed`: whether it has at least one upcoming opportunity accepting volunteers with a spot left (decided 2026-11-16). It searches by farm name and filters by product category, badge type, and state. The app's Farms tab doesn't use this search: it loads every page and searches by farm name or city on the device (project owner, 2026-11-16).
 - **The detail,** by the farm's `public_id`, adds the description and products. An unknown, unlisted, or unapproved farm gives the same not-found result.
-- **Planned (decided 2026-12-08), not built:** each product in the detail gains an ID, so a member can name it when asking for an exchange (§6.8). Suggested: a public UUID like the farm's and badges' `public_id`, not the internal `id`. Add it to the response below when it's built ([remaining work plan](plans/remaining-work-plan.md) §2).
+- **Each product** (decided 2026-12-08) has its `public_id`, the ID a member names it by when redeeming it (§6.8), never the internal `id`; its name, category, and token value; its description, or null; and `sold_out`: whether the farm marked it sold out or none are left. How many are left is never returned ([data model](data-model.md#products)). Products are sorted by name.
 
 The detail's response:
 
@@ -184,7 +185,7 @@ The detail's response:
   },
   "location": { "latitude": 42.65, "longitude": -73.76, "exact": false },
   "products": [
-    { "name": "Tomatoes", "category": "produce", "token_value": 5 }
+    { "public_id": "uuid", "name": "Tomatoes", "category": "vegetables", "token_value": 5, "description": "Picked the morning you collect them.", "sold_out": false }
   ],
   "badges": [
     { "public_id": "uuid", "badge_type": "Soil Health", "granted_at": "2026-10-11T12:00:00Z", "expires_at": "2027-10-11T12:00:00Z" }
@@ -364,7 +365,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 **Reading tokens.** Members read their own ledger rows and balances directly. Two functions give the Wallet what the tables don't allow, since members can't read other farms' rows:
 - `my_token_balances()`: the member's balance at each farm they have tokens or history with, with the farm's public ID, name, city, and state, including farms that have since unlisted. By farm name; not paged, as there's one row per farm.
-- `my_token_history(p_limit, p_before_created_at, p_before_id)`: the member's ledger rows, newest first, each with its farm and, for a credit, its opportunity's title; for an exchange, its product and quantity. One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `created_at` and `id`, both or neither. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+- `my_token_history(p_limit, p_before_created_at, p_before_id)`: the member's ledger rows, newest first, each with its farm and, for a credit, its opportunity's title; for an exchange, its product, quantity, and when the farm handed it over (`handed_over_at`, null while it waits; §6.23). One page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `created_at` and `id`, both or neither. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 
 `my_volunteer_signups()` (§6.5) also gives each completed signup's `tokens_earned`, from its credit.
 
@@ -393,15 +394,20 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 
 ### 6.8 Exchange tokens for a product
 
-**Proposed RPC:** `exchange_tokens_for_product(p_profile_id, p_product_id, p_quantity, p_request_id)`
+**RPC:** `exchange_tokens_for_product(p_product_public_id, p_quantity, p_token_value, p_request_id)`
 
-**Changing (decided 2026-12-08), not built:** the member starts an exchange by asking for a product and quantity from the farm's wallet, and the farm then records that request; the farm no longer names the member. Each product gets an ID in the public farm detail (§5.1) so the request can name it. The amount, balance lock, and retry rules below still apply. Rewrite this section when it's built ([remaining work plan](plans/remaining-work-plan.md) §2, which lists what's still to decide).
+Redeeming is instant (decided 2026-12-08): the member redeems a product for themselves from the farm's wallet, and the tokens are spent at once. The farm doesn't record or approve it; it hands the product over later and marks it handed over (§6.23).
 
-- Access: the farm that offers the product, recording the exchange when the goods change hands. `p_profile_id` must be a community member.
-- Inserts one negative entry in `token_transactions` for `p_quantity` units of the product, in the tokens of the product's farm. See the [data model](data-model.md#token_transactions) for the row rules.
-- The charged amount is the server-side product record's `token_value` times `p_quantity`, never an amount from the request body. `p_quantity` must be greater than zero.
-- Locks the member's balance at that farm and rejects the exchange if it would bring the balance below zero, so concurrent exchanges can't overspend. Farms can't read the ledger or balances, so a rejection says only that the balance is too low, not what it is.
-- The unique `request_id` makes a repeated request return the existing exchange without spending again.
+- Access: community members only, for themselves. Farms, reviewers, administrators, and signed-out callers are refused.
+- The product is named by its `public_id` (§5.1, §6.24). Its farm must be approved; it may have unlisted, so tokens can still be spent there.
+- `p_token_value` is the price the member was shown. If the farm has changed it since, nothing is spent and the error gives the new price.
+- Inserts one negative entry in `token_transactions` for `p_quantity` units of the product, in the tokens of the product's farm. See the [data model](data-model.md#token_transactions) for the row rules. The charged amount is the server-side product's `token_value` times `p_quantity`, never an amount from the request. `p_quantity` must be at least one; the app always sends one.
+- Refuses a product that's sold out: marked by the farm, or with fewer left than asked for. When the product has a quantity, lowers it in the same transaction ([data model](data-model.md#products)). Redemptions of one product wait for each other, so two members can't both get the last one.
+- Locks the member's balance at that farm and refuses the exchange if it would bring the balance below zero, so concurrent exchanges can't overspend. The error says how many more tokens are needed.
+- The unique `request_id` makes a repeated request return the first exchange without spending again. The app makes one per opening of the redeem sheet and sends the same one when the member tries again. A request ID already used by another member or for another kind of row is refused.
+- Returns the exchange's ID, its (negative) amount, the member's balance at the farm afterwards, and when.
+- Errors: `FORBIDDEN` for anyone but a community member; `VALIDATION_FAILED` for a quantity below one, a missing price or request ID, or a request ID already used; `NOT_FOUND` for an unknown product or one whose farm isn't approved; `CAPACITY_REACHED` when it's sold out, without saying how many are left; `INVALID_STATE_TRANSITION` when the balance is too low, with how many more tokens are needed; `CONFLICT` when the price has changed, with the new price.
+- A redeemed product can't be deleted, since the ledger refers to it; the farm can mark it sold out instead. There's no undo yet ([remaining work plan](plans/remaining-work-plan.md), Decisions needed first).
 
 ### 6.9 Correct a token transaction
 
@@ -641,6 +647,24 @@ A farm's point ([data model](data-model.md#farms)) is private, like its street a
   - Errors: `AUTH_REQUIRED`; `FORBIDDEN` for anyone but a farm; `INVALID_STATE_TRANSITION` for a farm account with no farm; `VALIDATION_FAILED` for an address not filled in; `CONFLICT` when the address or pin changed during the lookup; `UNAVAILABLE` (retryable) when the geocoder can't be reached. A geocoding failure never blocks saving the address.
 - **The hourly job** calls it with the server's key: `request_farm_geocoding()`, scheduled at 41 minutes past each hour, reads the project's address and key from Vault, as `request_evidence_cleanup()` does, and does nothing until they're set. It geocodes up to 20 farms that finished setup but have no point (`farms_needing_location()`, server only), one at a time: those never tried first, and an unmatched address at most once a day. It responds with counts only.
 
+### 6.23 A farm's redemptions
+
+The farm sees the redemptions of its products and marks each one handed over when the member collects it (decided 2026-12-08). Handing over is recorded in `redemption_handovers` ([data model](data-model.md#redemption_handovers)), since ledger rows never change. Farms still can't read the ledger or balances.
+
+- `farm_redemptions(p_waiting, p_limit, p_before_created_at, p_before_id)`: the signed-in farm's redemptions, those waiting for pickup (`p_waiting` true) or those handed over (false). Each has its exchange ID, the member's name, the product's name, the quantity, when it was redeemed, and when it was handed over (null while it waits); never the member's balance. Newest first, one page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `created_at` and exchange ID, both or neither. Anyone but a farm gets nothing.
+- `mark_redemption_handed_over(p_exchange_id)`: marks one of the farm's redemptions handed over and returns when. Repeating it returns the first time.
+- Errors: `VALIDATION_FAILED` for no choice of waiting, a page size outside 1 to 100, or half a cursor; `FORBIDDEN` for a redemption that isn't the farm's. There's no undo yet ([remaining work plan](plans/remaining-work-plan.md), Decisions needed first).
+- The member's history (`my_token_history()`, §6.6) gives each exchange's `handed_over_at`, so the wallet shows it as waiting for pickup or collected.
+
+### 6.24 A farm's products in the member's wallet
+
+**RPC:** `farm_wallet_products(p_farm_public_id)`
+
+The products a member can redeem at a farm, for that farm's wallet (decided 2026-12-08). Unlike farm browsing (§5.1), it works while the farm is unlisted, so a member can spend tokens they already have there.
+
+- Access: a community member with tokens or history at the farm, while the farm is approved. Anyone else gets nothing.
+- Each product has its `public_id`, name, description, category, token value, and `sold_out`, as in §5.1; never how many are left. Sorted by name.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -794,7 +818,8 @@ Removing a file that's already gone returns the same response, even after the fa
 | Join/withdraw from opportunity | No | Own | No | No | No |
 | Verify volunteer completion | No | No | Own opportunity | No | Program-policy only |
 | Read token ledger/balance | No | Own | No | No | Aggregate/reporting only if approved |
-| Exchange member's tokens for a product | No | No | Own products | No | No |
+| Redeem tokens for a product (§6.8) | No | Own tokens | No | No | No |
+| See and hand over redemptions (§6.23) | No | No | Own products | No | No |
 | Correct a token transaction | No | No | No | No | Yes |
 | Invite reviewer or administrator | No | No | No | No | Yes |
 | Revoke a pending invitation | No | No | No | No | Yes (§6.10) |
@@ -818,7 +843,7 @@ The exact enum vocabulary must be reconciled before migrations and client types 
 - a completed signup cannot be credited more than once, and is credited the token amount of the terms version its member accepted;
 - a signup keeps the terms version its member accepted, and a version is never changed;
 - the farm's complete or incomplete decision is final;
-- an exchange spends only the offering farm's tokens and cannot bring a balance below zero;
+- an exchange spends only the offering farm's tokens, at the product's current price, and cannot bring a balance below zero or a product's quantity below zero;
 - opportunity capacity is checked transactionally;
 - token and audit rows are append-only, except as deleting an account allows (§3.2), and token mistakes are fixed only by administrator corrections that reference the row they fix; and
 - client-supplied timestamps, roles, token amounts, administrator IDs, owner IDs, storage paths, and badge public IDs are ignored or rejected when the server owns those values.
@@ -852,7 +877,8 @@ Automated tests must verify successful behavior and denial behavior. At minimum:
 - simultaneous final-capacity signups produce at most the approved number of active signups;
 - repeated review, badge, completion, and upload-finalization requests are safe;
 - one completed signup yields exactly one initial token credit;
-- an exchange is rejected when the balance at the product's farm is too low, tokens from another farm are never spent, simultaneous exchanges cannot overspend, and a retried exchange spends only once;
+- an exchange is rejected when the balance at the product's farm is too low, the product is sold out, or its price has changed; tokens from another farm are never spent; simultaneous exchanges cannot overspend or take more than are left; and a retried exchange spends only once;
+- a farm sees only its own redemptions, without balances, and only it can mark them handed over;
 - only administrators can add corrections, a correction cannot bring a balance below zero, and a retried correction applies only once;
 - invalid files, forged paths, incorrect field/criterion relationships, and oversize files are rejected and cleaned up; and
 - every protected change produces the expected immutable audit record.

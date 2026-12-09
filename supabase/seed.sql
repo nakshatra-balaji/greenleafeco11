@@ -163,6 +163,7 @@ declare
   farm_id uuid;
   orchard_id uuid;
   signup_id uuid;
+  herbs_id uuid;
 begin
   -- Administrator, through first-run setup
   perform pg_temp.seed_user('5eed0000-0000-0000-0000-000000000001', 'admin@greenleaf.test',
@@ -184,7 +185,7 @@ begin
 
   -- Fern Valley Farm: setup finished, approved by the administrator, and
   -- listed, so community members can find it. Its products are the ones it
-  -- would add from the dashboard.
+  -- would add from the dashboard: one with a few left, and one sold out.
   farm_id := pg_temp.seed_finished_farm(
     '5eed0000-0000-0000-0000-000000000004', 'farm@greenleaf.test', 'Fern Farmer', 'Fern Valley Farm',
     '1420 Meadowbrook Road', 'Salinas', 'California', '93901',
@@ -199,10 +200,10 @@ begin
       location_precision = 'address', located_at = now(), geocode_attempted_at = now(),
       show_exact_location = true
   where id = farm_id;
-  insert into public.products (farm_id, name, category, token_value) values
-    (farm_id, 'Heirloom Tomatoes', 'vegetables', 5),
-    (farm_id, 'Herb Bundle', 'herbs', 3),
-    (farm_id, 'Maple Syrup', 'other', 12);
+  insert into public.products (farm_id, name, category, token_value, description, quantity, sold_out) values
+    (farm_id, 'Heirloom Tomatoes', 'vegetables', 5, 'A basket of mixed heirloom tomatoes, picked the morning you collect them.', 6, false),
+    (farm_id, 'Herb Bundle', 'herbs', 3, 'Basil, thyme, and parsley from the kitchen garden.', null, false),
+    (farm_id, 'Maple Syrup', 'other', 12, null, null, true);
 
   -- Placeholder criteria until the client supplies the real ones. Between them
   -- they use every field type, with required and optional fields. Each of
@@ -477,6 +478,15 @@ begin
   perform set_config('request.jwt.claims',
     '{"sub": "5eed0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
   perform public.verify_volunteer_completion(signup_id, 'complete');
+
+  -- Morgan spent 3 of those tokens on a Herb Bundle (api.md section 6.8), through
+  -- the function the app uses, so Fern Valley has a redemption waiting for
+  -- pickup and Morgan has 7 tokens left.
+  select p.public_id into herbs_id from public.products p join public.farms f on f.id = p.farm_id
+  where f.farm_name = 'Fern Valley Farm' and p.name = 'Herb Bundle';
+  perform set_config('request.jwt.claims',
+    '{"sub": "5eed0000-0000-0000-0000-000000000003", "role": "authenticated"}', true);
+  perform public.exchange_tokens_for_product(herbs_id, 1, 3, '5eed7000-0000-0000-0000-000000000001');
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;

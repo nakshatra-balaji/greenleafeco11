@@ -40,8 +40,8 @@ Apps and servers belong to whoever holds the account. An app published under som
 
 ## 2. Decisions and content only WunderGrubs can provide
 
-- **The app's name, icon, and look.** The code calls it "Green Leaf", and newer screens say "Wundergrow".
-- **The app's permanent ID**, such as `org.wundergrubs.greenleaf`. It can't change once the app is in a store.
+- **The app's icon and look.** The name is decided: Wundergrow (2026-12-08). It was called Green Leaf during development, and a few internal names still say so, such as the test accounts' `@greenleaf.test` emails and the GitHub repository's name.
+- **The app's permanent ID**, such as `org.wundergrubs.wundergrow`. It can't change once the app is in a store.
 - **The real badge criteria and their rubrics.** The current ones are placeholders and exist only in the sample data.
 - **The consent text members and farms agree to,** which is still a draft: it needs a contact address, the rules for withdrawing consent and how long data is kept, and final wording for community members. Changing it means a new consent version.
 - **A privacy policy** at a public web address (both stores require one, and Apple wants it linked inside the app), terms of use that ban objectionable content (Google requires them for apps where people post content), and a support contact.

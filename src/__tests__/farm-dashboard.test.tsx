@@ -26,6 +26,11 @@ jest.mock('@/services/product-service', () => ({
 
 jest.mock('@/services/volunteer-service', () => ({ listMyOpportunities: jest.fn(() => Promise.resolve({ opportunities: [], nextBefore: null })) }));
 
+jest.mock('@/services/token-service', () => ({
+  listFarmRedemptions: jest.fn(() => Promise.resolve({ redemptions: [], nextBefore: null })),
+  markRedemptionHandedOver: jest.fn(),
+}));
+
 jest.mock('@/services/badge-service', () => ({ getMyBadgeProgress: jest.fn() }));
 
 // The farm's badge records: Soil Health is held, Cover Cropping and
@@ -67,6 +72,7 @@ it('opens the farm forms and shows honest empty states', async () => {
   expect(await screen.findByText('Maple Farm')).toBeOnTheScreen();
   expect(await screen.findByText('No evidence submissions yet.')).toBeOnTheScreen();
   expect(await screen.findByText('No products yet')).toBeOnTheScreen();
+  expect(await screen.findByText('Nothing waiting for pickup')).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Evidence status' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Explore badges' }));
   expect(screen.getByRole('tab', { name: 'Badges', selected: true })).toBeOnTheScreen();

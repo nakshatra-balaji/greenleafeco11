@@ -279,7 +279,7 @@ export function createEvidenceFileService(
     if (picked.status === 'denied') {
       throw {
         code: 'FORBIDDEN',
-        message: 'Allow Green Leaf to use the camera in your device settings to take a photo.',
+        message: 'Allow Wundergrow to use the camera in your device settings to take a photo.',
         retryable: false,
       } satisfies AppError;
     }

@@ -22,11 +22,11 @@ describe('CommunityWelcomeScreen', () => {
     const user = userEvent.setup();
 
     expect(
-      await screen.findByRole('header', { name: 'Welcome to Green Leaf!' }),
+      await screen.findByRole('header', { name: 'Welcome to Wundergrow!' }),
     ).toBeOnTheScreen();
     expect(screen.getByText('As a community member, you can:')).toBeOnTheScreen();
 
-    await user.press(screen.getByRole('button', { name: 'EXPLORE GREEN LEAF →' }));
+    await user.press(screen.getByRole('button', { name: 'EXPLORE WUNDERGROW →' }));
 
     expect(mockFinishWelcome).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Home stub')).toBeOnTheScreen();

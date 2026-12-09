@@ -80,6 +80,21 @@ describe('mapError', () => {
     });
   });
 
+  it('maps a redemption refused as sold out, short of tokens, or at a changed price', () => {
+    expect(mapError({ code: 'GL003', message: 'Sold out' })).toEqual({
+      code: 'CAPACITY_REACHED', message: 'This product is sold out.', retryable: false,
+    });
+    expect(mapError({ code: 'GL004', message: 'You need 2 more tokens' })).toEqual({
+      code: 'INVALID_STATE_TRANSITION', message: 'You need 2 more tokens.', retryable: false,
+    });
+    expect(mapError({ code: 'GL005', message: 'The price has changed to 4 tokens' })).toEqual({
+      code: 'CONFLICT', message: 'The price has changed to 4 tokens. Check it and try again.', retryable: false,
+    });
+    // Only the database's own wording is passed on.
+    expect(mapError({ code: 'GL004', message: 'something else' }).message).toBe('You don’t have enough tokens for this.');
+    expect(mapError({ code: 'GL005', message: 'something else' }).message).toBe('The price has changed. Check it and try again.');
+  });
+
   it('maps network TypeErrors to unavailable', () => {
     const result = mapError(new TypeError('Network request failed'));
 

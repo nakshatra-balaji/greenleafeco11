@@ -12,12 +12,28 @@ export interface Product {
   category: ProductCategory;
   /** How many of the farm's tokens the product can be exchanged for. */
   tokenValue: number;
+  /** Shown to members; null when there's none. */
+  description: string | null;
+  /** How many are left; null for no limit. Each redemption lowers it. */
+  quantity: number | null;
+  /** Marked sold out by the farm, whatever the quantity. */
+  soldOut: boolean;
 }
 
 export interface ProductInput {
   name: string;
   category: ProductCategory;
   tokenValue: number;
+  /** Blank for none. */
+  description?: string;
+  /** Null or left out for no limit. */
+  quantity?: number | null;
+  soldOut?: boolean;
+}
+
+/** Whether members see the product as sold out: marked, or none left. */
+export function isSoldOut(product: Pick<Product, 'quantity' | 'soldOut'>): boolean {
+  return product.soldOut || product.quantity === 0;
 }
 
 /** The categories in display order, with their labels, for pickers. */
@@ -36,10 +52,14 @@ export const PRODUCT_CATEGORIES: { value: ProductCategory; label: string }[] = [
 ];
 
 export const MAX_PRODUCT_NAME_LENGTH = 80;
+export const MAX_PRODUCT_DESCRIPTION_LENGTH = 500;
 
-const COLUMNS = 'id, name, category, token_value';
+const COLUMNS = 'id, name, category, token_value, description, quantity, sold_out';
 
-type ProductRow = Pick<Tables<'products'>, 'id' | 'name' | 'category' | 'token_value'>;
+type ProductRow = Pick<
+  Tables<'products'>,
+  'id' | 'name' | 'category' | 'token_value' | 'description' | 'quantity' | 'sold_out'
+>;
 
 type ProductServiceClient = Pick<typeof supabase, 'from'>;
 
@@ -50,7 +70,15 @@ const notFoundError: AppError = {
 };
 
 function toProduct(row: ProductRow): Product {
-  return { id: row.id, name: row.name, category: row.category, tokenValue: row.token_value };
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    tokenValue: row.token_value,
+    description: row.description ?? null,
+    quantity: row.quantity ?? null,
+    soldOut: row.sold_out ?? false,
+  };
 }
 
 function invalid(field: keyof ProductInput, message: string): AppError {
@@ -81,9 +109,32 @@ function toRow(input: ProductInput): Omit<ProductRow, 'id'> {
   if (!Number.isInteger(input.tokenValue) || input.tokenValue <= 0) {
     throw invalid('tokenValue', 'Token value must be a whole number greater than zero');
   }
+  const description = input.description?.trim() ?? '';
+  if (description.length > MAX_PRODUCT_DESCRIPTION_LENGTH) {
+    throw invalid('description', `Description must be at most ${MAX_PRODUCT_DESCRIPTION_LENGTH} characters`);
+  }
+  const quantity = input.quantity ?? null;
+  if (quantity !== null && (!Number.isInteger(quantity) || quantity < 0)) {
+    throw invalid('quantity', 'Quantity must be a whole number, zero or more, or blank for no limit');
+  }
 
-  return { name, category: input.category, token_value: input.tokenValue };
+  return {
+    name,
+    category: input.category,
+    token_value: input.tokenValue,
+    description: description || null,
+    quantity,
+    sold_out: input.soldOut ?? false,
+  };
 }
+
+// A product that has been redeemed can't be deleted: the ledger points to it
+// (23503). The farm can mark it sold out instead.
+const redeemedError: AppError = {
+  code: 'CONFLICT',
+  message: 'This product has been redeemed, so it can’t be removed. Mark it sold out instead.',
+  retryable: false,
+};
 
 export function createProductService(client: ProductServiceClient) {
   async function listMyProducts(): Promise<Product[]> {
@@ -156,6 +207,9 @@ export function createProductService(client: ProductServiceClient) {
       throw mapError(error);
     }
 
+    if (result.error?.code === '23503') {
+      throw redeemedError;
+    }
     if (result.error) {
       throw mapError(result.error);
     }

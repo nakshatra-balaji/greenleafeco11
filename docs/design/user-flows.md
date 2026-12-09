@@ -1,4 +1,4 @@
-# Green Leaf User Flows
+# Wundergrow User Flows
 
 **Status:** Draft
 **Source:** Figma: https://www.figma.com/design/71eciBQGwqJCFIfHGeeJ85/Mid-Level-Prototype?node-id=127-1163&t=4BtXbpCKyKW5rfLs-1 . Shared components and tokens are in `docs/design/ui-spec.md`.
@@ -68,7 +68,7 @@ These dependencies follow the [API specification](../api.md).
 1. **Landing** → `I'm a Community Member`.
 2. **Register:** name, email, password, confirm, consent.
 3. `CREATE ACCOUNT` stays disabled until the form is valid and consent is checked.
-4. See **Welcome**. Tap `EXPLORE GREEN LEAF →`.
+4. See **Welcome**. Tap `EXPLORE WUNDERGROW →`.
 5. Land on **Community home**, from the Figma "new main community screens" frames (restyled 2026-12-08; [UI spec](ui-spec.md#december-community-design-update)): the token total, My volunteering, the Profile and bell icons, and the bottom bar's Home, Farms, Volunteer, and Wallet.
 
 ### Flow 3: Log in
@@ -261,7 +261,7 @@ A member can be signed up at several farms at once (decided 2026-11-18). A farm'
 1. Tap `Wallet` in the community bottom bar. Each farm where the member has tokens has a card with the balance and when tokens were last earned there.
 2. Tap a card to open that farm's wallet: its balance and its history, newest first, each credit named by its opportunity.
 
-**Gap:** the frames' Redeem isn't offered for real farms yet. When exchanges are built, Redeem will ask the farm for a product, and the farm records the exchange when the member collects it (decided 2026-12-08; [remaining work plan](../plans/remaining-work-plan.md) §2).
+**Redeeming** (decided 2026-12-08; [API](../api.md) §6.8): Redeem on a product's card opens the sheet, and confirming spends the tokens at once. The redemption then waits for pickup in the member's activity, and the farm marks it handed over from its Redemptions list on the dashboard when the member collects it (§6.23); the activity then says "Collected". There's no undo yet ([remaining work plan](../plans/remaining-work-plan.md), Decisions needed first).
 
 ### Volunteer change notifications (GLE-191)
 1. When a farm changes or cancels an opportunity a member joined, the community bell shows the unread count. Withdrawn members receive no later updates for that opportunity.

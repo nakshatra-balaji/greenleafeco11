@@ -11,12 +11,12 @@ export function BrandHeader() {
   return (
     <View style={styles.header}>
       <View
-        accessibilityLabel="Green Leaf"
+        accessibilityLabel="Wundergrow"
         style={[styles.logo, { borderColor: theme.borderSubtle, backgroundColor: theme.white }]}
       >
         <SproutIcon />
       </View>
-      <ThemedText style={[styles.title, { color: theme.gray1 }]}>Green Leaf</ThemedText>
+      <ThemedText style={[styles.title, { color: theme.gray1 }]}>Wundergrow</ThemedText>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import FarmDetailScreen from '@/app/(app)/(community)/farm-detail';
 import FarmsScreen from '@/app/(app)/(community)/farms';
 import { FarmBadgeRow } from '@/components/farm-badge-row';
-import { FarmDetailView } from '@/components/farm-detail-view';
+import { FarmDetailView, farmProductLabel } from '@/components/farm-detail-view';
 import { sampleDiscoveryFarms } from '@/constants/farm-discovery-samples';
 import { sampleFarmDetail } from '@/constants/farm-detail-samples';
 import { type FarmDetail, useFarmDetail } from '@/hooks/use-farm-detail';
@@ -39,7 +39,10 @@ const realFarm = {
   name: 'Fern Valley Farm',
   description: 'Vegetables and pasture.',
   location: { city: 'Salinas', state: 'California' },
-  products: [],
+  products: [
+    { publicId: 'aaaaaaaa-3c1d-4e6f-9a7b-2d5c8e1f0a37', name: 'Heirloom Tomatoes', category: 'vegetables', tokenValue: 5, description: 'Mixed heirlooms.', soldOut: false },
+    { publicId: 'bbbbbbbb-3c1d-4e6f-9a7b-2d5c8e1f0a37', name: 'Maple Syrup', category: 'other', tokenValue: 1, description: null, soldOut: true },
+  ],
   badges: [
     { publicId: '11111111-3c1d-4e6f-9a7b-2d5c8e1f0a37', badgeType: 'Soil Health', grantedAt: '2026-09-01T12:00:00Z', expiresAt: '2027-09-01T12:00:00Z' },
     { publicId: '22222222-3c1d-4e6f-9a7b-2d5c8e1f0a37', badgeType: 'Retired Type', grantedAt: '2026-10-01T12:00:00Z', expiresAt: '2027-10-01T12:00:00Z' },
@@ -79,7 +82,7 @@ describe('farm detail page', () => {
   it('shows the farm, its summary, badges, and up to two opportunities', async () => {
     await renderView();
 
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Clover Creek Farm' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Asheville, North Carolina')).toBeOnTheScreen();
     expect(screen.getByText('Volunteers needed')).toBeOnTheScreen();
@@ -102,8 +105,30 @@ describe('farm detail page', () => {
     expect(screen.queryAllByText(/@|phone|street|address|\(\d{3}\)|\b\d{5}\b/i, { includeHiddenElements: true })).toHaveLength(0);
     for (const farm of sampleDiscoveryFarms()) {
       const detail = sampleFarmDetail(farm.id)!;
-      expect(Object.keys(detail).sort()).toEqual(['badges', 'city', 'id', 'name', 'opportunities', 'state']);
+      expect(Object.keys(detail).sort()).toEqual(['badges', 'city', 'id', 'name', 'opportunities', 'products', 'state']);
+      // Never how many are left.
+      for (const product of detail.products) expect(Object.keys(product).sort()).toEqual(['description', 'id', 'name', 'soldOut', 'tokenValue']);
     }
+  });
+
+  it('lists the products, by name, with Sold out and no count', async () => {
+    await renderView();
+    expect(screen.getByText('Products')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/ tokens?(, sold out)?$/).map((card) => card.props.accessibilityLabel)).toEqual([
+      'Dozen eggs, A dozen farm-fresh eggs., 4 tokens',
+      'Herb bundle, Freshly gathered kitchen herbs., 2 tokens, sold out',
+      'Jar of local honey, A jar of honey from this farm., 14 tokens',
+      'Seasonal produce box, Fresh vegetables in season., 5 tokens',
+    ]);
+    expect(screen.getByText('2 tokens · Sold out')).toBeOnTheScreen();
+    expect(screen.getByText('Earn this farm’s tokens by volunteering, then redeem them from your Wallet.')).toBeOnTheScreen();
+    expect(farmProductLabel({ id: 'p', name: 'Jam', description: null, tokenValue: 1, soldOut: false })).toBe('Jam, 1 token');
+  });
+
+  it('says when a farm has no products', async () => {
+    await renderView(ready(sampleFarmDetail('sample-farm-sunbeam-acres')!));
+    expect(screen.getByText('No products listed yet.')).toBeOnTheScreen();
+    expect(screen.queryByText(/redeem them from your Wallet/)).toBeNull();
   });
 
   it('follows the data: one badge, and no opportunities', async () => {
@@ -212,6 +237,8 @@ describe('farm detail route', () => {
     expect(screen.getByRole('button', { name: 'Harvest squash, Friday, November 20, 2026, 3 of 4 spots filled' })).toBeOnTheScreen();
     expect(screen.getByText('3 of 4 spots filled')).toBeOnTheScreen();
     expect(screen.getByText('2 of 2 spots filled')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Heirloom Tomatoes, Mixed heirlooms., 5 tokens')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Maple Syrup, 1 token, sold out')).toBeOnTheScreen();
   });
 
   it('opens Verify a badge already looked up for a real badge', async () => {

@@ -1,10 +1,11 @@
 // A farm's page for community members (Figma community-farm-detail, -no-
-// volunteering, and -error, December community design). Presentation only:
+// volunteering, and -error, December community design), and its products,
+// which have no frame. Presentation only:
 // data comes from src/app/(app)/(community)/farm-detail.tsx through
 // use-farm-detail.ts.
 
 import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BadgeSeal } from '@/components/badge-seal';
 import {
@@ -21,10 +22,11 @@ import {
 } from '@/components/community-ui';
 import { FarmBadgeRow } from '@/components/farm-badge-row';
 import { HomeSampleLabel } from '@/components/role-home-ui';
-import { CommunityLayout } from '@/constants/community-theme';
+import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
 import { usStateName } from '@/constants/us-states';
-import type { FarmDetail, FarmVolunteerOpportunity } from '@/hooks/use-farm-detail';
+import type { FarmDetail, FarmDetailProduct, FarmVolunteerOpportunity } from '@/hooks/use-farm-detail';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import { tokenCount } from '@/utils/wallet';
 
 /** The page lists up to two opportunities; "See all" leads to the rest. */
 export const MAX_OPPORTUNITIES = 2;
@@ -155,6 +157,18 @@ function FarmDetailContent({
         )}
       </CommunitySection>
 
+      {/* TODO(design): no frame shows products here; the cards follow the wallet's redeem cards, without the button. */}
+      <CommunitySection title="Products">
+        {farm.products.length === 0 ? (
+          <CommunityMutedText>No products listed yet.</CommunityMutedText>
+        ) : (
+          <>
+            {farm.products.map((product) => <FarmProductCard key={product.id} product={product} />)}
+            <CommunityMutedText>Earn this farm’s tokens by volunteering, then redeem them from your Wallet.</CommunityMutedText>
+          </>
+        )}
+      </CommunitySection>
+
       <CommunitySection title="Volunteer opportunities">
         {shown.length === 0 ? (
           // TODO(design): community-farm-detail-no-volunteering not yet matched; the earlier wording.
@@ -188,7 +202,29 @@ function FarmDetailContent({
   );
 }
 
+/** "Dozen eggs, A dozen farm-fresh eggs., 4 tokens, sold out" */
+export function farmProductLabel(product: FarmDetailProduct): string {
+  return [product.name, product.description, tokenCount(product.tokenValue), product.soldOut && 'sold out'].filter(Boolean).join(', ');
+}
+
+function FarmProductCard({ product }: { product: FarmDetailProduct }) {
+  return (
+    <View accessible accessibilityLabel={farmProductLabel(product)}>
+      <CommunityCard muted={product.soldOut} style={styles.product}>
+        <Text style={[CommunityType.subheading, styles.forest]}>{product.name}</Text>
+        {product.description && <Text style={[CommunityType.body, styles.gray]}>{product.description}</Text>}
+        <Text style={[CommunityType.body, styles.forest]}>
+          {product.soldOut ? `${tokenCount(product.tokenValue)} · Sold out` : tokenCount(product.tokenValue)}
+        </Text>
+      </CommunityCard>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  product: { gap: CommunityLayout.listGap },
+  forest: { color: CommunityColors.forest },
+  gray: { color: CommunityColors.darkGray },
   overview: { gap: CommunityLayout.cardGap },
   pillRow: { flexDirection: 'row' },
   seals: { flexDirection: 'row', flexWrap: 'wrap', gap: CommunityLayout.sealGap },

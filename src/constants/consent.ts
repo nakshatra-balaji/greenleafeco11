@@ -5,7 +5,7 @@ import type { SelfRegistrationRole } from '@/services/auth-service';
  * Sign-up records CONSENT_VERSION for farms and community members. Change it
  * whenever either role's disclosures text changes.
  */
-export const CONSENT_VERSION = 'consent-disclosures-v1';
+export const CONSENT_VERSION = 'consent-disclosures-v2';
 
 export type DisclosureSection = { heading: string; body: string };
 
@@ -22,8 +22,8 @@ type RoleConsent = {
 const YOUR_CHOICES: DisclosureSection = {
   heading: 'Your choices',
   body:
-    'Using Green Leaf is voluntary. To ask about your information, request withdrawal of ' +
-    'consent, or request account or data deletion, contact [Green Leaf contact email]. ' +
+    'Using Wundergrow is voluntary. To ask about your information, request withdrawal of ' +
+    'consent, or request account or data deletion, contact [Wundergrow contact email]. ' +
     'Before this disclosure is approved, the team must define how these requests affect ' +
     'participation and which records must be retained.',
 };
@@ -31,14 +31,14 @@ const YOUR_CHOICES: DisclosureSection = {
 export const CONSENT: Record<SelfRegistrationRole, RoleConsent> = {
   farm: {
     checkbox:
-      'I have read the Green Leaf Farmer Consent Disclosures and consent to the collection ' +
-      'and use of my information as described above when registering for and using Green Leaf.',
+      'I have read the Wundergrow Farmer Consent Disclosures and consent to the collection ' +
+      'and use of my information as described above when registering for and using Wundergrow.',
     title: 'Farmer Consent Disclosures',
     sections: [
       {
-        heading: 'About Green Leaf',
+        heading: 'About Wundergrow',
         body:
-          'Green Leaf is an app that helps farms share regenerative farming practices, submit ' +
+          'Wundergrow is an app that helps farms share regenerative farming practices, submit ' +
           'evidence for review, receive verified badges, and offer volunteer opportunities.',
       },
       {
@@ -69,15 +69,15 @@ export const CONSENT: Record<SelfRegistrationRole, RoleConsent> = {
   },
   community_member: {
     checkbox:
-      'I have read the Green Leaf Community Member Consent Disclosures and consent to the ' +
+      'I have read the Wundergrow Community Member Consent Disclosures and consent to the ' +
       'collection and use of my information as described above when registering for and ' +
-      'using Green Leaf.',
+      'using Wundergrow.',
     title: 'Community Member Consent Disclosures',
     sections: [
       {
-        heading: 'About Green Leaf',
+        heading: 'About Wundergrow',
         body:
-          'Green Leaf is an app that connects community members with local farms that use ' +
+          'Wundergrow is an app that connects community members with local farms that use ' +
           'regenerative farming practices. Community members can volunteer at participating ' +
           "farms, earn tokens from those farms, and exchange the tokens for the farms' products.",
       },
@@ -98,9 +98,11 @@ export const CONSENT: Record<SelfRegistrationRole, RoleConsent> = {
       {
         heading: 'Public and private information',
         body:
-          "Nothing about you appears in Green Leaf's public listings. A farm can see your " +
+          "Nothing about you appears in Wundergrow's public listings. A farm can see your " +
           'signups for its own volunteer opportunities so it can confirm whether you completed ' +
-          'them, and a farm records each exchange of your tokens for its products. ' +
+          "them. When you redeem tokens for a farm's product, that farm sees your name, the " +
+          'product, the quantity, and when you redeemed it, so it can hand the product over. ' +
+          'Farms never see your token balance. ' +
           'Administrators can see your account, volunteer, and token records for program ' +
           'operations.',
       },

@@ -8,7 +8,7 @@
 
 ## Selected task and rationale
 
-Initialize the Green Leaf mobile application with Expo, React Native, TypeScript,
+Initialize the Wundergrow mobile application with Expo, React Native, TypeScript,
 and basic Expo Router navigation. This task comes from the Frontend portion of the
 team's Global Setup & Infrastructure plan and includes the local quality tooling
 needed to verify the initial application.
@@ -70,7 +70,7 @@ not the entire infrastructure milestone.
 | Criterion | Verification |
 |---|---|
 | A teammate can install dependencies using the README | Follow setup instructions from a clean checkout |
-| The application launches on a phone and displays the Green Leaf placeholder home screen | Manual device launch |
+| The application launches on a phone and displays the Wundergrow placeholder home screen | Manual device launch |
 | Expo Router loads the initial home route without navigation errors | Launch and reload the application |
 | The application structure follows the documented presentation/service boundary | Code review |
 | Type checking, linting, and the home-screen test pass | Run documented local commands |

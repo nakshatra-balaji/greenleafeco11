@@ -1,5 +1,5 @@
 # Development Environment Setup
-This guide takes you from a fresh machine to running Green Leaf locally, with your own local copy of the database.
+This guide takes you from a fresh machine to running Wundergrow locally, with your own local copy of the database.
 
 ---
 
@@ -132,7 +132,7 @@ npx expo start
 - **Phone:** scan the QR code with the Camera app (iPhone) or Expo Go (Android). Your phone and computer must be on the same Wi-Fi network.
 - **Browser:** press `w` to open the app in your web browser.
 
-You should see the Green Leaf placeholder home screen.
+You should see the Wundergrow placeholder home screen.
 
 Don't press `i` or `a`: those open an iOS simulator or Android emulator, which need Xcode or Android Studio. Expo Go on a real phone needs neither.
 

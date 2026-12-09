@@ -136,7 +136,7 @@ describe('reviewer queue screen', () => {
   it('shows the whole queue with a count, labeled as sample data, and rubrics last', async () => {
     await render(<ReviewerHomeView name="Sarah Kim" state={ready(sampleReviewerHome(), true)} />);
 
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(screen.getByText('6 in queue')).toBeOnTheScreen();
     expect(cardNames()).toEqual(['Sun Valley Farm', 'Cedar Grove Farm', 'Meadow Ridge Farm', 'Sunrise Acres', 'Blue Oak Ranch', 'Fern Valley Farm']);
     expect(screen.getByRole('button', { name: /Blue Oak Ranch/ })).toBeDisabled();

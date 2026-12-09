@@ -160,7 +160,7 @@ select is(
   (select count(*)::integer from public.notifications
    where profile_id = '00000000-0000-0000-0000-0000de1eb001'
      and kind = 'volunteer_opportunity_cancelled'
-     and message = 'Da Farm One cancelled “Da Upcoming” when it left Green Leaf.'),
+     and message = 'Da Farm One cancelled “Da Upcoming” when it left Wundergrow.'),
   1, 'a member signed up for its upcoming opportunity is told it''s cancelled');
 select is(
   (select count(*)::integer from public.notifications
@@ -197,7 +197,7 @@ select is(
 select ok(
   exists (select 1 from audit.audit_log
           where table_name = 'notifications' and action = 'create' and redacted_at is null
-            and new_data ->> 'message' like '%when it left Green Leaf.'),
+            and new_data ->> 'message' like '%when it left Wundergrow.'),
   'including the members'' new notifications');
 
 -- A member.

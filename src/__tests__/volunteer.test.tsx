@@ -378,7 +378,7 @@ describe('sample previews', () => {
   it('shows the labeled samples on the tab, and calls no service', async () => {
     mockParams = { preview: 'sample' };
     await render(<VolunteerScreen />);
-    expect(screen.getByText('Sample data · not connected to Green Leaf records yet')).toBeOnTheScreen();
+    expect(screen.getByText('Sample data · not connected to Wundergrow records yet')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', {
         name: 'Your opportunity, Mulch the orchard, Clover Creek Farm, Asheville, North Carolina, Saturday, November 28, 9 am to 11 am, Signed up',

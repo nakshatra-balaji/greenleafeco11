@@ -143,7 +143,7 @@ describe('RegisterScreen (community member)', () => {
     await renderRegister('/register?role=community_member');
 
     expect(
-      await screen.findByText(/I have read the Green Leaf Community Member Consent Disclosures/),
+      await screen.findByText(/I have read the Wundergrow Community Member Consent Disclosures/),
     ).toBeOnTheScreen();
   });
 
@@ -205,7 +205,7 @@ describe('RegisterScreen (farm)', () => {
     await renderRegister('/register?role=farm');
 
     expect(
-      await screen.findByText(/I have read the Green Leaf Farmer Consent Disclosures/),
+      await screen.findByText(/I have read the Wundergrow Farmer Consent Disclosures/),
     ).toBeOnTheScreen();
   });
 });

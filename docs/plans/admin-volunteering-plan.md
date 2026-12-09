@@ -41,7 +41,7 @@ Before steps 1 and 2, a new farm couldn't be approved and criteria couldn't be a
 | "Volunteers needed" on the Farms tab's cards | Shown since entry 5.2: on a farm with an upcoming opportunity that has a spot left |
 | Wallet | A card per farm and each farm's history, connected (entry 6.3, 2026-11-18); no Redeem for real farms |
 | Tokens | The ledger and balances (entry 6.1); completing a signup credits the farm's tokens |
-| Exchanges and corrections | Not built. The Wallet's frames show member-side redeeming, which the plan doesn't (entry 6.3) |
+| Exchanges and corrections | Exchanges built 2026-12-08: members redeem at once, as the Wallet's frames show ([API](../api.md) §6.8; [remaining work plan](remaining-work-plan.md) §2). Corrections not built |
 
 ## Decisions
 
@@ -185,7 +185,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
 **Tokens: decided 2026-11-15**
 - **Balances.** Tokens are per farm and can't be combined ([data model](../data-model.md#token_transactions)).
   - The Wallet has a card for each farm the member has tokens or history with: the farm's name and balance, linking to the farm's page for its products.
-  - Below is the history, newest first: credits with the opportunity, exchanges with the product and quantity, and corrections as "Adjustment by Green Leaf".
+  - Below is the history, newest first: credits with the opportunity, exchanges with the product and quantity, and corrections as "Adjustment by Wundergrow".
   - The community home keeps the frame's one figure, the total, labeled "across N farms", and it opens the Wallet.
   - A farm that has since unlisted or been hidden still appears in the member's own Wallet.
 - **Corrections** are made on a community member's page, opened from the Users tab.
@@ -193,7 +193,7 @@ Project-owner decisions, 2026-11-15. Several settle points where the existing sp
   - `Correct` on a row asks for the adjustment, shows the balance that would result, and asks to confirm. No reason is asked.
   - Administrators only. Farms can't correct their own exchanges.
 - **Exchanges: the farm picks the member from its own volunteers.** There's no member code. (Built later: [Later volunteering work](#later-volunteering-work).)
-  - **Replaced 2026-12-08:** the member asks for an exchange from the farm's wallet, and the farm records it, and each product gets an ID in the public farm detail so a request can name it ([remaining work plan](remaining-work-plan.md) §2). The points below about the farm picking the member no longer apply. The farm still never sees the balance.
+  - **Replaced 2026-12-08:** redeeming is instant. The member redeems a product from the farm's wallet and the tokens are spent at once, with no step for the farm. Each product gets an ID in the public farm detail so the member can name it ([remaining work plan](remaining-work-plan.md) §2). The points below about the farm picking the member no longer apply. The farm still never sees the balance.
   - Only someone who has completed an opportunity at a farm can hold that farm's tokens, so everyone who could pay is among the people the farm has marked complete.
   - `Record an exchange` lists them, searchable, each with their name and their most recent opportunity and date, so two people with the same name can be told apart.
   - The farm sends that completed signup, and the server works out the member from it. The exchange function stops taking the member's profile ID ([api.md](../api.md) §6.8).
@@ -523,12 +523,12 @@ Simplified (2026-11-16): a criterion can be edited until its first submission, a
 - The dashboard row of a past opportunity shows "N volunteers to confirm" until every signup is marked.
 
 **6.3 Wallet and the community home's token figures** · Screens, over 6.1. From the Figma `community-wallet*` frames (the `wallet` branch). · **Implemented (2026-11-18).**
-- The Wallet tab has a card per farm with the member's balance, linking to the farm's page, and their history: credits, newest first, a page at a time. Exchanges ([Later volunteering work](#later-volunteering-work)) and corrections, as "Adjustment by Green Leaf" ([Later admin work](#later-admin-work)), show there once they exist.
+- The Wallet tab has a card per farm with the member's balance, linking to the farm's page, and their history: credits, newest first, a page at a time. Exchanges ([Later volunteering work](#later-volunteering-work)) and corrections, as "Adjustment by Wundergrow" ([Later admin work](#later-admin-work)), show there once they exist.
 - The community home's token figure is the total, labeled "across N farms", and opens the Wallet. It and the recent token activity come from the token service.
 - **As built:**
   - `use-wallet.ts` reads `listMyBalances()` and every page of `listMyHistory()`. Each farm's card shows its balance and when tokens were last earned there, and opens that farm's wallet (the frames' design), not the farm's page. There's no total on the Wallet tab.
-  - A farm's wallet shows its balance and its rows, newest first: credits by opportunity title, exchanges by product and quantity, and corrections as "Adjustment by Green Leaf".
-  - **Redeem:** the frames let a member redeem a farm's items, but exchanges are recorded by the farm and are [later work](#later-volunteering-work), and members can't read farms' products. A real farm's wallet has no Redeem section; the labeled samples (`?preview=sample`, `sample-` farm IDs) keep the frames' redeem flow in memory. Open for the team: whether exchanges become member-initiated, as the frames show.
+  - A farm's wallet shows its balance and its rows, newest first: credits by opportunity title, exchanges by product and quantity, and corrections as "Adjustment by Wundergrow".
+  - **Redeem:** the frames let a member redeem a farm's items, but exchanges are recorded by the farm and are [later work](#later-volunteering-work), and members can't read farms' products. Decided 2026-12-08 and built the same day: members redeem real farms' products, at once, as the frames show ([API](../api.md) §6.8). The labeled samples (`?preview=sample`, `sample-` farm IDs) still redeem in memory.
   - The community home shows the total, "across N farms", "Open your wallet", and the two latest rows. Since the December community design (2026-12-08) it shows the total alone, which isn't a link; the Wallet opens from the bottom bar ([UI spec](../design/ui-spec.md#december-community-design-update)).
   - Tests: `wallet.test.tsx` (24) and `community-home-data.test.tsx`, with the token service mocked; the web app check under 5.3.
 
@@ -706,7 +706,7 @@ Decided on 2026-11-15 (see [Decisions](#decisions)) but left for a later pass, t
 
 ## Later volunteering work
 
-Exchanging tokens for products, formerly step 7, moved here on 2026-11-16 by the project owner's decision. It's built once the entries above are done, as two entries again. On 2026-12-08 the exchange decision under Tokens in [Decisions](#decisions) changed: the member asks, and the farm records it. The two entries below describe the earlier plan; the [remaining work plan](remaining-work-plan.md) §2 has the current one.
+Exchanging tokens for products, formerly step 7, moved here on 2026-11-16 by the project owner's decision. It's built once the entries above are done, as two entries again. On 2026-12-08 the exchange decision under Tokens in [Decisions](#decisions) changed: redeeming is instant, by the member, with no step for the farm. The two entries below describe the earlier plan; the [remaining work plan](remaining-work-plan.md) §2 has the current one.
 
 Until then, members earn tokens and see them in their Wallet, but can't spend them in the app. A farm's products keep their token values for when exchanges arrive.
 

@@ -14,7 +14,7 @@ export interface RewardRowProps {
   item: RewardItem;
   /** This farm's balance. */
   balance: number;
-  /** Opens the redeem sheet. Undefined in production builds, which leaves an available item's button disabled. */
+  /** Opens the redeem sheet. Undefined leaves an available item's button disabled. */
   onRedeem?: (item: RewardItem) => void;
 }
 
@@ -45,7 +45,7 @@ export const RewardRow = forwardRef<View, RewardRowProps>(function RewardRow({ i
     <View style={styles.card}>
       <View style={styles.text}>
         <Text style={[CommunityType.subheading, styles.forest]}>{item.name}</Text>
-        <Text style={[CommunityType.body, styles.gray]}>{item.description}</Text>
+        {item.description && <Text style={[CommunityType.body, styles.gray]}>{item.description}</Text>}
       </View>
       <View style={styles.action}>
         <Pressable

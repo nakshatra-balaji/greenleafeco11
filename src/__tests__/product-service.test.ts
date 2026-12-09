@@ -1,4 +1,4 @@
-import { createProductService, PRODUCT_CATEGORIES } from '@/services/product-service';
+import { createProductService, isSoldOut, PRODUCT_CATEGORIES } from '@/services/product-service';
 import { createFakeSupabaseClient } from '@/test-utils/fake-supabase';
 import { Constants } from '@/types/database';
 
@@ -6,8 +6,10 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {},
 }));
 
-const row = { id: 'product-id', name: 'Heirloom Tomatoes', category: 'vegetables' as const, token_value: 5 };
-const product = { id: 'product-id', name: 'Heirloom Tomatoes', category: 'vegetables', tokenValue: 5 };
+const row = { id: 'product-id', name: 'Heirloom Tomatoes', category: 'vegetables' as const, token_value: 5, description: null, quantity: null, sold_out: false };
+const product = { id: 'product-id', name: 'Heirloom Tomatoes', category: 'vegetables', tokenValue: 5, description: null, quantity: null, soldOut: false };
+// What a product without a description, a quantity, or Sold out sends.
+const noDetails = { description: null, quantity: null, sold_out: false };
 const input = { name: '  Heirloom Tomatoes  ', category: 'vegetables' as const, tokenValue: 5 };
 
 describe('productService', () => {
@@ -15,17 +17,17 @@ describe('productService', () => {
     it("returns the farm's products sorted by name, without database columns", async () => {
       const fake = createFakeSupabaseClient();
       fake.query.order.mockResolvedValue({
-        data: [row, { id: 'p2', name: 'Maple Syrup', category: 'other', token_value: 12 }],
+        data: [row, { id: 'p2', name: 'Maple Syrup', category: 'other', token_value: 12, description: 'Grade A.', quantity: 0, sold_out: true }],
         error: null,
       });
       const service = createProductService(fake.client);
 
       await expect(service.listMyProducts()).resolves.toEqual([
         product,
-        { id: 'p2', name: 'Maple Syrup', category: 'other', tokenValue: 12 },
+        { id: 'p2', name: 'Maple Syrup', category: 'other', tokenValue: 12, description: 'Grade A.', quantity: 0, soldOut: true },
       ]);
       expect(fake.from).toHaveBeenCalledWith('products');
-      expect(fake.query.select).toHaveBeenCalledWith('id, name, category, token_value');
+      expect(fake.query.select).toHaveBeenCalledWith('id, name, category, token_value, description, quantity, sold_out');
       expect(fake.query.order).toHaveBeenCalledWith('name');
     });
 
@@ -51,7 +53,30 @@ describe('productService', () => {
         name: 'Heirloom Tomatoes',
         category: 'vegetables',
         token_value: 5,
+        ...noDetails,
       });
+    });
+
+    it('sends a trimmed description, the quantity, and Sold out', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.single.mockResolvedValue({ data: { ...row, description: 'Ripe.', quantity: 4, sold_out: true }, error: null });
+      const service = createProductService(fake.client);
+
+      await expect(service.createProduct('farm-id', { ...input, description: '  Ripe.  ', quantity: 4, soldOut: true })).resolves.toEqual({
+        ...product, description: 'Ripe.', quantity: 4, soldOut: true,
+      });
+      expect(fake.query.insert).toHaveBeenCalledWith(expect.objectContaining({ description: 'Ripe.', quantity: 4, sold_out: true }));
+    });
+
+    it('sends a blank description as none, and accepts a 500-character one and a quantity of zero', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.single.mockResolvedValue({ data: row, error: null });
+      const service = createProductService(fake.client);
+
+      await service.createProduct('farm-id', { ...input, description: '   ' });
+      expect(fake.query.insert).toHaveBeenLastCalledWith(expect.objectContaining({ description: null }));
+      await service.createProduct('farm-id', { ...input, description: 'x'.repeat(500), quantity: 0 });
+      expect(fake.query.insert).toHaveBeenLastCalledWith(expect.objectContaining({ description: 'x'.repeat(500), quantity: 0 }));
     });
 
     it.each([
@@ -61,6 +86,10 @@ describe('productService', () => {
       ['a token value of zero', { ...input, tokenValue: 0 }, 'tokenValue'],
       ['a negative token value', { ...input, tokenValue: -3 }, 'tokenValue'],
       ['a fractional token value', { ...input, tokenValue: 2.5 }, 'tokenValue'],
+      ['a description over 500 characters', { ...input, description: 'x'.repeat(501) }, 'description'],
+      ['a negative quantity', { ...input, quantity: -1 }, 'quantity'],
+      ['a fractional quantity', { ...input, quantity: 1.5 }, 'quantity'],
+      ['a quantity that isn\'t a number', { ...input, quantity: Number.NaN }, 'quantity'],
     ])('rejects %s without calling Supabase', async (_label, bad, field) => {
       const fake = createFakeSupabaseClient();
       const service = createProductService(fake.client);
@@ -107,7 +136,7 @@ describe('productService', () => {
   });
 
   describe('updateProduct', () => {
-    it('changes only the name, category, and token value', async () => {
+    it('changes the product, including its description, quantity, and Sold out', async () => {
       const fake = createFakeSupabaseClient();
       fake.query.maybeSingle.mockResolvedValue({ data: { ...row, token_value: 6 }, error: null });
       const service = createProductService(fake.client);
@@ -120,6 +149,7 @@ describe('productService', () => {
         name: 'Heirloom Tomatoes',
         category: 'vegetables',
         token_value: 6,
+        ...noDetails,
       });
       expect(fake.query.eq).toHaveBeenCalledWith('id', 'product-id');
     });
@@ -154,6 +184,16 @@ describe('productService', () => {
       expect(fake.query.eq).toHaveBeenCalledWith('id', 'product-id');
     });
 
+    it('says a redeemed product can\'t be removed, and to mark it sold out instead', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.query.select.mockResolvedValue({ data: null, error: { code: '23503', message: 'violates foreign key constraint' } });
+
+      await expect(createProductService(fake.client).deleteProduct('product-id')).rejects.toMatchObject({
+        code: 'CONFLICT',
+        message: expect.stringMatching(/redeemed.*Mark it sold out instead\.$/),
+      });
+    });
+
     it("reports a product that isn't the farm's as not found", async () => {
       const fake = createFakeSupabaseClient();
       fake.query.select.mockResolvedValue({ data: [], error: null });
@@ -162,6 +202,13 @@ describe('productService', () => {
         code: 'NOT_FOUND',
       });
     });
+  });
+
+  it('counts a product as sold out when marked or when none are left', () => {
+    expect(isSoldOut({ quantity: null, soldOut: false })).toBe(false);
+    expect(isSoldOut({ quantity: 3, soldOut: false })).toBe(false);
+    expect(isSoldOut({ quantity: 0, soldOut: false })).toBe(true);
+    expect(isSoldOut({ quantity: 3, soldOut: true })).toBe(true);
   });
 
   it('lists every database category, in order, with a label for each', () => {

@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "green-leaf",
-    "slug": "green-leaf",
+    "name": "Wundergrow",
+    "slug": "wundergrow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "greenleaf",
+    "scheme": "wundergrow",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

@@ -7,7 +7,7 @@ Two separate Supabase projects, each with its own database, accounts, files, and
 | Project | Holds | Used for |
 |---|---|---|
 | `green-leaf-demo` | Every migration plus `supabase/seed.sql` | Demos and team testing, with the seed accounts ([dev-env-setup.md](../dev-env-setup.md#test-accounts)) |
-| `green-leaf-prod` | Every migration, **no seed** | Real users, later. Ideally created in, or moved to, WunderGrubs' own Supabase organization ([launch plan](launch-plan.md)) |
+| `wundergrow-prod` | Every migration, **no seed** | Real users, later. Ideally created in, or moved to, WunderGrubs' own Supabase organization ([launch plan](launch-plan.md)) |
 
 The free plan allows two active projects across every organization you own or administer; paused projects don't count. Check you have no other active free projects first.
 
@@ -33,10 +33,11 @@ Do this the evening before a demo, and keep your local stack as the fallback: sw
   - URL Configuration: Site URL `http://localhost:8081`; Redirect URLs `http://localhost:8081/accept-invite` and `http://127.0.0.1:8081/accept-invite`.
 - [x] **Email through a team Gmail account** (done 2026-12-07; [dependencies.md](../dependencies.md), interim workarounds). Without it, Supabase's built-in server emails only the organization's members, so invitations would have to be links.
   - In the Gmail account: turn on **2-Step Verification**, then create an **App Password** named "Supabase" (myaccount.google.com/apppasswords, signed in to that account only). Gmail refuses its normal password from Supabase.
-  - Authentication → Emails → **SMTP Settings**: custom SMTP on; host `smtp.gmail.com`, port `465`; username and sender email the Gmail address; sender name Green Leaf; the App Password without spaces. A `535` error in Authentication → Logs means Gmail refused the username or App Password.
+  - Authentication → Emails → **SMTP Settings**: custom SMTP on; host `smtp.gmail.com`, port `465`; username and sender email the Gmail address; sender name Wundergrow; the App Password without spaces. A `535` error in Authentication → Logs means Gmail refused the username or App Password.
   - Sign In / Providers → Email: **Email OTP Expiration** `86400`, so email links last 24 hours like invitations.
-- [x] **Invitation email wording:** Authentication → Emails → Templates → **Invite user**: subject `You're invited to Green Leaf`, and the body from [`supabase/templates/invite.html`](../../supabase/templates/invite.html).
-- [x] **Password reset email** (done and tried 2026-12-07): Templates → **Reset password**: subject `Reset your Green Leaf password`, and the body from [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html). **Required, not just wording:** Supabase's default reset link doesn't open the app's reset screen ([api.md §3.1](../api.md#31-reset-a-password)). The link uses the Site URL, `http://localhost:8081`, so like invitations it works only on the computer running the web app.
+- [x] **Invitation email wording:** Authentication → Emails → Templates → **Invite user**: subject `You're invited to Wundergrow`, and the body from [`supabase/templates/invite.html`](../../supabase/templates/invite.html).
+- [x] **Password reset email** (done and tried 2026-12-07): Templates → **Reset password**: subject `Reset your Wundergrow password`, and the body from [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html). **Required, not just wording:** Supabase's default reset link doesn't open the app's reset screen ([api.md §3.1](../api.md#31-reset-a-password)). The link uses the Site URL, `http://localhost:8081`, so like invitations it works only on the computer running the web app.
+- [ ] **After the rename to Wundergrow (2026-12-08):** the demo's dashboard still has the old name, which the repository can't change. Set the SMTP sender name to Wundergrow, change both subjects to the ones above, and paste both templates again from `supabase/templates/`.
 - Invite links still work, for an address you'd rather not email: as the admin, **Invite user** on Home (or **+ Invite user** on Users), then **CREATE INVITE LINK**. Open the link in a private window on the computer running the web app on port 8081; it works once, so don't open it anywhere else first.
 - [ ] **Optional, the hourly jobs** (evidence cleanup and geocoding; the demo doesn't need them). In the SQL editor, add the two Vault secrets ([dependencies.md](../dependencies.md)):
   ```sql
@@ -215,7 +216,7 @@ Russ
 
 Production should end up belonging to WunderGrubs ([launch plan](launch-plan.md), section 1). Either create it in their Supabase organization once it exists, or create it in the team's and transfer it; Supabase can move projects between organizations.
 
-- [ ] **Create** `green-leaf-prod`, same region, with its own generated database password.
+- [ ] **Create** `wundergrow-prod`, same region, with its own generated database password.
 - [ ] **Link it:** `npx supabase link --project-ref <prod-ref>`, then check `npx supabase projects list`.
 - [ ] **Push the migrations only:** `npx supabase db push`. **Never `--include-seed`.**
 - [ ] **Create the first administrator straight away.** Point an app at production; with no administrator yet, it opens on first-run setup. Use WunderGrubs' real admin email. Until this is done, anyone with the URL and publishable key could make themselves the administrator ([security.md](../security.md)).

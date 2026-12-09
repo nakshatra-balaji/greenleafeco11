@@ -42,9 +42,14 @@ export interface PublicFarmSummary {
 }
 
 export interface PublicFarmProduct {
+  /** Names the product when a member redeems it. */
+  publicId: string;
   name: string;
   category: ProductCategory;
   tokenValue: number;
+  description: string | null;
+  /** Marked sold out, or none left; how many are left is never public. */
+  soldOut: boolean;
 }
 
 export interface PublicFarmDetail {
@@ -114,9 +119,12 @@ type PublicFarmDetailRow = {
   public_location: PublicLocationRow;
   location?: PublicPointRow;
   products: {
+    public_id: string;
     name: string;
     category: ProductCategory;
     token_value: number;
+    description?: string | null;
+    sold_out?: boolean;
   }[];
   badges: PublicFarmBadgeRow[];
 };
@@ -226,9 +234,12 @@ function toDetail(row: PublicFarmDetailRow): PublicFarmDetail {
     location: row.public_location,
     point: toPoint(row.location),
     products: row.products.map((product) => ({
+      publicId: product.public_id,
       name: product.name,
       category: product.category,
       tokenValue: product.token_value,
+      description: product.description ?? null,
+      soldOut: product.sold_out ?? false,
     })),
     badges: row.badges.map(toBadge),
   };

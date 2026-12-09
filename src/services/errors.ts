@@ -160,6 +160,36 @@ export function mapError(error: unknown): AppError {
                 retryable: false,
             };
 
+        // A product that's sold out, or has fewer left than asked for
+        // (exchange_tokens_for_product). How many are left isn't said.
+        case 'GL003':
+            return {
+                code: 'CAPACITY_REACHED',
+                message: 'This product is sold out.',
+                retryable: false,
+            };
+
+        // Too few tokens at the farm. The database's message says how many
+        // more are needed, from the member's own balance.
+        case 'GL004':
+            return {
+                code: 'INVALID_STATE_TRANSITION',
+                message: details.message?.startsWith('You need ')
+                    ? `${details.message}.`
+                    : 'You don’t have enough tokens for this.',
+                retryable: false,
+            };
+
+        // The farm changed the price after the member saw it; nothing was spent.
+        case 'GL005':
+            return {
+                code: 'CONFLICT',
+                message: details.message?.startsWith('The price has changed')
+                    ? `${details.message}. Check it and try again.`
+                    : 'The price has changed. Check it and try again.',
+                retryable: false,
+            };
+
         case '55000':
             return {
                 code: 'INVALID_STATE_TRANSITION',

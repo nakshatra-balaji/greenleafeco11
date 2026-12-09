@@ -117,6 +117,8 @@ export function useAuditLog() {
       setFilters((current) => ({ ...current, range }));
     },
     setQuery: (query: string) => setFilters((current) => ({ ...current, query })),
+    // TODO: a Refresh button (remaining work plan, section 4). Like retry, but it
+    // keeps the current rows on screen until the new first page arrives.
     retry: () => {
       setState({ status: 'loading' });
       setAttempt((value) => value + 1);

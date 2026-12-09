@@ -101,7 +101,7 @@ export default function DeleteAccountScreen() {
               This can’t be undone.{whatHappens ? ` ${whatHappens}` : ''}
             </ThemedText>
             <ThemedText style={[styles.body, { color: theme.gray2 }]}>
-              Green Leaf’s activity log keeps a record that changes were made, by whom, and when,
+              Wundergrow’s activity log keeps a record that changes were made, by whom, and when,
               but not your details.
             </ThemedText>
             <TextField

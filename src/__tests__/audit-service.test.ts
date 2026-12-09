@@ -330,6 +330,8 @@ describe('auditEventTitle', () => {
     ['Volunteer signed up again', 'volunteering', [change('volunteer_signups', 'update', { status: ['cancelled', 'signed_up'] })], 'signup'],
     ['Tokens credited', 'tokens', [change('token_transactions', 'create', { kind: [null, 'credit'], amount: [null, 25] })], 'token'],
     ['Token record deleted', 'tokens', [change('token_transactions', 'delete')], 'token'],
+    ['Tokens exchanged', 'tokens', [change('token_transactions', 'create', { kind: [null, 'exchange'], amount: [null, -3] })], 'token'],
+    ['Redemption handed over', 'tokens', [change('redemption_handovers', 'create', { handed_over_at: [null, '2026-12-08T15:00:00Z'] })], 'token'],
     // A rest parameter, since a fifth named one would be taken for Jest's
     // `done` callback on the rows that leave it out.
   ])('%s', (expected, type, changes, subjectKind, ...actor) => {

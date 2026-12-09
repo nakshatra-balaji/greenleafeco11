@@ -1,4 +1,4 @@
-# Green Leaf
+# Wundergrow
 
 A mobile app for a regenerative-agriculture pilot program. Farms submit evidence of regenerative practices and earn verified badges; community members discover farms, verify badges, volunteer, and earn nonfinancial tokens.
 

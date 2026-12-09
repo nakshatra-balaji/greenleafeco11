@@ -31,7 +31,7 @@ export default function FarmWalletScreen() {
       onFarms={() => router.navigate('/farms')}
       onVolunteer={() => router.navigate('/volunteer')}
       onWallet={() => router.navigate('/wallet')}
-      // Sample state only: redeeming lowers this farm's balance in memory.
+      // Spends the tokens at once; on a sample farm it changes only the sample in memory.
       onRedeem={redeem}
     />
   );

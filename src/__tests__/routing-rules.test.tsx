@@ -190,7 +190,7 @@ describe('authentication routing rules', () => {
       }),
       '/home',
       '/community-welcome',
-      'Welcome to Green Leaf!'
+      'Welcome to Wundergrow!'
     );
   });
 

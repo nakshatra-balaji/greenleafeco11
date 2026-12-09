@@ -29,6 +29,18 @@ export interface FarmDetailBadge {
   issuedAt: string;
 }
 
+/** One of the farm's products, with its public fields only: never how many are left. */
+export interface FarmDetailProduct {
+  /** The product's public ID. */
+  id: string;
+  name: string;
+  /** Null when the farm hasn't written one. */
+  description: string | null;
+  /** In this farm's tokens. */
+  tokenValue: number;
+  soldOut: boolean;
+}
+
 export interface FarmVolunteerOpportunity {
   id: string;
   title: string;
@@ -52,9 +64,9 @@ export interface FarmDetail {
   badges: FarmDetailBadge[];
   /** Upcoming opportunities accepting volunteers, soonest first, full ones included. The page shows up to two. */
   opportunities: FarmVolunteerOpportunity[];
-  // TODO: add the farm's description and products (name, category, token value).
-  // getFarm() already returns them as public fields (API §5.1); the page needs a
-  // Products section (remaining work plan, section 4).
+  /** What members can redeem this farm's tokens for, by name. */
+  products: FarmDetailProduct[];
+  // TODO: add the farm's description. getFarm() already returns it as a public field (API §5.1).
 }
 
 export interface FarmDetailResult {
@@ -111,6 +123,13 @@ async function loadFarmDetail(id: string): Promise<FarmDetail | null> {
         issuedAt: badge.grantedAt,
       })),
     opportunities: found.opportunities.map(toOpportunity),
+    products: farm.products.map((product) => ({
+      id: product.publicId,
+      name: product.name,
+      description: product.description,
+      tokenValue: product.tokenValue,
+      soldOut: product.soldOut,
+    })),
   };
 }
 

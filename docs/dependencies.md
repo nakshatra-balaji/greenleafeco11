@@ -1,6 +1,6 @@
 # External Dependencies
 
-Outside services and accounts Green Leaf relies on, with what's still needed before the pilot. Libraries installed through npm are tracked in `package.json`, not here.
+Outside services and accounts Wundergrow relies on, with what's still needed before the pilot. Libraries installed through npm are tracked in `package.json`, not here.
 
 **When to update this file:** whenever the project starts relying on a new service, changes plan or account, or replaces an interim workaround.
 
