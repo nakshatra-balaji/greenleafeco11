@@ -37,7 +37,7 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 
 | Entity | Community member | Farm | Reviewer | Admin |
 |---|---|---|---|---|
-| Farm | Browse approved, listed farms' public fields | Read and update own, except which administrator approved it; turn its own listing on or off while approved | Name, city, and state through submissions only | Read all; approve ([api.md](api.md) §6.12) |
+| Farm | Browse approved, listed farms' public fields; a farm's street address and contact details while signed up there or with a redemption waiting for pickup ([api.md](api.md) §6.25) | Read and update own, except which administrator approved it; turn its own listing on or off while approved | Name, city, and state through submissions only | Read all; approve ([api.md](api.md) §6.12) |
 | Evidence Submission | — | Create and submit once approved; read own; update own while draft or needs clarification; no withdrawal | Read all except drafts; status changes only through a decision | Read all except drafts |
 | Review Decision | — | Read finished decisions on own submissions | Start, release, and finish own reviews; read all | Read all; release a stuck review |
 | Badge | Verify any badge by its ID; see valid badges of listed farms | Read own; earned automatically when every criterion of a badge type is approved | — (their approvals issue badges) | Read all; revoke |
@@ -50,6 +50,8 @@ The four roles are farm, reviewer, community member, and admin. A role dictates 
 Farm browsing ([api.md](api.md) §5.1) is for signed-in community members only, for now, and lists only approved, listed farms (decided 2026-11-11). An administrator approves a farm after checking that it actually exists. Until then, the farm can't start or submit evidence, post volunteer opportunities, or list itself. Once approved, a farm turns its own listing on or off. Anyone, signed in or out, can verify a badge by its public ID ([api.md](api.md) §5.2). For submissions they can see, reviewers get the submitting farm's name, city, and state through the submission, never its contact details or street address (team decision, 2026-11-04).
 
 A farm's exact point on the map ([data model](data-model.md#farms)) is private, like its street address: only the farm reads it, it's written only by the farm's own `set_farm_location()` and the `geocode-farm` Edge Function, and the audit log hides it. Farm browsing shows it exactly only when the farm chooses to, and rounded to about 1 km otherwise (decided 2026-12-02; [api.md](api.md) §5.1). Distances for Farms near me are worked out on the device from that public point, so neither the exact point nor the member's location is ever sent.
+
+The exception is a member who needs to find or reach a farm (decided 2026-12-09; [api.md](api.md) §6.25). A community member with an open signup at a farm, or a redemption there waiting for pickup, gets its street address, contact details, and point, unless the point matched only the ZIP code, through `farm_visit_details()`. Access ends once nothing is open there. The function checks this on every call, so a member who withdraws or whose signup is decided stops getting the details; one who wrote them down keeps what they wrote. "Get directions" sends the point or address to the device's maps app (Apple Maps or Google Maps) only when the member taps it. Farms are told in Farm settings and in their consent disclosures (`consent-disclosures-v3`).
 
 RLS will be enabled on every table. 
 

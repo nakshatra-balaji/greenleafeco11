@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Linking } from 'react-native';
 
 import { FarmWalletView } from '@/components/farm-wallet-view';
 import type { HomeData } from '@/hooks/use-role-home-data';
@@ -31,6 +32,8 @@ export default function FarmWalletScreen() {
       onFarms={() => router.navigate('/farms')}
       onVolunteer={() => router.navigate('/volunteer')}
       onWallet={() => router.navigate('/wallet')}
+      // The farm's directions, phone, or email, in the device's own app.
+      onOpenLink={(url) => Linking.openURL(url)}
       // Spends the tokens at once; on a sample farm it changes only the sample in memory.
       onRedeem={redeem}
     />

@@ -169,8 +169,12 @@ export interface MySignup {
     /** The farm's reason for cancelling, if it gave one. */
     cancelledReason: string | null;
   };
-  /** The farm's public details, and the zone its times are shown in. */
-  farm: { name: string; city: string | null; state: string | null; timeZone: string | null };
+  /**
+   * The farm's public details, and the zone its times are shown in. The
+   * public ID asks for its address and contact details while the signup is
+   * open (api.md §6.25).
+   */
+  farm: { publicId: string; name: string; city: string | null; state: string | null; timeZone: string | null };
 }
 
 export interface MySignupsPage {
@@ -256,6 +260,7 @@ type MySignupRow = {
   farm_city: string | null;
   farm_state: string | null;
   farm_time_zone: string | null;
+  farm_public_id: string;
   tokens_earned: number | null;
   opportunity_cancelled_at?: string | null;
   opportunity_cancelled_reason?: string | null;
@@ -578,7 +583,7 @@ function toMySignup(row: MySignupRow): MySignup {
       cancelledAt: row.opportunity_cancelled_at ?? null,
       cancelledReason: row.opportunity_cancelled_reason ?? null,
     },
-    farm: { name: row.farm_name, city: row.farm_city, state: row.farm_state, timeZone: row.farm_time_zone },
+    farm: { publicId: row.farm_public_id, name: row.farm_name, city: row.farm_city, state: row.farm_state, timeZone: row.farm_time_zone },
   };
 }
 

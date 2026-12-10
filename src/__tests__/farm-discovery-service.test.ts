@@ -253,4 +253,65 @@ describe('farmDiscoveryService', () => {
       expect(fake.rpc).not.toHaveBeenCalled();
     });
   });
+
+  describe('getFarmVisitDetails', () => {
+    const visitRow = {
+      farm_name: 'Apple Acres',
+      contact_person: 'Ada Apple',
+      contact_phone: '(607) 555-0100',
+      contact_email: 'ada@apple.test',
+      address_street: '12 Orchard Road',
+      address_city: 'Ithaca',
+      address_state: 'New York',
+      address_zip: '14850',
+      latitude: 42.443961,
+      longitude: -76.501881,
+    };
+
+    it('maps the farm\'s address, contact details, and point', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [visitRow], error: null });
+
+      await expect(createFarmDiscoveryService(fake.client).getFarmVisitDetails(FARM_ID.toUpperCase()))
+        .resolves.toEqual({
+          name: 'Apple Acres',
+          contactPerson: 'Ada Apple',
+          contactPhone: '(607) 555-0100',
+          contactEmail: 'ada@apple.test',
+          address: { street: '12 Orchard Road', city: 'Ithaca', state: 'New York', zip: '14850' },
+          point: { latitude: 42.443961, longitude: -76.501881 },
+        });
+      expect(fake.rpc).toHaveBeenCalledWith('farm_visit_details', { p_farm_public_id: FARM_ID });
+    });
+
+    it('reads blank fields as null, and gives no point without a usable one', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({
+        data: [{ ...visitRow, contact_phone: '', contact_email: '   ', contact_person: null, latitude: null, longitude: null }],
+        error: null,
+      });
+
+      await expect(createFarmDiscoveryService(fake.client).getFarmVisitDetails(FARM_ID))
+        .resolves.toMatchObject({ contactPerson: null, contactPhone: null, contactEmail: null, point: null });
+    });
+
+    it('returns null when the member has nothing open at the farm', async () => {
+      const fake = createFakeSupabaseClient();
+      fake.rpc.mockResolvedValue({ data: [], error: null });
+
+      await expect(createFarmDiscoveryService(fake.client).getFarmVisitDetails(FARM_ID))
+        .resolves.toBeNull();
+    });
+
+    it('rejects an invalid farm ID before calling Supabase, and maps failures', async () => {
+      const fake = createFakeSupabaseClient();
+      await expect(createFarmDiscoveryService(fake.client).getFarmVisitDetails('farm-id'))
+        .rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(fake.rpc).not.toHaveBeenCalled();
+
+      fake.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied' } });
+      await expect(createFarmDiscoveryService(fake.client).getFarmVisitDetails(FARM_ID))
+        .rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
 });

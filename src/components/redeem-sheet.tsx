@@ -80,8 +80,10 @@ export function RedeemSheet({ item, balance, onConfirm, onClose, trigger }: Rede
             <Text style={[CommunityType.body, styles.forest]}>Current balance: {tokenCount(stage.balance ?? balance)}</Text>
           </View>
         </CommunitySheetSummary>
-        {/* TODO(design): the frame has no pickup line; how pickup works is up to each farm. */}
-        <Text style={[CommunityType.caption, styles.muted, styles.centered]}>The farm will hand it over when you pick it up.</Text>
+        {/* TODO(design): the frame has no pickup line; how pickup works is up to each farm. The wallet shows where to pick up (api.md §6.25). */}
+        <Text style={[CommunityType.caption, styles.muted, styles.centered]}>
+          The farm will hand it over when you pick it up. Where to find them is on this farm’s wallet.
+        </Text>
         <CommunityButton size="small" label="Done" tone="lime" onPress={onClose} />
       </>
     );

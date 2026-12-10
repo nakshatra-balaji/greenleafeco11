@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Linking } from 'react-native';
 
 import { CurrentOpportunityView } from '@/components/opportunity-detail-view';
 import { isSampleId } from '@/constants/volunteer-samples';
@@ -34,6 +35,8 @@ export default function CurrentOpportunityScreen() {
       onFarms={() => router.navigate('/farms')}
       onWallet={() => router.navigate('/wallet')}
       onVolunteer={() => router.navigate('/volunteer')}
+      // The farm's directions, phone, or email, in the device's own app.
+      onOpenLink={(url) => Linking.openURL(url)}
       // Cancelling returns to the Volunteer tab, where the card is gone.
       onCancel={
         cancel &&

@@ -137,7 +137,8 @@ export function FarmSettings() {
         {!!errors.state && <Text style={ui.error}>{errors.state}</Text>}
       </View>
       {field('zip', 'ZIP code', { keyboardType: 'numbers-and-punctuation' })}
-
+      {/* api.md §6.25: who sees the street address and contact details. */}
+      <Text style={ui.muted}>Your public profile shows only your city and state. Volunteers signed up for your opportunities, and members picking up something they redeemed, also see your street address and contact details so they can find and reach you.</Text>
     </Card>
     {farm && <Card>
       <Text accessibilityRole="header" style={ui.subheading}>Map location</Text>

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import CurrentOpportunityScreen from '@/app/(app)/(community)/current-opportunity';
 import OpportunityScreen from '@/app/(app)/(community)/opportunity';
@@ -36,6 +37,10 @@ jest.mock('@/services/volunteer-service', () => ({
   withdrawSignup: (...args: unknown[]) => mockWithdraw(...args),
   getOpportunityTerms: (...args: unknown[]) => mockTerms(...args),
 }));
+const mockVisit = jest.fn();
+jest.mock('@/services/farm-discovery-service', () => ({
+  getFarmVisitDetails: (...args: unknown[]) => mockVisit(...args),
+}));
 
 // The samples never read the real clock in these tests.
 let mockToday = '2026-11-17';
@@ -70,10 +75,20 @@ function mySignup(id: string, standing: string, overrides: Record<string, unknow
     id, status: standing === 'completed' ? 'completed' : standing === 'not_completed' ? 'incomplete' : 'active', standing,
     signedUpAt: '2030-11-01T12:00:00Z', reasonIncomplete: null, tokensEarned: null, termsVersion: 2, termsAcceptedAt: '2030-11-01T12:00:00Z', decidedAt: null,
     opportunity: { id: OPP_A, title: 'Harvest squash', startAt: '2030-12-07T14:00:00Z', endAt: '2030-12-07T17:00:00Z', status: 'accepting_volunteers', tokenAmount: 5, cancelledAt: null, cancelledReason: null },
-    farm: { name: FARM.name, city: FARM.city, state: FARM.state, timeZone: FARM.timeZone },
+    farm: { publicId: FARM.publicId, name: FARM.name, city: FARM.city, state: FARM.state, timeZone: FARM.timeZone },
     ...overrides,
   };
 }
+
+// The farm's address and contact details, for an open signup (api.md §6.25).
+const VISIT = {
+  name: FARM.name,
+  contactPerson: 'Fern Grower',
+  contactPhone: '(828) 555-0142',
+  contactEmail: 'fern@valley.test',
+  address: { street: '9 Valley Road', city: 'Asheville', state: 'North Carolina', zip: '28801' },
+  point: null,
+};
 
 const terms = {
   opportunityId: OPP_A, version: 2, startAt: '2030-12-07T14:00:00Z', endAt: '2030-12-07T17:00:00Z', tokenAmount: 5,
@@ -89,6 +104,7 @@ beforeEach(() => {
   mockFind.mockResolvedValue({ opportunities: [found(OPP_B, 'Fence repair'), found(OPP_A, 'Harvest squash', { mySignupId: SIGNUP })], nextAfter: null });
   mockListMySignups.mockResolvedValue({ signups: [mySignup(SIGNUP, 'upcoming')], nextBefore: null });
   mockTerms.mockResolvedValue(terms);
+  mockVisit.mockResolvedValue(VISIT);
 });
 
 describe('Volunteer tab', () => {
@@ -344,6 +360,56 @@ describe("a member's signup page", () => {
     expect(await screen.findByText('The farm cancelled this opportunity: Storm coming.')).toBeOnTheScreen();
   });
 
+  it('shows where to go and who to contact while the signup is open, and opens each link', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    mockParams = { id: SIGNUP };
+    await render(<CurrentOpportunityScreen />);
+
+    expect(await screen.findByRole('header', { name: 'Where to go' })).toBeOnTheScreen();
+    expect(mockVisit).toHaveBeenCalledWith(FARM.publicId);
+    expect(screen.getByLabelText('Address: 9 Valley Road, Asheville, North Carolina 28801')).toBeOnTheScreen();
+    expect(screen.getByText('Contact: Fern Grower')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Get directions' }));
+    expect(openURL).toHaveBeenLastCalledWith(expect.stringContaining('9%20Valley%20Road%2C%20Asheville%2C%20North%20Carolina%2028801'));
+    await fireEvent.press(screen.getByRole('link', { name: 'Call (828) 555-0142' }));
+    expect(openURL).toHaveBeenLastCalledWith('tel:8285550142');
+    await fireEvent.press(screen.getByRole('link', { name: 'Email fern@valley.test' }));
+    expect(openURL).toHaveBeenLastCalledWith('mailto:fern@valley.test');
+    openURL.mockRestore();
+  });
+
+  it('asks for them only while the signup is open, and shows nothing when the server gives none', async () => {
+    mockListMySignups.mockResolvedValue({ signups: [mySignup(SIGNUP, 'awaiting_confirmation')], nextBefore: null });
+    mockParams = { id: SIGNUP };
+    await render(<CurrentOpportunityScreen />);
+    expect(await screen.findByRole('header', { name: 'Where to go' })).toBeOnTheScreen();
+
+    mockVisit.mockResolvedValue(null);
+    mockListMySignups.mockResolvedValue({ signups: [mySignup(SIGNUP, 'upcoming')], nextBefore: null });
+    await render(<CurrentOpportunityScreen />);
+    expect(await screen.findByLabelText('Status: Signed up')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Where to go' })).toBeNull();
+
+    for (const standing of ['completed', 'not_completed', 'cancelled_by_farm']) {
+      mockVisit.mockClear();
+      mockListMySignups.mockResolvedValue({ signups: [mySignup(SIGNUP, standing)], nextBefore: null });
+      await render(<CurrentOpportunityScreen />);
+      expect(await screen.findByLabelText(/^Status: /)).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Where to go' })).toBeNull();
+      expect(mockVisit).not.toHaveBeenCalled();
+    }
+  });
+
+  it("says so when the device can't open a link", async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No app for this link'));
+    mockParams = { id: SIGNUP };
+    await render(<CurrentOpportunityScreen />);
+    await fireEvent.press(await screen.findByRole('link', { name: 'Get directions' }));
+    expect(await screen.findByText('That couldn’t be opened on this device. The details are above.')).toBeOnTheScreen();
+    openURL.mockRestore();
+  });
+
   it('finds the signup a page at a time, and shows the error card for an unknown one', async () => {
     mockListMySignups
       .mockResolvedValueOnce({ signups: [mySignup('other', 'completed')], nextBefore: 'page-2' })
@@ -453,6 +519,8 @@ describe('public data only', () => {
     await render(<OpportunityScreen />);
     expect(await screen.findByRole('header', { name: 'Fence repair' })).toBeOnTheScreen();
     expect(screen.queryAllByText(pattern, { includeHiddenElements: true })).toHaveLength(0);
+    // Only a signup's own page asks for the farm's address and contact details.
+    expect(mockVisit).not.toHaveBeenCalled();
 
     for (const opportunity of sampleOpportunities()) {
       expect(Object.keys(opportunity.farm).sort()).toEqual(['city', 'name', 'state']);

@@ -11,6 +11,7 @@ import {
 } from '@/constants/volunteer-samples';
 import { messageOf, useFocusedLoad } from '@/hooks/use-focused-load';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import { type FarmVisitDetails, getFarmVisitDetails } from '@/services/farm-discovery-service';
 import {
   type FoundOpportunity,
   findOpportunities,
@@ -87,6 +88,12 @@ export interface CurrentOpportunity {
   reason: string | null;
   /** The tokens credited, once Completed. */
   tokensEarned: number | null;
+  /**
+   * Where the farm is and who to contact, while the signup is open: upcoming
+   * or awaiting the farm (api.md §6.25). Absent on a sample and on the
+   * Volunteer tab's cards.
+   */
+  visit?: FarmVisitDetails | null;
 }
 
 export interface VolunteerTabData {
@@ -387,8 +394,12 @@ export function useCurrentOpportunity(signupId: string | undefined, today: strin
   const load = useCallback(async (): Promise<CurrentOpportunity> => {
     if (!signupId) throw { code: 'NOT_FOUND', message: SIGNUP_NOT_FOUND, retryable: false };
     const signup = await findSignup(signupId);
-    const terms = await getOpportunityTerms(signup.opportunity.id, signup.termsVersion);
-    return currentFromSignup(signup, terms, new Date());
+    const open = signup.standing === 'upcoming' || signup.standing === 'awaiting_confirmation';
+    const [terms, visit] = await Promise.all([
+      getOpportunityTerms(signup.opportunity.id, signup.termsVersion),
+      open ? getFarmVisitDetails(signup.farm.publicId) : Promise.resolve(null),
+    ]);
+    return { ...currentFromSignup(signup, terms, new Date()), visit };
   }, [signupId]);
 
   const { state: realState, run, reload } = useFocusedLoad(sample ? null : load, 'Your opportunity could not be loaded.');

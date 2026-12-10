@@ -10,7 +10,7 @@ Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Su
 
 **Accounts and access (all roles)**
 - Four roles: community member, farm, reviewer, and administrator. Members and farms sign up themselves. Reviewers and administrators join only through an administrator's invitation.
-- Sign-up records consent against a versioned disclosure text. New sign-ups record `consent-disclosures-v2`, whose community member text says what a farm sees when a member redeems tokens (wording approved by Russ, 2026-12-08).
+- Sign-up records consent against a versioned disclosure text. New sign-ups record `consent-disclosures-v3`. Its community member text says what a farm sees when a member redeems tokens (wording approved by Russ, 2026-12-08). Its farm text says who sees the farm's street address and contact details (2026-12-09).
 - Log in and sign out. A saved session opens straight to the person's own home, or to the next unfinished farm-setup step.
 - First-run setup: while no administrator exists, the app opens a screen to create the first one.
 - Forgot password: an emailed reset link opens "Choose a new password". Saving signs out the person's other devices, and a used or expired link offers a new one. (PR #53)
@@ -20,7 +20,7 @@ Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Su
 **Farms**
 - Guided setup in four steps (Welcome, Contact, Location, Profile) that resumes where the farm left off. The Location step shows "Is this your farm?" with a map pin found from the address, and the farm can place its own pin.
 - Administrator approval: a farm waits until approved, and its dashboard picks up the approval on its own, without signing out.
-- Dashboard, Badges tab, and Farm settings, including an opt-in public profile, a time zone (set from the state, changeable), a map location card, and whether to show the exact location or a rounded one.
+- Dashboard, Badges tab, and Farm settings, including an opt-in public profile, a time zone (set from the state, changeable), a map location card, and whether to show the exact location or a rounded one. Farm settings says who sees the street address and contact details.
 - Products, each with a name, category, and token value. Each also gets an optional description (up to 500 characters), an optional quantity (blank means no limit; each redemption lowers it), and a Sold out switch. A product that's been redeemed can't be deleted: the app tells the farm to mark it sold out instead.
 - A Redemptions list on the farm dashboard, with "Waiting for pickup" and "Handed over" tabs. Each redemption shows the member's name, the product, the quantity, and the time, but never the member's balance. The farm presses Handed over when the member collects it.
 - Evidence submission against program criteria. Each criterion has a rubric, plus photo, PDF, date, or text fields, required or optional. Answers save as the farm types. The farm takes or chooses photos and chooses PDFs, then reviews and submits. It answers clarification requests and resubmits, and can start over after a rejection. Files are stored privately. Photos are resized and re-encoded on the phone, which removes their location data. The server checks each file's real contents: JPEGs up to 1000×1000 pixels, PDFs up to 10 MB, at most 5 files per field. Uploads that are abandoned get cleaned up every hour.
@@ -41,6 +41,7 @@ Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Su
 - A farm's page shows its badges, each with Verify, and its next opportunities. It also gets a Products section: name, description, tokens, and Sold out. Like the wallet cards, it doesn't show the product's category.
 - **Verify a badge** works signed in or out, by badge ID, and shows the badge as valid, expired, or revoked.
 - Volunteer tab: find upcoming opportunities, join one (accepting the terms version shown), and withdraw. Capacity holds even when people join at the same moment. If the farm changed the terms, the member is asked to review them again.
+- **Where to go:** once signed up, the member's page for that signup shows the farm's street address, contact person, phone, and email, with Get directions (Apple Maps or Google Maps), Call, and Email. A farm's wallet shows the same as "Where to pick up" while a redemption is waiting. Browsing still shows only the city and state, and the details stop once nothing is open at the farm.
 - Wallet: a balance for each farm, and history.
 - **Redeem tokens for a farm's products** from that farm's wallet, following the Figma pop-up and success frames. A sheet shows Your balance, Cost, and Balance after, then "Redeemed" with the current balance. The tokens are spent at once, with no approval step for the farm. Each redemption shows "Waiting for pickup" until the farm hands the product over, then "Collected". Members see only whether a product is sold out, never how many are left. A member can redeem at an approved farm even after it stops listing itself, since they still hold its tokens.
 - In-app notifications when an opportunity the member joined changes or is cancelled.
@@ -57,7 +58,7 @@ Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Su
 - Every permission is enforced in the database (row-level security, column permissions, triggers), not only in the app.
 - Transactions keep concurrent and repeated requests correct: volunteer capacity, crediting tokens once, issuing badges, and review locks.  The same goes for redeeming. It locks the member's balance and the product, and refuses a redemption that would overspend, is for a sold-out product or more than are left, or uses a price that changed since the member looked. A retry spends tokens only once. Hand-overs appear in the audit log as "Redemption handed over".
 - The audit log and the token ledger are append-only. The decided exceptions: deleting a farm or member deletes its ledger rows, and deleting your own account blanks the audit rows about it down to their IDs.
-- Farm addresses become map points through the US Census Geocoder (no key needed). Members only ever see a rounded point unless the farm chooses to show its exact one.
+- Farm addresses become map points through the US Census Geocoder (no key needed). Browsing members only ever see a rounded point unless the farm chooses to show its exact one. Members signed up at a farm, or picking up there, get its address and exact point (unless it matched only the ZIP code), checked in the database on every request.
 - Hourly server jobs clean up evidence files and geocode farms that don't have a point yet.
 - The December 2026 visual redesign ("Wundergrow" style guide) covers the community, farm, and admin screens (PRs #55, #56).
 
@@ -97,6 +98,7 @@ User-facing:
 - Some rural addresses don't geocode; the farm then places its own pin.
 - The seed's six badge criteria are placeholders until WunderGrubs supplies the real ones.
 - The consent disclosures are still a draft: a placeholder contact address, and no rules yet for withdrawing consent or keeping data. WunderGrubs needs to supply these before real sign-ups.
+- Accounts that agreed to an earlier consent version aren't asked to accept `consent-disclosures-v3`. That includes every seed account and farms whose text didn't yet say volunteers see their address. Whether they must is undecided.
 
 **Promised or planned functionality that isn't in 1.0**
 - **Farm and product photos**, which WunderGrubs requested. Nothing stores a photo yet, due to limitations with Supabase's free plan. Discussed with client. (§1)

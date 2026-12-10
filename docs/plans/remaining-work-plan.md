@@ -25,7 +25,7 @@ Each of these blocks the work beside it. Record the answer in the affected speci
 | A minimum age for accounts, with legal advice on state age-verification laws | WunderGrubs | Minimum age |
 | iPhone only, or iPad too | WunderGrubs | Store build configuration |
 | Exchanges: whether a redemption can be undone, when the member changes their mind or the farm can't supply it, and by whom. Today only administrators correct ledger rows ([API §6.9](../api.md#69-correct-a-token-transaction)). Until it's decided, there's no undo in the app | WunderGrubs and project owner | Undoing a redemption |
-| Whether members who agreed to `consent-disclosures-v1` must accept `consent-disclosures-v2`, whose exchange sentence changed for instant redemption (2026-12-08, [consent disclosures](../design/consent-disclosures.md)) | Project owner, with WunderGrubs | Consent records |
+| Whether members who agreed to `consent-disclosures-v1` must accept `consent-disclosures-v2`, whose exchange sentence changed for instant redemption (2026-12-08), and whether farms who agreed to v1 or v2 must accept `consent-disclosures-v3`, which says volunteers and members picking up see their address and contact details (2026-12-09; [consent disclosures](../design/consent-disclosures.md)) | Project owner, with WunderGrubs | Consent records |
 | Whether to check email addresses at sign-up | WunderGrubs | Email confirmation |
 | Opening invitation and reset links on phones: through a hosted web version, or app links into the installed app | Project owner | Invitation and reset links on phones |
 | Whether the consent text mentions the map, and how far a farm may move its pin from its address | WunderGrubs | Small map changes |

@@ -1,4 +1,5 @@
 import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import FarmWalletScreen from '@/app/(app)/(community)/farm-wallet';
 import WalletScreen from '@/app/(app)/(community)/wallet';
@@ -40,6 +41,10 @@ jest.mock('@/services/token-service', () => ({
   listWalletProducts: (...args: unknown[]) => mockProducts(...args),
   redeemProduct: (...args: unknown[]) => mockRedeem(...args),
 }));
+const mockVisit = jest.fn();
+jest.mock('@/services/farm-discovery-service', () => ({
+  getFarmVisitDetails: (...args: unknown[]) => mockVisit(...args),
+}));
 
 const FERN = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
 const OAK = '7d1e2f30-3c1d-4e6f-9a7b-2d5c8e1f0a37';
@@ -49,6 +54,15 @@ function entry(id: string, farm: string, kind: string, amount: number, createdAt
 function product(publicId: string, name: string, tokenValue: number, extra: Record<string, unknown> = {}) {
   return { publicId, name, description: null, category: 'other', tokenValue, soldOut: false, ...extra };
 }
+// The farm's address and contact details, while a redemption waits for pickup (api.md §6.25).
+const VISIT = {
+  name: 'Fern Valley Farm',
+  contactPerson: 'Fern Grower',
+  contactPhone: '(828) 555-0142',
+  contactEmail: 'fern@valley.test',
+  address: { street: '9 Valley Road', city: 'Asheville', state: 'North Carolina', zip: '28801' },
+  point: null,
+};
 // Labels of activity rows, which may end with a pickup status.
 const ROW_LABEL = /, (earned|redeemed) \d+ tokens?(, .*)?$/;
 
@@ -68,6 +82,7 @@ beforeEach(() => {
   mockParams = {};
   mockShowSample = true;
   resetSampleWallet();
+  mockVisit.mockResolvedValue(VISIT);
   mockBalances.mockResolvedValue([
     { farm: { publicId: FERN, name: 'Fern Valley Farm', city: 'Asheville', state: 'NC' }, balance: 7 },
     { farm: { publicId: OAK, name: 'Oak Hollow', city: null, state: null }, balance: 0 },
@@ -216,6 +231,43 @@ describe('real wallet', () => {
     expect(first).not.toEqual(second);
   });
 
+  it('shows where to pick up while a redemption is waiting, and opens directions', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    mockParams = { id: FERN };
+    await render(<FarmWalletScreen />);
+    expect(await screen.findByRole('header', { name: 'Where to pick up' })).toBeOnTheScreen();
+    expect(mockVisit).toHaveBeenCalledWith(FERN);
+    expect(screen.getByLabelText('Address: 9 Valley Road, Asheville, North Carolina 28801')).toBeOnTheScreen();
+    expect(screen.getByText('Contact: Fern Grower')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Get directions' }));
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining('9%20Valley%20Road'));
+    openURL.mockRestore();
+  });
+
+  it('asks only once something is waiting, so a first redemption shows it after the quiet refresh', async () => {
+    const collected = [
+      entry('h4', FERN, 'exchange', -3, '2026-11-10T12:00:00Z', { productName: 'Dozen eggs', quantity: 1, handedOverAt: '2026-11-11T12:00:00Z' }),
+      entry('h3', FERN, 'credit', 5, '2026-11-08T12:00:00Z', { opportunityTitle: 'Harvest squash' }),
+    ];
+    mockHistory.mockResolvedValue({ entries: collected, nextBefore: null });
+    mockRedeem.mockResolvedValue({ exchangeId: 'x-1', amount: -3, balance: 4, createdAt: '2026-11-17T12:00:00Z' });
+    mockParams = { id: FERN };
+    await render(<FarmWalletScreen />);
+    expect(await screen.findByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Where to pick up' })).toBeNull();
+    expect(mockVisit).not.toHaveBeenCalled();
+
+    mockHistory.mockResolvedValue({
+      entries: [entry('h6', FERN, 'exchange', -3, '2026-11-17T12:00:00Z', { productName: 'Dozen eggs', quantity: 1 }), ...collected],
+      nextBefore: null,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Redeem Dozen eggs, 3 tokens' }));
+    await fireEvent.press(within(screen.getByTestId('redeem-sheet')).getByRole('button', { name: 'Redeem for 3 tokens' }));
+    await fireEvent.press(await within(screen.getByTestId('redeem-sheet')).findByRole('button', { name: 'Done' }));
+    expect(await screen.findByRole('header', { name: 'Where to pick up' })).toBeOnTheScreen();
+    expect(mockVisit).toHaveBeenCalledWith(FERN);
+  });
+
   it("shows the error card for a farm the member has no tokens at", async () => {
     mockParams = { id: '00000000-3c1d-4e6f-9a7b-2d5c8e1f0a37' };
     await render(<FarmWalletScreen />);
@@ -349,7 +401,7 @@ describe('farm wallet', () => {
     const success = within(screen.getByTestId('redeem-sheet'));
     expect(await success.findByRole('header', { name: 'Redeemed' })).toBeOnTheScreen();
     expect(success.getByText('Seasonal produce box')).toBeOnTheScreen();
-    expect(success.getByText('The farm will hand it over when you pick it up.')).toBeOnTheScreen();
+    expect(success.getByText('The farm will hand it over when you pick it up. Where to find them is on this farm’s wallet.')).toBeOnTheScreen();
     expect(success.getByText('Current balance: 6 tokens')).toBeOnTheScreen();
     expect(mockRedeem).not.toHaveBeenCalled();
 

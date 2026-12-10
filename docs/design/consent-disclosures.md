@@ -2,7 +2,7 @@
 
 **Status:** The contact address and withdrawal/retention details below remain unresolved before use in live registration. The community member disclosures are a draft that still needs team and client approval.
 
-**Consent version:** `consent-disclosures-v2` (2026-12-08: the community members' sentence about exchanges changed for instant redemption, where `consent-disclosures-v1` said a farm records each exchange; and the app's name changed from Green Leaf to Wundergrow throughout both sets). One version covers both sets of disclosures. Sign-up records it in [`consents.version`](../data-model.md#consents); change it (for example, to `consent-disclosures-v2`) whenever either set of text changes.
+**Consent version:** `consent-disclosures-v3` (2026-12-09: the farmers' disclosures now say that volunteers signed up with the farm, and members picking up a redemption, see its street address, map location, and contact details ([API](../api.md) §6.25); wording drafted for approval). `consent-disclosures-v2` (2026-12-08) changed the community members' sentence about exchanges for instant redemption, where `consent-disclosures-v1` said a farm records each exchange, and changed the app's name from Green Leaf to Wundergrow throughout both sets. One version covers both sets of disclosures. Sign-up records it in [`consents.version`](../data-model.md#consents); change it (for example, to `consent-disclosures-v2`) whenever either set of text changes.
 
 Farmers and community members each agree to their own disclosures when they register. Reviewers and administrators are invited to run the pilot rather than take part in it, so they don't give consent.
 
@@ -31,8 +31,11 @@ evidence, administer badges, and coordinate volunteer opportunities.
 Your public farm profile is intended to show your farm name, city, state, product
 names, categories and token values, farm description, and badge information. Your personal account
 information, private contact details, exact street address, and submitted evidence
-are excluded from the public profile. Evidence is available to authorized
-reviewers and administrators for program operations.
+are excluded from the public profile. Community members who sign up for your
+volunteer opportunities, or who are picking up a product they redeemed from you,
+see your street address, map location, and contact details so they can find and
+reach you. Evidence is available to authorized reviewers and administrators for
+program operations.
 
 ### Your choices
 

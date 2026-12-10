@@ -26,7 +26,7 @@ with their upload, viewing, and removal checks and hourly cleanup, and badge typ
 issuing on approval, revoking, and public verification, administrator criteria and badge-type management, farm listing, and user listing, revoking pending invitations, turning reviewers' access off and on, approving reviewers on badges and badge status history with expiring early, and farm time zones and volunteer
 opportunities with finding, joining with an accepted terms version, withdrawing, and cancelling, the token ledger with confirming
 completion and members redeeming farms' products, which farms mark handed over, administrators saving criteria and badge types and turning them on or off, the audit log with
-reading it as events, farms' map points with geocoding and their public, rounded form in farm browsing, and deleting your own account
+reading it as events, farms' map points with geocoding and their public, rounded form in farm browsing, farms' addresses and contact details for members signed up there or picking up a redemption, and deleting your own account
 with its audit rows blanked down to their IDs, with pgTAP tests. The `invite-user`,
 `evidence-upload`, `evidence-cleanup`, `geocode-farm`, and `delete-account` Edge Functions are under `supabase/functions`, and the sign-up, sign-in, password reset,
 and account deletion services and routing are under `src/services` and `src/hooks` (email wording in `supabase/templates`), along with the criteria, evidence file, admin, audit, volunteer, notification, and token services. Other parts, such as token

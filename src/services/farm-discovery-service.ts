@@ -62,6 +62,25 @@ export interface PublicFarmDetail {
   badges: PublicFarmBadge[];
 }
 
+/**
+ * Where to find a farm and how to reach it (api.md §6.25). Not public: only a
+ * member with an open signup at the farm, or a redemption there waiting for
+ * pickup, gets them. Fields the farm left blank are null.
+ */
+export interface FarmVisitDetails {
+  name: string;
+  contactPerson: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  address: { street: string | null; city: string | null; state: string | null; zip: string | null };
+  /**
+   * The farm's own pin, or the point its street address matched. Null
+   * otherwise, such as a point that matched only the ZIP code, and directions
+   * then use the address.
+   */
+  point: { latitude: number; longitude: number } | null;
+}
+
 export interface ListFarmsOptions {
   search?: string;
   productCategory?: ProductCategory;
@@ -127,6 +146,19 @@ type PublicFarmDetailRow = {
     sold_out?: boolean;
   }[];
   badges: PublicFarmBadgeRow[];
+};
+
+type FarmVisitRow = {
+  farm_name: string;
+  contact_person: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  address_street: string | null;
+  address_city: string | null;
+  address_state: string | null;
+  address_zip: string | null;
+  latitude: unknown;
+  longitude: unknown;
 };
 
 type FarmCursorRow = {
@@ -214,6 +246,29 @@ function toPoint(row: PublicPointRow | undefined): PublicFarmPoint | null {
   return { latitude, longitude, exact: exact === true };
 }
 
+// Farm settings saves blank optional fields as empty text.
+function filled(value: string | null): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+function toVisit(row: FarmVisitRow): FarmVisitDetails {
+  const point = toPoint({ latitude: row.latitude, longitude: row.longitude });
+  return {
+    name: row.farm_name,
+    contactPerson: filled(row.contact_person),
+    contactPhone: filled(row.contact_phone),
+    contactEmail: filled(row.contact_email),
+    address: {
+      street: filled(row.address_street),
+      city: filled(row.address_city),
+      state: filled(row.address_state),
+      zip: filled(row.address_zip),
+    },
+    point: point && { latitude: point.latitude, longitude: point.longitude },
+  };
+}
+
 function toSummary(row: PublicFarmSummaryRow): PublicFarmSummary {
   return {
     publicId: row.public_id,
@@ -297,9 +352,29 @@ export function createFarmDiscoveryService(client: FarmDiscoveryClient) {
       : null;
   }
 
-  return { listFarms, getFarm };
+  /**
+   * A farm's address and contact details, for a member who has an open
+   * signup there or a redemption waiting for pickup (api.md §6.25). Null for
+   * anyone else, and once neither is open.
+   */
+  async function getFarmVisitDetails(publicId: string): Promise<FarmVisitDetails | null> {
+    const id = validUuid(publicId, 'farmId', 'Farm ID');
+    let result;
+
+    try {
+      result = await client.rpc('farm_visit_details', { p_farm_public_id: id });
+    } catch (error) {
+      throw mapError(error);
+    }
+
+    if (result.error) throw mapError(result.error);
+    const row = (result.data as unknown as FarmVisitRow[] | null)?.[0];
+    return row ? toVisit(row) : null;
+  }
+
+  return { listFarms, getFarm, getFarmVisitDetails };
 }
 
 const defaultFarmDiscoveryService = createFarmDiscoveryService(supabase);
 
-export const { listFarms, getFarm } = defaultFarmDiscoveryService;
+export const { listFarms, getFarm, getFarmVisitDetails } = defaultFarmDiscoveryService;
