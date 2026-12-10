@@ -758,6 +758,11 @@ isOneToOne: false
               "decision": Database["public"]['Enums']["review_decision_outcome"],"id": string,"reason": string,"submitted_at": string
             }[]
                            },
+"farm_visit_details":
+{ Args: { "p_farm_public_id": string }; Returns: {
+              "address_city": string,"address_state": string,"address_street": string,"address_zip": string,"contact_email": string,"contact_person": string,"contact_phone": string,"farm_name": string,"latitude": number,"longitude": number
+            }[]
+                           },
 "farm_wallet_products":
 { Args: { "p_farm_public_id": string }; Returns: {
               "category": Database["public"]['Enums']["product_category"],"description": string,"name": string,"public_id": string,"sold_out": boolean,"token_value": number
@@ -869,7 +874,7 @@ isOneToOne: false
                            },
 "my_volunteer_signups":
 { Args: { "p_before_id"?: string,"p_before_start_at"?: string,"p_limit"?: number }; Returns: {
-              "decided_at": string,"end_at": string,"farm_city": string,"farm_name": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_cancelled_at": string,"opportunity_cancelled_reason": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"terms_accepted_at": string,"terms_version": number,"title": string,"token_amt": number,"tokens_earned": number
+              "decided_at": string,"end_at": string,"farm_city": string,"farm_name": string,"farm_public_id": string,"farm_state": string,"farm_time_zone": string,"id": string,"opportunity_cancelled_at": string,"opportunity_cancelled_reason": string,"opportunity_id": string,"opportunity_status": Database["public"]['Enums']["volunteer_opportunity_status"],"reason_incomplete": string,"signed_up_at": string,"start_at": string,"status": Database["public"]['Enums']["volunteer_signup_status"],"terms_accepted_at": string,"terms_version": number,"title": string,"token_amt": number,"tokens_earned": number
             }[]
                            },
 "opportunity_volunteers":

@@ -15,6 +15,7 @@ import {
   CommunityShell,
   communityNav,
 } from '@/components/community-ui';
+import { FarmVisitCard } from '@/components/farm-visit-card';
 import { RedeemSheet } from '@/components/redeem-sheet';
 import { RewardRow } from '@/components/reward-row';
 import { HomeSampleLabel } from '@/components/role-home-ui';
@@ -37,9 +38,11 @@ export interface FarmWalletViewProps {
   onVolunteer: () => void;
   /** Back to the Wallet tab from its bottom bar item. */
   onWallet?: () => void;
+  /** Opens the farm's directions, phone, or email link; rejects when the device can't. */
+  onOpenLink?: (url: string) => Promise<unknown>;
 }
 
-export function FarmWalletView({ state, heading, onBack, onRetry, onRedeem, onHome, onFarms, onVolunteer, onWallet }: FarmWalletViewProps) {
+export function FarmWalletView({ state, heading, onBack, onRetry, onRedeem, onHome, onFarms, onVolunteer, onWallet, onOpenLink }: FarmWalletViewProps) {
   const [redeeming, setRedeeming] = useState<RewardItem | null>(null);
   const buttons = useRef<Record<string, View | null>>({});
   const trigger = useRef<View | null>(null);
@@ -66,11 +69,12 @@ export function FarmWalletView({ state, heading, onBack, onRetry, onRedeem, onHo
       body = <CommunityMessageCard title="Not connected yet" message="This wallet will appear here once it’s connected." />;
       break;
     case 'ready': {
-      const { wallet, items, activity } = state.data;
+      const { wallet, items, activity, visit } = state.data;
       body = (
         <>
           {state.sample && <HomeSampleLabel />}
           <WalletHeroCard wallet={wallet} />
+          {visit && <FarmVisitCard title="Where to pick up" visit={visit} onOpenLink={onOpenLink} />}
           <CommunitySection title="Redeem">
             {items.length === 0 ? (
               // TODO(design): community-wallet-farm-no-rewards not yet matched; the earlier wording.

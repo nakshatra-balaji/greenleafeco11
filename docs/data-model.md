@@ -34,7 +34,7 @@ One data collection consent given by a profile, with its grant and revoke dates.
 | id | uuid | no | gen_random_uuid() | PK |
 | profile_id | uuid | no | | FK → profiles.id, on delete cascade (a profile's consents are deleted with it). Indexed |
 | type | consent_type | no | | |
-| version | text | no | | Which wording of the disclosure was agreed to, currently `consent-disclosures-v2` ([consent disclosures](design/consent-disclosures.md)). Changes whenever the disclosure text changes |
+| version | text | no | | Which wording of the disclosure was agreed to, currently `consent-disclosures-v3` ([consent disclosures](design/consent-disclosures.md)). Changes whenever the disclosure text changes |
 | granted_at | timestamptz | no | | |
 | revoked_at | timestamptz | yes | | Null while the consent is active |
 | created_at | timestamptz | no | now() | |
@@ -44,6 +44,8 @@ One data collection consent given by a profile, with its grant and revoke dates.
 
 ### farms
 One farm, owned by exactly one profile. Created by the first step of the farm setup wizard (see [api.md](api.md) §6.1).
+
+The contact details and street address are private: the farm and administrators read them, and farm browsing gives only the city and state. A community member with an open signup at the farm, or a redemption there waiting for pickup, gets them, with the point, through `farm_visit_details()` ([api.md](api.md) §6.25, decided 2026-12-09).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -65,7 +67,7 @@ One farm, owned by exactly one profile. Created by the first step of the farm se
 | address_state | text | yes | | |
 | address_zip | text | yes | | |
 | time_zone | text | yes | | A standard zone name, such as `America/Chicago`, from the US zones: Eastern, Central, Mountain, Arizona (no daylight saving), Pacific, Alaska, and Hawaii. The server sets it from `address_state` when the state is set or changed, using `state_time_zones`; the farm may pick another, and a zone picked in the same change as the state wins. A state with no known zone leaves it as it was (decided 2026-11-15) |
-| latitude | numeric(8,6) | yes | | The farm's point, for the map and Farms near me ([farm map plan](plans/farm-map-plan.md)). Private, like `address_street`: only the farm reads it, and the audit log hides it. Written only by `set_farm_location()` ([api.md](api.md) §6.21) and the `geocode-farm` Edge Function (§6.22). Cleared when the address changes |
+| latitude | numeric(8,6) | yes | | The farm's point, for the map and Farms near me ([farm map plan](plans/farm-map-plan.md)). Private, like `address_street`: only the farm reads it, apart from members who need to find the farm (`farm_visit_details()`, [api.md](api.md) §6.25), and the audit log hides it. Written only by `set_farm_location()` ([api.md](api.md) §6.21) and the `geocode-farm` Edge Function (§6.22). Cleared when the address changes |
 | longitude | numeric(9,6) | yes | | As `latitude` |
 | location_source | farm_location_source | yes | | `geocoded` (from the address) or `farm` (the farm placed its pin). Set exactly when there's a point |
 | location_precision | farm_location_precision | yes | | `address` (matched the street address), `zip` (matched only the ZIP code), or `farm` (placed by the farm). Set exactly when there's a point |

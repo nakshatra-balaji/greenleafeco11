@@ -5,7 +5,7 @@ import type { SelfRegistrationRole } from '@/services/auth-service';
  * Sign-up records CONSENT_VERSION for farms and community members. Change it
  * whenever either role's disclosures text changes.
  */
-export const CONSENT_VERSION = 'consent-disclosures-v2';
+export const CONSENT_VERSION = 'consent-disclosures-v3';
 
 export type DisclosureSection = { heading: string; body: string };
 
@@ -61,8 +61,11 @@ export const CONSENT: Record<SelfRegistrationRole, RoleConsent> = {
           'Your public farm profile is intended to show your farm name, city, state, product ' +
           'names, categories and token values, farm description, and badge information. Your ' +
           'personal account information, private contact details, exact street address, and ' +
-          'submitted evidence are excluded from the public profile. Evidence is available to ' +
-          'authorized reviewers and administrators for program operations.',
+          'submitted evidence are excluded from the public profile. Community members who sign ' +
+          'up for your volunteer opportunities, or who are picking up a product they redeemed ' +
+          'from you, see your street address, map location, and contact details so they can ' +
+          'find and reach you. Evidence is available to authorized reviewers and administrators ' +
+          'for program operations.',
       },
       YOUR_CHOICES,
     ],

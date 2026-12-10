@@ -5,6 +5,7 @@ import { isSampleId } from '@/constants/volunteer-samples';
 import { getSampleWallet, redeemSample, type SampleFarmWallet, subscribeSampleWallet } from '@/constants/wallet-samples';
 import { messageOf, useFocusedLoad } from '@/hooks/use-focused-load';
 import type { HomeData } from '@/hooks/use-role-home-data';
+import { type FarmVisitDetails, getFarmVisitDetails } from '@/services/farm-discovery-service';
 import {
   type FarmTokenBalance,
   listMyBalances,
@@ -70,6 +71,11 @@ export interface FarmWalletData {
   items: RewardItem[];
   /** Newest first. */
   activity: WalletActivity[];
+  /**
+   * Where to pick up and who to contact, while a redemption is waiting for
+   * pickup (api.md §6.25); null or absent otherwise, and on samples.
+   */
+  visit?: FarmVisitDetails | null;
 }
 
 /**
@@ -194,7 +200,10 @@ export function useFarmWallet(farmId: string | undefined, today: string = localT
     const balance = balances.find((entry) => entry.farm.publicId === farmId);
     if (!balance) throw { code: 'NOT_FOUND', message: WALLET_NOT_FOUND, retryable: false };
     const mine = history.filter((entry) => entry.farm.publicId === farmId);
-    return { wallet: walletFrom(balance, mine), items: products.map(itemFrom), activity: mine.map(activityFrom) };
+    // Only while something is waiting for pickup; an open signup alone doesn't show it here.
+    const waiting = mine.some((entry) => entry.kind === 'exchange' && !entry.handedOverAt);
+    const visit = waiting && farmId ? await getFarmVisitDetails(farmId) : null;
+    return { wallet: walletFrom(balance, mine), items: products.map(itemFrom), activity: mine.map(activityFrom), visit };
   }, [farmId]);
 
   const { state, reload, run } = useFocusedLoad(sample ? null : load, 'This wallet could not be loaded.');

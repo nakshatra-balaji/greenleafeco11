@@ -135,7 +135,7 @@ This table defines the intended exposure, not blanket CRUD permission. RLS appli
 |---|---:|---|---|---|
 | `profiles` | No | Own profile; broader access only where explicitly required by privileged workflows; every account's name, email, role, and status, for administrators, through `admin_users()` (§6.18) | Own permitted non-role fields | Role changes and privileged-user provisioning |
 | `consents` | No | Own records | Grant/revoke own consent under approved rules | None currently |
-| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
+| `farms` | No, for now (§5.1) | Own farm, except which administrator approved it, with columns selected by name (§2.1); approved, listed farms' public fields through farm browsing, for community members (§5.1); the street address, contact details, and point through `farm_visit_details()`, for a community member with an open signup there or a redemption waiting for pickup (§6.25); every farm through administrator functions (§6.12 and §6.16) | Create own farm (setup wizard), edit its editable fields, and turn its listing on or off while approved | Administrator approval (§6.12) |
 | `products` | No, for now (§5.1) | Owning farm; listed farms' products through farm browsing, for community members (§5.1); a farm's products in the wallet, for members with tokens there (§6.24); never how many are left, except to the owning farm | Owning farm: add, edit, and delete its own products, with their description, quantity, and sold-out mark; can't move a product to another farm or set its `public_id` | A redemption lowers the quantity (§6.8); a redeemed product can't be deleted |
 | `criteria` | Active public criteria as approved | Active criteria, including the rubric, for farms, reviewers, and administrators; inactive ones too, and whether farms have submitted, for administrators through `admin_criteria()` (§6.14) | No | Saved and turned on or off by administrators (§6.14); versioning later |
 | `evidence_fields` | Only if the active application rubric is approved for publication | Fields of active criteria, for farms, reviewers, and administrators | No | Saved with their criterion by administrators (§6.14); versioning later (seeded until then) |
@@ -193,7 +193,7 @@ The detail's response:
 }
 ```
 
-The response must not expose `profile_id`, internal farm or badge IDs, private contact information, the street address, evidence paths, or audit metadata.
+The response must not expose `profile_id`, internal farm or badge IDs, private contact information, the street address, evidence paths, or audit metadata. A member who needs to find or reach a farm, because they're signed up there or have something to pick up, gets its street address and contact details separately (§6.25).
 
 **The public point** (farm map plan, decided 2026-12-02): the list and the detail both give each farm's `location`, for the map and Farms near me. It's the farm's exact point only when the farm chose to show it (`show_exact_location`, `exact: true`); otherwise both coordinates are rounded to two decimal places, about 1 km (`exact: false`). It's null when the farm has no point yet. How the point was found is never returned. Distances are worked out on the device from this public point, never from the exact one, and the member's own location isn't sent.
 
@@ -346,7 +346,7 @@ Who holds a review (decided 2026-11-09): reviewers and administrators see the ho
 - Errors: `FORBIDDEN` for a signup that isn't the caller's; `INVALID_STATE_TRANSITION` once the opportunity has started, the farm has marked the signup, or the farm has cancelled the opportunity (§6.13), so the volunteer keeps seeing it as cancelled by the farm.
 
 **Reading signups.** Members read their own signups directly. Two functions give what the screens need that the tables don't allow:
-- `my_volunteer_signups(p_limit, p_before_start_at, p_before_id)`: the member's own signups for My volunteering, with each opportunity's title, schedule, status, and token amount, when the farm cancelled it and why (`opportunity_cancelled_at` and `opportunity_cancelled_reason`, decided 2026-11-17), and the farm's name, city, state, and time zone, including opportunities that have since stopped, started, or been cancelled, and the signup's `terms_version`, `terms_accepted_at`, and `decided_at`. Its `token_amt` is the accepted version's amount, which is what completing credits. Withdrawn signups are left out. Latest start first, one page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `start_at` and signup `id`, both or neither. Other callers get nothing. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
+- `my_volunteer_signups(p_limit, p_before_start_at, p_before_id)`: the member's own signups for My volunteering, with each opportunity's title, schedule, status, and token amount, when the farm cancelled it and why (`opportunity_cancelled_at` and `opportunity_cancelled_reason`, decided 2026-11-17), and the farm's name, city, state, time zone, and `farm_public_id` (for §6.25, added 2026-12-09), including opportunities that have since stopped, started, or been cancelled, and the signup's `terms_version`, `terms_accepted_at`, and `decided_at`. Its `token_amt` is the accepted version's amount, which is what completing credits. Withdrawn signups are left out. Latest start first, one page at a time (§2.3): `p_limit` is 1 to 100, 50 by default; for the next page, pass the last row's `start_at` and signup `id`, both or neither. Other callers get nothing. Errors: `VALIDATION_FAILED` for a page size outside 1 to 100, or half a cursor.
 - `opportunity_volunteers(p_opportunity_id)`: for the owning farm only, each volunteer's name and signup status, the terms version they accepted and when, and when the farm decided, in sign-up order, and nothing else about them (decided 2026-11-15). Volunteers who withdrew aren't listed. Not paged, since an opportunity has at most 500 spots. Errors: `FORBIDDEN` for anyone but the owning farm, also for an unknown opportunity.
 
 ### 6.6 Verify volunteer completion
@@ -665,6 +665,22 @@ The products a member can redeem at a farm, for that farm's wallet (decided 2026
 - Access: a community member with tokens or history at the farm, while the farm is approved. Anyone else gets nothing.
 - Each product has its `public_id`, name, description, category, token value, and `sold_out`, as in §5.1; never how many are left. Sorted by name.
 
+### 6.25 Where to find and reach a farm
+
+**RPC:** `farm_visit_details(p_farm_public_id)` (decided 2026-12-09)
+
+Farm browsing shows only a farm's city and state (§5.1), but a member who has signed up to volunteer, or has redeemed something to pick up, has to find the farm and be able to reach it. This gives those members, and only them, the farm's street address and contact details.
+
+- Access: a community member with either:
+  - an open signup at the farm: signed up, not withdrawn, not yet marked complete or incomplete, on an opportunity the farm hasn't cancelled. That includes one that has ended and is waiting for the farm to confirm it; or
+  - a redemption at the farm waiting for pickup: an exchange with no hand-over (§6.23).
+
+  Anyone else gets nothing, including farms, reviewers, and administrators, who have the farm's page (§6.16). Neither approval nor listing is checked: a farm with signups or redemptions has been approved, and one that unlists still has visitors. Signed-out callers can't call it.
+- Returns one row: `farm_name`, `contact_person`, `contact_phone`, `contact_email`, `address_street`, `address_city`, `address_state`, `address_zip`, `latitude`, and `longitude`. The point is the farm's exact one, whatever `show_exact_location` says, since these members see the street address anyway, but only when it's the farm's own pin or matched its street address. A point that matched only the ZIP code is left out (null), so directions use the address.
+- Access ends when nothing is open: once the member withdraws, the farm decides the signup or cancels the opportunity, and every redemption there has been handed over.
+- The member's signup page shows it as "Where to go", and the farm's wallet as "Where to pick up" while a redemption waits. "Get directions" opens the device's maps app (Apple Maps on iOS, Google Maps elsewhere) with the point or the address; the phone and email open the phone and email apps. Farm settings tells farms who sees these details.
+- Reads aren't audited, like the other read functions.
+
 ## 7. Evidence upload interface
 
 Evidence upload uses a server-side Edge Function plus private Supabase Storage. Direct uploads to the final evidence bucket are forbidden.
@@ -802,6 +818,7 @@ Removing a file that's already gone returns the same response, even after the fa
 | Edit farm products | No | No | Own | No | Program-policy only |
 | Turn a farm's listing on or off | No | No | Own, while approved | No | No |
 | Read a farm's exact point; place its pin; choose whether it's shown exactly (§6.21) | No | No | Own | No | No |
+| Read a farm's street address, contact details, and point (§6.25) | No | With an open signup there or a redemption waiting for pickup | Own (§2.1) | No | Through the farm's page (§6.16) |
 | Geocode a farm's address (§6.22) | No | No | Own | No | No (the server's hourly job does it) |
 | Approve a farm | No | No | No | No | Yes |
 | Create/edit evidence draft | No | No | Own, once approved | No | Program-policy only |
@@ -874,6 +891,7 @@ Automated tests must verify successful behavior and denial behavior. At minimum:
 - one farm cannot access another farm's evidence or signups;
 - no caller can assign or change their own privileged role;
 - public projections never expose internal IDs, private addresses, profile data, or evidence paths;
+- a farm's street address and contact details reach only members with an open signup or a redemption waiting for pickup there, and stop once neither is open (§6.25);
 - simultaneous final-capacity signups produce at most the approved number of active signups;
 - repeated review, badge, completion, and upload-finalization requests are safe;
 - one completed signup yields exactly one initial token credit;

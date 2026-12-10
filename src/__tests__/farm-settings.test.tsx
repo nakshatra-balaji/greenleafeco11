@@ -235,6 +235,11 @@ it('explains why an unapproved farm cannot list itself', async () => {
   expect(screen.getByText('You can list your farm once an administrator approves it.')).toBeOnTheScreen();
 });
 
+it('says who sees the street address and contact details (api.md §6.25)', async () => {
+  await render(<FarmSettings />);
+  expect(screen.getByText(/Your public profile shows only your city and state\. Volunteers signed up for your opportunities, and members picking up something they redeemed, also see your street address and contact details/)).toBeOnTheScreen();
+});
+
 it('warns before changing the zone and saves the selection', async () => {
   mockSave.mockResolvedValue({ ...farm, time_zone: 'America/Phoenix' });
   await render(<FarmSettings />);

@@ -411,6 +411,7 @@ describe('volunteerService', () => {
   });
 
   describe('listMySignups', () => {
+    const SIGNUP_FARM_ID = '3c8f4a52-3c1d-4e6f-9a7b-2d5c8e1f0a37';
     function signup(index: number, extra: Record<string, unknown> = {}) {
       return {
         id: `${String(index).padStart(8, '0')}-4c1d-4e6f-9a7b-2d5c8e1f0a34`,
@@ -430,6 +431,7 @@ describe('volunteerService', () => {
         terms_version: 1,
         terms_accepted_at: '2026-11-16T12:00:00+00:00',
         decided_at: null,
+        farm_public_id: SIGNUP_FARM_ID,
         ...extra,
       };
     }
@@ -466,7 +468,7 @@ describe('volunteerService', () => {
       expect(page.signups.map((item) => item.standing)).toEqual(['upcoming', 'awaiting_confirmation', 'completed', 'not_completed']);
       expect(page.signups[0]).toMatchObject({
         opportunity: { id: OPPORTUNITY_ID, title: 'Workday 1', tokenAmount: 25, status: 'accepting_volunteers' },
-        farm: { name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
+        farm: { publicId: SIGNUP_FARM_ID, name: 'Fern Valley Farm', city: 'Salinas', state: 'California', timeZone: 'America/Los_Angeles' },
       });
       expect(page.signups[3].reasonIncomplete).toBe('Left early.');
       expect(page.signups[0].opportunity).toMatchObject({ cancelledAt: null, cancelledReason: null });

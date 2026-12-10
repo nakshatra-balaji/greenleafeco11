@@ -16,6 +16,7 @@ import {
   communityNav,
 } from '@/components/community-ui';
 import { VolunteerApprovalIcon, VolunteerCalendarIcon, VolunteerCheckIcon, VolunteerClockIcon, VolunteerRepeatIcon } from '@/components/icons';
+import { FarmVisitCard } from '@/components/farm-visit-card';
 import { HomeSampleLabel } from '@/components/role-home-ui';
 import { CancelSheet, SignUpSheet } from '@/components/volunteer-sheets';
 import { CommunityColors, CommunityLayout, CommunityType } from '@/constants/community-theme';
@@ -151,9 +152,11 @@ export interface CurrentOpportunityViewProps extends DetailViewProps {
   message?: string | null;
   /** A cancel is being sent. */
   busy?: boolean;
+  /** Opens the farm's directions, phone, or email link; rejects when the device can't. */
+  onOpenLink?: (url: string) => Promise<unknown>;
 }
 
-export function CurrentOpportunityView({ state, onBack, onRetry, onCancel, message, busy = false, onHome, onFarms, onVolunteer, onWallet }: CurrentOpportunityViewProps) {
+export function CurrentOpportunityView({ state, onBack, onRetry, onCancel, message, busy = false, onHome, onFarms, onVolunteer, onWallet, onOpenLink }: CurrentOpportunityViewProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<View>(null);
   const ready = state.status === 'ready' ? state.data : null;
@@ -191,6 +194,7 @@ export function CurrentOpportunityView({ state, onBack, onRetry, onCancel, messa
         {(data) => (
           <>
             <SignupOutcome current={data} />
+            {data.visit && <FarmVisitCard title="Where to go" visit={data.visit} onOpenLink={onOpenLink} />}
             <OpportunityDetails opportunity={data.opportunity} />
           </>
         )}
