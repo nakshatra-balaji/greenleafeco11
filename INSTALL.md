@@ -60,7 +60,7 @@ You need to install two programs, plus a third on Windows only.
 - **Mac:** [node-v24.21.0.pkg](https://nodejs.org/dist/v24.21.0/node-v24.21.0.pkg)
 - **Windows:** [node-v24.21.0-x64.msi](https://nodejs.org/dist/v24.21.0/node-v24.21.0-x64.msi). Most Windows computers use this one. If your computer has an ARM processor, use [node-v24.21.0-arm64.msi](https://nodejs.org/dist/v24.21.0/node-v24.21.0-arm64.msi) instead.
 
-Open the file you downloaded, and click **Continue** or **Next** through the installer. You can keep all of its standard choices. 
+The above links download the installer directly. If you would like to navigate the Node.js installer list yourself, the link is [https://nodejs.org/en/download/archive/v24.21.0](https://nodejs.org/en/download/archive/v24.21.0). Open the file you downloaded, and click **Continue** or **Next** through the installer. You can keep all of its standard choices. 
 
 **2. Windows only: WSL 2.** This Windows feature is needed by the next program, Docker Desktop.
 
