@@ -10,7 +10,7 @@ Stack: Expo SDK 57 (React Native 0.86, React 19, TypeScript, Expo Router) and Su
 
 **Accounts and access (all roles)**
 - Four roles: community member, farm, reviewer, and administrator. Members and farms sign up themselves. Reviewers and administrators join only through an administrator's invitation.
-- Sign-up records consent against a versioned disclosure text. New sign-ups record `consent-disclosures-v3`. Its community member text says what a farm sees when a member redeems tokens (wording approved by Russ, 2026-12-08). Its farm text says who sees the farm's street address and contact details (2026-12-09).
+- Sign-up records consent against a versioned disclosure text. New sign-ups record `consent-disclosures-v3`. Its community member text says what a farm sees when a member redeems tokens. Its farm text says who sees the farm's street address and contact details (2026-12-09).
 - Log in and sign out. A saved session opens straight to the person's own home, or to the next unfinished farm-setup step.
 - First-run setup: while no administrator exists, the app opens a screen to create the first one.
 - Forgot password: an emailed reset link opens "Choose a new password". Saving signs out the person's other devices, and a used or expired link offers a new one. (PR #53)
@@ -90,7 +90,7 @@ User-facing:
 ### Known bugs and missing functionality
 
 **Known bugs and limits in what's built**
-- **Not yet tested on real phones outside of Expo Go/emulators.** Everything has been checked in a web browser only, including the map, Farms near me, and the camera. (`docs/plans/launch-plan.md`, `docs/dependencies.md`)
+- **Not yet tested outside of web browser/Expo Go.** The app has not been built as a real executable for iOS/Android. Everything has been tested using a web browser and Expo Go, including the map, Farms near me, and the camera. (`docs/plans/launch-plan.md`, `docs/dependencies.md`)
 - **Invitation and password-reset links only work on the computer running the web app** at `localhost:8081`, until a web version is hosted. Each invitation link works once.
 - Password reset: the hold on the reset screen lives only in memory, so refreshing the tab mid-reset leaves the person signed in without a new password. Someone already signed in who opens a reset link stays where they are. (PR #53)
 - A farm partway through setup can't reach Delete account until setup is finished. (PR #54)
@@ -101,7 +101,7 @@ User-facing:
 - Accounts that agreed to an earlier consent version aren't asked to accept `consent-disclosures-v3`. That includes every seed account and farms whose text didn't yet say volunteers see their address. Whether they must is undecided.
 
 **Promised or planned functionality that isn't in 1.0**
-- **Farm and product photos**, which WunderGrubs requested. Nothing stores a photo yet, due to limitations with Supabase's free plan. Discussed with client. (§1)
+- **Farm and product photos**, which WunderGrubs requested. Nothing stores a photo yet, due to limitations with Supabase's free plan. Discussed with client.
 - **Separate testing and production databases** Also a Supabase limitation; will need to separate out the two databases. Currently, the hosted database is meant for testing only. 
 - **Admin Reports and export** (user flow 20). Not built. (`docs/plans/admin-volunteering-plan.md`)
 - An admin screen to release a stuck review. The database function exists; the screen doesn't.
